@@ -19,6 +19,8 @@ authorized action and next owner. Resolve scope conflicts before acting.
 Complete this packet, record evidence in the appropriate location and stop.
 ```
 
+For a resumed packet, prefer the [existing session and handoff guidance](../engineering/AGENT-BRIDGE-PROTOCOL.md#session-recovery). Use this fresh-session prompt for a new workstream, when the prior context is exhausted or when independent review is required.
+
 For strategic work, use an exact management request and workstream reference. Supporting files and chat memory can provide context. A separate owner approval is required for engineering or release actions outside the current assignment.
 
 Use the [baton brief](../engineering/briefs/agent-baton-handoff.md) for assignments that explicitly include a baton. Preserve the existing routing state unless the approved assignment includes a label change.

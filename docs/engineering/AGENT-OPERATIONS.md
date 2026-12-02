@@ -88,6 +88,8 @@ once. After that, prefer short pointer prompts and targeted reads instead of
 re-sending large context blocks. When prompt cache/context/session limits are
 approaching, checkpoint to GitHub before spending more model context.
 
+Use the [Agent Bridge notification policy](AGENT-BRIDGE-PROTOCOL.md#work-notifications-for-owner-decisions) for the approved read-only Work task. Track activation and verification on [Issue #10](https://github.com/shelterpawtners/LostPaws/issues/10). Use focused checks on the relevant revision and reuse prior passing evidence where the scope still matches.
+
 ## Deployment and release boundaries
 
 `main` is the production branch and receives normal Vercel production deployments.
