@@ -285,7 +285,7 @@ jobs:
 
             await page.goto(`${process.env.SITE_URL}/login`, { waitUntil: 'networkidle' });
             await page.getByLabel('Email address').fill(process.env.QA_GUARDIAN_EMAIL);
-            await page.getByLabel('Password').fill(process.env.QA_GUARDIAN_PASSWORD);
+            await page.getByLabel('Password', { exact: true }).fill(process.env.QA_GUARDIAN_PASSWORD);
             await page.getByRole('button', { name: 'Sign in' }).click();
             await page.waitForURL(/\/LostPaws\/dashboard$/, { timeout: 20000 });
             await page.locator('#main').waitFor({ state: 'visible', timeout: 15000 });
@@ -314,7 +314,10 @@ jobs:
               await mobileNavButton.waitFor({ state: 'visible', timeout: 10000 });
               await mobileNavButton.click();
             }
-            const signOutButton = page.getByRole('button', { name: 'Sign out' });
+            const signOutMenu = page.locator('.guardianAccountMenu');
+            await signOutMenu.locator('summary').waitFor({ state: 'visible', timeout: 10000 });
+            await signOutMenu.locator('summary').click();
+            const signOutButton = signOutMenu.getByRole('button', { name: 'Sign out' });
             await signOutButton.waitFor({ state: 'visible', timeout: 10000 });
             await signOutButton.click();
             await page.waitForURL(/\/LostPaws\/?$/, { timeout: 15000 });
