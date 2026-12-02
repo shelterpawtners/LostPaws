@@ -205,7 +205,10 @@ export function GuardianPetPassport({
   async function saveMicrochip(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!db || !pet || !session || microchipSaving || !canEdit) return;
-    const form = new FormData(event.currentTarget);
+    // React clears event.currentTarget once dispatch ends, so keep the form
+    // for the reset that happens after the insert.
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const value = String(form.get("identifier_value") || "").trim();
     if (!value) {
       setMicrochipStatus("Enter the microchip number before saving.");
@@ -238,7 +241,7 @@ export function GuardianPetPassport({
       return;
     }
     setMicrochip(data as Microchip);
-    event.currentTarget.reset();
+    formElement.reset();
     setMicrochipStatus("Microchip number saved.");
   }
 

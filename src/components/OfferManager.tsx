@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -211,7 +211,9 @@ export function OfferManager({ session }: { session: Session | null }) {
     [termsOpen, setTermsOpen] = useState(false),
     [imagesOpen, setImagesOpen] = useState(false),
     [overflowOpen, setOverflowOpen] = useState(false),
-    [justPublished, setJustPublished] = useState(false);
+    [justPublished, setJustPublished] = useState(false),
+    [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const openOptionalGroups = (open: boolean) => {
     setDatesOpen(open);
     setEventLinkOpen(open);
@@ -385,6 +387,20 @@ export function OfferManager({ session }: { session: Session | null }) {
     if (!selected) setSelected(offerId);
     setLiveOfferId("");
     return { offerId, wasLive };
+  }
+  /** Runs one save or save-&-publish sequence at a time. A second call made
+   * before `selected` is set would create a duplicate offer (Issue #327). The
+   * ref blocks calls that arrive before React re-renders the disabled buttons. */
+  async function runExclusively(task: () => Promise<void>) {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await task();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
   async function save() {
     setJustPublished(false);
@@ -589,14 +605,22 @@ export function OfferManager({ session }: { session: Session | null }) {
         <section className="panel offerTopBar" aria-label="Your business">
           <div className="offerListHeading">
             <span className="eyebrow">Your business</span>
-            <button className="btn quiet" onClick={startNewOffer}>
+            <button
+              className="btn quiet"
+              disabled={saving}
+              onClick={startNewOffer}
+            >
               New offer
             </button>
           </div>
           {orgs.length > 1 && (
             <label>
               Organization
-              <select value={org} onChange={(e) => setOrg(e.target.value)}>
+              <select
+                value={org}
+                disabled={saving}
+                onChange={(e) => setOrg(e.target.value)}
+              >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.public_name}
@@ -650,6 +674,7 @@ export function OfferManager({ session }: { session: Session | null }) {
                             "offerPickCard" +
                             (selected === o.id ? " isSelected" : "")
                           }
+                          disabled={saving}
                           onClick={() => edit(o)}
                         >
                           <span className="offerPickCardTitle">{o.title}</span>
@@ -1074,10 +1099,18 @@ export function OfferManager({ session }: { session: Session | null }) {
           {status}
         </p>
         <div className="offerActionBar">
-          <button className="btn" onClick={saveAndPublish}>
+          <button
+            className="btn"
+            disabled={saving}
+            onClick={() => runExclusively(saveAndPublish)}
+          >
             Save & publish
           </button>
-          <button className="btn quiet" onClick={save}>
+          <button
+            className="btn quiet"
+            disabled={saving}
+            onClick={() => runExclusively(save)}
+          >
             Save draft
           </button>
           <div className="offerOverflow">
@@ -1103,6 +1136,7 @@ export function OfferManager({ session }: { session: Session | null }) {
                     <button
                       type="button"
                       className="textButton"
+                      disabled={saving}
                       onClick={() => action("pause")}
                     >
                       Pause
@@ -1110,6 +1144,7 @@ export function OfferManager({ session }: { session: Session | null }) {
                     <button
                       type="button"
                       className="textButton"
+                      disabled={saving}
                       onClick={() => action("resume")}
                     >
                       Resume
@@ -1117,6 +1152,7 @@ export function OfferManager({ session }: { session: Session | null }) {
                     <button
                       type="button"
                       className="textButton"
+                      disabled={saving}
                       onClick={() => action("duplicate")}
                     >
                       Duplicate
@@ -1124,6 +1160,7 @@ export function OfferManager({ session }: { session: Session | null }) {
                     <button
                       type="button"
                       className="textButton"
+                      disabled={saving}
                       onClick={() => action("archive")}
                     >
                       Archive
