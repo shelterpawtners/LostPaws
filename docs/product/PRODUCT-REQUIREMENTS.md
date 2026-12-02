@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-All capabilities here are planned. [Roadmap](ROADMAP.md) defines sequencing, and explicit MVP approval is required before implementation. These requirements define behavior without prescribing a database schema. Permissions are further defined in [User roles](USER-ROLES.md) and [Security and privacy](SECURITY-AND-PRIVACY.md).
+This page defines intended behavior. Read current `main`, the controller and acceptance evidence to establish what is implemented, deployed or accepted. [Roadmap](ROADMAP.md) defines sequencing, and explicit MVP approval is required before implementation. These requirements define behavior without prescribing a database schema. Permissions are further defined in [User roles](USER-ROLES.md) and [Security and privacy](../security/SECURITY-AND-PRIVACY.md).
 
 ## Participant registration and account entry
 
@@ -14,7 +14,7 @@ The shared login and registration entry asks how the person wants to participate
 
 The printed guardian QR destination, `/register.html`, remains available and routes to guardian-first onboarding with campaign attribution. The printed RAVE Shelter QR points to Instagram; the `@raveshelter` bio should link to the permanent `/rave` landing page.
 
-MVP authentication uses email and Google. Instagram is collected only as an optional profile link. Facebook sign-in, approved Instagram media connection, and WhatsApp communication are Phase 2 because they require separate Meta configuration, consent, and review.
+MVP authentication uses email and Google. Instagram is collected only as an optional profile link. Meta capabilities remain separately owner-gated. See the [AI Controller](../AI-CONTROLLER.md) for current status.
 
 ## Guardian entry and post-login home
 
@@ -117,6 +117,14 @@ Acceptance expectations:
 
 The original festival-launch requirements are in [Festival MVP and adoption verification](../archive/2026-mvp/retired-plans/FESTIVAL-MVP-AND-VERIFICATION.md) (historical -- superseded by shipped behavior; see `docs/product/DUAL-MARKETPLACE-RAVE-SHELTER-EXECUTION-PLAN.md` for current marketplace direction).
 
+## Adoption continuity and eligibility
+
+- The Digital Shelter Report Card records the shelter's observations about identity, health, behavior, personality, compatibility, preferences and care. Support informed adoption and preserve relevant history through authorized transfer.
+- The report card and the single Digital Pet Passport use the same canonical pet identity. The Passport holds pet information. Human profiles, contacts, organization membership, guardianship and authorization use separate records and scoped relationships. Any pet may have a Passport.
+- ShelterCARD identifies eligibility based on verified shelter adoption. Certified Shelter Pet refers to verified adoption status. The Certified Shelter Pet Discounted Marketplace provides adoption-exclusive offers when available. General offers remain accessible under their own terms. Program access and each offer's eligibility, availability and terms govern rewards through the pet's life.
+- Associate an existing implanted microchip number with the pet's Passport with appropriate authorization. Implantation is performed by qualified providers. External registration and recovery/registry, QR and NFC interoperability require separate validation and authority. Keep full identifiers private by default and limit public views to deliberately shared recovery information.
+- Care tools may support veterinary-prescribed care, reminders, refills and caregiver coordination. Preserve clinical provenance, access and revocation. Avoid diagnostic or outcomes claims. Keep private health information out of unrestricted commercial targeting.
+
 ## Digital Pet Passport
 
 The Passport is a core platform asset associated with a pet. A shelter or rescue may create it before adoption; a guardian may create it for an existing pet, regardless of shelter origin. Authorized provider creation is a future capability. Shelter-created Passports should accumulate useful history while the animal remains in care.
@@ -160,7 +168,7 @@ The intended adoption sequence is:
 5. The system validates the claim and changes guardianship and permissions together.
 6. Appropriate pet history and provenance remain intact, and an audit record captures the transition.
 
-A transfer is a controlled workflow, not a simply editable `owner_id` field. The architecture must accommodate auditable transitions and failed or expired claims. Exact token safeguards are specified in [Security and privacy](SECURITY-AND-PRIVACY.md).
+A transfer is a controlled workflow, not a simply editable `owner_id` field. The architecture must accommodate auditable transitions and failed or expired claims. Exact token safeguards are specified in [Security and privacy](../security/SECURITY-AND-PRIVACY.md).
 
 Acceptance expectations: unauthorized or reused claims cannot transfer a pet; a failed claim leaves guardianship unchanged; success removes inappropriate previous access; historical provenance remains; private former-guardian data does not automatically transfer to the new guardian. Disputed transfers and non-adoption cases need policy decisions before those paths ship.
 
@@ -254,4 +262,4 @@ The first screen should answer the five visitor questions in [Product vision](PR
 
 The public experience should preview marketplace value without claiming every listed provider is a partner. Shelter and partner registration pages require distinct value propositions and accurate explanations of review status. The authenticated marketplace needs its own strong hook, clear filter hierarchy, trustworthy offer labeling, and practical next actions.
 
-Acceptance expectations: the value is understandable without a long business explanation; the page conveys benefits beyond discounts; calls to action match functional destinations; claims and affiliations are substantiated; responsive and accessible behavior is reviewed in a browser. Follow the staged design workflow in [Brand design system](BRAND-DESIGN-SYSTEM.md).
+Acceptance expectations: the value is understandable without a long business explanation; the page conveys benefits beyond discounts; calls to action match functional destinations; claims and affiliations are substantiated; responsive and accessible behavior is reviewed in a browser. Follow the staged design workflow in [Brand design system](../design/BRAND-DESIGN-SYSTEM.md).

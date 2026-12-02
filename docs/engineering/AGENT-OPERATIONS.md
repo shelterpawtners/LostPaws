@@ -12,29 +12,11 @@ durable content is fully represented here.
 
 ## Purpose and authority
 
-Use this document for detailed agent autonomy, coordination, validation, cost,
-and development-loop rules. For every meaningful task, first read current GitHub
-`main`, `AGENTS.md`, `docs/AI-CONTROLLER.md`, the active Issue/PR, and only the
-domain document needed for that task.
-
-Use `AGENT-BRIDGE-PROTOCOL.md` for the permanent cross-agent shared-memory,
-ownership, collision-avoidance, and low-cost handoff contract. GitHub is the
-durable control plane; local IDE/chat state is never authoritative by itself.
-
-`AI-CONTROLLER.md` is the human live-status authority.
-`AI-RELEASE-STATE.md` is the CI-required machine-readable release-state file.
-`AI-HANDOFF.md` is its field-compatible legacy adapter for inbound links.
+[AGENTS.md](../../AGENTS.md) defines authorization, startup, the packet boundary and merge rules. These operations notes provide detailed engineering, risk and validation guidance. [Agent Bridge](AGENT-BRIDGE-PROTOCOL.md) defines evidence and session recovery.
 
 ## Operating model
 
-Use one bounded Issue → short-lived branch → focused PR → deterministic
-acceptance boundary → `main`. One primary coding agent owns a code path; a
-specialist may independently review but must not compete on the same files.
-
-Default to acting when the action is safe, reversible, and in approved scope.
-Merge a bounded PR when the active Issue/PR or newer owner direction authorizes
-it and all required checks are green. Do not ask the owner to perform routine
-repository actions that an available tool can safely complete.
+Act on authorized reversible work. Prefer one Issue, one implementation owner and one focused PR for an implementation packet. A specialist may independently review consequential changes. Confirm file ownership before editing and record collisions on the current packet.
 
 ## Decision boundaries
 
@@ -55,9 +37,8 @@ label fictional data and do not present it as a production fact or partnership.
 
 Stop before a material product/business-model, legal, privacy, security,
 financial, payment/donation, production-DNS, paid-vendor, destructive-data, RLS,
-or explicit phase-gate decision unless authoritative repository evidence already
-resolves it. Finish separable safe work, record the exact blocker, and update
-the handoff only when its workflow/acceptance contract requires it.
+or explicit phase-gate decision without explicit owner approval. Finish separable
+safe work within the same packet and record the exact blocker.
 
 Phase 3 feature development, production DNS, paid infrastructure, material RED
 decisions, `OD-003`, and `OD-004` remain owner-gated. Meta/Facebook is deferred:
@@ -117,45 +98,9 @@ poll or force deployment for documentation-only changes.
 GitHub Pages remains the normal staging/QA surface. Do not alter production DNS,
 providers, Supabase/RLS, secrets, or data without explicit authority.
 
-## Continuous next-action handoff
+## Restart directions from Issue #325
 
-Never end a work cycle in an ambiguous state. At every checkpoint, failure
-report, PR review, or chat handoff:
-
-- State what you are doing next, and what any other active agent should do
-  next, if anything.
-- State exactly what the owner should do next, if anything. If nothing,
-  say so explicitly rather than leaving it implicit.
-- When owner action is necessary, give the exact command, click path, or
-  prompt needed, in prerequisite order -- never show a dependent action
-  before the prerequisite it needs, and confirm the prerequisite's expected
-  successful result so the owner knows it is safe to continue.
-- If the next step is inside the current approved packet and you can
-  perform it with available tools, perform it before replying rather than
-  announcing that it should happen. A step outside the packet is a
-  recommendation for the owner, never something to start (`AGENTS.md`,
-  "Bounded packet contract").
-  Do not end on "I will check" or "I will verify" when the check can be
-  completed in the current turn.
-- If there is more than one valid path, present a recommended default plus
-  compact options (numbered or one-character) rather than an open-ended
-  question, and always allow a free-form response.
-- A response that reports status without either performing the next
-  available action or giving an exact next action is a dead end -- do not
-  produce one.
-
-## Restart directions (owner-approved 2026-11-25, Issue #325)
-
-**AI workforce.**
-
-- One feature implementer per vertical slice, normally Claude Code.
-- Codex may implement an independent packet when it fits best.
-- Add one substantive independent review on security, data, auth or payment paths. Repeat it only when material risk or change warrants.
-- ChatGPT handles strategy, review and decisions.
-- ChatGPT Work is optional, for provider consoles, cross-system operations or independent hosted acceptance.
-- Cowork handles growth, documentation and approved local setup, and does not duplicate engineering.
-
-**Tooling (shortlist for controlled installation planning only; nothing installed by this note).**
+### Tooling shortlist for controlled planning
 
 - Keep the Frontend Design skill and the deterministic tests.
 - Coding agents keep using the `gh` CLI, and the ChatGPT connector stays.
@@ -177,7 +122,7 @@ report, PR review, or chat handoff:
   - the stale clone and its trust entry;
   - the extra-usage cap.
 
-**Test and browser policy.**
+### Test and browser policy
 
 - Executable specs and CI are primary. "Free" means within the runner allowance.
 - The built-in browser or Claude in Chrome is for exploration and visual screenshots.
@@ -186,15 +131,6 @@ report, PR review, or chat handoff:
 - Required per-PR checks, RLS/security negative tests, affected persona and hosted gates, and broad release acceptance stay mandatory under `AGENTS.md`.
 - No scheduled nightly job without owner authorization. No AI review of every test result; deterministic evidence comes first.
 
-## Completion record
+## Completion
 
-When the task requires release-state changes, update
-`AI-RELEASE-STATE.md` and the compatible `AI-HANDOFF.md` adapter together. The
-required top-level fields are:
-`STATUS`, `CURRENT_PHASE`, `CURRENT_CHECKPOINT`, `NEXT_CHECKPOINT`,
-`OWNER_DECISION_REQUIRED`, `SAFE_TO_CONTINUE`, and `ACCEPTED_CODE_SHA`.
-Use `ACCEPTED_CODE_SHA: NONE` until deterministic acceptance exists; at
-`COMPLETE`, record the accepted SHA.
-
-Keep PRs focused, avoid unrelated accumulation, and refresh `main` before the
-next safe batch.
+Finish the explicitly approved packet under [AGENTS.md](../../AGENTS.md) and record the [durable checkpoint](AGENT-BRIDGE-PROTOCOL.md#durable-checkpoint). Release-state edits start with `state/release-state.yaml` and follow its generator and CI checks. The current packet ends at its agreed checkpoint.

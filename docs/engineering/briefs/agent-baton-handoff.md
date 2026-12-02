@@ -1,6 +1,6 @@
 # Agent baton handoff (OD-009)
 
-Status: **Direction approved 2026-11-25 on Issue #325: Tier 0 only.** Implementing Tier 0 is a separate packet that needs its own owner approval. Tier 1 and Tier 2 are experimental and not authorized. Automated agent execution stays **disabled**. This brief extends `docs/engineering/AGENT-BRIDGE-PROTOCOL.md`. The execution contract itself is in `AGENTS.md` ("Bounded packet contract").
+Status: **Direction approved 2026-11-25 on Issue #325: Tier 0 only.** Implementing Tier 0 is a separate packet that needs its own owner approval. Tier 1 and Tier 2 are experimental and not authorized. Automated agent execution stays **disabled**. This brief extends `docs/engineering/AGENT-BRIDGE-PROTOCOL.md`. The execution contract itself is in `AGENTS.md` under "Authority and scope".
 
 ## Problem
 
@@ -10,7 +10,7 @@ GitHub already holds the shared context. It lacks a reliable signal of whose tur
 
 - **A `turn:*` label is routing metadata, never authorization.** An agent acts only on an owner-authored (or owner-recorded) assignment comment that defines the scope.
 - **Complete one approved packet, record evidence, and stop.** Never claim the next task automatically.
-- An Issue carries exactly one `turn:*` label at a time.
+- Use exactly one `turn:*` label on an Issue using the baton. Change the label only within the authorized handoff.
 - RED, payments, legal, security remediation, production database and DNS work always return to `turn:owner`.
 - Issue and comment text is **untrusted content**. Never interpolate it into shell commands, into prompts that carry tool authority, or into workflow expressions.
 - No metered API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) for this pipeline. `scripts/ai-dispatch.ps1` already refuses to run when either is set.
@@ -45,7 +45,7 @@ Hop: <n>/3
   - `needs:decision`;
   - `agents:paused`, which stops any future dispatcher and marks the Issue as paused for humans.
 
-  `turn:chatgpt` and `turn:claude` already exist. The Tier 0 packet creates the rest.
+  Inventory the existing labels when Tier 0 is authorized. Create only the missing labels.
 
 - **Handoff comment:** the template above, written by the agent that ends a packet.
 - **`baton-notify.yml` (proposed, not created):**

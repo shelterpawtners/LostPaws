@@ -40,6 +40,18 @@ task. Everything else lives in a domain subtree or under `docs/archive/`.
 | `docs/prompts/`          | `CHATGPT-SESSION-BOOTSTRAP.md` (the one retained reusable session adapter) plus its own index                                                                                                                                                                                                         |
 | `docs/archive/2026-mvp/` | Historical evidence only -- see below                                                                                                                                                                                                                                                                 |
 
+## Find the domain guidance for an assignment
+
+| Work                          | Start here                                                                                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mission and stakeholder value | [Product vision](product/PRODUCT-VISION.md)                                                                                                                                         |
+| Behavior and permissions      | [Product requirements](product/PRODUCT-REQUIREMENTS.md) and [user roles](product/USER-ROLES.md)                                                                                     |
+| Brand and marketing claims    | [Brand system](design/BRAND-DESIGN-SYSTEM.md) and [content standards](design/CONTENT-STANDARDS.md)                                                                                  |
+| Data and integration          | [Master data architecture](data/MASTER-DATA-ARCHITECTURE.md), [shelter data standards](data/SHELTER-DATA-STANDARDS.md) and [security and privacy](security/SECURITY-AND-PRIVACY.md) |
+| Business participation        | [Product requirements](product/PRODUCT-REQUIREMENTS.md#partner-registration-services-and-offers) and [financial ledger and giving](data/FINANCIAL-LEDGER-AND-GIVING.md)             |
+| Phase planning                | [Roadmap](product/ROADMAP.md) and the applicable gated phase specification                                                                                                          |
+| Session recovery              | [Agent Bridge](engineering/AGENT-BRIDGE-PROTOCOL.md)                                                                                                                                |
+
 ## Authority boundaries
 
 - **Live human status:** `AI-CONTROLLER.md` is the source for current blockers, active lanes, and next actions.

@@ -1,121 +1,28 @@
 # LostPaws agent instructions
 
-## Authority
+## Mission and product
 
-ShelterPawtners/LostPaws is in active MVP design hardening and release-readiness work.
+ShelterPawtners partners with businesses to reward adoption and help end avoidable shelter euthanasia. The platform is designed to make adopting a shelter pet financially rewarding and lifelong care more affordable. Make each step useful, keep Guardian access to the core platform free, and avoid collecting data or repeating work without a clear purpose.
 
-- **Phase 1 is complete.**
-- **Phase 2 is complete.**
-- The current authorized work is **design hardening + human release readiness**, with the Marketplace as the flagship experience.
-- **Phase 3 feature development is not authorized.**
-- `main` is the canonical application branch and the Vercel production branch.
-- Use one short-lived branch -> one bounded PR -> `main` for new work.
-- For an already owner-approved, bounded, non-destructive PR with required checks green, merge it yourself when tool access exists; do not send routine merge steps back to the owner. Require owner action only when the merge is not already approved or crosses a material RED boundary.
-- Do not modify ShelterPawtners production DNS, create paid infrastructure, perform destructive migrations, weaken RLS, expose secrets, or cross a material legal/privacy/security/financial/product RED boundary without owner approval.
-- Newer explicit owner decisions and the live handoff supersede stale historical planning text.
+The Digital Shelter Report Card and the single Digital Pet Passport share one pet identity. ShelterCARD eligibility comes from verified shelter adoption. The Certified Shelter Pet Discounted Marketplace connects qualifying Guardians with adoption-exclusive offers and benefits subject to availability and terms. Keep human identity, guardianship and access separate from pet data. See [product vision](docs/product/PRODUCT-VISION.md) and [requirements](docs/product/PRODUCT-REQUIREMENTS.md).
 
-## Start every meaningful task here
+## Authority and scope
 
-Read only the context needed for the task, in this order:
+1. Verify the repository, current GitHub `main` SHA and the actual worktree. `main` is the canonical application and Vercel production branch.
+2. Read [AI Controller](docs/AI-CONTROLLER.md) for human priorities and blockers, then the exact GitHub Issue and owner authorization for scope, checks and stop condition. Investigate any collision with another assignment before editing. Load the relevant domain document from the [documentation guide](docs/README.md), plus specialized instructions only when needed.
+3. Complete the one explicitly approved packet, record evidence and stop. Labels, queues, drafts and memory provide context. Execution requires an exact owner-authorized assignment. For GitHub assignments, verify the owner-authored or owner-recorded approval and the scope it names. Keep automated agent execution disabled and use Copilot for scoped developer assistance.
+4. For approved implementation, use one owner and an isolated, short-lived branch with a focused PR. Seek independent review selectively for consequential auth, security, data or financial work. Merge only with explicit approval for that PR, green required checks and resolved reviews. Treat production writes, deploys, DNS, paid services, destructive operations and material product, legal, security, privacy or financial decisions as separately owner-gated.
 
-1. current GitHub `main`;
-2. this `AGENTS.md`;
-3. `docs/AI-CONTROLLER.md` — the human live-status, blocker, and next-action authority;
-4. the active GitHub Issue/PR (or active task brief);
-5. at most one relevant canonical domain document.
+Phase 3 requires resolution of [OD-002](docs/DECISIONS.md). Preserve verified-savings, money-movement and other owner gates. Use [Agent Operations](docs/engineering/AGENT-OPERATIONS.md) for detailed engineering and validation rules. Preserve historical evidence and check current authority before resuming an old prompt.
 
-Use `docs/engineering/AGENT-BRIDGE-PROTOCOL.md` for cross-agent coordination, durable handoffs, collision avoidance, and AI-cost discipline. GitHub is the shared control plane between ChatGPT, Claude, Codex, Copilot, and other coding agents; persist detailed plans and acceptance there once, then use short pointer prompts instead of repeatedly restating context.
+## Engineering and validation
 
-`docs/engineering/AI-RELEASE-STATE.md` is the CI-required machine-readable
-release-state file. Read or update it only when a task needs
-completion/acceptance/workflow state. `docs/AI-HANDOFF.md` is its
-field-compatible legacy adapter for inbound links, not a competing
-human live-status narrative.
+- Act on authorized reversible GREEN work. Document material YELLOW assumptions and complete safe work within the same packet before recording a RED blocker. Never weaken a valid test to make CI green.
+- Preserve React, TypeScript, Vite, Tailwind and Supabase. Git migrations are schema authority. Preserve RLS, tenant isolation, provenance, auditability, demo-data isolation, append-oriented economic history and integer minor-unit money. Protect secrets and private data.
+- Own canonical identity, adoption verification, eligibility and rewards. Prefer authorized interfaces with existing systems. Retain source IDs, provenance, scoped access and auditable conflict handling. Keep clinical history out of unrestricted marketing.
+- Preserve mobile-first, keyboard, accessibility and reduced-motion behavior. Prefer code-first design and existing primitives. Use scoped design skills for meaningful UI changes. Make offer value, eligibility, dates, relevance and evidence clear. Avoid decorative UI that obscures those choices. Publish only supportable partnership, discount, verification, donation, affiliation and outcome claims.
+- Use `scripts/classify-change-impact.sh` and existing deterministic checks. Run CI and Database QA for database/RLS changes. Review material UI at phone, tablet and desktop widths with keyboard/accessibility checks, relevant Playwright coverage and visual evidence where practical. Follow applicable Persona QA and Hosted QA gates. Run the broader Issue #5 acceptance regression before domain cutover. Classify conservatively when impact is uncertain.
 
-Do not load unrelated historical files just for completeness.
+## Checkpoint and recovery
 
-## Current development loop
-
-Use one bounded Issue -> one short-lived branch -> one PR -> one acceptance boundary -> `main`.
-
-- Open implementation PRs as draft when practical.
-- One primary coding agent owns a bounded implementation slice by default.
-- Use specialist design/review agents as independent advisers; do not run competing coding agents on the same code path.
-- GitHub Actions/scripts own deterministic validation: formatting, lint, unit tests, build, migration replay, pgTAP/RLS, Playwright, dependency/security review, and merge evidence.
-- AI is reserved for implementation, product/design reasoning, non-obvious diagnosis, architecture/security reasoning, visual critique, semantic acceptance, and RED decisions.
-- Legacy Phase 2 automation that explicitly targets `build/festival-mvp` is historical/maintenance infrastructure. Do not use it as the target for new design-hardening work unless the workflow is intentionally refactored first.
-
-## Autonomous behavior
-
-- Default to acting, not instructing: if the agent has the required tool/access and the action is safe, simple, reversible, and within approved scope, execute it instead of asking the owner to click, type, merge, or perform the same action manually.
-- Ask the owner to act only when explicit owner judgment/approval is genuinely required, the available tools cannot perform the action, or the action crosses a RED boundary.
-- **GREEN:** decide, implement, test, and continue within the approved packet.
-- **YELLOW:** choose the safest reversible assumption, document it when material, and continue within the approved packet.
-- **RED:** finish safely separable work, record the blocker, update the handoff, and stop narrowly.
-- Fix related in-scope GREEN/YELLOW defects before declaring completion.
-- Never weaken a valid test merely to make CI green.
-
-### Bounded packet contract
-
-This contract applies to Codex, Claude Code, Copilot, ChatGPT and any other agent working in this repository. It replaces the earlier "continuous execution / claim the next safe task" contract (owner decision on Issue #325, 2026-11-25).
-
-- **Complete the one explicitly approved bounded packet, record evidence, and stop.** A further packet needs its own explicit owner authorization.
-- **A `turn:*` label is routing metadata, never authorization.** Authorization is an owner-authored (or owner-recorded) assignment comment that names the scope.
-- Before starting, verify that the handoff names:
-  - the exact repository;
-  - the exact Issue number;
-  - the expected `turn:*` label;
-  - a link to the authorized assignment;
-  - the scope and the stopping condition;
-  - the next baton owner.
-
-  Automated runs also need a unique execution ID. If any of these is missing or does not match, stop and report.
-
-- Within the packet, a commit, PR, CI start or status note is not a stopping point. Finish the packet's own loop (implement → validate → PR → resolve CI → merge only when the packet authorizes it and checks are green → record evidence).
-- If part of the packet hits a RED or owner-blocked boundary, finish the safely separable parts of **the same packet**, record the exact blocker, and stop. Do not pick up other work.
-- Never claim another Issue, queue item or task automatically, even one carrying your `turn:` label.
-- When ending, post the handoff comment (format in `docs/engineering/briefs/agent-baton-handoff.md`), move only that Issue's label to the named next owner, and stop.
-- If the platform or session is about to end mid-packet, write enough durable GitHub state (branch, PR, Issue note, next action) that a fresh session can resume the same packet.
-- Keep end-of-turn narration short.
-
-## Product and design invariants
-
-- React + TypeScript + Vite + Tailwind + Supabase remain the core stack.
-- Git migrations remain the schema source of truth.
-- Preserve RLS, provenance, auditability, demo-data isolation, append-oriented economic history, and integer minor-unit money values.
-- Never fabricate partnerships, verification, donations, discounts, metrics, affiliations, reviews, scarcity, or production facts.
-- Preserve WCAG-minded accessibility, keyboard behavior, reduced-motion support, and mobile-first behavior.
-- Prefer the existing model and stack before adding dependencies, services, frameworks, or parallel data structures.
-- **Code-first design is the default. Figma is not a prerequisite.** Add a design workspace only when collaboration or design-system complexity clearly saves more time than it costs.
-- The Marketplace must communicate tangible user value, offer quality, partner credibility, savings, location/relevance, and shelter impact; do not optimize only for visual polish.
-- Avoid generic AI UI patterns: interchangeable card grids, excessive pills, gratuitous gradients/glassmorphism, unnecessary containers, filler copy, and decoration without hierarchy or product meaning.
-- For material UI work, use the relevant repository skills under `.github/skills/` and seek independent review from the appropriate agents under `.github/agents/`.
-
-## Validation
-
-The native change-impact classifier determines the minimum deterministic checks.
-
-- **Implementation:** CI plus Database QA when database/RLS paths changed.
-- **UI/design:** responsive review at phone/tablet/desktop, keyboard/accessibility review, relevant Playwright coverage, and before/after screenshots when practical.
-- **Acceptance:** Persona QA only for persona-sensitive changes; Hosted QA for product/browser-impacting changes when applicable.
-- **Release readiness:** run the broader Issue #5 human-style/security/accessibility regression before ShelterPawtners domain cutover.
-
-When impact is uncertain, classify conservatively and run the broader deterministic test.
-
-## Completion contract
-
-Before completing/blocking a meaningful task that has a workflow/acceptance
-contract, update `docs/engineering/AI-RELEASE-STATE.md` and its compatible
-`docs/AI-HANDOFF.md` adapter together.
-
-Required top-level fields:
-
-- `STATUS`
-- `CURRENT_PHASE`
-- `CURRENT_CHECKPOINT`
-- `NEXT_CHECKPOINT`
-- `OWNER_DECISION_REQUIRED`
-- `SAFE_TO_CONTINUE`
-- `ACCEPTED_CODE_SHA`
-
-Use `ACCEPTED_CODE_SHA: NONE` until deterministic checkpoint acceptance exists. At `STATUS: COMPLETE`, record the exact accepted code SHA that passed the required acceptance checks.
+Use the [Agent Bridge](docs/engineering/AGENT-BRIDGE-PROTOCOL.md) for exact-issue session recovery and evidence. Keep confidential evidence in approved restricted storage. Update release state only when the authorized task requires it. Edit `docs/engineering/state/release-state.yaml`, generate both adapters with `node scripts/release-state.mjs generate` and validate. Preserve `ACCEPTED_CODE_SHA: NONE` until deterministic acceptance and record the exact accepted SHA at `COMPLETE`.
