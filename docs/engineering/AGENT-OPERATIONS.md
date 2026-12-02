@@ -124,6 +124,21 @@ providers, Supabase/RLS, secrets, or data without explicit authority.
   - the stale clone and its trust entry;
   - the extra-usage cap.
 
+### Installed project skills (Issue #336, 2026-12-02)
+
+- Names: `systematic-debugging`, `test-driven-development` and `verification-before-completion`.
+- Locations: `.claude/skills/` and `.agents/skills/`, with identical content. Each folder holds `SKILL.md` and the upstream MIT `LICENSE`.
+- Source: short LostPaws adaptations of the same-named skills in `obra/superpowers` 7.0.2 at `22f0b463e7a5e579904dd6211a520321035526f7` (MIT). They are not verbatim copies.
+- Text only: no hooks, scripts, commands, MCP or dependencies. The full Superpowers plugin stays disabled. Updates are manual and reviewed.
+- Verified in one primary local checkout while the files were uncommitted:
+  - file checksums matched the reviewed patch;
+  - Claude Code and Codex each listed all three natively in an existing session;
+  - Codex completed one synthetic, in-memory exercise.
+- Not verified: discovery in new sessions or other worktrees, a Claude Code capability exercise, and effect on real product work.
+- The official Supabase guides were already available through existing agent plugins and are not copied into the repository. Impeccable is not installed.
+- The permission-state checks listed above are not all complete; they stay tracked on Issue #336.
+- These skills are guidance only. `AGENTS.md`, release gates and the assigned scope take precedence.
+
 ### Test and browser policy
 
 - Executable specs and CI are primary. "Free" means within the runner allowance.
