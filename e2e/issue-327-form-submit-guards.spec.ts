@@ -1,13 +1,15 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import {
+  APP_ORIGIN,
+  assertIsolatedEnvironment,
+  MOCK_KEY,
+  MOCK_ORIGIN,
+} from "./helpers/intercepted-backend";
 
 // Issue #327: two client-side form defects. Both depend only on response
 // timing, so every backend call is intercepted and held or answered here --
-// nothing reaches a database. The loopback requirement keeps this spec from
-// ever running against a hosted project.
-const supabaseUrl = process.env.PLAYWRIGHT_SUPABASE_URL ?? "";
-const isLoopback = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(
-  supabaseUrl,
-);
+// nothing reaches a database. Runs only under e2e/intercepted.config.ts, which
+// starts its own app server pointed at the mock backend.
 
 const userId = "00000000-0000-4000-8000-000000000327";
 const orgId = "10000000-0000-4000-8000-000000000327";
@@ -24,6 +26,43 @@ async function json(route: Route, body: unknown, status = 200) {
 }
 
 type Handler = (route: Route, path: string, method: string) => Promise<boolean>;
+
+/** Reads the flows make that need no particular data. */
+const emptyReads = new Set(
+  [
+    "adoption_verification_requests",
+    "events",
+    "offers",
+    "organization_partner_profiles",
+    "pet_identifiers",
+    "pet_media",
+    "profiles",
+  ].map((table) => `/rest/v1/${table}`),
+);
+
+/** Requests refused during the current test. */
+let blocked: string[] = [];
+
+/** Installed before any navigation: only the isolated app is let through, and
+ * everything else is refused unless a mock below answers it. */
+async function blockEverythingElse(page: Page) {
+  const context = page.context();
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === APP_ORIGIN) return route.continue();
+    // The stylesheet's font host is not a backend; abort it without failing.
+    if (!/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))
+      blocked.push(`${route.request().method()} ${url.origin}${url.pathname}`);
+    return route.abort("blockedbyclient");
+  });
+  await context.routeWebSocket(
+    (url) => url.host !== new URL(APP_ORIGIN).host,
+    (socket) => {
+      blocked.push(`WEBSOCKET ${new URL(socket.url()).origin}`);
+      void socket.close();
+    },
+  );
+}
 
 async function mockBackend(page: Page, handler: Handler) {
   const user = {
@@ -43,12 +82,12 @@ async function mockBackend(page: Page, handler: Handler) {
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     user,
   };
-  const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
+  const storageKey = `sb-${new URL(MOCK_ORIGIN).hostname.split(".")[0]}-auth-token`;
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
     [storageKey, JSON.stringify(session)],
   );
-  await page.route(`${new URL(supabaseUrl).origin}/**`, async (route) => {
+  await page.context().route(`${MOCK_ORIGIN}/**`, async (route) => {
     const method = route.request().method();
     const path = new URL(route.request().url()).pathname;
     if (method === "OPTIONS")
@@ -61,8 +100,10 @@ async function mockBackend(page: Page, handler: Handler) {
         },
       });
     if (await handler(route, path, method)) return;
-    if (path.startsWith("/auth/")) return json(route, user);
-    return json(route, method === "GET" ? [] : null);
+    if (method === "GET" && path === "/auth/v1/user") return json(route, user);
+    if (method === "GET" && emptyReads.has(path)) return json(route, []);
+    blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
+    return route.abort("blockedbyclient");
   });
 }
 
@@ -72,8 +113,26 @@ function gate() {
   return { open, opened };
 }
 
+/** The default config may use a hosted or already running app, so skip there. */
+function requireInterceptedConfig() {
+  test.skip(
+    !test.info().config.metadata.interceptedBackend,
+    "Run with: npx playwright test -c e2e/intercepted.config.ts",
+  );
+}
+
 test.describe("Issue #327 form submit guards", () => {
-  test.skip(!isLoopback, "Needs a loopback PLAYWRIGHT_SUPABASE_URL.");
+  test.beforeEach(requireInterceptedConfig);
+
+  test.beforeEach(async ({ page, baseURL }) => {
+    expect(baseURL).toBe(APP_ORIGIN);
+    blocked = [];
+    await blockEverythingElse(page);
+  });
+
+  test.afterEach(() => {
+    expect(blocked, "unexpected requests were attempted").toEqual([]);
+  });
 
   for (const [first, second] of [
     ["Save & publish", "Save & publish"],
@@ -221,5 +280,61 @@ test.describe("Issue #327 form submit guards", () => {
     await expect(number).toHaveValue("");
     await expect(issuer).toHaveValue("");
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe("Issue #327 isolation checks", () => {
+  test.beforeEach(requireInterceptedConfig);
+
+  test("unsafe configuration is refused", () => {
+    expect(() => assertIsolatedEnvironment({})).not.toThrow();
+    expect(() =>
+      assertIsolatedEnvironment({
+        PLAYWRIGHT_SUPABASE_URL: MOCK_ORIGIN,
+        PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY: MOCK_KEY,
+      }),
+    ).not.toThrow();
+    for (const [name, value] of [
+      ["PLAYWRIGHT_BASE_URL", "https://hosted.example.invalid"],
+      ["PLAYWRIGHT_BASE_URL", "http://127.0.0.1:5173"],
+      ["PLAYWRIGHT_SKIP_WEBSERVER", "1"],
+      ["PLAYWRIGHT_HOSTED_QA", "true"],
+      ["PW_TEST_REUSE_CONTEXT", "1"],
+      ["PW_TEST_CONNECT_WS_ENDPOINT", "ws://remote.example.invalid"],
+      ["PLAYWRIGHT_SUPABASE_URL", "https://project.example.invalid"],
+      ["VITE_SUPABASE_URL", "http://127.0.0.1:54321"],
+      ["PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY", "other-key"],
+      ["VITE_SUPABASE_PUBLISHABLE_KEY", "other-key"],
+    ])
+      expect(() => assertIsolatedEnvironment({ [name]: value })).toThrow(name);
+  });
+
+  test("unexpected backend requests are blocked", async ({ page }) => {
+    blocked = [];
+    await blockEverythingElse(page);
+    await mockBackend(page, async () => false);
+    await page.goto("/robots.txt");
+
+    const targets = [
+      "https://hosted.example.invalid/rest/v1/offers",
+      "http://127.0.0.1:54321/rest/v1/offers",
+      `${MOCK_ORIGIN}/rest/v1/unlisted_table`,
+      `${MOCK_ORIGIN}/rest/v1/rpc/unlisted_function`,
+    ];
+    const outcomes = await page.evaluate(
+      (urls) =>
+        Promise.all(
+          urls.map((url) =>
+            fetch(url, { method: "POST" }).then(
+              () => "reached",
+              () => "blocked",
+            ),
+          ),
+        ),
+      targets,
+    );
+
+    expect(outcomes).toEqual(targets.map(() => "blocked"));
+    expect(blocked.sort()).toEqual(targets.map((url) => `POST ${url}`).sort());
   });
 });

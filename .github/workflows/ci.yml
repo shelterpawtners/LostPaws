@@ -82,13 +82,10 @@ jobs:
         run: bash scripts/install-playwright-chromium.sh
       - name: Run public browser regressions
         run: npm run test:e2e:public
-      # Every backend call is intercepted by the spec; the loopback address is
-      # never served and no Supabase stack or credential is involved.
+      # Starts its own app server against a mock backend that is never served;
+      # no Supabase stack or credential is involved.
       - name: Run intercepted form-submit regressions
-        env:
-          PLAYWRIGHT_SUPABASE_URL: http://127.0.0.1:54399
-          PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY: mock-publishable-key
-        run: npx playwright test e2e/issue-327-form-submit-guards.spec.ts
+        run: npx playwright test -c e2e/intercepted.config.ts
 
   ci-gate:
     name: CI Gate

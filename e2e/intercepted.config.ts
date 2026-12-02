@@ -1,0 +1,40 @@
+import { defineConfig, devices } from "@playwright/test";
+import {
+  APP_ORIGIN,
+  assertIsolatedEnvironment,
+  MOCK_KEY,
+  MOCK_ORIGIN,
+} from "./helpers/intercepted-backend";
+
+// Run with: npx playwright test -c e2e/intercepted.config.ts
+// Deliberately independent of playwright.config.ts, which allows hosted base
+// URLs and reusing whatever server is already running.
+assertIsolatedEnvironment(process.env);
+
+const { hostname, port } = new URL(APP_ORIGIN);
+
+export default defineConfig({
+  testDir: ".",
+  testMatch: "issue-327-form-submit-guards.spec.ts",
+  outputDir: "../test-results",
+  forbidOnly: Boolean(process.env.CI),
+  reporter: "line",
+  metadata: { interceptedBackend: true },
+  use: {
+    baseURL: APP_ORIGIN,
+    serviceWorkers: "block",
+    trace: "retain-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: `npm run dev -- --host ${hostname} --port ${port} --strictPort`,
+    cwd: "..",
+    url: APP_ORIGIN,
+    reuseExistingServer: false,
+    env: {
+      VITE_SUPABASE_URL: MOCK_ORIGIN,
+      VITE_SUPABASE_PUBLISHABLE_KEY: MOCK_KEY,
+      VITE_ADMIN_QA_MODE_ENABLED: "false",
+    },
+  },
+});
