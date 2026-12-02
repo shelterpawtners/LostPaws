@@ -21,3 +21,11 @@ Rules:
 - Mark demo imports explicitly and exclude them from metrics and communications.
 - Treat aggregate benchmarks as research data until license and intended use are confirmed.
 - Keep full microchip values private by default.
+
+## Crosswalk method for future authorized work
+
+Use Shelter Animals Count reporting definitions for aggregate intake and outcome concepts. Preserve source version, cohort, denominator, coverage, collection date and permitted use. Keep aggregate research data separate from operational pet records. Verify redistribution rights before copying data or vocabularies.
+
+For each candidate source use a documented contract and a synthetic or authorized sample. Record exact field, data type, cardinality, unit and precision, code system and allowed values, collection requirement, purpose, sensitivity and consent, provenance and verification, current table/column mapping, proposed gap, import/export direction, conflict behavior, validation and source access/license. Check migrations and tests before adding schema.
+
+Own identity, guardianship, verification, eligibility and reward rules. Prefer authorized versioned adapters, scoped and revocable access, source-scoped identifiers, staged validation, explicit conflict review and auditable replay. Reuse canonical entities and preserve original meaning. Document vendor-by-vendor data coverage and partner feasibility separately. A documented interface is only a candidate until authorized and tested.

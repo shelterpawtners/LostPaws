@@ -1,108 +1,47 @@
 # Agent Bridge Protocol
 
-Status: CANONICAL
-Owner: Repository operations
+## Session recovery
 
-## Purpose
+Start with the exact repository, Issue and owner approval. Verify remote `main`, current ref/worktree, relevant drafts, Issue state, expected turn if one exists, and any ownership conflict. After more than seven days away, reconcile current refs, open work and reported versus verified launch state before any new execution. Stop at reconciliation unless the owner explicitly authorized the next packet. For a resumed task, recover its latest durable checkpoint and compare its source SHA and scope against current state.
 
-GitHub is the shared durable control plane for ChatGPT, Claude Code, Codex, Copilot, and any other coding agent. Human chat is not the system of record for active work.
+Read [AGENTS.md](../../AGENTS.md), the [AI Controller](../AI-CONTROLLER.md) and the exact Issue/PR. Open a relevant domain document or [decision](../DECISIONS.md) when needed. If the authority or blocker is unclear, record the gap and hold the affected action. Native memory can supply search hints. A discrepancy between tools or stale memory is resolved against the exact source and its current revision. Confirm decisions, release state and authorization in their authoritative records.
 
-The goal is to minimize repeated context, AI cost, swivel-chair handoffs, and idle agent time while keeping ownership and RED boundaries explicit.
+Reuse a healthy session for the same packet or PR when the context is still useful. For a new workstream, exhausted context or an independent review, start a fresh session from the exact Issue and its latest durable checkpoint. Keep one owner-started session per packet and verify that no other session is writing to the same branch.
 
-## Authority chain
+Offer a direct Codex handoff with the owner's approval when supported. Verify that the destination received the exact assignment. A handoff may open a new chat. For Claude Code, use a short invocation pointer until direct delivery is verified.
 
-For every meaningful task, use this order:
+Example pointer:
 
-1. current GitHub `main`;
-2. `AGENTS.md`;
-3. `docs/AI-CONTROLLER.md`;
-4. the active GitHub Issue/PR or task brief;
-5. only the one canonical domain document needed for that task;
-6. `docs/engineering/state/release-state.yaml` only when workflow/acceptance state is needed.
+> In `shelterpawtners/LostPaws`, recover Issue #NNN and the owner approval at the supplied permalink. Use the expected turn if specified. Verify source SHA and current blockers. Work only within the approved scope and stop after its defined checkpoint. Return the evidence and next owner to the same Issue or PR.
 
-Newer explicit owner direction and the active Issue/PR supersede stale narrative text. Historical material under `docs/archive/**` is evidence only and must not be loaded for routine work.
+## Where knowledge lives
 
-## Shared-memory rule
+- Exact Issue: approval, scope, acceptance and bounded checkpoint. PR: exact diff, review, test and deployment evidence as applicable.
+- [AI Controller](../AI-CONTROLLER.md): current human priorities and blockers. [Decisions](../DECISIONS.md): approved decisions and unresolved gates. [Documentation guide](../README.md): domain sources and reusable practices.
+- `state/release-state.yaml`: writable machine contract. Generated adapters serve CI and legacy links. Only authorized release work changes the contract.
+- Private native memory: local reminders and search pointers. Approved restricted storage: confidential business, IP, security or customer material. Use sanitized references in public records and avoid raw transcripts or automatic memory synchronization into Git.
 
-Detailed plans, acceptance criteria, blockers, and agent handoffs belong in GitHub once. Do not repeatedly paste the same plan into Claude, Codex, Copilot, and ChatGPT prompts.
+## Ownership and cost
 
-Use:
+Use one implementation owner per slice. Claude Code is a default feature implementation option when selected. Codex executes assigned engineering work and provides selective independent assurance. Copilot assists the developer locally. ChatGPT supports founder decisions and strategy, ChatGPT Work handles substantial research and cross-application work, and Cowork supports commercial, creative and operational work. Keep coordination and routine validation deterministic. Avoid duplicate implementation and routine model calls for state routing. The owner selects the tool per assignment. For the proposed notify-only Tier 0, see the [baton brief](briefs/agent-baton-handoff.md). Automated agent execution is disabled.
 
-- active Issue: scope, acceptance, priority, task ownership;
-- PR: implementation evidence and review discussion;
-- `.github/agent-ops/*`: machine-readable queue/claim/run state when applicable;
-- controller: compact human priority and blocker pointer only;
-- release state: generated/CI workflow state only.
+## Work notifications for owner decisions
 
-Prompts should normally be pointers, not restatements. Preferred form:
+The owner approved one read-only ChatGPT Work notification task for supported PR events in this repository. Prefer narrow filters for completion, ready-for-review and meaningful review events. Inspect the relevant Issue, PR and exact completion checkpoint, plus open issues labeled `turn:owner`. Use a manual status check for issue-only handoffs. [Owner approval and setup status on #10](https://github.com/shelterpawtners/LostPaws/issues/10#issuecomment-7337314341)
 
-`Refresh main. Read AGENTS.md, AI-CONTROLLER.md, and the active work issue. Continue the highest-priority task you own under the repository rules.`
+Deduplicate by event or checkpoint identity where supported. Send a notification only for a new actionable decision or material blocker. Present up to three decisions with a recommendation, business impact, what can continue, exact GitHub links and one bounded next assignment. Report implementation, checks, deployment and owner acceptance separately. Owner approval still applies to the proposed action and its deployment effects.
 
-## Ownership and collision avoidance
+The task may read GitHub and notify the owner. GitHub writes, agent execution, merges, deployments, database writes, permission changes and spending require separate authorization. Activation and verification are pending. Keep the previous schedules disabled and track the first normal qualifying event and deduplication in #10.
 
-One primary coding agent owns one bounded code path at a time.
+## Durable checkpoint
 
-- Claude: prefer cross-cutting state/auth/RLS/data-flow diagnosis, ambiguous product-state issues, and difficult integration work.
-- Codex: prefer bounded implementation, UI, tests, validation, and low-conflict follow-on work.
-- Copilot: prefer local developer assistance, scoped edits, and specialist repository instructions.
-- ChatGPT: prefer control-tower reasoning, owner decisions, prioritization, review, and direct GitHub coordination when available.
+Write a brief checkpoint before transfer, compaction, suspension or completion. Include:
 
-These are cost/coordination defaults, not capability limits. The active Issue may assign work differently.
+- Date, repository, exact Issue/PR or private task ID, expected turn if applicable and owner authorization reference.
+- Permitted scope, stopping condition, owner of the next step and execution ID when applicable. Use `manual` for an owner-started baton handoff.
+- Status, base/head SHAs, changed paths or approved artifact references, checks run and exact outcomes. Distinguish merged, deployed and accepted.
+- Decisions with sources and canonical destinations, remaining blockers, one next bounded action, and sensitivity classification.
 
-Before editing, refresh `main` and check the active Issue/PR and agent queue. If another agent owns the same files or code path, take a different independent task rather than competing.
+For an owner decision, link the exact ask and state the recommended choice, what approval changes, what can continue meanwhile and a reply the owner can use. Where the packet authorizes label changes, route to the owner until the decision is recorded. Keep routine handoffs in GitHub.
 
-## Continuous execution
-
-A status update, commit, PR creation, CI start, merge, deployment, queue update, or checkpoint is not a voluntary stopping point.
-
-For approved GREEN/YELLOW work, continue:
-
-`claim -> implement -> focused validation -> PR -> resolve CI -> merge when authorized/green -> hosted/staging verification -> durable state update -> refresh main -> next safe task`
-
-If one task is RED or owner-blocked, record the exact blocker and continue the highest-priority independent safe task.
-
-Stop voluntarily only when all remaining work is RED/owner-blocked/deferred, access is unavailable and no independent safe work remains, or the execution environment actually terminates.
-
-## Merge rule
-
-A bounded PR may be merged by the active coding agent when all of the following are true:
-
-- the work is already authorized by the owner, active Issue, controller, or newer explicit direction;
-- required checks are green;
-- the PR does not cross a RED boundary;
-- there is no unresolved required review or material conflict.
-
-Do not send routine merge work back to the owner merely because a PR exists. Phase gates and RED decisions remain owner-gated.
-
-## Cost discipline
-
-Use deterministic automation for deterministic work. Do not spend AI credits on repeated CI polling, formatting, dependency bookkeeping, or rereading broad project history.
-
-Prefer:
-
-- GitHub Actions/scripts for repeatable validation;
-- one coding agent per bounded implementation;
-- targeted file reads/searches instead of repository-wide rediscovery;
-- short pointer prompts after durable state is written;
-- GitHub checkpoints before context/cache/session exhaustion.
-
-When a model reports low context, prompt-cache expiry, credit pressure, or session limits, externalize remaining state to GitHub immediately and continue from the durable issue/PR rather than expanding the prompt.
-
-## Required checkpoint format
-
-Before a session ends or ownership changes, write a concise durable checkpoint containing only:
-
-- completed PRs/SHAs;
-- current task and exact state;
-- hosted/staging PASS/FAIL where relevant;
-- exact blocker or owner decision, if any;
-- next safe action;
-- next agent owner, if assigned.
-
-Do not duplicate long investigation narratives already present in Issues/PRs.
-
-## Tool/location independence
-
-These rules apply regardless of where the coding agent runs: VS Code extension, terminal/CLI, desktop application, cloud agent, Codespace, Work session, or other supported environment.
-
-The repository is the continuity layer. A local IDE session must never become the only place where active state exists.
+Keep creative artifacts and manifests within their authorized workspaces. Preserve the same checkpoint fields across ChatGPT, Claude Code, Codex and Cowork. See [AGENTS.md](../../AGENTS.md) for the packet and merge rules.
