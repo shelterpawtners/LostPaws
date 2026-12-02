@@ -285,7 +285,7 @@ jobs:
 
             await page.goto(`${process.env.SITE_URL}/login`, { waitUntil: 'networkidle' });
             await page.getByLabel('Email address').fill(process.env.QA_GUARDIAN_EMAIL);
-            await page.getByLabel('Password').fill(process.env.QA_GUARDIAN_PASSWORD);
+            await page.getByLabel('Password', { exact: true }).fill(process.env.QA_GUARDIAN_PASSWORD);
             await page.getByRole('button', { name: 'Sign in' }).click();
             await page.waitForURL(/\/LostPaws\/dashboard$/, { timeout: 20000 });
             await page.locator('#main').waitFor({ state: 'visible', timeout: 15000 });
