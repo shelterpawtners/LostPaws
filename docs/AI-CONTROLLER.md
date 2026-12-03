@@ -22,7 +22,7 @@ Reconciled 2026-12-02 against `main` at `1354f785e1f76b18f58e356221d478155d0608e
 
 The release gate is closed: `release-state.yaml` is `STATUS: BLOCKED`, `OWNER_DECISION_REQUIRED: YES`, `SAFE_TO_CONTINUE: NO`, with no accepted code or deployed SHA. The state is not authorization, and PR-triggered Hosted QA and Persona QA skip. Resume only on an explicit owner authorization recorded on a GitHub Issue, one bounded packet at a time.
 
-**Outstanding assignment.** Codex holds a read-only compatibility review of PR #318 (October Data API grants) under Issue #316 ([assignment](https://github.com/shelterpawtners/LostPaws/issues/316#issuecomment-7365619116)). No result is recorded yet. #318 is open, unmerged and reported as conflicting with `main`. Merge and hosted application need separate owner approval.
+**#316 / #318 (October Data API grants).** Codex completed the read-only compatibility review ([result](https://github.com/shelterpawtners/LostPaws/issues/316#issuecomment-7366130832)): one workflow conflict in `ci.yml`, current hosted grant parity unknown, and hosted metadata to reconcile before integration. #318 is open, unmerged and conflicting with `main`. **Next owner approval:** one read-only hosted metadata pass as worded in that result. Integration, merge with its automatic deployment, and any hosted apply each need separate approval.
 
 ### Completed since the 2026-11 pause
 
@@ -44,7 +44,7 @@ Synthetic writes need a separately approved isolated target. Do not create synth
 
 Comprehensive adoption-benefit eligibility also remains pending where applicable. Narrow CRUD audit gaps for pets/passports and requester cancellation remain backlog.
 
-**Owner decision needed:** whether the September #283 acceptance still counts for that path, or the path must be rerun on current `main`.
+**Owner decision (2026-12-02):** rerun the #283 offer path on current `main` as part of hosted acceptance. The September result is historical and does not satisfy it. The rerun needs a real authorized vendor account and its own authorization; this decision does not open the release gate.
 
 ### Recovery and safety prerequisites
 
@@ -52,7 +52,7 @@ Details stay in private records; do not copy them into the repository.
 
 - A hosted backup and restore plan is needed before real customer data grows.
 - Before any hosted apply for #318: reconcile hosted migration history, verify backup and recovery, preview the SQL and obtain release approval.
-- Migration history: #318 records the persistence-recovery migration as hosted version `20260916091931` (repository file `20260916090000`); the hosted status of `20260916135500` (#300) is unconfirmed. The September report of applied migrations has not been independently reverified. Do not retry or replay historical migrations.
+- Migration history: #318 records the persistence-recovery migration as hosted version `20260916091931` (repository file `20260916090000`); `20260916135500` (#300) is reported applied by name with no hosted version recorded. Both are pending reconciliation. A bulk push is unsuitable while histories differ. Do not retry or replay historical migrations.
 - The local permission-state checks listed in [Agent Operations](engineering/AGENT-OPERATIONS.md#tooling-shortlist-for-controlled-planning) are not all complete; they are tracked on #336. Resolve them before hosted-connected agent work.
 
 ### History
