@@ -328,8 +328,14 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "What does it cost a business to join?",
     answer:
-      "Registration and publishing offers are free. Businesses registering before January 1, 2027 are intended to keep a free founding account with no future subscription fee for that account; final terms are still being confirmed before launch.",
+      "Registration and publishing offers are free. Businesses registering before January 1, 2027 are intended to keep a free founding account with no future subscription fee for that account. Advanced insights and email messages to customers who opt in are planned and not available yet; the founding account is intended to include them, within fair-use limits, when they launch. Text messaging is not included, and optional extras may have their own fees, shown before you turn them on. Final terms are still being confirmed before launch.",
     audience: "Vendors and businesses",
+  },
+  {
+    question: "Where is ShelterPawtners available?",
+    answer:
+      "You can sign up from anywhere in the United States. Our current focus is Metro Detroit and the state of Michigan, so there may be few or no local businesses and offers near you yet.",
+    audience: "Everyone",
   },
   {
     question: "Am I required to donate to participate as a business?",
