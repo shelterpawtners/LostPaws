@@ -16,15 +16,50 @@ Use `docs/engineering/AGENT-OPERATIONS.md` for detailed operating rules. Do
 not treat dated prompts or archived material under `docs/archive/**` as live
 status.
 
-## Active issue
+## Active work and remaining acceptance
 
-**#283 — Launch P1 (User CRUD, Human/RAVE simple mode, media uploads).** P1-A through P1-D, including the persistence recovery in PR #294, are merged. Hosted migrations `20260916070000` and the persistence-recovery migration were reported applied and verified in September; do not retry or replay them. That report has not been independently reverified since the pause: #318 records the persistence-recovery version in hosted history as `20260916091931` (repo file `20260916090000`), and the hosted status of `20260916135500` (#300) is unconfirmed. Reconcile hosted migration history privately before any new hosted apply. The only remaining acceptance gate is a real authorized RAVE-vendor/business identity: save/reload a Human/RAVE offer, upload/reload its cover image, associate Lost Lands, publish, and verify the RAVE Marketplace plus Lost Lands surface. Do not create synthetic public vendor data to bypass this. The narrow CRUD audit gaps for pets/passports and requester cancellation are backlog, not launch blockers.
+Reconciled 2026-12-02 against `main` at `1354f785e1f76b18f58e356221d478155d0608e4`. Verify newer `main` and Issue records before relying on this snapshot.
 
-**#273 — Launch Stabilization (Vendor Account, Event Offers, LostPaws Messaging & Swag Requests).** P0-A returning business lifecycle (#275), P0-B Event→Offer republish clarity/regression (#277), Swag catalog requestability with signed-in autofill (#280), and LostPaws vendor messaging (#285) are merged and verified. The only remaining work is the final hosted chain on Issue #273; do not duplicate the detailed plan here.
+The release gate is closed: `release-state.yaml` is `STATUS: BLOCKED`, `OWNER_DECISION_REQUIRED: YES`, `SAFE_TO_CONTINUE: NO`, with no accepted code or deployed SHA. The state is not authorization, and PR-triggered Hosted QA and Persona QA skip. Resume only on an explicit owner authorization recorded on a GitHub Issue, one bounded packet at a time.
 
-**Mobile-first forms sprint (owner priority) — merged to `main` in #310 (`126d052`, includes #309).** Single-column Dashboard, Manage Offers (Quick Offer + phone-first layout), fast business signup, fast guardian pet entry, auth/events/marketplace/learn stacking at <=1023px. Briefs: `docs/engineering/briefs/mobile-forms-standard.md` and slice briefs. Remaining: owner phone review and isolated signed-in QA. Use a separately approved target for synthetic writes and record any defects in a bounded Issue.
+**#316 / #318 (October Data API grants).** Codex completed the read-only compatibility review ([result](https://github.com/shelterpawtners/LostPaws/issues/316#issuecomment-7366130832)): one workflow conflict in `ci.yml`, current hosted grant parity unknown, and hosted metadata to reconcile before integration. #318 is open, unmerged and conflicting with `main`. **Next owner approval:** one read-only hosted metadata pass as worded in that result. Integration, merge with its automatic deployment, and any hosted apply each need separate approval.
 
-**Restart after the 2026-10 to 2026-11 pause (2026-11-25; Issue #325).** The release acceptance gate is closed: `release-state.yaml` is `STATUS: BLOCKED`, `OWNER_DECISION_REQUIRED: YES`, `SAFE_TO_CONTINUE: NO`, so PR-triggered Hosted QA and Persona QA skip and no agent may treat the state as authorization. The [November 26 public smoke](https://github.com/shelterpawtners/LostPaws/issues/326#issuecomment-7199060873) verified the production revision at `126d052`. The configured QA URL pointed to production. Signed-in #273/#283 and the #310 real-phone review remain pending and require separate QA authorization. This is historical deployment evidence. #318 (October Data API grants) is open and needs fresh evidence plus a separate merge and hosted-apply authorization. A private security item is open with the owner. The September UAT sprint queue (`.github/agent-ops/uat-*.yaml`, `docs/operations/UAT-OVERNIGHT-OPERATIONS.md`) is historical. No workflow or script reads it, so its HISTORICAL header plus the closed state gate are the only lock; moving it under `docs/archive/` is a separate follow-up. Resume only on an explicit owner authorization recorded on a GitHub Issue, one bounded packet at a time.
+### Completed since the 2026-11 pause
+
+Merge, deployment and local results below are not release acceptance.
+
+- **Security integration:** #331 merged, hosted state verified read-only and the advisory published ([checkpoint](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7336748364)). Do not re-apply the migration.
+- **AI governance and instructions:** #324 merged ([checkpoint](https://github.com/shelterpawtners/LostPaws/issues/326#issuecomment-7360856339)).
+- **Product regressions:** Quick Offer double submission and the Passport microchip form reset fixed in #335 ([checkpoint](https://github.com/shelterpawtners/LostPaws/issues/327#issuecomment-7361902337)). Evidence is intercepted-backend tests and CI; no real-backend, hosted or phone check.
+- **Local checkout and skills:** three project skills merged in #337 and the primary checkout synchronized. Codex discovery after the sync is not verified ([checkpoint](https://github.com/shelterpawtners/LostPaws/issues/336#issuecomment-7365645255)).
+- **Local QA baseline:** the owner accepted the synthetic local results as the development baseline ([decision](https://github.com/shelterpawtners/LostPaws/issues/330#issuecomment-7336048840)). Local acceptance only.
+
+### Launch acceptance still open
+
+Synthetic writes need a separately approved isolated target. Do not create synthetic public vendor data.
+
+- **#273:** after the merged messaging change (#285), run the hosted chain: LostPaws landing, vendor signup or returning business management, event-linked offer publish, public event offer visibility, Swag request. Close the issue only when hosted-verified.
+- **#283:** the September records report owner acceptance of one path: a new Human/RAVE offer saved, published, associated with Lost Lands and visible in both surfaces ([record](https://github.com/shelterpawtners/LostPaws/issues/283#issuecomment-5704516559)). It predates #303, #310 and #335. Afterwards a vendor signup/onboarding pass with a real authorized email was requested ([record](https://github.com/shelterpawtners/LostPaws/issues/283#issuecomment-5704850959)). The issue's full chain also covers photo upload and reload, offer edit, pause and delete, and event create, edit, publish and remove. No record shows that signup pass or full chain accepted.
+- **#310:** owner real-phone review and isolated signed-in QA of the mobile-first forms.
+
+Comprehensive adoption-benefit eligibility also remains pending where applicable. Narrow CRUD audit gaps for pets/passports and requester cancellation remain backlog.
+
+**Owner decision (2026-12-02):** rerun the #283 offer path on current `main` as part of hosted acceptance. The September result is historical and does not satisfy it. The rerun needs a real authorized vendor account and its own authorization; this decision does not open the release gate.
+
+### Recovery and safety prerequisites
+
+Details stay in private records; do not copy them into the repository.
+
+- A hosted backup and restore plan is needed before real customer data grows.
+- Before any hosted apply for #318: reconcile hosted migration history, verify backup and recovery, preview the SQL and obtain release approval.
+- Migration history: #318 records the persistence-recovery migration as hosted version `20260916091931` (repository file `20260916090000`); `20260916135500` (#300) is reported applied by name with no hosted version recorded. Both are pending reconciliation. A bulk push is unsuitable while histories differ. Do not retry or replay historical migrations.
+- The local permission-state checks listed in [Agent Operations](engineering/AGENT-OPERATIONS.md#tooling-shortlist-for-controlled-planning) are not all complete; they are tracked on #336. Resolve them before hosted-connected agent work.
+
+### History
+
+- Merged before the pause: #283 P1-A to P1-D with persistence recovery (#294), RAVE publish validation (#300), #273 slices (#275, #277, #280, #285) and the mobile-first forms sprint (#310, `126d052`).
+- The [November 26 public smoke](https://github.com/shelterpawtners/LostPaws/issues/326#issuecomment-7199060873) verified production at `126d052`; the configured QA URL pointed to production. This does not describe current deployments.
+- The September UAT sprint queue (`.github/agent-ops/uat-*.yaml`, `docs/operations/UAT-OVERNIGHT-OPERATIONS.md`) is historical. No workflow or script reads it, so its HISTORICAL header plus the closed state gate are the only lock; moving it under `docs/archive/` is a separate follow-up.
 
 ## Current status
 
@@ -86,10 +121,10 @@ intentionally non-blocking or owner-gated, not implementation work:
    and dead-legal-scaffolding debt found during the migration; neither
    blocks anything, both are tracked there rather than in a dated status
    narrative.
-5. **Recommended freeze SHA: the merge commit that lands the last of the
-   AI-first migration PRs.** `npm run check` (lint/typecheck/release-state
-   check/50 unit tests) and `npm run build` both pass on every migration
-   branch prior to merge.
+5. **Historical (September 2026), not a current instruction.** The recommended
+   freeze SHA was the merge commit of the last AI-first migration PR, with
+   `npm run check` (lint/typecheck/release-state check/50 unit tests) and
+   `npm run build` passing on every migration branch prior to merge.
 
 ## Boundaries
 
