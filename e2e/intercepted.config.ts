@@ -15,7 +15,10 @@ const { hostname, port } = new URL(APP_ORIGIN);
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "issue-327-form-submit-guards.spec.ts",
+  testMatch: [
+    "issue-327-form-submit-guards.spec.ts",
+    "issue-310-vendor-follow-ups.spec.ts",
+  ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
   reporter: "line",

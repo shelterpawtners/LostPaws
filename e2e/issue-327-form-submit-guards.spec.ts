@@ -1,111 +1,27 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   APP_ORIGIN,
   assertIsolatedEnvironment,
   MOCK_KEY,
   MOCK_ORIGIN,
 } from "./helpers/intercepted-backend";
+import {
+  blocked,
+  blockEverythingElse,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
 
 // Issue #327: two client-side form defects. Both depend only on response
 // timing, so every backend call is intercepted and held or answered here --
 // nothing reaches a database. Runs only under e2e/intercepted.config.ts, which
 // starts its own app server pointed at the mock backend.
 
-const userId = "00000000-0000-4000-8000-000000000327";
 const orgId = "10000000-0000-4000-8000-000000000327";
 const offerId = "20000000-0000-4000-8000-000000000327";
 const petId = "30000000-0000-4000-8000-000000000327";
-
-async function json(route: Route, body: unknown, status = 200) {
-  await route.fulfill({
-    status,
-    contentType: "application/json",
-    headers: { "access-control-allow-origin": "*" },
-    body: JSON.stringify(body),
-  });
-}
-
-type Handler = (route: Route, path: string, method: string) => Promise<boolean>;
-
-/** Reads the flows make that need no particular data. */
-const emptyReads = new Set(
-  [
-    "adoption_verification_requests",
-    "events",
-    "offers",
-    "organization_partner_profiles",
-    "pet_identifiers",
-    "pet_media",
-    "profiles",
-  ].map((table) => `/rest/v1/${table}`),
-);
-
-/** Requests refused during the current test. */
-let blocked: string[] = [];
-
-/** Installed before any navigation: only the isolated app is let through, and
- * everything else is refused unless a mock below answers it. */
-async function blockEverythingElse(page: Page) {
-  const context = page.context();
-  await context.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin === APP_ORIGIN) return route.continue();
-    // The stylesheet's font host is not a backend; abort it without failing.
-    if (!/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))
-      blocked.push(`${route.request().method()} ${url.origin}${url.pathname}`);
-    return route.abort("blockedbyclient");
-  });
-  await context.routeWebSocket(
-    (url) => url.host !== new URL(APP_ORIGIN).host,
-    (socket) => {
-      blocked.push(`WEBSOCKET ${new URL(socket.url()).origin}`);
-      void socket.close();
-    },
-  );
-}
-
-async function mockBackend(page: Page, handler: Handler) {
-  const user = {
-    id: userId,
-    aud: "authenticated",
-    role: "authenticated",
-    email: "issue-327@example.invalid",
-    app_metadata: {},
-    user_metadata: {},
-    created_at: "2026-01-01T00:00:00Z",
-  };
-  const session = {
-    access_token: "mock-access-token",
-    refresh_token: "mock-refresh-token",
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user,
-  };
-  const storageKey = `sb-${new URL(MOCK_ORIGIN).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript(
-    ([key, value]) => window.localStorage.setItem(key, value),
-    [storageKey, JSON.stringify(session)],
-  );
-  await page.context().route(`${MOCK_ORIGIN}/**`, async (route) => {
-    const method = route.request().method();
-    const path = new URL(route.request().url()).pathname;
-    if (method === "OPTIONS")
-      return route.fulfill({
-        status: 204,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-headers": "*",
-          "access-control-allow-methods": "*",
-        },
-      });
-    if (await handler(route, path, method)) return;
-    if (method === "GET" && path === "/auth/v1/user") return json(route, user);
-    if (method === "GET" && emptyReads.has(path)) return json(route, []);
-    blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
-    return route.abort("blockedbyclient");
-  });
-}
 
 function gate() {
   let open!: () => void;
@@ -113,20 +29,12 @@ function gate() {
   return { open, opened };
 }
 
-/** The default config may use a hosted or already running app, so skip there. */
-function requireInterceptedConfig() {
-  test.skip(
-    !test.info().config.metadata.interceptedBackend,
-    "Run with: npx playwright test -c e2e/intercepted.config.ts",
-  );
-}
-
 test.describe("Issue #327 form submit guards", () => {
   test.beforeEach(requireInterceptedConfig);
 
   test.beforeEach(async ({ page, baseURL }) => {
     expect(baseURL).toBe(APP_ORIGIN);
-    blocked = [];
+    resetBlocked();
     await blockEverythingElse(page);
   });
 
@@ -310,7 +218,7 @@ test.describe("Issue #327 isolation checks", () => {
   });
 
   test("unexpected backend requests are blocked", async ({ page }) => {
-    blocked = [];
+    resetBlocked();
     await blockEverythingElse(page);
     await mockBackend(page, async () => false);
     await page.goto("/robots.txt");
