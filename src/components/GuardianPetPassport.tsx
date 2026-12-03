@@ -55,6 +55,7 @@ export function GuardianPetPassport({
   session: Session | null;
   petId: string;
 }) {
+  const [verificationSummary, setVerificationSummary] = useState("");
   const [pet, setPet] = useState<PassportPet | null>(null);
   const [form, setForm] = useState<PassportForm>(emptyForm);
   const [relationship, setRelationship] = useState("");
@@ -515,17 +516,14 @@ export function GuardianPetPassport({
             <details className="gfAccordion">
               <summary>
                 <span className="gfAccordionTitle">Adoption verification</span>
-                <span className="gfAccordionHint">
-                  {pet.adopted_self_reported
-                    ? "In progress or verified"
-                    : "Not started"}
-                </span>
+                <span className="gfAccordionHint">{verificationSummary}</span>
               </summary>
               <div className="gfAccordionBody">
                 <GuardianAdoptionVerification
                   session={session}
                   petId={pet.id}
                   petName={pet.name}
+                  onSummaryChange={setVerificationSummary}
                   canEdit={canEdit}
                 />
               </div>

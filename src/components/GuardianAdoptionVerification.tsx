@@ -49,11 +49,14 @@ export function GuardianAdoptionVerification({
   petId,
   petName,
   canEdit,
+  onSummaryChange,
 }: {
   session: Session | null;
   petId: string;
   petName: string;
   canEdit: boolean;
+  /** Short state of the latest request, for a collapsed section heading. */
+  onSummaryChange?: (summary: string) => void;
 }) {
   const [verification, setVerification] = useState<Verification | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,10 +82,15 @@ export function GuardianAdoptionVerification({
     setLoading(false);
     if (error) {
       setStatus(error.message);
+      onSummaryChange?.("Status unavailable");
       return;
     }
-    setVerification((data as Verification | null) || null);
-  }, [petId, session]);
+    const latest = (data as Verification | null) || null;
+    setVerification(latest);
+    onSummaryChange?.(
+      latest ? statusLabels[latest.status] || latest.status : "Not started",
+    );
+  }, [petId, session, onSummaryChange]);
 
   useEffect(() => {
     void load();
