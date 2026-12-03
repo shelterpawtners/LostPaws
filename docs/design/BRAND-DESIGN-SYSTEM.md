@@ -4,6 +4,12 @@
 
 This document preserves the established ShelterPawtners brand direction. ShelterPawtners black-text, white-text, and icon-only PNG assets and a LostPaws PNG asset were supplied and visually reviewed on September 5, 2026. They have not yet been committed as production assets. Permanent hex values, final typography, vector masters, and asset-specific visual tokens are not established. Derive final colors from the actual ShelterPawtners logo assets when available, with accessible functional variants where necessary.
 
+## Approved C2 experience direction (2026-12-03)
+
+[Owner-approved prototype](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371360837), version 1796283833-d30e, incorporates revisions 6–8. These are approved direction and scoped prototype tokens, not a formal accessibility audit or implementation authorization. Use light surfaces, light header and bottom navigation, deliberately dark logo square, and one dark website area (footer); app screens have no dark area beyond the logo treatment. Step-by-step signup uses one decision per screen, progressive disclosure and an offer preview. Use the shared two-tier reward presentation wherever applicable, updated to match the [later owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791) including certified-only free-item/buy-one options.
+
+Semantic accents: Pets `#7c2db8`; People `#0a7874`; Business `#3354c4`; Navy `#13213b`. Use solid scoped accents across shared components, not a gradient on every action. Reserve the gradient `#8b26c9 → #3d62dd → #0b807c` for Certified Shelter Pets and the homepage headline word. Labels and status meaning must remain independent of color. Prototype colors still require formal contrast checks. Final typography, photography rights, guardian photo reuse, tablet layouts and all interactive states remain subject to review; no blanket image permissions. Existing imagery safeguards remain in force.
+
 ## Visual character
 
 The experience should feel modern, premium, forward thinking, warm, hopeful, credible, emotionally engaging, technology enabled, and community driven. Favor real pet photography over cartoon illustrations. Use imagery with appropriate rights and avoid suggesting that stock photography depicts a real participating shelter, guardian, or partner.
