@@ -335,6 +335,12 @@ nav > a:not(.btn):hover {
   gap: 8px;
   color: var(--muted);
 }
+.launchFocus {
+  margin-top: 8px;
+}
+.launchFocus svg {
+  flex: none;
+}
 .passport {
   background: #fff;
   padding: 24px;

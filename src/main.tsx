@@ -26,6 +26,7 @@ import {
   Eye,
   EyeOff,
   HeartHandshake,
+  MapPin,
   Menu,
   MessageCircle,
   Music2,
@@ -444,6 +445,10 @@ function Home() {
             <small>
               <ShieldCheck /> Private by default
             </small>
+            <small className="launchFocus">
+              <MapPin /> Open across the U.S. Starting in Metro Detroit and
+              Michigan.
+            </small>
           </div>
           <div className="passport">
             <div>
@@ -709,6 +714,17 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         )}
         <small>
           <ShieldCheck /> One login can support multiple roles.
+        </small>
+        <small className="launchFocus">
+          <MapPin />
+          <span>
+            {c.kind === "guardian"
+              ? "Sign up from anywhere in the United States."
+              : c.kind === "shelter"
+                ? "Shelters and rescues nationwide can register."
+                : "Businesses nationwide can join."}{" "}
+            Our current focus is Metro Detroit and the state of Michigan.
+          </span>
         </small>
       </aside>
       <form onSubmit={submit}>
@@ -1793,6 +1809,7 @@ const publicFoundations: Record<
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
       "Registration and publishing offers are free.",
+      "Register before January 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
       "You write your own terms, eligibility, and timing, and can unpublish at any time.",
       "Pet businesses are not shown festival concepts unless they choose that audience.",
     ],

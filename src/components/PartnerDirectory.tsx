@@ -104,6 +104,12 @@ export function PartnerDirectory() {
       {!items.length && (
         <div className="panel">
           <p>No published Partners match these filters yet.</p>
+          {(city || state) && (
+            <p>
+              Our current focus is Metro Detroit and the state of Michigan.
+              Clear City and State to search every location.
+            </p>
+          )}
         </div>
       )}
     </section>

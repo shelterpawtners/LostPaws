@@ -539,6 +539,20 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** Jim's normal acceptance workflow must use Vercel + shared `shelterpawtners-dev` instead of local Docker resets, but progression still needs explicit repository-state authorization and diagnosable automated evidence.
 - **Consequence:** Hosted acceptance evidence becomes the routine signal for ongoing Phase 2 QA while maintaining non-production boundaries, seeded deterministic personas, and no privileged credential exposure in browser tests.
 
+### D-040 — What the founding business account includes
+
+- **Status:** Owner-directed 2026-12-03; site wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342)); firm terms pending legal review
+- **Decision:** For founding business accounts (businesses registering before January 1, 2027), advanced insights and email messages to customers are not paid extras. Text messaging is not part of the free founding promise.
+- **Reason:** The owner chose to offer insights and email as partner value. Text messaging adds per-message costs that grow with use, plus carrier registration fees.
+- **Consequence:** Neither advanced insights nor customer email messaging exists yet, so public copy must describe them as planned. Still open: fair-use limits; founding conditions (eligibility, one account per business, transferability, abuse controls); how opt-in works (per business, proposed; the approved site wording already says customers opt in); whether and how texting is priced; and whether businesses registering from 2027 get insights and email free. Public wording stays "intended" until the terms are approved.
+
+### D-041 — State the Michigan launch focus on public pages
+
+- **Status:** Owner-directed; wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342))
+- **Decision:** Public pages say that sign-ups are accepted nationwide and that the current focus is Metro Detroit and the state of Michigan.
+- **Reason:** D-021 set this direction, but the public pages did not say it.
+- **Consequence:** The statement appears on the home page, signup pages, the FAQ and the empty partner-directory search. No geographic restriction is added. Revisit the wording when the focus expands.
+
 ---
 
 ## Autonomous agent decisions (AD-)
