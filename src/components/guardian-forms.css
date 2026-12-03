@@ -110,6 +110,12 @@
   cursor: pointer;
 }
 
+/* The file input is transparent, so show its keyboard focus on the label. */
+.gfPhotoPicker:has(input[type="file"]:focus-visible) {
+  outline: 3px solid var(--focus, #14b8a6);
+  outline-offset: 2px;
+}
+
 .gfPhotoPreview {
   width: 44px;
   height: 44px;

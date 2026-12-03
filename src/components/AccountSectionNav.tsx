@@ -68,6 +68,9 @@ export function AccountSectionNav({
             aria-current={item.id === activeId ? "true" : undefined}
             onClick={() => {
               onSelect(item.id);
+              // Closing the phone menu hides the focused item, so hand focus
+              // back to the toggle. On wider screens the list never "opens".
+              if (open) toggleRef.current?.focus();
               setOpen(false);
             }}
           >
