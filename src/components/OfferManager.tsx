@@ -232,7 +232,10 @@ export function OfferManager({ session }: { session: Session | null }) {
         ?.scrollIntoView({ block: "center" });
   }
   const isRaveOffer = form.channel === "rave";
-  const hasOfferControls = orgs.length > 1 || offers.length > 0;
+  // A failed load must stay visible even with nothing to list, or the error
+  // and its Retry button are hidden and the account looks empty.
+  const hasOfferControls =
+    orgs.length > 1 || offers.length > 0 || Boolean(loadError);
   useEffect(() => {
     if (!db) return;
     void db
@@ -452,7 +455,8 @@ export function OfferManager({ session }: { session: Session | null }) {
       ),
     );
     setLiveOfferId(versionStatus === "published" ? result.offerId : "");
-    setJustPublished(true);
+    // The banner says the offer is visible now; a scheduled one is not yet.
+    setJustPublished(versionStatus === "published");
     load();
   }
   async function action(name: string, id = selected) {
@@ -479,6 +483,7 @@ export function OfferManager({ session }: { session: Session | null }) {
       load();
       return;
     }
+    setJustPublished(false);
     if (name === "duplicate") {
       setStatus("Duplicate created as a new draft.");
     } else {
@@ -646,51 +651,55 @@ export function OfferManager({ session }: { session: Session | null }) {
               </button>
             </div>
           )}
-          <details
-            className="offerYourOffers"
-            open={yourOffersOpen}
-            onToggle={(e) =>
-              setYourOffersOpen((e.target as HTMLDetailsElement).open)
-            }
-          >
-            <summary>Your offers ({offers.length})</summary>
-            <div className="offerYourOffersBody">
-              {offersLoading ? (
-                <LoadingState>Loading your offers…</LoadingState>
-              ) : offers.length === 0 ? (
-                <p className="offerEmpty">
-                  No offers yet. Start with a clear title and the deal you want
-                  to share below.
-                </p>
-              ) : (
-                <ul className="offerPickList">
-                  {offers.map((o) => {
-                    const statusKey = currentVersionStatus(o);
-                    return (
-                      <li key={o.id}>
-                        <button
-                          type="button"
-                          className={
-                            "offerPickCard" +
-                            (selected === o.id ? " isSelected" : "")
-                          }
-                          disabled={saving}
-                          onClick={() => edit(o)}
-                        >
-                          <span className="offerPickCardTitle">{o.title}</span>
-                          <span
-                            className={`offerStatusChip offerStatusChip-${statusKey}`}
+          {!(loadError && offers.length === 0) && (
+            <details
+              className="offerYourOffers"
+              open={yourOffersOpen}
+              onToggle={(e) =>
+                setYourOffersOpen((e.target as HTMLDetailsElement).open)
+              }
+            >
+              <summary>Your offers ({offers.length})</summary>
+              <div className="offerYourOffersBody">
+                {offersLoading ? (
+                  <LoadingState>Loading your offers…</LoadingState>
+                ) : offers.length === 0 ? (
+                  <p className="offerEmpty">
+                    No offers yet. Start with a clear title and the deal you
+                    want to share below.
+                  </p>
+                ) : (
+                  <ul className="offerPickList">
+                    {offers.map((o) => {
+                      const statusKey = currentVersionStatus(o);
+                      return (
+                        <li key={o.id}>
+                          <button
+                            type="button"
+                            className={
+                              "offerPickCard" +
+                              (selected === o.id ? " isSelected" : "")
+                            }
+                            disabled={saving}
+                            onClick={() => edit(o)}
                           >
-                            {offerStatusLabel(statusKey)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </details>
+                            <span className="offerPickCardTitle">
+                              {o.title}
+                            </span>
+                            <span
+                              className={`offerStatusChip offerStatusChip-${statusKey}`}
+                            >
+                              {offerStatusLabel(statusKey)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </details>
+          )}
         </section>
       )}
       <div className="panel offerEditorPanel">

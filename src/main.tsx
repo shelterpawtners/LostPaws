@@ -64,6 +64,7 @@ import {
 import "./styles.css";
 import "./components/guardian-forms.css";
 import { PartnerDirectory } from "./components/PartnerDirectory";
+import { selectedOrgStorageKey } from "./lib/organization-selection";
 import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
 import { OfferManager } from "./components/OfferManager";
@@ -1026,6 +1027,12 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       setSubmitting(false);
       return setStatus(error.message);
     }
+    // Offers and the profile editor open the stored business, so select the
+    // new one before offering those links.
+    localStorage.setItem(
+      selectedOrgStorageKey(session.user.id),
+      String(newOrganizationId),
+    );
     setStatus("Organization created.");
     setCreatedOrgId(String(newOrganizationId));
   }
