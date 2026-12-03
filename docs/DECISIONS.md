@@ -541,7 +541,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ---
 
-### D-040 — Mandatory Certified Shelter Pet reward
+### D-042 — Mandatory Certified Shelter Pet reward
 
 - **Status:** Owner-approved product requirement; not implemented.
 - **Decision:** All new and future partner offers, including People businesses, must include a Certified Shelter Pet reward. Standard-plus-certified offers give a greater certified benefit. Free-item and buy-one offers may instead be certified-only, or give everyone the standard deal and certified adopters double. Existing demo offers need no conversion.
@@ -549,11 +549,11 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Consequence:** Versioned benefit and eligibility contracts, server validation, historical compatibility and acceptance tests require approved architecture and bounded implementation. OD-003 remains separate.
 - **Evidence:** [Owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
 
-### D-041 — Participation experience and giving display
+### D-043 — Participation experience and giving display
 
 - **Status:** Owner-approved direction; not implemented.
-- **Decision:** Approve prototype version 1796283833-d30e and revisions 6–8 as visual direction for mobile-first participation. One business may serve both marketplace sides with separate items and offers (OD-006). Lead with verified shelter amounts; clearly label any subordinate unverified pledges.
-- **Consequence:** No implied permission change, financial activation, or verified amount without evidence. OD-004 and OD-007 remain gated. Fifth People category delegated to Claude (Local Services & Activities recommended, mapping pending). Photo sharing/reuse is unresolved; retain private defaults pending clarification and legal review.
+- **Decision:** Approve prototype version 1796283833-d30e and revisions 6–8 as visual direction for mobile-first participation. The owner then had the prototype [updated with the later decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7380320482) as version 1796305478-2c94. One business may serve both marketplace sides with separate items and offers (OD-006). Lead with verified shelter amounts; clearly label any subordinate unverified pledges.
+- **Consequence:** No implied permission change, financial activation, or verified amount without evidence. OD-004 and OD-007 remain gated. Fifth People category delegated to Claude; the updated prototype shows Local Services & Activities, with data mapping pending. Photo sharing/reuse is unresolved; retain private defaults pending clarification and legal review.
 - **Evidence:** [Design approval](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371360837) and [owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
 
 ## Autonomous agent decisions (AD-)
