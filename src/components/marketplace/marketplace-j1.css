@@ -344,6 +344,7 @@
 .marketListingGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
   gap: 12px;
   margin-top: 11px;
 }
@@ -482,6 +483,8 @@
 }
 .marketDetailHead .marketListingPhoto {
   border-radius: var(--market-radius);
+  object-fit: contain;
+  background: var(--market-tint);
 }
 .marketDetailInfo {
   background: white;
@@ -542,14 +545,16 @@
     padding-inline: 6px;
   }
 }
+@media (min-width: 640px) {
+  .marketStickyAction {
+    position: static;
+    padding-bottom: 0;
+  }
+}
 @media (min-width: 1024px) {
   .marketDetailLayout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
     gap: 30px;
-  }
-  .marketStickyAction {
-    position: static;
-    padding-bottom: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -721,6 +721,12 @@ for (const width of [390, 768, 1280]) {
     await photoCard.getByRole("heading").getByRole("link").click();
     await expect(page.getByText(detailedTerms)).toBeVisible();
     await expect(page.getByText("Show it before you pay.")).toBeVisible();
+    if (width >= 640) {
+      await expect(page.locator(".marketStickyAction")).toHaveCSS(
+        "position",
+        "static",
+      );
+    }
     await expect(page.getByText(/unverified by ShelterPawtners/)).toBeVisible();
     await capture("detail-photo-date");
     await install(page, { empty: true });

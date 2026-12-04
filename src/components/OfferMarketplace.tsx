@@ -586,10 +586,10 @@ export function OfferMarketplace({
           Advertised savings are provided by the source and are unverified by
           ShelterPawtners.
         </p>
-        <p>
-          Partner offers name the business responsible. To report a listing,
-          <Link to="/support"> contact support</Link>.
-        </p>
+        <p>Partner offers name the business responsible.</p>
+        <Link className="marketSource" to="/support">
+          Report a listing
+        </Link>
       </aside>
     </section>
   );
