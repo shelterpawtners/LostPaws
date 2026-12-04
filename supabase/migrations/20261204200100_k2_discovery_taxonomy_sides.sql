@@ -14,6 +14,9 @@
 --   * existing organization_categories rows keep today's behavior; the new
 --     one-primary rule applies only to side-scoped assignments, which cannot
 --     exist before this migration, so no existing row can violate it;
+--   * before any side-scoped category is seeded, category saves must become
+--     atomic (LC-11): today's editor deletes and re-inserts assignments, and a
+--     re-insert counts as a new assignment that needs an active side;
 --   * the public directory label filter and existing grants/policies are unchanged.
 -- Deferred: subcategory mappings, custom category requests (B10), neutral
 -- organization kind, any legacy-wide one-primary constraint.
@@ -52,8 +55,22 @@ begin
       raise exception 'A category side cannot change once set' using errcode = '42501';
     end if;
     if old.market_side is null and new.market_side is not null then
+      -- Scoping an assigned category must be a reviewed migration that also
+      -- reconciles organization_categories.market_side and the per-side primary rule.
       if exists (select 1 from public.organization_categories oc where oc.category_id = new.id) then
-        raise exception 'An assigned category cannot gain a side outside a reviewed migration' using errcode = '42501';
+        raise exception 'An assigned category needs a reviewed scoping migration' using errcode = '42501';
+      end if;
+      if exists (select 1 from public.partner_categories c
+                 where c.replaced_by_id = new.id and c.market_side is distinct from new.market_side) then
+        raise exception 'Categories replaced by this one must share its side' using errcode = '23514';
+      end if;
+      -- Catalog mappings (created in the catalog migration) must already be on this side.
+      if to_regclass('public.catalog_items') is not null and (
+           exists (select 1 from public.catalog_items i
+                   where i.taxonomy_category_id = new.id and i.market_side <> new.market_side)
+        or exists (select 1 from public.catalog_item_groups g
+                   where g.taxonomy_category_id = new.id and g.market_side <> new.market_side)) then
+        raise exception 'Catalog records on another side map to this category' using errcode = '23514';
       end if;
       if exists (select 1 from public.partner_categories c
                  where c.parent_id = new.id and c.market_side is distinct from new.market_side) then
@@ -87,36 +104,72 @@ revoke all on function private.k2_guard_partner_category() from public, anon, au
 create trigger partner_categories_k2_guard before insert or update on public.partner_categories
   for each row execute function private.k2_guard_partner_category();
 
--- Assignment guard: the side is always copied from the category (never client
+-- Assignment checks. The side is always copied from the category (never client
 -- supplied). New assignments of side-scoped categories require an active
--- category and active participation on that side. Unscoped (legacy) categories
--- keep today's behavior. Owners write this table directly under RLS
--- (org_categories_manage), so the guard runs as definer to see retired
--- categories and side participation regardless of the caller's row access.
-create function private.k2_guard_organization_category() returns trigger
+-- category and active participation on that side; both rows are locked so a
+-- concurrent pause or retirement cannot interleave. Unscoped (legacy)
+-- categories keep today's behavior.
+--
+-- Owners write organization_categories directly under RLS (org_categories_manage),
+-- and BEFORE triggers run before the RLS WITH CHECK. To avoid disclosing another
+-- organization's side status, the trigger (invoker) lets RLS reject any client
+-- write the caller is not authorized for, and the definer resolver authorizes
+-- signed-in callers again before reading anything.
+create function private.k2_resolve_category_assignment(
+  p_organization_id uuid, p_category_id uuid, p_new_assignment boolean
+) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   v_category public.partner_categories;
-  v_new_assignment boolean;
+  v_side_status text;
 begin
-  select c.* into v_category from public.partner_categories c where c.id = new.category_id;
+  if (select auth.uid()) is not null
+     and not private.can_manage_org(p_organization_id, array['owner','administrator']) then
+    raise exception 'Organization not found or not authorized' using errcode = '42501';
+  end if;
+  select c.* into v_category from public.partner_categories c where c.id = p_category_id for share;
   if not found then
     raise exception 'Category not found' using errcode = '23503';
   end if;
-  new.market_side := v_category.market_side;
-
-  v_new_assignment := tg_op = 'INSERT'
-    or new.category_id is distinct from old.category_id
-    or new.organization_id is distinct from old.organization_id;
-
-  if v_new_assignment and v_category.market_side is not null then
+  if p_new_assignment and v_category.market_side is not null then
     if not v_category.is_active then
       raise exception 'A retired category cannot be newly assigned' using errcode = '23514';
     end if;
-    if not private.organization_market_side_is_active(new.organization_id, v_category.market_side) then
+    select s.status into v_side_status from public.organization_market_sides s
+    where s.organization_id = p_organization_id and s.market_side = v_category.market_side
+    for share;
+    if v_side_status is distinct from 'active' then
       raise exception 'The organization is not active on this category side' using errcode = '23514';
     end if;
   end if;
+  return v_category.market_side;
+end $$;
+revoke all on function private.k2_resolve_category_assignment(uuid, uuid, boolean) from public, anon, authenticated;
+-- Owners' direct writes run the trigger as the signed-in role, which must be able
+-- to call the resolver; the resolver re-authorizes and discloses nothing to others.
+grant execute on function private.k2_resolve_category_assignment(uuid, uuid, boolean) to authenticated;
+
+create function private.k2_guard_organization_category() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  v_new_assignment boolean;
+begin
+  -- Client roles the policy will reject get the standard RLS error, before any lookup.
+  if current_user = 'anon' then
+    return new;
+  end if;
+  if current_user = 'authenticated'
+     and not private.can_manage_org(new.organization_id, array['owner','administrator']) then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    v_new_assignment := true;
+  else
+    v_new_assignment := new.category_id is distinct from old.category_id
+      or new.organization_id is distinct from old.organization_id;
+  end if;
+  new.market_side := private.k2_resolve_category_assignment(new.organization_id, new.category_id, v_new_assignment);
   return new;
 end $$;
 revoke all on function private.k2_guard_organization_category() from public, anon, authenticated;

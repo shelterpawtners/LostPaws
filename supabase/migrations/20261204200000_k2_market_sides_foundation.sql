@@ -116,10 +116,29 @@ create function private.k2_guard_organization_market_side() returns trigger
 language plpgsql set search_path = '' as $$
 declare
   v_org_demo boolean;
+  v_org_status public.record_status;
+  v_org_type public.organization_type;
+  v_activating boolean;
 begin
-  select o.is_demo into v_org_demo from public.organizations o where o.id = new.organization_id;
+  select o.is_demo, o.status, o.organization_type into v_org_demo, v_org_status, v_org_type
+  from public.organizations o where o.id = new.organization_id;
   if not found then
     raise exception 'Organization not found' using errcode = '23503';
+  end if;
+
+  -- Activation rules hold for every writer, not only the RPC (K2-D1).
+  if tg_op = 'INSERT' then
+    v_activating := new.status = 'active';
+  else
+    v_activating := new.status = 'active' and old.status <> 'active';
+  end if;
+  if v_activating then
+    if v_org_status <> 'active' then
+      raise exception 'Organization is not active' using errcode = '42501';
+    end if;
+    if v_org_type not in ('pet_business','rave_vendor') then
+      raise exception 'Only business organizations can join a marketplace side' using errcode = '42501';
+    end if;
   end if;
 
   if tg_op = 'INSERT' then
@@ -228,7 +247,7 @@ revoke all on function private.organization_market_side_is_active(uuid, text) fr
 -------------------------------------------------------------------------------
 -- Idempotent by target state: repeating the same action is a no-op (changed=false)
 -- and writes no history. Business organization kinds only (K2-D1); organization
--- status is checked on activation (tenant-writable until LC-0, see handoff).
+-- status is checked on activation (its LC-0 dependency is in the restricted K2 notes).
 create function public.set_organization_market_side(
   p_organization_id uuid,
   p_market_side text,

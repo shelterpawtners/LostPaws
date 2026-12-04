@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 set local role postgres;
 
@@ -113,6 +113,9 @@ select throws_ok($$update public.organization_market_sides set status_reason = '
   where organization_id = '20000000-0000-0000-0000-000000000001' and market_side = 'pets'$$,
   '23514', null, 'only a status transition may update a side row');
 select throws_ok($$insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by)
+  values ('20000000-0000-0000-0000-000000000002', 'pets', 'active', '10000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000004')$$,
+  '42501', null, 'even a direct writer cannot put a shelter on a marketplace side');
+select throws_ok($$insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by)
   values ('20000000-0000-0000-0000-000000000003', 'pets', 'paused', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006')$$,
   '23514', null, 'a side cannot start paused');
 
@@ -127,8 +130,10 @@ select throws_ok($$select * from public.set_organization_market_side('20000000-0
 select results_eq(
   $$select result_status, result_revision, changed from public.set_organization_market_side('20000000-0000-0000-0000-000000000001', 'people', 'activate')$$,
   $$values ('active'::text, 3, true)$$, 'an ended side can be restarted with history kept');
-select ok((select first_activated_at <= status_changed_at and ended_at is null from public.organization_market_sides
-  where organization_id = '20000000-0000-0000-0000-000000000001' and market_side = 'people'), 'restart keeps the first activation time');
+select ok((select s.first_activated_at = e.created_at and s.ended_at is null
+  from public.organization_market_sides s join public.organization_market_side_events e
+    on e.organization_id = s.organization_id and e.market_side = s.market_side and e.revision = 1
+  where s.organization_id = '20000000-0000-0000-0000-000000000001' and s.market_side = 'people'), 'restart keeps the first activation time');
 
 -- Server-derived demo state and platform admin
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);

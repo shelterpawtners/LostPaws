@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(30);
 
 set local role postgres;
 
@@ -89,7 +89,29 @@ select is((select market_side from public.organization_categories
   where organization_id = '20000000-0000-0000-0000-000000000001' and category_id = '2c000000-0000-4000-8000-000000000101'),
   'people', 'the assignment side still comes from the category');
 
+-- No cross-tenant oracle: rejected writes give the RLS error whatever the target side state is
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+select throws_ok($$insert into public.organization_categories(organization_id, category_id, assigned_by)
+  values ('20000000-0000-0000-0000-000000000001', '2c000000-0000-4000-8000-000000000101', '10000000-0000-0000-0000-000000000006')$$,
+  '42501', 'new row violates row-level security policy for table "organization_categories"', 'another tenant gets the RLS error when the target side is active');
+select throws_ok($$insert into public.organization_categories(organization_id, category_id, assigned_by)
+  values ('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101', '10000000-0000-0000-0000-000000000006')$$,
+  '42501', 'new row violates row-level security policy for table "organization_categories"', 'and the same RLS error when the target side is not active');
+select throws_ok($$select private.k2_resolve_category_assignment('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101', true)$$,
+  '42501', 'Organization not found or not authorized', 'calling the resolver directly discloses nothing to a non-manager');
+set local role anon;
+select throws_ok($$insert into public.organization_categories(organization_id, category_id)
+  values ('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101')$$,
+  '42501', 'new row violates row-level security policy for table "organization_categories"', 'anon gets the RLS error before any side lookup');
+
 set local role postgres;
+insert into public.partner_categories(id, code, label, sort_order) values
+  ('2c000000-0000-4000-8000-000000000105', 'k2_unscoped_probe', 'K2 Unscoped probe', 954);
+insert into public.catalog_items(organization_id, market_side, display_name, taxonomy_category_id, created_by, updated_by)
+  values ('20000000-0000-0000-0000-000000000001', 'people', 'People item on unscoped category', '2c000000-0000-4000-8000-000000000105',
+          '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003');
+select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'k2_unscoped_probe'$$,
+  '23514', 'Catalog records on another side map to this category', 'a category cannot gain a side while catalog records on another side map to it');
 select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'grooming'$$,
   '42501', null, 'an assigned legacy category cannot gain a side outside a reviewed migration');
 select ok(private.k2_category_fits_side('2c000000-0000-4000-8000-000000000101', 'people')

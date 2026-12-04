@@ -2,7 +2,7 @@
 -- (X1-10 / X1-21). Read-only assertions.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 create temporary table k2_tables(name text) on commit drop;
 insert into k2_tables values
@@ -35,16 +35,21 @@ create temporary table k2_functions on commit drop as
      or (n.nspname = 'public' and p.proname in
           ('set_organization_market_side','save_catalog_item_group','set_catalog_item_group_status','save_catalog_item','set_catalog_item_status'));
 
-select is((select count(*)::integer from k2_functions), 19, 'all 19 K2 functions (14 private, 5 RPCs) are accounted for');
+select is((select count(*)::integer from k2_functions), 20, 'all 20 K2 functions (15 private, 5 RPCs) are accounted for');
 select ok((select bool_and(exists(select 1 from unnest(proconfig) c where c = 'search_path=""')) from k2_functions),
   'every K2 function pins an empty search_path');
 select is((select array_agg(proname::text order by proname::text collate "C") from k2_functions where prosecdef),
-  array['k2_guard_organization_category','save_catalog_item','save_catalog_item_group',
+  array['k2_resolve_category_assignment','save_catalog_item','save_catalog_item_group',
         'set_catalog_item_group_status','set_catalog_item_status','set_organization_market_side'],
-  'only the five RPCs and the assignment guard run as definer');
+  'only the five RPCs and the category assignment resolver run as definer');
 select ok((select bool_and(not has_function_privilege(r, oid, 'EXECUTE'))
-  from k2_functions cross join unnest(array['anon','authenticated']) r where nspname = 'private'),
-  'no client role can execute K2 private functions');
+  from k2_functions cross join unnest(array['anon','authenticated']) r
+  where nspname = 'private' and proname <> 'k2_resolve_category_assignment'),
+  'no client role can execute K2 private functions other than the self-authorizing resolver');
+select ok(not has_function_privilege('anon', 'private.k2_resolve_category_assignment(uuid,uuid,boolean)', 'EXECUTE'),
+  'anon cannot execute the category assignment resolver');
+select ok(has_function_privilege('authenticated', 'private.k2_resolve_category_assignment(uuid,uuid,boolean)', 'EXECUTE'),
+  'owners writing assignments under RLS can reach the resolver, which re-authorizes');
 select ok((select bool_and(not has_function_privilege('anon', oid, 'EXECUTE')) from k2_functions where nspname = 'public'),
   'anon cannot execute K2 RPCs');
 select ok((select bool_and(has_function_privilege('authenticated', oid, 'EXECUTE')) from k2_functions where nspname = 'public'),

@@ -13,7 +13,10 @@
 --   so an item never silently re-enters a future dynamic group scope.
 -- * Every substantive change bumps `revision` and appends an immutable revision
 --   row (item/version evidence for later claim snapshots, founder decision 3).
--- * Demo state is server-derived (organization or side), never client-supplied.
+-- * Demo state is derived by the server from the organization and side flags and
+--   is never client-supplied (its LC-0 dependency is in the restricted K2 notes).
+-- * Save RPCs replace every editable field on update and require the expected
+--   revision, so an edit is always made against the row the caller last read.
 -- * No offer scope, eligibility, public projection or claim change (LC-7/LC-9/
 --   LC-10 deferred).
 
@@ -215,8 +218,8 @@ begin
     if not v_side_active then
       raise exception 'The organization is not active on this market side' using errcode = '23514';
     end if;
-    if new.taxonomy_category_id is distinct from old.taxonomy_category_id
-       and new.taxonomy_category_id is not null
+    if new.taxonomy_category_id is not null
+       and (new.taxonomy_category_id is distinct from old.taxonomy_category_id or old.status = 'retired')
        and not private.k2_category_fits_side(new.taxonomy_category_id, new.market_side) then
       raise exception 'Discovery category is inactive or on another side' using errcode = '23514';
     end if;
@@ -241,13 +244,24 @@ declare
   v_changed boolean;
   v_fields_changed boolean;
 begin
+  if tg_op = 'UPDATE' and (new.id is distinct from old.id
+       or new.organization_id is distinct from old.organization_id
+       or new.market_side is distinct from old.market_side) then
+    raise exception 'Catalog item identity, tenant, side and request are immutable' using errcode = '42501';
+  end if;
   select o.is_demo into v_org_demo from public.organizations o where o.id = new.organization_id;
   select l.side_active, l.side_demo into v_side_active, v_side_demo
   from private.k2_lock_market_side(new.organization_id, new.market_side) l;
   if new.item_group_id is not null then
     -- Lock the group so a concurrent retirement cannot interleave.
+    -- Scoped to this tenant and side so other tenants' group ids are never probed.
     select g.status into v_group_status from public.catalog_item_groups g
-    where g.id = new.item_group_id for share;
+    where g.id = new.item_group_id and g.organization_id = new.organization_id
+      and g.market_side = new.market_side
+    for share;
+    if not found then
+      raise exception 'Catalog group not found for this organization and side' using errcode = '23503';
+    end if;
   end if;
 
   if tg_op = 'INSERT' then
@@ -334,8 +348,9 @@ begin
     if new.kind is distinct from old.kind and old.status <> 'draft' then
       raise exception 'A catalog item kind can change only while draft' using errcode = '23514';
     end if;
-    if new.taxonomy_category_id is distinct from old.taxonomy_category_id
-       and new.taxonomy_category_id is not null
+    if new.taxonomy_category_id is not null
+       and (new.taxonomy_category_id is distinct from old.taxonomy_category_id
+            or (new.status = 'active' and old.status <> 'active'))
        and not private.k2_category_fits_side(new.taxonomy_category_id, new.market_side) then
       raise exception 'Discovery category is inactive or on another side' using errcode = '23514';
     end if;
@@ -516,7 +531,10 @@ begin
   if not found then
     raise exception 'Catalog group not found or not authorized' using errcode = '42501';
   end if;
-  if p_expected_revision is not null and p_expected_revision <> v_row.revision then
+  if p_expected_revision is null then
+    raise exception 'An update needs the expected revision' using errcode = '22023';
+  end if;
+  if p_expected_revision <> v_row.revision then
     raise exception 'Catalog group changed since it was read' using errcode = '40001';
   end if;
   v_before := v_row.revision;
@@ -557,10 +575,12 @@ begin
   if v_reason is not null and char_length(v_reason) > 500 then
     raise exception 'Reason is too long' using errcode = '22023';
   end if;
-  select g.* into v_row from public.catalog_item_groups g where g.id = p_group_id for update;
-  if not found or not private.can_manage_org(v_row.organization_id, array['owner','administrator','publisher']) then
+  -- Authorize from an unlocked read first, so other tenants' rows are never locked.
+  if not exists (select 1 from public.catalog_item_groups g where g.id = p_group_id
+                 and private.can_manage_org(g.organization_id, array['owner','administrator','publisher'])) then
     raise exception 'Catalog group not found or not authorized' using errcode = '42501';
   end if;
+  select g.* into v_row from public.catalog_item_groups g where g.id = p_group_id for update;
   if p_action = 'restore' and not exists (
     select 1 from public.organizations o where o.id = v_row.organization_id and o.status = 'active') then
     raise exception 'Organization is not active' using errcode = '42501';
@@ -662,7 +682,10 @@ begin
   if not found then
     raise exception 'Catalog item not found or not authorized' using errcode = '42501';
   end if;
-  if p_expected_revision is not null and p_expected_revision <> v_row.revision then
+  if p_expected_revision is null then
+    raise exception 'An update needs the expected revision' using errcode = '22023';
+  end if;
+  if p_expected_revision <> v_row.revision then
     raise exception 'Catalog item changed since it was read' using errcode = '40001';
   end if;
   v_before := v_row.revision;
@@ -704,10 +727,12 @@ begin
   if v_reason is not null and char_length(v_reason) > 500 then
     raise exception 'Reason is too long' using errcode = '22023';
   end if;
-  select i.* into v_row from public.catalog_items i where i.id = p_item_id for update;
-  if not found or not private.can_manage_org(v_row.organization_id, array['owner','administrator','publisher']) then
+  -- Authorize from an unlocked read first, so other tenants' rows are never locked.
+  if not exists (select 1 from public.catalog_items i where i.id = p_item_id
+                 and private.can_manage_org(i.organization_id, array['owner','administrator','publisher'])) then
     raise exception 'Catalog item not found or not authorized' using errcode = '42501';
   end if;
+  select i.* into v_row from public.catalog_items i where i.id = p_item_id for update;
   if p_action <> 'retire' and not exists (
     select 1 from public.organizations o where o.id = v_row.organization_id and o.status = 'active') then
     raise exception 'Organization is not active' using errcode = '42501';
