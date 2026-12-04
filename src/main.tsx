@@ -47,6 +47,11 @@ import {
 } from "./lib/auth-recovery";
 import { oauthReturnUrl } from "./lib/auth-oauth";
 import {
+  rememberOAuthOfferReturn,
+  signInReturnPath,
+  takeOAuthOfferReturn,
+} from "./lib/sign-in-return";
+import {
   adminSupabase,
   facebookAuthEnabled,
   getActingSupabase,
@@ -70,7 +75,7 @@ import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
 import { OfferManager } from "./components/OfferManager";
 import { OfferMarketplace } from "./components/OfferMarketplace";
-import { MarketplaceAudiencePrompt } from "./components/marketplace/MarketplaceAudiencePrompt";
+import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { ExplainerTiles } from "./components/learn/ExplainerTiles";
@@ -324,36 +329,6 @@ function Page({ children }: { children: React.ReactNode }) {
       </main>
       <Footer />
     </>
-  );
-}
-// Every blocking form on the site rendered the same quiet <p role="status">
-// for both success and failure text, so an invalid password or a failed
-// submit looked identical to a neutral confirmation message. This makes a
-// failure visually unmistakable and moves screen-reader focus to it, without
-// changing the neutral/success case anywhere it is used today.
-function FormStatus({
-  message,
-  isError = false,
-}: {
-  message: string;
-  isError?: boolean;
-}) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const alert = isError && !!message;
-  useEffect(() => {
-    if (alert) ref.current?.focus();
-  }, [alert, message]);
-  return (
-    <p
-      ref={ref}
-      role={alert ? "alert" : "status"}
-      aria-live={alert ? "assertive" : "polite"}
-      aria-atomic="true"
-      tabIndex={alert ? -1 : undefined}
-      className={`formStatus${alert ? " formStatusError" : ""}`}
-    >
-      {message}
-    </p>
   );
 }
 function PasswordField({
@@ -1737,43 +1712,9 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
   );
 }
 function Marketplace() {
-  const rave =
-    new URLSearchParams(useLocation().search).get("channel") === "rave";
   return (
     <Page>
-      <section className="market">
-        <div className="shell">
-          <span className="eyebrow">ShelterPawtners marketplace</span>
-          <h1>Find value that fits your world.</h1>
-          <div className="search">
-            <Search />
-            <input
-              aria-label="Search marketplace"
-              placeholder="Search products, services, or vendors"
-            />
-          </div>
-        </div>
-      </section>
-      <section className="section shell">
-        <MarketplaceAudiencePrompt />
-        {/* Issue #27 owns the functional search/filter experience inside
-            OfferMarketplace; these static buttons stay hidden (see
-            marketplace.css) so they are not duplicated here. */}
-        <div className="filters">
-          <button>All offers</button>
-          <button>Pet savings</button>
-          <button className={rave ? "active" : ""}>RAVE Shelter</button>
-        </div>
-        <OfferMarketplace />
-        <div className="notice">
-          <ShieldCheck />
-          <p>
-            Public programs are not presented as ShelterPawtners partnerships.
-            Partner-published offers identify the responsible organization and
-            can be reported or suspended.
-          </p>
-        </div>
-      </section>
+      <OfferMarketplace />
     </Page>
   );
 }
@@ -1969,6 +1910,9 @@ function Login() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
+  const next = signInReturnPath(
+    new URLSearchParams(useLocation().search).get("next"),
+  );
   function fail(message: string) {
     setStatus(message);
     setStatusIsError(true);
@@ -1983,29 +1927,37 @@ function Login() {
         password: String(f.get("password")),
       });
     if (error) return fail(error.message);
-    navigate("/dashboard", { replace: true });
+    navigate(next, { replace: true });
   }
   async function google() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
+    rememberOAuthOfferReturn(next);
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: oauthReturnUrl(location.origin, import.meta.env.BASE_URL),
       },
     });
-    if (error) fail(error.message);
+    if (error) {
+      takeOAuthOfferReturn();
+      fail(error.message);
+    }
   }
   async function facebook() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
+    rememberOAuthOfferReturn(next);
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
         redirectTo: oauthReturnUrl(location.origin, import.meta.env.BASE_URL),
       },
     });
-    if (error) fail("Facebook sign-in couldn't start. Please try again.");
+    if (error) {
+      takeOAuthOfferReturn();
+      fail("Facebook sign-in couldn't start. Please try again.");
+    }
   }
   return (
     <Page>
@@ -2603,6 +2555,16 @@ function DocumentTitle() {
   }, [pathname]);
   return null;
 }
+function HomeAfterSignIn() {
+  const { session, loading, recoverySession } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (loading) return;
+    const next = takeOAuthOfferReturn();
+    if (next && session && !recoverySession) navigate(next, { replace: true });
+  }, [session, loading, recoverySession, navigate]);
+  return <Home />;
+}
 function App() {
   return (
     <>
@@ -2610,7 +2572,7 @@ function App() {
       <RouteFocus />
       <BackToTop />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomeAfterSignIn />} />
         <Route path="/rave" element={<RaveMissionPage />} />
         <Route
           path="/sevenstars"

@@ -1,51 +1,213 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowUpRight,
-  LayoutGrid,
-  List,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Link, useSearchParams, useParams } from "react-router-dom";
+import { LayoutGrid, List, Search } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { OfferCard, type PublicOffer } from "./OfferCard";
 import {
   audienceFromChannelParam,
   channelParamFromAudience,
+  readMarketplaceAudience,
+  storeMarketplaceAudience,
+  type MarketplaceAudience,
 } from "../lib/marketplace-audience";
+import {
+  ChannelSwitch,
+  ChoiceSheet,
+  StateBlock,
+} from "./marketplace/MarketplacePrimitives";
+import {
+  categoryLabel,
+  isPublicResource,
+  listingLabel,
+  MarketplaceOfferCard,
+  MarketplaceOfferDetail,
+} from "./marketplace/MarketplaceOffer";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
 import "../marketplace-launch-density.css";
 
-function humanize(value: string) {
-  return value
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function listingTypeLabel(value: string) {
-  if (value === "public_program") return "Public Adoption Benefits";
-  if (value === "community") return "Community Resources";
-  if (value === "partner_published") return "Partner Offers";
-  return humanize(value);
-}
-
-function isExternalResource(offer: PublicOffer) {
-  return ["public_program", "community"].includes(offer.classification);
-}
-
-type MarketplaceViewMode = "grid" | "list";
-
-type SortKey = "ending" | "newest" | "provider" | "title";
-
-const sortLabels: Record<SortKey, string> = {
+const sortLabels = {
   ending: "Ending first",
   newest: "Newest",
   provider: "Provider A–Z",
   title: "Title A–Z",
+} as const;
+type SortKey = keyof typeof sortLabels;
+
+type OfferState = {
+  offers: PublicOffer[];
+  channelUnavailable: boolean;
+  eventUnavailable: boolean;
 };
+type LoadResult = { key: string; data?: OfferState };
+
+async function loadOffers(
+  client: NonNullable<typeof db>,
+  organizationId: string | null,
+  channel: "pet" | "rave" | null,
+  eventId: string | null,
+): Promise<OfferState> {
+  const args = { p_organization_id: organizationId };
+  const scoped = await client.rpc("public_active_offers", {
+    ...args,
+    p_channel: channel,
+    p_event_id: eventId,
+  });
+  const asOffers = (data: unknown) => (data || []) as PublicOffer[];
+  if (!scoped.error)
+    return {
+      offers: asOffers(scoped.data),
+      channelUnavailable: false,
+      eventUnavailable: false,
+    };
+
+  // Existing deployments may expose only an earlier signature.
+  if (!["PGRST202", "42883"].includes(scoped.error.code)) throw scoped.error;
+  const withoutEvent = await client.rpc("public_active_offers", {
+    ...args,
+    p_channel: channel,
+  });
+  if (!withoutEvent.error)
+    return {
+      offers: asOffers(withoutEvent.data),
+      channelUnavailable: false,
+      eventUnavailable: !!eventId,
+    };
+
+  if (!["PGRST202", "42883"].includes(withoutEvent.error.code))
+    throw withoutEvent.error;
+  const legacy = await client.rpc("public_active_offers", args);
+  if (legacy.error) throw legacy.error;
+  return {
+    offers: asOffers(legacy.data),
+    channelUnavailable: !!channel,
+    eventUnavailable: !!eventId,
+  };
+}
+
+function usePublicOffers(
+  organizationId: string | undefined,
+  channel: "pet" | "rave" | null,
+  eventId: string | undefined,
+) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<LoadResult>();
+  const key = JSON.stringify([organizationId, channel, eventId, attempt]);
+  useEffect(() => {
+    if (!db) return;
+    let current = true;
+    void loadOffers(db, organizationId || null, channel, eventId || null).then(
+      (data) => {
+        if (current) setResult({ key, data });
+      },
+      () => {
+        if (current) setResult({ key });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [key, organizationId, channel, eventId]);
+
+  return {
+    data: result?.key === key ? result.data : undefined,
+    loading: !!db && result?.key !== key,
+    failed: !db || (result?.key === key && !result.data),
+    retry: () => setAttempt((count) => count + 1),
+  };
+}
+
+function EmbedOffers({ data, event }: { data: OfferState; event: boolean }) {
+  const headingId = event ? "event-offers-heading" : "provider-offers-heading";
+  return (
+    <section className="marketplaceEmbedded" aria-labelledby={headingId}>
+      <div className="marketplaceEmbeddedHeading">
+        <span className="eyebrow">Current offers</span>
+        <h2 id={headingId}>
+          {event ? "Offers for this event" : "Offers from this provider"}
+        </h2>
+      </div>
+      {event && data.eventUnavailable && (
+        <p className="marketplaceFilterNotice" role="status">
+          Event filtering is not available on this deployment yet, so every
+          current offer is shown.
+        </p>
+      )}
+      {data.offers.length ? (
+        <div className="marketplaceCardGrid marketplaceEmbeddedGrid">
+          {data.offers.map((offer) => (
+            <OfferCard key={offer.offer_id} offer={offer} concept="value" />
+          ))}
+        </div>
+      ) : (
+        <div className="marketplaceEmpty">
+          {event ? (
+            <>
+              <h3>No offers are attached to this event yet.</h3>
+              <p>Check back as vendors publish event-specific listings.</p>
+            </>
+          ) : (
+            <>
+              <h3>No current offers are available from this provider.</h3>
+              <p>Check back as listings are published or updated.</p>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function sortedBy(offers: PublicOffer[], sort: SortKey) {
+  const timestamp = (value: string | null, fallback: number) =>
+    value ? Date.parse(value) : fallback;
+  return [...offers].sort((first, second) => {
+    if (sort === "provider")
+      return (first.business_name || "").localeCompare(
+        second.business_name || "",
+      );
+    if (sort === "title")
+      return (first.title || "").localeCompare(second.title || "");
+    if (sort === "newest")
+      return timestamp(second.starts_at, 0) - timestamp(first.starts_at, 0);
+    return (
+      timestamp(first.ends_at, Infinity) - timestamp(second.ends_at, Infinity)
+    );
+  });
+}
+
+function ListingGroup({
+  heading,
+  id,
+  offers,
+  view,
+  children,
+}: {
+  heading: string;
+  id: string;
+  offers: PublicOffer[];
+  view: "grid" | "list";
+  children?: React.ReactNode;
+}) {
+  if (!offers.length) return null;
+  return (
+    <section className="marketListingGroup" aria-labelledby={id}>
+      <h2 id={id}>{heading}</h2>
+      {children}
+      <div
+        className={
+          "marketListingGrid" +
+          (view === "list" ? " marketListingGridList" : "")
+        }
+      >
+        {offers.map((offer) => (
+          <MarketplaceOfferCard key={offer.offer_id} offer={offer} />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function OfferMarketplace({
   organizationId,
@@ -54,487 +216,178 @@ export function OfferMarketplace({
   organizationId?: string;
   eventId?: string;
 }) {
-  const route = useParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const offerId = route.offerId;
-  const audience = audienceFromChannelParam(
-    new URLSearchParams(location.search).get("channel"),
+  const { offerId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const listing = !offerId && !eventId && !organizationId;
+  const fromLink = params.get("channel");
+  const linkedEvent = listing ? params.get("event") || undefined : undefined;
+  const audience =
+    fromLink !== null
+      ? audienceFromChannelParam(fromLink)
+      : listing && !linkedEvent
+        ? readMarketplaceAudience()
+        : "all";
+  const { data, loading, failed, retry } = usePublicOffers(
+    organizationId,
+    offerId ? null : channelParamFromAudience(audience),
+    eventId || linkedEvent,
   );
-  const rave = audience === "rave";
-  // The eventId prop (embedded use, e.g. on an event detail page) always
-  // wins. Otherwise the plain /marketplace page honors a ?event= link from a
-  // campaign/event page, same pattern as ?channel=.
-  const eventIdFromQuery =
-    !eventId && !organizationId && !offerId
-      ? new URLSearchParams(location.search).get("event") || undefined
-      : undefined;
-  const effectiveEventId = eventId || eventIdFromQuery;
-  const [offers, setOffers] = useState<PublicOffer[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [status, setStatus] = useState("");
   const [query, setQuery] = useState("");
-  const [classification, setClassification] = useState("all");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState("");
+  const [kind, setKind] = useState("");
   const [sort, setSort] = useState<SortKey>("ending");
-  const [viewMode, setViewMode] = useState<MarketplaceViewMode>("grid");
-  const [channelFilterUnavailable, setChannelFilterUnavailable] =
-    useState(false);
-  const [eventFilterUnavailable, setEventFilterUnavailable] = useState(false);
-  // Filters collapse on a phone and stay open on a larger screen. A <details>
-  // hides its own content when closed, so this cannot be done in CSS alone.
-  const [filtersOpen, setFiltersOpen] = useState(
-    () =>
-      typeof window === "undefined" ||
-      !window.matchMedia?.("(max-width: 760px)").matches,
-  );
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const showFilters = !!(query || category || kind);
 
-  useEffect(() => {
-    const narrow = window.matchMedia?.("(max-width: 760px)");
-    if (!narrow) return;
-    const sync = (event: MediaQueryList | MediaQueryListEvent) =>
-      setFiltersOpen(!("matches" in event ? event.matches : narrow.matches));
-    sync(narrow);
-    narrow.addEventListener("change", sync);
-    return () => narrow.removeEventListener("change", sync);
-  }, []);
-  const [claim, setClaim] = useState<{
-    redeem_code: string;
-    expires_at: string;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!db) return;
-    const client = db;
-    setLoading(true);
-    setLoadError("");
-    setStatus("");
-    setChannelFilterUnavailable(false);
-    setEventFilterUnavailable(false);
-    void (async () => {
-      try {
-        const channel = channelParamFromAudience(audience);
-        let response = await client.rpc("public_active_offers", {
-          p_organization_id: organizationId || null,
-          p_channel: channel,
-          p_event_id: effectiveEventId || null,
-        });
-
-        // A deployment whose database has not yet applied the migration that
-        // added a given parameter rejects the call outright, because the
-        // parameter itself is unknown there — so retry with progressively
-        // older signatures on any error, not only when that filter was
-        // requested. Only say a filter is unavailable when it was actually
-        // asked for.
-        if (response.error) {
-          const withoutEvent = await client.rpc("public_active_offers", {
-            p_organization_id: organizationId || null,
-            p_channel: channel,
-          });
-          if (!withoutEvent.error) {
-            if (effectiveEventId) setEventFilterUnavailable(true);
-            response = withoutEvent;
-          } else {
-            const withoutChannel = await client.rpc("public_active_offers", {
-              p_organization_id: organizationId || null,
-            });
-            if (!withoutChannel.error) {
-              if (channel) setChannelFilterUnavailable(true);
-              if (effectiveEventId) setEventFilterUnavailable(true);
-              response = withoutChannel;
-            }
-          }
-        }
-
-        if (response.error) {
-          setLoadError("Unable to load current offers. Please try again.");
-          setOffers([]);
-          return;
-        }
-        setOffers(
-          ((response.data || []) as PublicOffer[]).filter(
-            (item) => !offerId || item.offer_id === offerId,
-          ),
+  const visible = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return sortedBy(
+      (data?.offers || []).filter((offer) => {
+        if (category && category !== offer.category) return false;
+        if (kind && kind !== offer.classification) return false;
+        return (
+          !search ||
+          [
+            offer.title,
+            offer.summary,
+            offer.business_name,
+            offer.terms,
+            offer.category && categoryLabel(offer.category),
+            listingLabel(offer.classification),
+            offer.eligibility,
+            ...(offer.applicability || []).map(categoryLabel),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(search)
         );
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [organizationId, offerId, audience, effectiveEventId]);
-
-  const categories = useMemo(
-    () =>
-      Array.from(
-        new Set(offers.map((offer) => offer.category).filter(Boolean)),
-      ).sort() as string[],
-    [offers],
-  );
-
-  const classifications = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          offers
-            .map((offer) => offer.classification)
-            .filter((value) => Boolean(value)),
-        ),
-      ).sort(),
-    [offers],
-  );
-
-  const listingCounts = useMemo(
-    () =>
-      offers.reduce<Record<string, number>>((counts, offer) => {
-        counts[offer.classification] = (counts[offer.classification] || 0) + 1;
-        return counts;
-      }, {}),
-    [offers],
-  );
-
-  const visibleOffers = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return offers.filter((offer) => {
-      if (classification !== "all" && offer.classification !== classification)
-        return false;
-      if (category !== "all" && offer.category !== category) return false;
-      if (!normalized) return true;
-      const searchable = [
-        offer.title,
-        offer.summary,
-        offer.business_name,
-        offer.category,
-        offer.terms,
-        listingTypeLabel(offer.classification || ""),
-        humanize(offer.eligibility_kind || ""),
-        ...(offer.applicability || []).map(humanize),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return searchable.includes(normalized);
-    });
-  }, [offers, query, classification, category]);
-
-  const hiddenFilterCount =
-    (classification !== "all" ? 1 : 0) + (category !== "all" ? 1 : 0);
-
-  const sortedOffers = useMemo(() => {
-    const list = [...visibleOffers];
-    const time = (value: string | null) =>
-      value ? new Date(value).getTime() : null;
-    list.sort((a, b) => {
-      if (sort === "provider")
-        return (a.business_name || "").localeCompare(b.business_name || "");
-      if (sort === "title") return (a.title || "").localeCompare(b.title || "");
-      if (sort === "newest") {
-        const at = time(a.starts_at) ?? 0;
-        const bt = time(b.starts_at) ?? 0;
-        return bt - at;
-      }
-      // Ending soonest, with open-ended offers last.
-      const ae = time(a.ends_at);
-      const be = time(b.ends_at);
-      if (ae === null && be === null) return 0;
-      if (ae === null) return 1;
-      if (be === null) return -1;
-      return ae - be;
-    });
-    return list;
-  }, [visibleOffers, sort]);
-
-  async function claimOffer(id: string) {
-    if (!db) return;
-    const { data: auth } = await db.auth.getSession();
-    if (!auth.session)
-      return setStatus("Sign in as a guardian to claim this offer.");
-    const { data, error } = await db.rpc("claim_offer", {
-      p_offer_id: id,
-      p_pet_id: null,
-    });
-    if (error) return setStatus(error.message);
-    setClaim((data as any[])[0]);
-    setStatus(
-      "Claim ready. Show the code or open the secure link at the Partner.",
+      }),
+      sort,
     );
+  }, [data, query, category, kind, sort]);
+
+  function clearFilters() {
+    setQuery("");
+    setCategory("");
+    setKind("");
   }
 
-  if (loading)
-    return (
-      <div className="marketplaceState" role="status">
-        <span className="marketplaceStatePulse" />
-        Loading current offers…
-      </div>
-    );
+  function chooseAudience(next: MarketplaceAudience) {
+    storeMarketplaceAudience(next);
+    setCategory("");
+    setKind("");
+    const changed = new URLSearchParams(params);
+    if (next === "all") changed.delete("channel");
+    else changed.set("channel", next);
+    setParams(changed);
+  }
 
-  if (loadError)
-    return (
-      <div className="marketplaceEmpty marketplaceLoadError" role="alert">
-        <h2>We could not load current offers.</h2>
-        <p>{loadError}</p>
-      </div>
-    );
+  const loadingState = (
+    <StateBlock
+      state="loading"
+      title={offerId ? "Loading offer…" : "Loading current offers…"}
+    />
+  );
+  const errorState = (
+    <StateBlock
+      state="error"
+      title="We couldn’t load current offers."
+      retry={retry}
+    />
+  );
 
-  if (offerId) {
-    if (!offers.length)
+  if (!listing) {
+    if (loading || failed || !data) {
       return (
-        <section className="marketplaceDetailState">
-          <h1>Offer not available</h1>
-          <p>
-            This offer is not currently published, has not started, or has
-            ended.
-          </p>
-        </section>
+        <div className="marketJ1 shell">
+          {loading ? loadingState : errorState}
+        </div>
       );
-
+    }
+    if (!offerId) return <EmbedOffers data={data} event={!!eventId} />;
+    const offer = data.offers.find((item) => item.offer_id === offerId);
+    if (offer)
+      return <MarketplaceOfferDetail key={offer.offer_id} offer={offer} />;
     return (
-      <section className="marketplaceDetailPage">
-        {offers.map((offer) => {
-          const external = isExternalResource(offer);
-          const officialUrl = offer.destination_url || offer.source_url;
-          return (
-            <div key={offer.offer_id}>
-              <OfferCard offer={offer} detailed concept="trust" featured />
-              {external ? (
-                officialUrl ? (
-                  <a
-                    className="btn marketplaceClaimButton"
-                    href={officialUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Visit official program <ArrowUpRight />
-                  </a>
-                ) : (
-                  <p className="notice">
-                    This public resource is listed for reference. Its official
-                    destination is temporarily unavailable, so no claim action
-                    is offered here.
-                  </p>
-                )
-              ) : (
-                <button
-                  className="btn marketplaceClaimButton"
-                  onClick={() => claimOffer(offer.offer_id)}
-                >
-                  Claim this offer
-                </button>
-              )}
-            </div>
-          );
-        })}
-        {claim && (
-          <div className="panel redemptionCode">
-            <h2>Your private redemption code</h2>
-            <code>{claim.redeem_code}</code>
-            <p>Expires {new Date(claim.expires_at).toLocaleString()}</p>
-            <a className="btn quiet" href={`/redeem/${claim.redeem_code}`}>
-              Open Partner validation link
-            </a>
-            <p>The opaque code contains no name, email, or pet information.</p>
-          </div>
-        )}
-        <p role="status" aria-live="polite" aria-atomic="true">
-          {status}
-        </p>
+      <section className="marketJ1 marketDetail shell">
+        <Link className="marketBack" to="/marketplace">
+          ← Marketplace
+        </Link>
+        <h1>Offer unavailable</h1>
+        <p>This offer may have ended, or it may no longer be published.</p>
       </section>
     );
   }
 
-  if (organizationId) {
-    return (
-      <section
-        className="marketplaceEmbedded"
-        aria-labelledby="provider-offers-heading"
-      >
-        <div className="marketplaceEmbeddedHeading">
-          <span className="eyebrow">Current offers</span>
-          <h2 id="provider-offers-heading">Offers from this provider</h2>
-        </div>
-        {!offers.length ? (
-          <div className="marketplaceEmpty">
-            <h3>No current offers are available from this provider.</h3>
-            <p>Check back as listings are published or updated.</p>
-          </div>
-        ) : (
-          <div className="marketplaceCardGrid marketplaceEmbeddedGrid">
-            {offers.map((offer) => (
-              <OfferCard key={offer.offer_id} offer={offer} concept="value" />
-            ))}
-          </div>
-        )}
-      </section>
-    );
-  }
-
-  if (eventId) {
-    return (
-      <section
-        className="marketplaceEmbedded"
-        aria-labelledby="event-offers-heading"
-      >
-        <div className="marketplaceEmbeddedHeading">
-          <span className="eyebrow">Current offers</span>
-          <h2 id="event-offers-heading">Offers for this event</h2>
-        </div>
-        {eventFilterUnavailable && (
-          <p className="marketplaceFilterNotice" role="status">
-            Event filtering is not available on this deployment yet, so every
-            current offer is shown.
-          </p>
-        )}
-        {!offers.length ? (
-          <div className="marketplaceEmpty">
-            <h3>No offers are attached to this event yet.</h3>
-            <p>Check back as vendors publish event-specific listings.</p>
-          </div>
-        ) : (
-          <div className="marketplaceCardGrid marketplaceEmbeddedGrid">
-            {offers.map((offer) => (
-              <OfferCard key={offer.offer_id} offer={offer} concept="value" />
-            ))}
-          </div>
-        )}
-      </section>
-    );
-  }
+  const categories = [
+    ...new Set(
+      (data?.offers || []).flatMap((o) => (o.category ? [o.category] : [])),
+    ),
+  ].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
+  const kinds = [
+    ...new Set(
+      (data?.offers || []).map((o) => o.classification).filter(Boolean),
+    ),
+  ];
+  const side =
+    audience === "rave" ? "people" : audience === "pet" ? "pets" : undefined;
+  const partners = visible.filter((offer) => !isPublicResource(offer));
+  const resources = visible.filter(isPublicResource);
 
   return (
     <section
-      className={`marketplaceExperience marketplaceCompact marketplacePremium${rave ? " marketplaceRave" : ""}`}
+      className="marketJ1 marketBrowse shell"
+      data-side={side}
       data-marketplace-concept="compact"
     >
-      <div className="marketCompactHeader">
-        <div className="marketCompactTitle">
-          <h2>{rave ? "RAVE Shelter marketplace" : "Marketplace"}</h2>
-          <span className="marketCompactCount" role="status" aria-live="polite">
-            {visibleOffers.length}{" "}
-            {visibleOffers.length === 1 ? "listing" : "listings"}
-          </span>
-        </div>
-        <div
-          className="marketCompactAudience"
-          role="group"
-          aria-label="Filter offers by audience"
-        >
-          <button
-            type="button"
-            className={audience === "all" ? "active" : ""}
-            aria-pressed={audience === "all"}
-            onClick={() => navigate("/marketplace")}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            className={audience === "pet" ? "active" : ""}
-            aria-pressed={audience === "pet"}
-            onClick={() => navigate("/marketplace?channel=pet")}
-          >
-            Pet
-          </button>
-          <button
-            type="button"
-            className={audience === "rave" ? "active" : ""}
-            aria-pressed={audience === "rave"}
-            onClick={() => navigate("/marketplace?channel=rave")}
-          >
-            RAVE
-          </button>
-        </div>
+      <div className="marketBrowseHead">
+        <h1>Marketplace</h1>
+        <ChannelSwitch value={audience} onChange={chooseAudience} />
       </div>
-
-      {channelFilterUnavailable && (
-        <p className="marketplaceFilterNotice" role="status">
-          Audience filtering is not available on this deployment yet, so every
-          current offer is shown.
-        </p>
-      )}
-
-      {eventIdFromQuery && !eventFilterUnavailable && (
-        <p className="marketplaceFilterNotice" role="status">
-          Showing offers for this event only.{" "}
-          <button
-            type="button"
-            className="marketCompactClear"
-            onClick={() => navigate(location.pathname)}
-          >
-            Clear event filter
-          </button>
-        </p>
-      )}
-      {eventIdFromQuery && eventFilterUnavailable && (
-        <p className="marketplaceFilterNotice" role="status">
-          Event filtering is not available on this deployment yet, so every
-          current offer is shown.
-        </p>
-      )}
-
-      <div className="marketCompactToolbar">
-        <label className="marketCompactSearch">
+      <div className="marketSearchBar">
+        <label className="marketSearch">
           <Search aria-hidden="true" />
           <span className="srOnly">Search current offers</span>
           <input
             value={query}
+            type="search"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search offers, providers, or terms"
-            aria-label="Search current offers"
+            placeholder="Search offers"
           />
         </label>
-
-        <details
-          className="marketplaceFilterDisclosure marketCompactFilters"
-          open={filtersOpen}
-          onToggle={(event) =>
-            setFiltersOpen((event.target as HTMLDetailsElement).open)
-          }
-        >
-          <summary>
-            <SlidersHorizontal aria-hidden="true" />
-            Filters and sort
-            {hiddenFilterCount > 0 && (
-              <span className="marketplaceFilterCountBadge">
-                {hiddenFilterCount}
-              </span>
-            )}
-          </summary>
-
-          <div className="marketCompactFilterRow">
-            <label className="marketCompactSelect">
-              <span className="srOnly">Category</span>
+        <ChoiceSheet label="Filters and sort">
+          <div className="marketSheetFields">
+            <label>
+              Category
               <select
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
+                onChange={(e) => setCategory(e.target.value)}
               >
-                <option value="all">All categories</option>
+                <option value="">All categories</option>
                 {categories.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {categoryLabel(item)}
                   </option>
                 ))}
               </select>
             </label>
-
-            <label className="marketCompactSelect">
-              <span className="srOnly">Listing type</span>
-              <select
-                value={classification}
-                onChange={(event) => setClassification(event.target.value)}
-              >
-                <option value="all">All types ({offers.length})</option>
-                {classifications.map((item) => (
+            <label>
+              Listing type
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="">All listing types</option>
+                {kinds.map((item) => (
                   <option key={item} value={item}>
-                    {listingTypeLabel(item)} ({listingCounts[item] || 0})
+                    {listingLabel(item)}
                   </option>
                 ))}
               </select>
             </label>
-
-            <label className="marketCompactSelect">
-              <span className="srOnly">Sort by</span>
+            <label>
+              Sort by
               <select
                 value={sort}
-                onChange={(event) => setSort(event.target.value as SortKey)}
+                onChange={(e) => setSort(e.target.value as SortKey)}
               >
                 {Object.entries(sortLabels).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -543,98 +396,167 @@ export function OfferMarketplace({
                 ))}
               </select>
             </label>
-
             <div
-              className="marketCompactViewToggle"
+              className="marketView"
               role="group"
               aria-label="Marketplace view"
             >
               <button
                 type="button"
-                className={viewMode === "grid" ? "active" : ""}
-                aria-pressed={viewMode === "grid"}
-                aria-label="Grid view"
-                onClick={() => setViewMode("grid")}
+                className="marketButton marketButtonSecondary"
+                aria-pressed={view === "grid"}
+                onClick={() => setView("grid")}
               >
-                <LayoutGrid />
+                <LayoutGrid aria-hidden="true" /> Grid
               </button>
               <button
                 type="button"
-                className={viewMode === "list" ? "active" : ""}
-                aria-pressed={viewMode === "list"}
-                aria-label="List view"
-                onClick={() => setViewMode("list")}
+                className="marketButton marketButtonSecondary"
+                aria-pressed={view === "list"}
+                onClick={() => setView("list")}
               >
-                <List />
+                <List aria-hidden="true" /> List
               </button>
             </div>
-
-            {(query || classification !== "all" || category !== "all") && (
+            {showFilters && (
               <button
                 type="button"
-                className="marketCompactClear"
-                onClick={() => {
-                  setQuery("");
-                  setClassification("all");
-                  setCategory("all");
-                }}
+                className="marketButton marketButtonSecondary"
+                onClick={clearFilters}
               >
                 Clear filters
               </button>
             )}
           </div>
-        </details>
+        </ChoiceSheet>
       </div>
-
-      <p className="marketCompactTrustLine">
-        <ShieldCheck aria-hidden="true" /> Public programs link to the
-        responsible third party; ShelterPawtners redemption codes are reserved
-        for offers published through this platform.
-      </p>
-
-      {!offers.length ? (
-        <div className="marketplaceEmpty">
-          <h2>No current offers are available right now.</h2>
-          <p>
-            Check back as providers and public programs publish new listings.
-          </p>
-        </div>
-      ) : !visibleOffers.length ? (
-        <div className="marketplaceEmpty">
-          <Search />
-          <h2>No current offers match that search.</h2>
-          <p>
-            Try a provider name, a broader term, or clear the listing-type
-            filter.
-          </p>
-        </div>
-      ) : (
+      {categories.length > 0 && !failed && (
         <div
-          className={`marketplaceCardGrid marketplaceCardGrid-value marketplaceCardGrid-${viewMode}`}
+          className="marketCategoryRail"
+          role="group"
+          aria-label="Offer categories"
         >
-          {sortedOffers.map((offer) => (
-            <OfferCard key={offer.offer_id} offer={offer} concept="value" />
+          <button
+            type="button"
+            aria-pressed={!category}
+            onClick={() => setCategory("")}
+          >
+            All categories
+          </button>
+          {categories.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={category === item}
+              onClick={() => setCategory(category === item ? "" : item)}
+            >
+              {categoryLabel(item)}
+            </button>
           ))}
         </div>
       )}
-
-      <div className="marketplaceTrustFooter">
-        <ShieldCheck />
-        <p>
-          Public adoption benefits are independently listed from official
-          third-party sources and are not ShelterPawtners partnerships or
-          endorsements. Provider terms control eligibility and availability.
+      {linkedEvent && (
+        <div className="marketScope">
+          <span>
+            {data?.eventUnavailable
+              ? "Event filtering is unavailable. Showing current offers."
+              : "Showing offers for this event only."}
+          </span>
+          <button
+            type="button"
+            className="marketButton marketButtonSecondary"
+            onClick={() => {
+              const changed = new URLSearchParams(params);
+              changed.delete("event");
+              setParams(changed);
+            }}
+          >
+            Clear event filter
+          </button>
+        </div>
+      )}
+      {data?.channelUnavailable && (
+        <p className="marketDisclosure" role="status">
+          Audience filtering is unavailable. Showing all current offers.
         </p>
-      </div>
-
-      <p
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className="marketplaceStatus"
-      >
-        {status}
-      </p>
+      )}
+      {loading
+        ? loadingState
+        : failed
+          ? errorState
+          : data && (
+              <>
+                <p
+                  className="marketResultCount marketCompactCount"
+                  role="status"
+                >
+                  {visible.length}{" "}
+                  {visible.length === 1 ? "listing" : "listings"}
+                </p>
+                {!data.offers.length ? (
+                  <StateBlock
+                    state="empty"
+                    title={
+                      audience === "rave"
+                        ? "No current offers for people"
+                        : audience === "pet"
+                          ? "No current offers for pets"
+                          : "No current offers yet"
+                    }
+                  >
+                    <p>
+                      {linkedEvent
+                        ? "Check back for new listings from this event."
+                        : "Check back as businesses publish offers."}
+                    </p>
+                    <Link
+                      className="marketButton marketButtonSecondary"
+                      to={
+                        audience === "rave"
+                          ? "/register?type=rave_vendor"
+                          : "/register?type=petbiz"
+                      }
+                    >
+                      List your business
+                    </Link>
+                  </StateBlock>
+                ) : !visible.length ? (
+                  <StateBlock
+                    state="empty"
+                    title="No current offers match that search."
+                  >
+                    <p>Try a different search or clear your filters.</p>
+                    <button
+                      type="button"
+                      className="marketButton marketButtonSecondary"
+                      onClick={clearFilters}
+                    >
+                      Clear filters
+                    </button>
+                  </StateBlock>
+                ) : (
+                  <>
+                    <ListingGroup
+                      heading="Partner offers"
+                      id="market-partner-offers"
+                      offers={partners}
+                      view={view}
+                    />
+                    <ListingGroup
+                      heading="Public programs and resources"
+                      id="market-public-programs"
+                      offers={resources}
+                      view={view}
+                    >
+                      <p className="marketSecondary">
+                        Third-party programs and resources with their own terms
+                        and eligibility.
+                      </p>
+                    </ListingGroup>
+                  </>
+                )}
+              </>
+            )}
     </section>
   );
 }

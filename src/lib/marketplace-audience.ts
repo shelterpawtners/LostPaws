@@ -19,3 +19,21 @@ export function channelParamFromAudience(
 ): "pet" | "rave" | null {
   return audience === "all" ? null : audience;
 }
+
+export function readMarketplaceAudience(): MarketplaceAudience {
+  try {
+    return audienceFromChannelParam(
+      localStorage.getItem(MARKETPLACE_AUDIENCE_STORAGE_KEY),
+    );
+  } catch {
+    return "all";
+  }
+}
+
+export function storeMarketplaceAudience(audience: MarketplaceAudience) {
+  try {
+    localStorage.setItem(MARKETPLACE_AUDIENCE_STORAGE_KEY, audience);
+  } catch {
+    // Browsing continues if the browser has disabled storage.
+  }
+}
