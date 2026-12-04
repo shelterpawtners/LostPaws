@@ -82,6 +82,8 @@ jobs:
         run: bash scripts/install-playwright-chromium.sh
       - name: Run public browser regressions
         run: npm run test:e2e:public
+      - name: Run isolated Marketplace and claim browser regressions
+        run: npx playwright test -c e2e/j1-local.config.ts marketplace-j1.spec.ts
       # Starts its own app server against a mock backend that is never served;
       # no Supabase stack or credential is involved.
       - name: Run intercepted form-submit regressions

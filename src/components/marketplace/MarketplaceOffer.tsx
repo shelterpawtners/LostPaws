@@ -152,6 +152,7 @@ function CodeDisplay({ claim }: { claim: Claim }) {
         Your private code
       </h2>
       <p>This code is shown once. Copy it before leaving this page.</p>
+      <p>The code contains no name, email, or pet information.</p>
       <div className="marketCodeRow">
         <code ref={code}>{claim.redeem_code}</code>
         <button
@@ -170,7 +171,17 @@ function CodeDisplay({ claim }: { claim: Claim }) {
   );
 }
 
-export function MarketplaceOfferDetail({ offer }: { offer: PublicOffer }) {
+export function MarketplaceOfferDetail({
+  offer,
+  claimUserId,
+  authLoading,
+  recoverySession,
+}: {
+  offer: PublicOffer;
+  claimUserId?: string;
+  authLoading: boolean;
+  recoverySession: boolean;
+}) {
   const navigate = useNavigate();
   const [claim, setClaim] = useState<Claim | null>(null);
   const [busy, setBusy] = useState(false);
@@ -195,7 +206,11 @@ export function MarketplaceOfferDetail({ offer }: { offer: PublicOffer }) {
   }
 
   async function getCode() {
-    if (resource || inFlight.current || claim) return;
+    if (resource || authLoading || inFlight.current || claim) return;
+    if (recoverySession) {
+      navigate("/reset-password");
+      return;
+    }
     if (!supabase) {
       setError("We couldn’t connect. Please try again.");
       return;
@@ -205,7 +220,7 @@ export function MarketplaceOfferDetail({ offer }: { offer: PublicOffer }) {
     setError("");
     try {
       const { data } = await supabase.auth.getSession();
-      if (!data.session) {
+      if (!claimUserId || data.session?.user.id !== claimUserId) {
         signIn();
         return;
       }
@@ -252,16 +267,18 @@ export function MarketplaceOfferDetail({ offer }: { offer: PublicOffer }) {
             <h2>How it works</h2>
             {resource ? (
               <p>
-                This program is provided by a third party. Check its official
-                source for eligibility and instructions.
+                This resource is listed independently. ShelterPawtners does not
+                partner with or endorse its provider through this listing. Check
+                the official source for current eligibility and instructions.
               </p>
             ) : (
-              <p>
-                {offer.redemption_instructions ||
-                  "Check the offer terms for how to use it with the provider."}
-              </p>
+              <ol className="marketClaimSteps">
+                <li>Get your code.</li>
+                <li>Show it before you pay.</li>
+                <li>If a purchase is required, pay the business directly.</li>
+              </ol>
             )}
-            {resource && offer.redemption_instructions && (
+            {offer.redemption_instructions && (
               <p>{offer.redemption_instructions}</p>
             )}
           </section>
@@ -274,6 +291,10 @@ export function MarketplaceOfferDetail({ offer }: { offer: PublicOffer }) {
           <section>
             <h2>Terms</h2>
             <p>{offer.terms || "Check with the provider for current terms."}</p>
+            <p className="marketSecondary">
+              Advertised savings are provided by the source and are unverified
+              by ShelterPawtners.
+            </p>
           </section>
           {offer.details && offer.details !== offer.summary && (
             <p>{offer.details}</p>
@@ -345,7 +366,7 @@ export function MarketplaceOfferDetail({ offer }: { offer: PublicOffer }) {
                 <button
                   type="button"
                   className="marketButton marketButtonPrimary"
-                  disabled={busy}
+                  disabled={busy || authLoading}
                   onClick={getCode}
                 >
                   {busy ? "Getting your code…" : "Get my code"}

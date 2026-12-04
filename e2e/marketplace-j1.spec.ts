@@ -19,6 +19,17 @@ const demoId = "f5fa0000-0000-4000-8000-000000000006";
 const imagePath = "synthetic/offer-cover.png";
 const code = "J1-SYNTHETIC-ONLY";
 const benefit = "20% off a self-service pet wash";
+const endDate = "2098-06-30T23:30:00Z";
+const detailedTerms =
+  "Show your code at the register before ordering. Applies to one item per visit during regular trading hours while stock lasts.";
+const productPhoto = readFileSync(
+  new URL(
+    "../public/Store/Stickers/Kitties In the Jungle Sticker.jpg",
+    import.meta.url,
+  ),
+);
+const intentKey = "sp-pending-offer-sign-in";
+const offerPath = "/offers/" + petId;
 const user = {
   id: userId,
   aud: "authenticated",
@@ -90,12 +101,16 @@ type Options = {
   claimError?: string;
   photo?: boolean;
   legacy?: boolean;
+  oauth?: "success" | "cancel" | "expired" | "recovery" | "back";
+  sessionDelay?: Promise<void>;
+  claimDelay?: Promise<void>;
 };
 
 async function install(page: Page, options: Options = {}) {
   let reads = 0;
   let claims = 0;
   let logins = 0;
+  let authorizations = 0;
   const requests: Record<string, unknown>[] = [];
   await page.context().route(MOCK_ORIGIN + "/**", async (route: Route) => {
     const req = route.request();
@@ -151,16 +166,30 @@ async function install(page: Page, options: Options = {}) {
                   (!args.p_event_id || event_id === args.p_event_id)
                 );
               })
-              .map((row) =>
-                options.photo && row.offer_id === petId
-                  ? { ...row, image_path: imagePath }
-                  : row,
-              ),
+              .map((row) => {
+                if (!options.photo) return row;
+                if (row.offer_id === petId)
+                  return { ...row, image_path: imagePath };
+                if (row.offer_id === peopleId)
+                  return {
+                    ...row,
+                    title: "Kitties in the Jungle sticker",
+                    summary:
+                      "Save $5 on a Kitties in the Jungle sticker at participating festival booths",
+                    terms: detailedTerms,
+                    details:
+                      "Browse the sticker collection at participating booths. The merchant sets its inventory and opening hours.",
+                    ends_at: endDate,
+                    image_path: "synthetic/sticker.jpg",
+                  };
+                return row;
+              }),
       );
     }
     if (path.endsWith("/rpc/claim_offer")) {
       claims++;
       expect(req.postDataJSON()).toEqual({ p_offer_id: petId, p_pet_id: null });
+      await options.claimDelay;
       return options.claimError
         ? json(route, { message: options.claimError }, 400)
         : json(route, [
@@ -169,13 +198,44 @@ async function install(page: Page, options: Options = {}) {
     }
     if (path === "/auth/v1/token") {
       logins++;
+      const email = req.postDataJSON()?.email;
+      if (email === "other@example.invalid") {
+        return json(route, {
+          ...session,
+          access_token: "other-session",
+          user: { ...user, email, id: "f5fa0000-0000-4000-8000-000000000010" },
+        });
+      }
       return json(route, session);
     }
-    if (path === "/auth/v1/user") return json(route, user);
+    if (path === "/auth/v1/authorize" && options.oauth) {
+      authorizations++;
+      const success =
+        "#access_token=j1-mock-access-token&refresh_token=j1-mock-refresh-token&expires_in=3600&token_type=bearer";
+      const dest =
+        options.oauth === "cancel"
+          ? "/?error=access_denied"
+          : options.oauth === "back"
+            ? "/login?next=" + encodeURIComponent(offerPath)
+            : options.oauth === "recovery"
+              ? "/reset-password" + success + "&type=recovery"
+              : "/" + success;
+      return route.fulfill({
+        status: 302,
+        headers: { location: APP_ORIGIN + dest },
+      });
+    }
+    if (path === "/auth/v1/user") {
+      await options.sessionDelay;
+      return json(route, user);
+    }
+    if (path === "/auth/v1/logout") return route.fulfill({ status: 204 });
     if (
       path === "/rest/v1/profiles" ||
       path === "/rest/v1/organization_memberships" ||
       path === "/rest/v1/guardianships" ||
+      path === "/rest/v1/donation_intents" ||
+      path === "/rest/v1/event_attendees" ||
       path === "/rest/v1/user_roles" ||
       path === "/rest/v1/participant_roles"
     )
@@ -191,6 +251,7 @@ async function install(page: Page, options: Options = {}) {
         starts_at: "2098-01-01T00:00:00Z",
       });
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
+    if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))
       return json(route, []);
     if (path.endsWith("/" + imagePath))
@@ -201,6 +262,8 @@ async function install(page: Page, options: Options = {}) {
           "base64",
         ),
       });
+    if (path.endsWith("/synthetic/sticker.jpg"))
+      return route.fulfill({ contentType: "image/jpeg", body: productPhoto });
     blocked.push(req.method() + " " + path);
     return route.abort("blockedbyclient");
   });
@@ -209,6 +272,7 @@ async function install(page: Page, options: Options = {}) {
     reads: () => reads,
     claims: () => claims,
     logins: () => logins,
+    authorizations: () => authorizations,
   };
 }
 
@@ -465,6 +529,223 @@ test("REG: older projection signatures retain their fallback notice", async ({
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
 });
 
+test("K1 OAuth waits for the callback session and returns to the same offer once", async ({
+  page,
+}) => {
+  let finish: () => void = () => {};
+  const sessionDelay = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const mock = await install(page, { oauth: "success", sessionDelay });
+  await page.goto("/login?next=" + encodeURIComponent(offerPath));
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect.poll(mock.authorizations).toBe(1);
+  expect(new URL(page.url()).pathname).not.toBe(offerPath);
+  finish();
+  await expect(page).toHaveURL(APP_ORIGIN + offerPath);
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), intentKey),
+  ).toBeNull();
+  await page.goto("/");
+  await expect(page).toHaveURL(APP_ORIGIN + "/");
+});
+
+for (const kind of ["cancel", "expired", "recovery", "back"] as const) {
+  test("K1 OAuth intent cannot route after " + kind, async ({ page }) => {
+    await install(page, { oauth: kind });
+    if (kind === "expired") {
+      await page.addInitScript((key) => {
+        if (!location.hash.includes("access_token")) return;
+        const saved = JSON.parse(sessionStorage.getItem(key) || "{}");
+        sessionStorage.setItem(key, JSON.stringify({ ...saved, expiresAt: 1 }));
+      }, intentKey);
+    }
+    await page.goto("/login?next=" + encodeURIComponent(offerPath));
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect
+      .poll(() => new URL(page.url()).pathname)
+      .toBe(
+        kind === "recovery"
+          ? "/reset-password"
+          : kind === "back"
+            ? "/login"
+            : "/",
+      );
+    await expect
+      .poll(() =>
+        page.evaluate((key) => sessionStorage.getItem(key), intentKey),
+      )
+      .toBeNull();
+    if (kind === "recovery") {
+      await page.goto(offerPath);
+      await page.getByRole("button", { name: "Get my code" }).click();
+      await expect(page).toHaveURL(/\/reset-password$/);
+    }
+    await expect(
+      page.getByRole("region", { name: "Your private code" }),
+    ).toHaveCount(0);
+  });
+}
+
+test("K1 duplicate actions start only one claim and sign-out clears its display", async ({
+  page,
+}) => {
+  let finish: () => void = () => {};
+  const claimDelay = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const mock = await install(page, { claimDelay });
+  await page.goto("/login?next=" + encodeURIComponent(offerPath));
+  await login(page);
+  const getCode = page.getByRole("button", { name: "Get my code" });
+  await getCode.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect.poll(mock.claims).toBe(1);
+  await expect(
+    page.getByRole("button", { name: "Getting your code…" }),
+  ).toBeDisabled();
+  finish();
+  await expect(
+    page.getByRole("region", { name: "Your private code" }),
+  ).toBeVisible();
+  expect(mock.claims()).toBe(1);
+  await page.goto("/dashboard");
+  await page.locator(".guardianAccountMenu summary").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(APP_ORIGIN + "/");
+  await page.goto(offerPath);
+  await expect(
+    page.getByRole("region", { name: "Your private code" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Get my code" }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  expect(mock.claims()).toBe(1);
+});
+
+test("K1 an account change discards a late claim response from the previous account", async ({
+  page,
+}) => {
+  let finish: () => void = () => {};
+  const claimDelay = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const mock = await install(page, { claimDelay });
+  await page.goto("/login?next=" + encodeURIComponent(offerPath));
+  await login(page);
+  await page.getByRole("button", { name: "Get my code" }).click();
+  await expect.poll(mock.claims).toBe(1);
+  const other = await page.context().newPage();
+  await other.goto("/login");
+  await other.getByLabel("Email address").fill("other@example.invalid");
+  await other.getByLabel("Password", { exact: true }).fill("synthetic-only");
+  await other.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(other).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("button", { name: "Get my code" })).toBeEnabled();
+  const oldResponse = page.waitForResponse(
+    (response) => response.url() === MOCK_ORIGIN + "/rest/v1/rpc/claim_offer",
+  );
+  finish();
+  await oldResponse;
+  await expect(
+    page.getByRole("region", { name: "Your private code" }),
+  ).toHaveCount(0);
+  await other.close();
+});
+
+for (const width of [390, 768, 1280]) {
+  test("K1 responsive state evidence at " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    const capture = async (state: string) => {
+      if (process.env.K1_CAPTURE === "1") {
+        await page.screenshot({
+          path: info.outputPath(`k1-${width}-${state}.png`),
+          fullPage: true,
+          animations: "disabled",
+        });
+      }
+    };
+    await install(page, { photo: true });
+    await page.goto("/marketplace?channel=rave");
+    await expect(page.getByRole("radio", { name: "All offers" })).toBeVisible();
+    await expect(
+      page.getByText(/For People currently shows RAVE Shelter listings/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: "About Marketplace listings" }),
+    ).toContainText(/does not mean ShelterPawtners partners with or endorses/);
+    const people = page
+      .locator(".marketChannel label", { hasText: "For People" })
+      .locator("span");
+    expect(
+      await people.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+      }),
+    ).toBe(1);
+    const photoCard = page.locator(".offerCard", {
+      hasText: "Kitties in the Jungle sticker",
+    });
+    await expect(photoCard.locator("img")).toHaveJSProperty("complete", true);
+    await expect
+      .poll(() =>
+        photoCard
+          .locator("img")
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBeGreaterThan(100);
+    await expect(photoCard.locator("time")).toHaveAttribute(
+      "datetime",
+      endDate,
+    );
+    await capture("marketplace-photo-date");
+    const search = page.getByRole("searchbox");
+    await search.press("Tab");
+    const filters = page.getByRole("button", { name: "Filters and sort" });
+    await expect(filters).toBeFocused();
+    await capture("keyboard-focus");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await capture("filters");
+    await page.keyboard.press("Escape");
+    await search.fill("no-matching-k1-listing");
+    await expect(
+      page.getByRole("heading", {
+        name: "No current offers match that search.",
+      }),
+    ).toBeVisible();
+    await capture("filtered-empty");
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await photoCard.getByRole("heading").getByRole("link").click();
+    await expect(page.getByText(detailedTerms)).toBeVisible();
+    await expect(page.getByText("Show it before you pay.")).toBeVisible();
+    await expect(page.getByText(/unverified by ShelterPawtners/)).toBeVisible();
+    await capture("detail-photo-date");
+    await install(page, { empty: true });
+    await page.goto("/marketplace?channel=rave");
+    await expect(
+      page.getByRole("heading", { name: "No current offers for people" }),
+    ).toBeVisible();
+    await capture("empty");
+    await install(page, { claimError: "Per-user claim limit reached" });
+    await page.goto("/login?next=" + encodeURIComponent(offerPath));
+    await login(page);
+    await page.getByRole("button", { name: "Get my code" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "You’ve reached the claim limit",
+    );
+    await capture("claim-error");
+    await install(page);
+    await page.getByRole("button", { name: "Get my code" }).click();
+    await expect(
+      page.getByRole("region", { name: "Your private code" }),
+    ).toBeVisible();
+    await capture("private-code");
+  });
+}
+
 for (const width of [320, 390, 768, 1024, 1280, 1440]) {
   test(
     "RESP/A11Y: Marketplace and offer detail at " + width,
@@ -570,3 +851,4 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
     },
   );
 }
+import { readFileSync } from "node:fs";

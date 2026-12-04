@@ -6,6 +6,24 @@ export function signInReturnPath(next: string | null): string {
   return next && offerPath.test(next) ? next : "/dashboard";
 }
 
+export function oauthCallbackAccessToken(url: URL): string | null {
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const query = url.searchParams;
+  if (
+    [query, fragment].some((params) => {
+      const type = params.get("type");
+      return (
+        params.has("error") ||
+        params.has("error_code") ||
+        (type !== null && type !== "oauth")
+      );
+    })
+  )
+    return null;
+  // The repository's Supabase clients use the implicit OAuth redirect flow.
+  return fragment.get("refresh_token") ? fragment.get("access_token") : null;
+}
+
 export function rememberOAuthOfferReturn(next: string) {
   try {
     if (offerPath.test(next)) {

@@ -47,6 +47,7 @@ import {
 } from "./lib/auth-recovery";
 import { oauthReturnUrl } from "./lib/auth-oauth";
 import {
+  oauthCallbackAccessToken,
   rememberOAuthOfferReturn,
   signInReturnPath,
   takeOAuthOfferReturn,
@@ -136,6 +137,8 @@ const icons = {
   rave_vendor: Music2,
 };
 const recoverySessionStorageKey = "shelterpawtners-password-recovery-user";
+// Capture the initial callback before the Auth client removes its URL parameters.
+let initialOAuthToken = oauthCallbackAccessToken(new URL(location.href));
 type AuthState = {
   session: Session | null;
   loading: boolean;
@@ -167,11 +170,14 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const persistedClient = adminSupabase;
+    let refreshVersion = 0;
     const refresh = async () => {
+      const version = ++refreshVersion;
       if (!getActingSupabase()) await restoreActingSupabase();
       const { data } = await (
         getActingSupabase() || persistedClient
       ).auth.getSession();
+      if (version !== refreshVersion) return;
       setState({
         session: data.session,
         loading: false,
@@ -183,6 +189,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = persistedClient.auth.onAuthStateChange(
       (event, session) => {
         if (event === "PASSWORD_RECOVERY" && session) {
+          takeOAuthOfferReturn();
           window.sessionStorage.setItem(
             recoverySessionStorageKey,
             session.user.id,
@@ -193,6 +200,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     );
     return () => {
+      refreshVersion++;
       window.removeEventListener("sp-qa-changed", refresh);
       data.subscription.unsubscribe();
     };
@@ -639,6 +647,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    takeOAuthOfferReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -658,6 +667,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    takeOAuthOfferReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
@@ -1913,12 +1923,21 @@ function Login() {
   const next = signInReturnPath(
     new URLSearchParams(useLocation().search).get("next"),
   );
+  useEffect(() => {
+    takeOAuthOfferReturn();
+    function clearRestoredIntent(event: PageTransitionEvent) {
+      if (event.persisted) takeOAuthOfferReturn();
+    }
+    window.addEventListener("pageshow", clearRestoredIntent);
+    return () => window.removeEventListener("pageshow", clearRestoredIntent);
+  }, []);
   function fail(message: string) {
     setStatus(message);
     setStatusIsError(true);
   }
   async function login(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    takeOAuthOfferReturn();
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
     const f = new FormData(e.currentTarget),
@@ -2560,10 +2579,40 @@ function HomeAfterSignIn() {
   const navigate = useNavigate();
   useEffect(() => {
     if (loading) return;
-    const next = takeOAuthOfferReturn();
-    if (next && session && !recoverySession) navigate(next, { replace: true });
+    if (
+      !initialOAuthToken ||
+      session?.access_token !== initialOAuthToken ||
+      recoverySession ||
+      !adminSupabase
+    ) {
+      initialOAuthToken = null;
+      takeOAuthOfferReturn();
+      return;
+    }
+    let current = true;
+    void adminSupabase.auth.initialize().then(({ error }) => {
+      if (!current) return;
+      initialOAuthToken = null;
+      const next = takeOAuthOfferReturn();
+      if (!error && next) navigate(next, { replace: true });
+    });
+    return () => {
+      current = false;
+    };
   }, [session, loading, recoverySession, navigate]);
   return <Home />;
+}
+function OfferDetailRoute() {
+  const { session, loading, recoverySession } = useAuth();
+  return (
+    <Page>
+      <OfferMarketplace
+        claimUserId={session?.user.id}
+        authLoading={loading}
+        recoverySession={recoverySession}
+      />
+    </Page>
+  );
 }
 function App() {
   return (
@@ -2725,14 +2774,7 @@ function App() {
           path="/hero-vendors"
           element={<Navigate to="/hero-vendor" replace />}
         />
-        <Route
-          path="/offers/:offerId"
-          element={
-            <Page>
-              <OfferMarketplace />
-            </Page>
-          }
-        />
+        <Route path="/offers/:offerId" element={<OfferDetailRoute />} />
         <Route
           path="/partner/offers"
           element={

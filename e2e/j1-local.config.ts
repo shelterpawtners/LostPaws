@@ -27,7 +27,9 @@ export default defineConfig({
         "store.spec.ts",
       ]
     : ["marketplace-j1.spec.ts", ...(intercepted.testMatch as string[])],
-  outputDir: publicOnly ? "../test-results/j1-public" : "../test-results",
+  outputDir: publicOnly
+    ? "../test-results/j1-public"
+    : "../test-results/j1-intercepted",
   timeout: 60_000,
   use: {
     ...intercepted.use,
@@ -43,7 +45,7 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: publicOnly ? "" : MOCK_ORIGIN,
       VITE_SUPABASE_PUBLISHABLE_KEY: publicOnly ? "" : MOCK_KEY,
-      VITE_GOOGLE_AUTH_ENABLED: "false",
+      VITE_GOOGLE_AUTH_ENABLED: publicOnly ? "false" : "true",
       VITE_FACEBOOK_AUTH_ENABLED: "false",
       VITE_ADMIN_QA_MODE_ENABLED: "false",
     },

@@ -212,9 +212,15 @@ function ListingGroup({
 export function OfferMarketplace({
   organizationId,
   eventId,
+  claimUserId,
+  authLoading = false,
+  recoverySession = false,
 }: {
   organizationId?: string;
   eventId?: string;
+  claimUserId?: string;
+  authLoading?: boolean;
+  recoverySession?: boolean;
 }) {
   const { offerId } = useParams();
   const [params, setParams] = useSearchParams();
@@ -308,7 +314,15 @@ export function OfferMarketplace({
     if (!offerId) return <EmbedOffers data={data} event={!!eventId} />;
     const offer = data.offers.find((item) => item.offer_id === offerId);
     if (offer)
-      return <MarketplaceOfferDetail key={offer.offer_id} offer={offer} />;
+      return (
+        <MarketplaceOfferDetail
+          key={JSON.stringify([offer.offer_id, claimUserId, recoverySession])}
+          offer={offer}
+          claimUserId={claimUserId}
+          authLoading={authLoading}
+          recoverySession={recoverySession}
+        />
+      );
     return (
       <section className="marketJ1 marketDetail shell">
         <Link className="marketBack" to="/marketplace">
@@ -345,6 +359,11 @@ export function OfferMarketplace({
         <h1>Marketplace</h1>
         <ChannelSwitch value={audience} onChange={chooseAudience} />
       </div>
+      {audience === "rave" && (
+        <p className="marketAudienceNote">
+          For People currently shows RAVE Shelter listings and shared offers.
+        </p>
+      )}
       <div className="marketSearchBar">
         <label className="marketSearch">
           <Search aria-hidden="true" />
@@ -549,14 +568,29 @@ export function OfferMarketplace({
                       view={view}
                     >
                       <p className="marketSecondary">
-                        Third-party programs and resources with their own terms
-                        and eligibility.
+                        Independent providers set their own terms and
+                        eligibility.
                       </p>
                     </ListingGroup>
                   </>
                 )}
               </>
             )}
+      <aside className="marketTrust" aria-label="About Marketplace listings">
+        <p>
+          Public programs and community resources are independently listed.
+          Listing them does not mean ShelterPawtners partners with or endorses
+          their providers.
+        </p>
+        <p>
+          Advertised savings are provided by the source and are unverified by
+          ShelterPawtners.
+        </p>
+        <p>
+          Partner offers name the business responsible. To report a listing,
+          <Link to="/support"> contact support</Link>.
+        </p>
+      </aside>
     </section>
   );
 }
