@@ -1,0 +1,55 @@
+import { PawPrint, ScanLine, Store, Tag, UserRound } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+
+const guardianLinks = [
+  { label: "My pets", to: "/dashboard#guardian-pets", icon: PawPrint },
+  { label: "Marketplace", to: "/marketplace", icon: Store },
+  { label: "Account", to: "/dashboard", icon: UserRound },
+];
+
+const businessLinks = [
+  { label: "Offers", to: "/partner/offers", icon: Tag },
+  { label: "Redeem", to: "/redeem", icon: ScanLine },
+  { label: "Business", to: "/business", icon: Store },
+];
+
+export function mobileNavigationRole(activeRole: string) {
+  if (activeRole === "guardian") return "guardian";
+  if (activeRole === "partner_member" || activeRole === "partner_admin")
+    return "business";
+  return null;
+}
+
+export function MobileRoleNavigation({
+  role,
+}: {
+  role: NonNullable<ReturnType<typeof mobileNavigationRole>>;
+}) {
+  const { pathname, hash } = useLocation();
+  const guardian = role === "guardian";
+  const current =
+    pathname === "/dashboard" && hash === "#guardian-pets"
+      ? pathname + hash
+      : pathname;
+
+  return (
+    <nav
+      className="u1RoleNav"
+      data-side={guardian ? "pets" : "business"}
+      aria-label={guardian ? "Guardian navigation" : "Business navigation"}
+    >
+      {(guardian ? guardianLinks : businessLinks).map(
+        ({ label, to, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={to === current ? "page" : undefined}
+          >
+            <Icon aria-hidden="true" />
+            {label}
+          </Link>
+        ),
+      )}
+    </nav>
+  );
+}
