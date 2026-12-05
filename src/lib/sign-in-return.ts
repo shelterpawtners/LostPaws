@@ -1,9 +1,25 @@
-const pendingOfferKey = "sp-pending-offer-sign-in";
+import {
+  invitationPath,
+  invitationReturn,
+  invitationToken,
+} from "./guardianship-invitation-link";
+
+const pendingReturnKey = "sp-pending-offer-sign-in";
 const offerPath = /^\/offers\/[A-Za-z0-9_-]+\/?$/;
 
-/** Login currently supports a return to a single internal offer detail. */
-export function signInReturnPath(next: string | null): string {
-  return next && offerPath.test(next) ? next : "/dashboard";
+export function signInReturnPath(next: string | null, hash = ""): string {
+  if (next && offerPath.exec(next)?.[0] === next) return next;
+  if (next === invitationPath || next?.startsWith(invitationPath + "#")) {
+    const token = invitationToken(
+      next === invitationPath ? hash : next.slice(invitationPath.length),
+    );
+    if (token) return invitationReturn(token);
+  }
+  return "/dashboard";
+}
+
+function canRemember(next: string) {
+  return next !== "/dashboard" && signInReturnPath(next) === next;
 }
 
 export function oauthCallbackAccessToken(url: URL): string | null {
@@ -24,29 +40,29 @@ export function oauthCallbackAccessToken(url: URL): string | null {
   return fragment.get("refresh_token") ? fragment.get("access_token") : null;
 }
 
-export function rememberOAuthOfferReturn(next: string) {
+export function rememberOAuthReturn(next: string) {
   try {
-    if (offerPath.test(next)) {
+    if (canRemember(next)) {
       sessionStorage.setItem(
-        pendingOfferKey,
+        pendingReturnKey,
         JSON.stringify({ next, expiresAt: Date.now() + 15 * 60 * 1000 }),
       );
     } else {
-      sessionStorage.removeItem(pendingOfferKey);
+      sessionStorage.removeItem(pendingReturnKey);
     }
   } catch {
     // The existing OAuth flow also works with storage disabled.
   }
 }
 
-export function takeOAuthOfferReturn(): string | null {
+export function takeOAuthReturn(): string | null {
   try {
-    const saved = sessionStorage.getItem(pendingOfferKey);
-    sessionStorage.removeItem(pendingOfferKey);
+    const saved = sessionStorage.getItem(pendingReturnKey);
+    sessionStorage.removeItem(pendingReturnKey);
     if (!saved) return null;
     const { next, expiresAt } = JSON.parse(saved);
     return typeof next === "string" &&
-      offerPath.test(next) &&
+      canRemember(next) &&
       typeof expiresAt === "number" &&
       expiresAt > Date.now()
       ? next
