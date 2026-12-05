@@ -46,8 +46,12 @@ test.describe
       settingOrDefault("PLAYWRIGHT_PARTNER_PASSWORD", "Demo-only-Partner!"),
     );
     await page.goto("/business");
-    const saveDraftButton = page.getByRole("button", { name: "Save draft" });
+    const saveDraftButton = page.getByRole("button", {
+      name: /^Save (draft|changes)$/,
+    });
     await expect(saveDraftButton).toBeEnabled({ timeout: 15_000 });
+    const saveStatus = page.getByTestId("partner-profile-save-status");
+    const wasPublished = (await saveStatus.textContent()) === "published";
     const organization = page.getByLabel("Organization");
     await expect(organization).not.toHaveValue("");
     await page.getByLabel("Public description").fill(publicDescription);
@@ -55,8 +59,11 @@ test.describe
     await page.getByLabel("How customers are served").selectOption("online");
     await saveDraftButton.click();
     await expect(saveDraftButton).toBeEnabled({ timeout: 15_000 });
-    const saveStatus = page.getByTestId("partner-profile-save-status");
-    await expect(saveStatus).toContainText("Saved as a private draft.");
+    await expect(saveStatus).toContainText(
+      wasPublished
+        ? "Your profile remains published."
+        : "Saved as a private draft.",
+    );
     const selectedOrganizationId = await organization.inputValue();
     expect(selectedOrganizationId).not.toBe("");
 
