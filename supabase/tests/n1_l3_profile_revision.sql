@@ -4,7 +4,7 @@
 -- for a null token) means stale. Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(36);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -129,6 +129,13 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001
 select lives_ok($$select pg_temp.keep('t5', (select profile_updated_at from public.save_partner_profile(
     '3e000000-0000-4000-8000-000000000011', '{"public_about":"Publisher copy"}', pg_temp.tok('t4'))))$$,
   'a publisher copy save works with the token');
+
+select lives_ok($$select pg_temp.keep('t5b', (select profile_updated_at from public.save_partner_profile(
+    '3e000000-0000-4000-8000-000000000011', '{"species_served":null}', pg_temp.tok('t5'))))$$,
+  'species_served null is accepted (review follow-up)');
+select is((select species_served from public.organization_partner_profiles where organization_id = '3e000000-0000-4000-8000-000000000011'),
+  '{}'::text[], 'species_served null clears the list');
+select pg_temp.keep('t5', pg_temp.tok('t5b'));
 
 -- Deleted and recreated rows -------------------------------------------------------------
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);

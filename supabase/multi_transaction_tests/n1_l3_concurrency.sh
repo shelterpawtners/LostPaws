@@ -30,16 +30,21 @@ wait $A
 check "$B" "changed since it was read" "C1: the second concurrent save with the same token waits, then is refused as stale"
 check "$(q "select public_about from public.organization_partner_profiles where organization_id = '$ORG'")" "A" "C1: only the first save's change is stored"
 
-# C2: a legacy section write during a save waits for it, then makes the save's token stale.
+# C2: a legacy section write during a save waits for it, then makes the token
+# that save returned stale (the save's own token, not the one it replaced).
 T1=$(rev)
-OUT=$($PSQL -c "begin; $AS_OWNER select profile_updated_at from public.save_partner_profile('$ORG', '{\"public_about\":\"C2\"}', '$T1'); select pg_sleep(2); commit;" 2>/dev/null | grep -E '^[0-9]{4}-' | head -1) &
-( $PSQL -c "select pg_sleep(0.7); $AS_OWNER insert into public.organization_social_links(organization_id, platform, url) values ('$ORG', 'instagram', 'https://instagram.com/c2');" >/dev/null 2>&1 )
-wait
+TOKFILE=$(mktemp)
+( $PSQL -c "begin; $AS_OWNER select profile_updated_at from public.save_partner_profile('$ORG', '{\"public_about\":\"C2\"}', '$T1'); select pg_sleep(2); commit;" 2>/dev/null | grep -E '^[0-9]{4}-' | head -1 > "$TOKFILE" ) &
+A=$!
+$PSQL -c "select pg_sleep(0.7)" -c "$AS_OWNER insert into public.organization_social_links(organization_id, platform, url) values ('$ORG', 'instagram', 'https://instagram.com/c2');" >/dev/null 2>&1
+wait $A
+TRPC=$(cat "$TOKFILE"); rm -f "$TOKFILE"
 T2=$(rev)
-R=$(qerr "$AS_OWNER select 1 from public.save_partner_profile('$ORG', '{\"public_about\":\"from the RPC token before the legacy write\"}', '$T1')")
-check "$R" "changed since it was read" "C2: a pre-existing token is stale after the concurrent save and legacy write"
+check "$([ -n "$TRPC" ] && echo yes)" "yes" "C2: the concurrent save returned a token"
+check "$(q "select '$T2'::timestamptz > '$TRPC'::timestamptz")" "t" "C2: the legacy write advanced the revision past the save's returned token"
+R=$(qerr "$AS_OWNER select 1 from public.save_partner_profile('$ORG', '{\"public_about\":\"stale after legacy write\"}', '$TRPC')")
+check "$R" "changed since it was read" "C2: the save's returned token is stale after the legacy write"
 check "$(q "select count(*) from public.organization_social_links where organization_id = '$ORG'")" "1" "C2: the legacy write still succeeded after waiting"
-check "$(q "select '$T2'::timestamptz > '$T1'::timestamptz")" "t" "C2: the revision advanced past both writes"
 
 # C3: a legacy delete during a save waits, then a save from the old token cannot re-create the row.
 T3=$(rev)
