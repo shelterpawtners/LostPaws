@@ -6,6 +6,7 @@ import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
 import { GuardianAdoptionVerification } from "./GuardianAdoptionVerification";
 import { PetMediaGallery } from "./PetMediaGallery";
+import { PassportLifecycleSections } from "./passport-lifecycle/PassportLifecycleSections";
 import "./guardian-forms.css";
 
 type PassportPet = {
@@ -529,6 +530,12 @@ export function GuardianPetPassport({
               </div>
             </details>
           </div>
+          {session && (
+            <PassportLifecycleSections
+              petId={pet.id}
+              userId={session.user.id}
+            />
+          )}
         </>
       ) : (
         <div className="panel">
