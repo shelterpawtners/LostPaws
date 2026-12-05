@@ -110,8 +110,9 @@ create table public.organization_market_side_events (
   check (from_status is distinct from to_status)
 );
 
--- Server-owned shape, transitions and demo state. Runs for every writer,
--- including SECURITY DEFINER functions and service-role sessions.
+-- Shape, transitions, activation rules and demo state (derived from organization
+-- flags; LC-0 dependency in the restricted notes). Runs for every writer,
+-- including SECURITY DEFINER functions and direct database writers.
 create function private.k2_guard_organization_market_side() returns trigger
 language plpgsql set search_path = '' as $$
 declare

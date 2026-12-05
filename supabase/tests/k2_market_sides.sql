@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(48);
 
 set local role postgres;
 
@@ -135,7 +135,7 @@ select ok((select s.first_activated_at = e.created_at and s.ended_at is null
     on e.organization_id = s.organization_id and e.market_side = s.market_side and e.revision = 1
   where s.organization_id = '20000000-0000-0000-0000-000000000001' and s.market_side = 'people'), 'restart keeps the first activation time');
 
--- Server-derived demo state and platform admin
+-- Demo state derived from organization flags (LC-0 dependency noted privately) and platform admin
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
 select results_eq(
   $$select result_status, changed from public.set_organization_market_side('2b000000-0000-4000-8000-000000000001', 'pets', 'activate')$$,
@@ -153,6 +153,15 @@ update public.organization_market_sides set status = 'active', status_changed_by
   where organization_id = '2b000000-0000-4000-8000-000000000001';
 select ok((select is_demo from public.organization_market_sides where organization_id = '2b000000-0000-4000-8000-000000000001'),
   'demo state promotes and never silently clears');
+update public.organization_market_sides set status = 'paused', status_changed_by = '10000000-0000-0000-0000-000000000005'
+  where organization_id = '2b000000-0000-4000-8000-000000000001';
+update public.organizations set status = 'suspended' where id = '2b000000-0000-4000-8000-000000000001';
+select throws_ok($$update public.organization_market_sides set status = 'active', status_changed_by = '10000000-0000-0000-0000-000000000005'
+  where organization_id = '2b000000-0000-4000-8000-000000000001'$$,
+  '42501', 'Organization is not active', 'even a direct writer cannot reactivate a side of a suspended organization');
+select lives_ok($$update public.organization_market_sides set status = 'ended', status_changed_by = '10000000-0000-0000-0000-000000000005'
+  where organization_id = '2b000000-0000-4000-8000-000000000001'$$,
+  'a suspended organization''s side can still be ended');
 
 select * from finish();
 rollback;

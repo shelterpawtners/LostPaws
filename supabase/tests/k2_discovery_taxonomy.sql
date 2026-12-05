@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(35);
 
 set local role postgres;
 
@@ -97,8 +97,10 @@ select throws_ok($$insert into public.organization_categories(organization_id, c
 select throws_ok($$insert into public.organization_categories(organization_id, category_id, assigned_by)
   values ('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101', '10000000-0000-0000-0000-000000000006')$$,
   '42501', 'new row violates row-level security policy for table "organization_categories"', 'and the same RLS error when the target side is not active');
-select throws_ok($$select private.k2_resolve_category_assignment('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101', true)$$,
-  '42501', 'Organization not found or not authorized', 'calling the resolver directly discloses nothing to a non-manager');
+select set_config('request.jwt.claim.sub', '', true);
+select throws_ok($$insert into public.organization_categories(organization_id, category_id)
+  values ('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101')$$,
+  '42501', 'new row violates row-level security policy for table "organization_categories"', 'a signed-in role without a user gets the RLS error too');
 set local role anon;
 select throws_ok($$insert into public.organization_categories(organization_id, category_id)
   values ('20000000-0000-0000-0000-000000000004', '2c000000-0000-4000-8000-000000000101')$$,
@@ -111,7 +113,31 @@ insert into public.catalog_items(organization_id, market_side, display_name, tax
   values ('20000000-0000-0000-0000-000000000001', 'people', 'People item on unscoped category', '2c000000-0000-4000-8000-000000000105',
           '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003');
 select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'k2_unscoped_probe'$$,
-  '23514', 'Catalog records on another side map to this category', 'a category cannot gain a side while catalog records on another side map to it');
+  '23514', 'Catalog records on another side map to this category', 'a category cannot gain a side while catalog items on another side map to it');
+insert into public.partner_categories(id, code, label, sort_order) values
+  ('2c000000-0000-4000-8000-000000000106', 'k2_unscoped_group_probe', 'K2 Unscoped group probe', 955),
+  ('2c000000-0000-4000-8000-000000000107', 'k2_unscoped_replacement', 'K2 Unscoped replacement', 956);
+insert into public.catalog_item_groups(organization_id, market_side, name, taxonomy_category_id, created_by, updated_by)
+  values ('20000000-0000-0000-0000-000000000001', 'people', 'People group on unscoped category', '2c000000-0000-4000-8000-000000000106',
+          '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003');
+select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'k2_unscoped_group_probe'$$,
+  '23514', 'Catalog records on another side map to this category', 'and while catalog groups on another side map to it');
+insert into public.partner_categories(id, code, label, sort_order, is_active, replaced_by_id) values
+  ('2c000000-0000-4000-8000-000000000108', 'k2_unscoped_retired', 'K2 Unscoped retired', 957, false, '2c000000-0000-4000-8000-000000000107');
+select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'k2_unscoped_replacement'$$,
+  '23514', 'Categories replaced by this one must share its side', 'a replacement category cannot gain a side its replaced categories lack');
+select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'k2_unscoped_retired'$$,
+  '23514', 'A replacement category must use the same side', 'a retired category cannot gain a side its replacement lacks');
+
+-- service_role keeps today's write access to assignments, with the same side rules
+set local role service_role;
+select lives_ok($$insert into public.organization_categories(organization_id, category_id)
+  select '20000000-0000-0000-0000-000000000003', id from public.partner_categories where code = 'boarding'$$,
+  'service_role can still write a legacy assignment');
+select throws_ok($$insert into public.organization_categories(organization_id, category_id)
+  values ('20000000-0000-0000-0000-000000000003', '2c000000-0000-4000-8000-000000000101')$$,
+  '23514', 'The organization is not active on this category side', 'service_role writes follow the side rules');
+set local role postgres;
 select throws_ok($$update public.partner_categories set market_side = 'pets' where code = 'grooming'$$,
   '42501', null, 'an assigned legacy category cannot gain a side outside a reviewed migration');
 select ok(private.k2_category_fits_side('2c000000-0000-4000-8000-000000000101', 'people')

@@ -15,8 +15,8 @@
 --   row (item/version evidence for later claim snapshots, founder decision 3).
 -- * Demo state is derived by the server from the organization and side flags and
 --   is never client-supplied (its LC-0 dependency is in the restricted K2 notes).
--- * Save RPCs replace every editable field on update and require the expected
---   revision, so an edit is always made against the row the caller last read.
+-- * Create and update are separate RPCs. Update has no defaults: the caller
+--   states every editable field and the revision it read (K2-D4).
 -- * No offer scope, eligibility, public projection or claim change (LC-7/LC-9/
 --   LC-10 deferred).
 
@@ -199,9 +199,12 @@ begin
     return new;
   end if;
 
+  -- A retired group is frozen. The only change allowed with a restore is
+  -- remapping (or clearing) its discovery category, so a mapping retired in the
+  -- meantime never traps the group.
   if old.status = 'retired' and (new.name is distinct from old.name
-       or new.taxonomy_category_id is distinct from old.taxonomy_category_id
-       or new.sort_order is distinct from old.sort_order) then
+       or new.sort_order is distinct from old.sort_order
+       or (new.status = 'retired' and new.taxonomy_category_id is distinct from old.taxonomy_category_id)) then
     raise exception 'A retired catalog group cannot be edited; restore it first' using errcode = '23514';
   end if;
 
@@ -454,18 +457,37 @@ grant select on table public.catalog_item_revisions to authenticated;
 grant select on table public.catalog_item_revisions to service_role;
 
 -------------------------------------------------------------------------------
--- 4. Scoped write RPCs (owner, administrator or publisher; platform admin via
---    private.can_manage_org). Not-found and not-authorized share one error so
---    other tenants' ids are not disclosed.
+-- 4. A category cannot gain a side while catalog records on another side map to it
 -------------------------------------------------------------------------------
-create function public.save_catalog_item_group(
+create function private.k2_guard_category_catalog_mappings() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.market_side is null and new.market_side is not null and (
+       exists (select 1 from public.catalog_items i
+               where i.taxonomy_category_id = new.id and i.market_side <> new.market_side)
+    or exists (select 1 from public.catalog_item_groups g
+               where g.taxonomy_category_id = new.id and g.market_side <> new.market_side)) then
+    raise exception 'Catalog records on another side map to this category' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+revoke all on function private.k2_guard_category_catalog_mappings() from public, anon, authenticated;
+create trigger partner_categories_k2_catalog_mappings before update of market_side on public.partner_categories
+  for each row execute function private.k2_guard_category_catalog_mappings();
+
+-------------------------------------------------------------------------------
+-- 5. Scoped write RPCs (owner, administrator or publisher; platform admin via
+--    private.can_manage_org). Not-found and not-authorized share one error so
+--    other tenants' ids are not disclosed, and authorization happens before any
+--    row lock. Create and update are separate RPCs: update has no defaults, so a
+--    caller must state every editable field and the revision it read (K2-D4).
+-------------------------------------------------------------------------------
+create function public.create_catalog_item_group(
   p_organization_id uuid,
   p_market_side text,
   p_name text,
-  p_group_id uuid default null,
   p_taxonomy_category_id uuid default null,
   p_sort_order integer default 0,
-  p_expected_revision integer default null,
   p_request_id uuid default null
 ) returns table(group_id uuid, group_revision integer, changed boolean)
 language plpgsql security definer set search_path = '' as $$
@@ -476,7 +498,6 @@ declare
   v_sort integer := coalesce(p_sort_order, 0);
   v_hash text;
   v_row public.catalog_item_groups;
-  v_before integer;
 begin
   if v_uid is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -485,77 +506,96 @@ begin
      or not exists (select 1 from public.organizations o where o.id = p_organization_id and o.status = 'active') then
     raise exception 'Organization not found or not authorized' using errcode = '42501';
   end if;
-
-  if p_group_id is null then
-    if p_request_id is not null then
-      v_hash := md5(jsonb_build_object('side', p_market_side, 'name', v_name,
-        'taxonomy', p_taxonomy_category_id, 'sort', v_sort)::text);
-      select g.* into v_row from public.catalog_item_groups g
-      where g.organization_id = p_organization_id and g.client_request_id = p_request_id;
-      if found then
-        if v_row.request_hash <> v_hash then
-          raise exception 'Request id was already used with different details' using errcode = '22023';
-        end if;
-        return query select v_row.id, v_row.revision, false;
-        return;
-      end if;
-    end if;
-    insert into public.catalog_item_groups(
-      organization_id, market_side, name, taxonomy_category_id, sort_order, client_request_id, request_hash,
-      created_by, updated_by
-    ) values (
-      p_organization_id, p_market_side, v_name, p_taxonomy_category_id, v_sort, p_request_id, v_hash, v_uid, v_uid
-    )
-    on conflict (organization_id, client_request_id) do nothing
-    returning * into v_row;
-    if not found then
-      -- A concurrent request with the same id won: return it if the details match.
-      select g.* into v_row from public.catalog_item_groups g
-      where g.organization_id = p_organization_id and g.client_request_id = p_request_id;
-      if v_row.request_hash is distinct from v_hash then
+  if p_request_id is not null then
+    v_hash := md5(jsonb_build_object('side', p_market_side, 'name', v_name,
+      'taxonomy', p_taxonomy_category_id, 'sort', v_sort)::text);
+    select g.* into v_row from public.catalog_item_groups g
+    where g.organization_id = p_organization_id and g.client_request_id = p_request_id;
+    if found then
+      if v_row.request_hash <> v_hash then
         raise exception 'Request id was already used with different details' using errcode = '22023';
       end if;
       return query select v_row.id, v_row.revision, false;
       return;
     end if;
-    insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
-    values (v_uid, 'catalog_item_group.create', 'catalog_item_group', v_row.id, 'success',
-            jsonb_build_object('organization_id', p_organization_id, 'market_side', p_market_side, 'revision', v_row.revision));
-    return query select v_row.id, v_row.revision, true;
+  end if;
+  insert into public.catalog_item_groups(
+    organization_id, market_side, name, taxonomy_category_id, sort_order, client_request_id, request_hash,
+    created_by, updated_by
+  ) values (
+    p_organization_id, p_market_side, v_name, p_taxonomy_category_id, v_sort, p_request_id, v_hash, v_uid, v_uid
+  )
+  on conflict (organization_id, client_request_id) do nothing
+  returning * into v_row;
+  if not found then
+    -- A concurrent request with the same id won: return it if the details match.
+    select g.* into v_row from public.catalog_item_groups g
+    where g.organization_id = p_organization_id and g.client_request_id = p_request_id;
+    if v_row.request_hash is distinct from v_hash then
+      raise exception 'Request id was already used with different details' using errcode = '22023';
+    end if;
+    return query select v_row.id, v_row.revision, false;
     return;
   end if;
+  insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
+  values (v_uid, 'catalog_item_group.create', 'catalog_item_group', v_row.id, 'success',
+          jsonb_build_object('organization_id', p_organization_id, 'market_side', p_market_side, 'revision', v_row.revision));
+  return query select v_row.id, v_row.revision, true;
+end $$;
+revoke all on function public.create_catalog_item_group(uuid, text, text, uuid, integer, uuid) from public, anon;
+grant execute on function public.create_catalog_item_group(uuid, text, text, uuid, integer, uuid) to authenticated;
 
-  select g.* into v_row from public.catalog_item_groups g
-  where g.id = p_group_id and g.organization_id = p_organization_id and g.market_side = p_market_side
-  for update;
-  if not found then
+create function public.update_catalog_item_group(
+  p_group_id uuid,
+  p_expected_revision integer,
+  p_name text,
+  p_taxonomy_category_id uuid,
+  p_sort_order integer
+) returns table(group_id uuid, group_revision integer, changed boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := (select auth.uid());
+  v_row public.catalog_item_groups;
+  v_before integer;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.catalog_item_groups g join public.organizations o on o.id = g.organization_id
+                 where g.id = p_group_id and o.status = 'active'
+                   and private.can_manage_org(g.organization_id, array['owner','administrator','publisher'])) then
     raise exception 'Catalog group not found or not authorized' using errcode = '42501';
   end if;
-  if p_expected_revision is null then
-    raise exception 'An update needs the expected revision' using errcode = '22023';
+  if p_expected_revision is null or p_sort_order is null then
+    raise exception 'An update states the expected revision and every editable field' using errcode = '22023';
   end if;
+  select g.* into v_row from public.catalog_item_groups g where g.id = p_group_id for update;
   if p_expected_revision <> v_row.revision then
     raise exception 'Catalog group changed since it was read' using errcode = '40001';
   end if;
   v_before := v_row.revision;
   update public.catalog_item_groups g
-  set name = v_name, taxonomy_category_id = p_taxonomy_category_id, sort_order = v_sort, updated_by = v_uid
+  set name = btrim(coalesce(p_name, '')), taxonomy_category_id = p_taxonomy_category_id,
+      sort_order = p_sort_order, updated_by = v_uid
   where g.id = p_group_id
   returning g.* into v_row;
   if v_row.revision <> v_before then
     insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
     values (v_uid, 'catalog_item_group.update', 'catalog_item_group', v_row.id, 'success',
-            jsonb_build_object('organization_id', p_organization_id, 'market_side', p_market_side, 'revision', v_row.revision));
+            jsonb_build_object('organization_id', v_row.organization_id, 'market_side', v_row.market_side, 'revision', v_row.revision));
   end if;
   return query select v_row.id, v_row.revision, v_row.revision <> v_before;
 end $$;
-revoke all on function public.save_catalog_item_group(uuid, text, text, uuid, uuid, integer, integer, uuid) from public, anon;
-grant execute on function public.save_catalog_item_group(uuid, text, text, uuid, uuid, integer, integer, uuid) to authenticated;
+revoke all on function public.update_catalog_item_group(uuid, integer, text, uuid, integer) from public, anon;
+grant execute on function public.update_catalog_item_group(uuid, integer, text, uuid, integer) to authenticated;
 
 create function public.set_catalog_item_group_status(
   p_group_id uuid,
   p_action text,
-  p_reason text default null
+  p_reason text default null,
+  p_remap_taxonomy boolean default false,
+  p_taxonomy_category_id uuid default null
 ) returns table(group_status text, group_revision integer, changed boolean, active_item_count integer)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -572,10 +612,12 @@ begin
   if p_action is null or p_action not in ('retire','restore') then
     raise exception 'Unknown catalog group action' using errcode = '22023';
   end if;
+  if coalesce(p_remap_taxonomy, false) and p_action <> 'restore' then
+    raise exception 'A category remap is only allowed with a restore' using errcode = '22023';
+  end if;
   if v_reason is not null and char_length(v_reason) > 500 then
     raise exception 'Reason is too long' using errcode = '22023';
   end if;
-  -- Authorize from an unlocked read first, so other tenants' rows are never locked.
   if not exists (select 1 from public.catalog_item_groups g where g.id = p_group_id
                  and private.can_manage_org(g.organization_id, array['owner','administrator','publisher'])) then
     raise exception 'Catalog group not found or not authorized' using errcode = '42501';
@@ -592,27 +634,28 @@ begin
     return query select v_row.status, v_row.revision, false, v_count;
     return;
   end if;
-  update public.catalog_item_groups g set status = v_target, updated_by = v_uid
+  update public.catalog_item_groups g
+  set status = v_target, updated_by = v_uid,
+      taxonomy_category_id = case when coalesce(p_remap_taxonomy, false) then p_taxonomy_category_id else g.taxonomy_category_id end
   where g.id = p_group_id returning g.* into v_row;
   insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
   values (v_uid, 'catalog_item_group.' || p_action, 'catalog_item_group', v_row.id, 'success',
           jsonb_build_object('organization_id', v_row.organization_id, 'market_side', v_row.market_side,
-                             'revision', v_row.revision, 'reason', v_reason, 'active_item_count', v_count));
+                             'revision', v_row.revision, 'reason', v_reason, 'active_item_count', v_count,
+                             'remapped_taxonomy', coalesce(p_remap_taxonomy, false)));
   return query select v_row.status, v_row.revision, true, v_count;
 end $$;
-revoke all on function public.set_catalog_item_group_status(uuid, text, text) from public, anon;
-grant execute on function public.set_catalog_item_group_status(uuid, text, text) to authenticated;
+revoke all on function public.set_catalog_item_group_status(uuid, text, text, boolean, uuid) from public, anon;
+grant execute on function public.set_catalog_item_group_status(uuid, text, text, boolean, uuid) to authenticated;
 
-create function public.save_catalog_item(
+create function public.create_catalog_item(
   p_organization_id uuid,
   p_market_side text,
   p_display_name text,
   p_kind text default 'service',
-  p_item_id uuid default null,
   p_item_group_id uuid default null,
   p_taxonomy_category_id uuid default null,
   p_initial_status text default 'active',
-  p_expected_revision integer default null,
   p_request_id uuid default null
 ) returns table(item_id uuid, item_revision integer, item_status text, changed boolean)
 language plpgsql security definer set search_path = '' as $$
@@ -623,7 +666,6 @@ declare
   v_kind text := coalesce(p_kind, 'service');
   v_hash text;
   v_row public.catalog_items;
-  v_before integer;
 begin
   if v_uid is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -632,77 +674,94 @@ begin
      or not exists (select 1 from public.organizations o where o.id = p_organization_id and o.status = 'active') then
     raise exception 'Organization not found or not authorized' using errcode = '42501';
   end if;
-
-  if p_item_id is null then
-    if coalesce(p_initial_status, '') not in ('draft','active') then
-      raise exception 'A new catalog item is draft or active' using errcode = '22023';
-    end if;
-    if p_request_id is not null then
-      v_hash := md5(jsonb_build_object('side', p_market_side, 'name', v_name, 'kind', v_kind,
-        'group', p_item_group_id, 'taxonomy', p_taxonomy_category_id, 'status', p_initial_status)::text);
-      select i.* into v_row from public.catalog_items i
-      where i.organization_id = p_organization_id and i.client_request_id = p_request_id;
-      if found then
-        if v_row.request_hash <> v_hash then
-          raise exception 'Request id was already used with different details' using errcode = '22023';
-        end if;
-        return query select v_row.id, v_row.revision, v_row.status, false;
-        return;
-      end if;
-    end if;
-    insert into public.catalog_items(
-      organization_id, market_side, item_group_id, kind, display_name, status, taxonomy_category_id,
-      client_request_id, request_hash, created_by, updated_by
-    ) values (
-      p_organization_id, p_market_side, p_item_group_id, v_kind, v_name, p_initial_status, p_taxonomy_category_id,
-      p_request_id, v_hash, v_uid, v_uid
-    )
-    on conflict (organization_id, client_request_id) do nothing
-    returning * into v_row;
-    if not found then
-      select i.* into v_row from public.catalog_items i
-      where i.organization_id = p_organization_id and i.client_request_id = p_request_id;
-      if v_row.request_hash is distinct from v_hash then
+  if coalesce(p_initial_status, '') not in ('draft','active') then
+    raise exception 'A new catalog item is draft or active' using errcode = '22023';
+  end if;
+  if p_request_id is not null then
+    v_hash := md5(jsonb_build_object('side', p_market_side, 'name', v_name, 'kind', v_kind,
+      'group', p_item_group_id, 'taxonomy', p_taxonomy_category_id, 'status', p_initial_status)::text);
+    select i.* into v_row from public.catalog_items i
+    where i.organization_id = p_organization_id and i.client_request_id = p_request_id;
+    if found then
+      if v_row.request_hash <> v_hash then
         raise exception 'Request id was already used with different details' using errcode = '22023';
       end if;
       return query select v_row.id, v_row.revision, v_row.status, false;
       return;
     end if;
-    insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
-    values (v_uid, 'catalog_item.create', 'catalog_item', v_row.id, 'success',
-            jsonb_build_object('organization_id', p_organization_id, 'market_side', p_market_side,
-                               'revision', v_row.revision, 'status', v_row.status));
-    return query select v_row.id, v_row.revision, v_row.status, true;
+  end if;
+  insert into public.catalog_items(
+    organization_id, market_side, item_group_id, kind, display_name, status, taxonomy_category_id,
+    client_request_id, request_hash, created_by, updated_by
+  ) values (
+    p_organization_id, p_market_side, p_item_group_id, v_kind, v_name, p_initial_status, p_taxonomy_category_id,
+    p_request_id, v_hash, v_uid, v_uid
+  )
+  on conflict (organization_id, client_request_id) do nothing
+  returning * into v_row;
+  if not found then
+    select i.* into v_row from public.catalog_items i
+    where i.organization_id = p_organization_id and i.client_request_id = p_request_id;
+    if v_row.request_hash is distinct from v_hash then
+      raise exception 'Request id was already used with different details' using errcode = '22023';
+    end if;
+    return query select v_row.id, v_row.revision, v_row.status, false;
     return;
   end if;
+  insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
+  values (v_uid, 'catalog_item.create', 'catalog_item', v_row.id, 'success',
+          jsonb_build_object('organization_id', p_organization_id, 'market_side', p_market_side,
+                             'revision', v_row.revision, 'status', v_row.status));
+  return query select v_row.id, v_row.revision, v_row.status, true;
+end $$;
+revoke all on function public.create_catalog_item(uuid, text, text, text, uuid, uuid, text, uuid) from public, anon;
+grant execute on function public.create_catalog_item(uuid, text, text, text, uuid, uuid, text, uuid) to authenticated;
 
-  select i.* into v_row from public.catalog_items i
-  where i.id = p_item_id and i.organization_id = p_organization_id and i.market_side = p_market_side
-  for update;
-  if not found then
+create function public.update_catalog_item(
+  p_item_id uuid,
+  p_expected_revision integer,
+  p_display_name text,
+  p_kind text,
+  p_item_group_id uuid,
+  p_taxonomy_category_id uuid
+) returns table(item_id uuid, item_revision integer, item_status text, changed boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := (select auth.uid());
+  v_row public.catalog_items;
+  v_before integer;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.catalog_items i join public.organizations o on o.id = i.organization_id
+                 where i.id = p_item_id and o.status = 'active'
+                   and private.can_manage_org(i.organization_id, array['owner','administrator','publisher'])) then
     raise exception 'Catalog item not found or not authorized' using errcode = '42501';
   end if;
-  if p_expected_revision is null then
-    raise exception 'An update needs the expected revision' using errcode = '22023';
+  if p_expected_revision is null or p_kind is null then
+    raise exception 'An update states the expected revision and every editable field' using errcode = '22023';
   end if;
+  select i.* into v_row from public.catalog_items i where i.id = p_item_id for update;
   if p_expected_revision <> v_row.revision then
     raise exception 'Catalog item changed since it was read' using errcode = '40001';
   end if;
   v_before := v_row.revision;
   update public.catalog_items i
-  set display_name = v_name, kind = v_kind, item_group_id = p_item_group_id,
+  set display_name = btrim(coalesce(p_display_name, '')), kind = p_kind, item_group_id = p_item_group_id,
       taxonomy_category_id = p_taxonomy_category_id, updated_by = v_uid
   where i.id = p_item_id
   returning i.* into v_row;
   if v_row.revision <> v_before then
     insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
     values (v_uid, 'catalog_item.update', 'catalog_item', v_row.id, 'success',
-            jsonb_build_object('organization_id', p_organization_id, 'market_side', p_market_side, 'revision', v_row.revision));
+            jsonb_build_object('organization_id', v_row.organization_id, 'market_side', v_row.market_side, 'revision', v_row.revision));
   end if;
   return query select v_row.id, v_row.revision, v_row.status, v_row.revision <> v_before;
 end $$;
-revoke all on function public.save_catalog_item(uuid, text, text, text, uuid, uuid, uuid, text, integer, uuid) from public, anon;
-grant execute on function public.save_catalog_item(uuid, text, text, text, uuid, uuid, uuid, text, integer, uuid) to authenticated;
+revoke all on function public.update_catalog_item(uuid, integer, text, text, uuid, uuid) from public, anon;
+grant execute on function public.update_catalog_item(uuid, integer, text, text, uuid, uuid) to authenticated;
 
 create function public.set_catalog_item_status(
   p_item_id uuid,
@@ -727,7 +786,6 @@ begin
   if v_reason is not null and char_length(v_reason) > 500 then
     raise exception 'Reason is too long' using errcode = '22023';
   end if;
-  -- Authorize from an unlocked read first, so other tenants' rows are never locked.
   if not exists (select 1 from public.catalog_items i where i.id = p_item_id
                  and private.can_manage_org(i.organization_id, array['owner','administrator','publisher'])) then
     raise exception 'Catalog item not found or not authorized' using errcode = '42501';

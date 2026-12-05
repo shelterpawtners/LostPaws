@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(66);
+select plan(73);
 
 set local role postgres;
 
@@ -40,38 +40,38 @@ select is((select count(*)::integer from pg_constraint c
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select results_eq(
-  $$select group_revision, changed from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', ' Grooming ')$$,
+  $$select group_revision, changed from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', ' Grooming ')$$,
   $$values (1, true)$$, 'owner creates a business-owned group (name trimmed)');
-select throws_ok($$select * from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'GROOMING')$$,
+select throws_ok($$select * from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'GROOMING')$$,
   '23505', null, 'active group names are unique per organization and side, ignoring case');
 select results_eq(
-  $$select changed from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'people', 'Grooming')$$,
+  $$select changed from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'people', 'Grooming')$$,
   $$values (true)$$, 'the same name may exist on the other side');
 select results_eq(
-  $$select changed from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Treats', null, null, 5, null, '2d000000-0000-4000-8000-000000000001')$$,
+  $$select changed from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Treats', null, 5, '2d000000-0000-4000-8000-000000000001')$$,
   $$values (true)$$, 'a group created with a request id');
 select results_eq(
   $$select g.group_id = (select id from public.catalog_item_groups where name = 'Treats'), g.changed
-    from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Treats', null, null, 5, null, '2d000000-0000-4000-8000-000000000001') g$$,
+    from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Treats', null, 5, '2d000000-0000-4000-8000-000000000001') g$$,
   $$values (true, false)$$, 'an exact duplicate request returns the same group without a change');
-select throws_ok($$select * from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Snacks', null, null, 5, null, '2d000000-0000-4000-8000-000000000001')$$,
+select throws_ok($$select * from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Snacks', null, 5, '2d000000-0000-4000-8000-000000000001')$$,
   '22023', null, 'reusing a request id with different details is rejected');
-select throws_ok($$select * from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Wrong side', null, '2c000000-0000-4000-8000-000000000002')$$,
+select throws_ok($$select * from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Wrong side', '2c000000-0000-4000-8000-000000000002')$$,
   '23514', null, 'a group cannot map to a discovery category on the other side');
 
 -- Items: roles, tenants, sides
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select results_eq(
-  $$select item_revision, item_status, changed from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Full groom', 'service',
-      null, (select id from public.catalog_item_groups where name = 'Grooming' and market_side = 'pets'), '2c000000-0000-4000-8000-000000000001')$$,
+  $$select item_revision, item_status, changed from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Full groom', 'service',
+      (select id from public.catalog_item_groups where name = 'Grooming' and market_side = 'pets'), '2c000000-0000-4000-8000-000000000001')$$,
   $$values (1, 'active'::text, true)$$, 'a publisher adds an active item to a group with a same-side discovery category');
 select results_eq(
-  $$select item_status from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Nail trim', 'service', null, null, null, 'draft')$$,
+  $$select item_status from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Nail trim', 'service', null, null, 'draft')$$,
   $$values ('draft'::text)$$, 'a publisher adds a draft item without a group');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Bad', 'service', null, null, null, 'retired')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Bad', 'service', null, null, 'retired')$$,
   '22023', null, 'a new item cannot start retired');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Member item')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Member item')$$,
   '42501', null, 'a member cannot create items');
 select is((select count(*)::integer from public.catalog_items where organization_id = '20000000-0000-0000-0000-000000000001'), 2,
   'a member can read its organization''s items');
@@ -83,7 +83,7 @@ select is((select count(*)::integer from public.catalog_items where organization
   'another organization cannot read the items');
 select is((select count(*)::integer from public.catalog_item_revisions where organization_id = '20000000-0000-0000-0000-000000000001'), 0,
   'another organization cannot read the item history');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Intruder')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Intruder')$$,
   '42501', null, 'another organization''s owner cannot create items there');
 select throws_ok($$select * from public.set_catalog_item_status('2e000000-0000-4000-8000-00000000ffff', 'retire')$$,
   '42501', null, 'unknown item ids get the same answer as unauthorized ones');
@@ -99,26 +99,26 @@ grant select on k2_ids to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000003', 'pets', 'Borrowed group', 'service',
-    null, (select id from k2_ids where name = 'groom_group'))$$,
-  '23503', null, 'an item cannot use another organization''s group (composite key)');
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000003', 'pets', 'Borrowed group', 'service',
+    (select id from k2_ids where name = 'groom_group'))$$,
+  '23503', 'Catalog group not found for this organization and side', 'an item cannot use another organization''s group, and learns nothing about it');
 select throws_ok($$select * from public.set_catalog_item_status((select id from k2_ids where name = 'full_groom'), 'retire')$$,
   '42501', null, 'another organization cannot retire the item');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000003', 'pets', 'Unknown group', 'service',
-    null, '2e000000-0000-4000-8000-00000000eeee')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000003', 'pets', 'Unknown group', 'service',
+    '2e000000-0000-4000-8000-00000000eeee')$$,
   '23503', 'Catalog group not found for this organization and side', 'an unknown group id gets the same answer as another tenant''s group');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000003', 'people', 'No people side')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000003', 'people', 'No people side')$$,
   '23514', null, 'an item needs active participation on its side');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Cross side', 'service',
-    null, (select id from k2_ids where name = 'groom_group'))$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Cross side', 'service',
+    (select id from k2_ids where name = 'groom_group'))$$,
   '23503', null, 'a people item cannot join a pets group (composite key)');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Wrong category', 'service',
-    null, null, '2c000000-0000-4000-8000-000000000002')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Wrong category', 'service',
+    null, '2c000000-0000-4000-8000-000000000002')$$,
   '23514', null, 'an item cannot map to a discovery category on the other side');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Retired category', 'service',
-    null, null, '2c000000-0000-4000-8000-000000000003')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Retired category', 'service',
+    null, '2c000000-0000-4000-8000-000000000003')$$,
   '23514', null, 'an item cannot map to a retired discovery category');
 
 -- Inactive side blocks new and newly active items, but retirement still works
@@ -127,11 +127,11 @@ update public.organization_market_sides set status = 'paused', status_changed_by
   where organization_id = '20000000-0000-0000-0000-000000000001' and market_side = 'people';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Paused side item')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Paused side item')$$,
   '23514', null, 'a paused side does not accept new items (FK alone is not enough)');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Paused side draft', 'service', null, null, null, 'draft')$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Paused side draft', 'service', null, null, 'draft')$$,
   '23514', null, 'a paused side does not accept new drafts');
-select throws_ok($$select * from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'people', 'Paused side group')$$,
+select throws_ok($$select * from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'people', 'Paused side group')$$,
   '23514', null, 'a paused side does not accept new groups');
 select results_eq(
   $$select group_status, changed from public.set_catalog_item_group_status((select id from k2_ids where name = 'people_group'), 'retire')$$,
@@ -146,8 +146,7 @@ select results_eq(
 select results_eq(
   $$select item_status, changed from public.set_catalog_item_status((select id from k2_ids where name = 'full_groom'), 'retire')$$,
   $$values ('retired'::text, false)$$, 'retiring twice is a no-op');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Renamed while retired', 'service',
-    (select id from k2_ids where name = 'full_groom'), (select id from k2_ids where name = 'groom_group'), '2c000000-0000-4000-8000-000000000001', 'active', 2)$$,
+select throws_ok($$select * from public.update_catalog_item((select id from k2_ids where name = 'full_groom'), 2, 'Renamed while retired', 'service', (select id from k2_ids where name = 'groom_group'), '2c000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'a retired item cannot be edited');
 select results_eq(
   $$select item_status, item_revision from public.set_catalog_item_status((select id from k2_ids where name = 'full_groom'), 'restore')$$,
@@ -155,26 +154,24 @@ select results_eq(
 select results_eq(
   $$select item_status, item_revision from public.set_catalog_item_status((select id from k2_ids where name = 'full_groom'), 'activate')$$,
   $$values ('active'::text, 4)$$, 'an explicit activation is needed to re-enter use');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Full groom', 'product',
-    (select id from k2_ids where name = 'full_groom'), (select id from k2_ids where name = 'groom_group'), '2c000000-0000-4000-8000-000000000001', 'active', 4)$$,
+select throws_ok($$select * from public.update_catalog_item((select id from k2_ids where name = 'full_groom'), 4, 'Full groom', 'product', (select id from k2_ids where name = 'groom_group'), '2c000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'an active item cannot change kind');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Full groom', 'service',
-    (select id from k2_ids where name = 'full_groom'), null, null)$$,
-  '22023', 'An update needs the expected revision', 'an update without the expected revision is refused, so a partial edit cannot clear fields');
+select throws_ok($$select * from public.update_catalog_item((select id from k2_ids where name = 'full_groom'), null, 'Full groom', 'service', (select id from k2_ids where name = 'groom_group'), '2c000000-0000-4000-8000-000000000001')$$,
+  '22023', null, 'an update without the expected revision is refused');
+select ok(not exists (select 1 from pg_proc p where p.proname in ('update_catalog_item','update_catalog_item_group') and p.pronargdefaults > 0),
+  'update RPCs have no defaults, so a caller cannot leave out a field and silently clear it');
 select results_eq(
-  $$select item_revision, changed from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Nail trim and file', 'product',
-      (select id from k2_ids where name = 'nail_trim'), null, null, 'active', 1)$$,
+  $$select item_revision, changed from public.update_catalog_item((select id from k2_ids where name = 'nail_trim'), 1, 'Nail trim and file', 'product', null, null)$$,
   $$values (2, true)$$, 'a draft item can change name and kind with the expected revision');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Stale edit', 'product',
-    (select id from k2_ids where name = 'nail_trim'), null, null, 'active', 1)$$,
+select throws_ok($$select * from public.update_catalog_item((select id from k2_ids where name = 'nail_trim'), 1, 'Stale edit', 'product', null, null)$$,
   '40001', null, 'a stale expected revision is rejected');
 select results_eq(
-  $$select item_revision, changed from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Nail trim and file', 'product',
-      (select id from k2_ids where name = 'nail_trim'), null, null, 'active', 2)$$,
+  $$select item_revision, changed from public.update_catalog_item((select id from k2_ids where name = 'nail_trim'), 2, 'Nail trim and file', 'product', null, null)$$,
   $$values (2, false)$$, 'an unchanged save writes no revision');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'people', 'Nail trim and file', 'product',
-    (select id from k2_ids where name = 'nail_trim'))$$,
-  '42501', null, 'an item cannot be moved to another side');
+select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = 'update_catalog_item'
+    and exists (select 1 from unnest(p.proargnames) a where a in ('p_market_side','p_organization_id'))), 0,
+  'the update RPC takes no tenant or side, so an item cannot be moved by it');
 
 set local role postgres;
 select results_eq(
@@ -210,14 +207,12 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003
 select results_eq(
   $$select group_status, changed, active_item_count from public.set_catalog_item_group_status((select id from k2_ids where name = 'groom_group'), 'retire')$$,
   $$values ('retired'::text, true, 1)$$, 'retiring a group reports its active items');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Late addition', 'service',
-    null, (select id from k2_ids where name = 'groom_group'))$$,
+select throws_ok($$select * from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Late addition', 'service',
+    (select id from k2_ids where name = 'groom_group'))$$,
   '23514', null, 'a retired group accepts no new items');
-select throws_ok($$select * from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Nail trim and file', 'product',
-    (select id from k2_ids where name = 'nail_trim'), (select id from k2_ids where name = 'groom_group'), null, 'active', 2)$$,
+select throws_ok($$select * from public.update_catalog_item((select id from k2_ids where name = 'nail_trim'), 2, 'Nail trim and file', 'product', (select id from k2_ids where name = 'groom_group'), null)$$,
   '23514', null, 'an item cannot move into a retired group');
-select throws_ok($$select * from public.save_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Renamed retired',
-    (select id from k2_ids where name = 'groom_group'), null, 0, 2)$$,
+select throws_ok($$select * from public.update_catalog_item_group((select id from k2_ids where name = 'groom_group'), 2, 'Renamed retired', null, 0)$$,
   '23514', null, 'a retired group cannot be renamed');
 select is((select item_group_id from public.catalog_items where id = (select id from k2_ids where name = 'full_groom')),
   (select id from k2_ids where name = 'groom_group'), 'retiring a group does not move or widen its items');
@@ -225,7 +220,7 @@ select is((select item_group_id from public.catalog_items where id = (select id 
 -- Live (non-demo) organization and platform admin
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
 select results_eq(
-  $$select item_status, changed from public.save_catalog_item('2b000000-0000-4000-8000-000000000011', 'pets', 'Admin-entered item')$$,
+  $$select item_status, changed from public.create_catalog_item('2b000000-0000-4000-8000-000000000011', 'pets', 'Admin-entered item')$$,
   $$values ('active'::text, true)$$, 'a platform admin can add an item');
 set local role postgres;
 select ok((select not is_demo from public.catalog_items where display_name = 'Admin-entered item'), 'items of a live organization are not demo');
@@ -242,18 +237,32 @@ select throws_ok($$update public.catalog_items set market_side = 'people' where 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select results_eq(
-  $$select item_status from public.save_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Seasonal bath', 'service',
-      null, null, '2c000000-0000-4000-8000-000000000004', 'draft')$$,
+  $$select item_status from public.create_catalog_item('20000000-0000-0000-0000-000000000001', 'pets', 'Seasonal bath', 'service',
+      null, '2c000000-0000-4000-8000-000000000004', 'draft')$$,
   $$values ('draft'::text)$$, 'a draft item maps to an active category');
+select results_eq(
+  $$select changed from public.create_catalog_item_group('20000000-0000-0000-0000-000000000001', 'pets', 'Bath kits', '2c000000-0000-4000-8000-000000000004')$$,
+  $$values (true)$$, 'a group maps to the same category');
+select results_eq(
+  $$select group_status from public.set_catalog_item_group_status((select id from public.catalog_item_groups where name = 'Bath kits'), 'retire')$$,
+  $$values ('retired'::text)$$, 'the group is retired');
 set local role postgres;
 update public.partner_categories set is_active = false where id = '2c000000-0000-4000-8000-000000000004';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select throws_ok($$select * from public.set_catalog_item_status((select id from public.catalog_items where display_name = 'Seasonal bath'), 'activate')$$,
   '23514', null, 'an item cannot become active while mapped to a retired category');
+select throws_ok($$select * from public.set_catalog_item_group_status((select id from public.catalog_item_groups where name = 'Bath kits'), 'restore')$$,
+  '23514', null, 'a group cannot be restored onto a retired category');
+select results_eq(
+  $$select group_status, changed from public.set_catalog_item_group_status((select id from public.catalog_item_groups where name = 'Bath kits'), 'restore', 'Category retired', true, null)$$,
+  $$values ('active'::text, true)$$, 'restore can explicitly remap the category, so the group is never trapped');
+select is((select taxonomy_category_id from public.catalog_item_groups where name = 'Bath kits'), null::uuid, 'the remap is recorded on the group');
+select throws_ok($$select * from public.set_catalog_item_group_status((select id from public.catalog_item_groups where name = 'Bath kits'), 'retire', null, true, null)$$,
+  '22023', null, 'a remap is only allowed with a restore');
 set local role postgres;
 select is((select count(*)::integer from private.audit_events where target_type in ('catalog_item','catalog_item_group')
-  and context->>'organization_id' = '20000000-0000-0000-0000-000000000001'), 12,
+  and context->>'organization_id' = '20000000-0000-0000-0000-000000000001'), 15,
   'every catalog change writes one audit event; no-ops write none');
 
 select * from finish();

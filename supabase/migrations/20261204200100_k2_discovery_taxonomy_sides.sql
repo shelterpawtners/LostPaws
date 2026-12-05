@@ -64,14 +64,7 @@ begin
                  where c.replaced_by_id = new.id and c.market_side is distinct from new.market_side) then
         raise exception 'Categories replaced by this one must share its side' using errcode = '23514';
       end if;
-      -- Catalog mappings (created in the catalog migration) must already be on this side.
-      if to_regclass('public.catalog_items') is not null and (
-           exists (select 1 from public.catalog_items i
-                   where i.taxonomy_category_id = new.id and i.market_side <> new.market_side)
-        or exists (select 1 from public.catalog_item_groups g
-                   where g.taxonomy_category_id = new.id and g.market_side <> new.market_side)) then
-        raise exception 'Catalog records on another side map to this category' using errcode = '23514';
-      end if;
+      -- Catalog mappings are checked by a trigger added in the catalog migration.
       if exists (select 1 from public.partner_categories c
                  where c.parent_id = new.id and c.market_side is distinct from new.market_side) then
         raise exception 'Child categories must share the parent side' using errcode = '23514';
@@ -88,7 +81,8 @@ begin
   end if;
 
   if new.replaced_by_id is not null
-     and (tg_op = 'INSERT' or new.replaced_by_id is distinct from old.replaced_by_id) then
+     and (tg_op = 'INSERT' or new.replaced_by_id is distinct from old.replaced_by_id
+          or new.market_side is distinct from old.market_side) then
     select c.* into v_replacement from public.partner_categories c where c.id = new.replaced_by_id;
     if not found or not v_replacement.is_active then
       raise exception 'A replacement category must be active' using errcode = '23514';
@@ -104,62 +98,32 @@ revoke all on function private.k2_guard_partner_category() from public, anon, au
 create trigger partner_categories_k2_guard before insert or update on public.partner_categories
   for each row execute function private.k2_guard_partner_category();
 
--- Assignment checks. The side is always copied from the category (never client
+-- Assignment guard. The side is always copied from the category (never client
 -- supplied). New assignments of side-scoped categories require an active
 -- category and active participation on that side; both rows are locked so a
 -- concurrent pause or retirement cannot interleave. Unscoped (legacy)
 -- categories keep today's behavior.
 --
 -- Owners write organization_categories directly under RLS (org_categories_manage),
--- and BEFORE triggers run before the RLS WITH CHECK. To avoid disclosing another
--- organization's side status, the trigger (invoker) lets RLS reject any client
--- write the caller is not authorized for, and the definer resolver authorizes
--- signed-in callers again before reading anything.
-create function private.k2_resolve_category_assignment(
-  p_organization_id uuid, p_category_id uuid, p_new_assignment boolean
-) returns text
+-- and BEFORE triggers run before the RLS WITH CHECK. The guard runs as definer
+-- (so service_role and owners can be served without new grants) and first reads
+-- the session role: a client write that RLS will reject (anon, or a signed-in
+-- caller who does not manage the organization) is returned unchanged so it gets
+-- the standard RLS error before any category or side lookup.
+create function private.k2_guard_organization_category() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_role text := coalesce(current_setting('role', true), 'none');
   v_category public.partner_categories;
   v_side_status text;
-begin
-  if (select auth.uid()) is not null
-     and not private.can_manage_org(p_organization_id, array['owner','administrator']) then
-    raise exception 'Organization not found or not authorized' using errcode = '42501';
-  end if;
-  select c.* into v_category from public.partner_categories c where c.id = p_category_id for share;
-  if not found then
-    raise exception 'Category not found' using errcode = '23503';
-  end if;
-  if p_new_assignment and v_category.market_side is not null then
-    if not v_category.is_active then
-      raise exception 'A retired category cannot be newly assigned' using errcode = '23514';
-    end if;
-    select s.status into v_side_status from public.organization_market_sides s
-    where s.organization_id = p_organization_id and s.market_side = v_category.market_side
-    for share;
-    if v_side_status is distinct from 'active' then
-      raise exception 'The organization is not active on this category side' using errcode = '23514';
-    end if;
-  end if;
-  return v_category.market_side;
-end $$;
-revoke all on function private.k2_resolve_category_assignment(uuid, uuid, boolean) from public, anon, authenticated;
--- Owners' direct writes run the trigger as the signed-in role, which must be able
--- to call the resolver; the resolver re-authorizes and discloses nothing to others.
-grant execute on function private.k2_resolve_category_assignment(uuid, uuid, boolean) to authenticated;
-
-create function private.k2_guard_organization_category() returns trigger
-language plpgsql set search_path = '' as $$
-declare
   v_new_assignment boolean;
 begin
-  -- Client roles the policy will reject get the standard RLS error, before any lookup.
-  if current_user = 'anon' then
+  if v_role = 'anon' then
     return new;
   end if;
-  if current_user = 'authenticated'
-     and not private.can_manage_org(new.organization_id, array['owner','administrator']) then
+  if v_role = 'authenticated'
+     and ((select auth.uid()) is null
+          or not private.can_manage_org(new.organization_id, array['owner','administrator'])) then
     return new;
   end if;
 
@@ -169,7 +133,23 @@ begin
     v_new_assignment := new.category_id is distinct from old.category_id
       or new.organization_id is distinct from old.organization_id;
   end if;
-  new.market_side := private.k2_resolve_category_assignment(new.organization_id, new.category_id, v_new_assignment);
+
+  select c.* into v_category from public.partner_categories c where c.id = new.category_id for share;
+  if not found then
+    raise exception 'Category not found' using errcode = '23503';
+  end if;
+  if v_new_assignment and v_category.market_side is not null then
+    if not v_category.is_active then
+      raise exception 'A retired category cannot be newly assigned' using errcode = '23514';
+    end if;
+    select s.status into v_side_status from public.organization_market_sides s
+    where s.organization_id = new.organization_id and s.market_side = v_category.market_side
+    for share;
+    if v_side_status is distinct from 'active' then
+      raise exception 'The organization is not active on this category side' using errcode = '23514';
+    end if;
+  end if;
+  new.market_side := v_category.market_side;
   return new;
 end $$;
 revoke all on function private.k2_guard_organization_category() from public, anon, authenticated;
