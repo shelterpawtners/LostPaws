@@ -81,6 +81,14 @@ for path in AGENTS.md CLAUDE.md .github/copilot-instructions.md .github/instruct
   git reset --quiet --hard "${BASE_SHA}"
 done
 
+# --- Case 7: multi-session database tests are database changes, not unknown. ---
+commit_file "supabase/multi_transaction_tests/example.sh" "#!/usr/bin/env bash"
+HEAD_SHA="$(git rev-parse HEAD)"
+out="$(run_classifier "${BASE_SHA}" "${HEAD_SHA}")"
+assert_flag "multi-session database test requires database QA" "${out}" requires_db_qa true
+assert_flag "multi-session database test is not unknown" "${out}" unknown false
+git reset --quiet --hard "${BASE_SHA}"
+
 if [[ "${fail}" -ne 0 ]]; then
   echo "classify-change-impact.sh authority-precedence regression test FAILED" >&2
   exit 1

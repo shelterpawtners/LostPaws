@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration]
   push:
-    branches: [main]
+    branches: [main, integration]
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -45,6 +45,8 @@ jobs:
         run: bash scripts/check-doc-authority-drift.sh
       - name: Change-impact classifier precedence regression test
         run: bash scripts/test-classify-change-impact.sh
+      - name: Supabase CLI local-only guard regression
+        run: bash scripts/test-supabase-cli-guard.sh
 
   docs-format:
     needs: classify

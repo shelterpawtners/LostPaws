@@ -2,7 +2,9 @@ name: Database QA
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration]
+  push:
+    branches: [integration]
   workflow_dispatch:
 
 concurrency:
