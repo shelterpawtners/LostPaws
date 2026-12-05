@@ -21,6 +21,13 @@ create temporary table n1_cat on commit drop as
 create temporary table n1_tok(name text primary key, ts timestamptz) on commit drop;
 grant select on n1_cat to authenticated;
 grant select, insert, update on n1_tok to authenticated;
+-- R1 cutover (20261205170000) revoked direct client writes on the five profile
+-- tables; save_partner_profile is now their only client writer. RLS and the server
+-- guards below still protect every writer, so this rolled-back transaction grants
+-- the legacy client privileges back to keep exercising them.
+grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
+  public.organization_categories, public.organization_social_links, public.organization_business_hours
+  to anon, authenticated;
 
 create function pg_temp.rev(p_org uuid) returns timestamptz language sql as
   $$select updated_at from public.organization_partner_profiles where organization_id = p_org$$;

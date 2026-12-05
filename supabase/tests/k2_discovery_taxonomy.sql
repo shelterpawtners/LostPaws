@@ -48,6 +48,12 @@ select lives_ok($$update public.partner_categories set is_active = false, replac
 insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by) values
   ('20000000-0000-0000-0000-000000000001', 'pets', 'active', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003');
 
+-- R1 cutover (20261205170000): clients can no longer write organization_categories
+-- directly; save_partner_profile is their only writer. The side guard and RLS still
+-- protect every writer, so this rolled-back transaction grants the legacy client
+-- privileges back to keep exercising them.
+grant insert, update, delete on public.organization_categories to anon, authenticated;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select throws_ok($$insert into public.organization_categories(organization_id, category_id, is_primary, assigned_by)
