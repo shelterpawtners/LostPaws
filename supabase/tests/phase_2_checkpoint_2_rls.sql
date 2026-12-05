@@ -9,6 +9,9 @@ select plan(16);
 grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
   public.organization_categories, public.organization_social_links, public.organization_business_hours
   to anon, authenticated;
+-- publish_partner_profile is retired for clients (20261205191000) but remains the
+-- publication rule inside save_partner_profile; grant it back here to keep testing it.
+grant execute on function public.publish_partner_profile(uuid) to authenticated;
 
 -- Demo PetBiz A is owned by user ...003; Demo PetBiz B by ...006.
 set local role authenticated;
