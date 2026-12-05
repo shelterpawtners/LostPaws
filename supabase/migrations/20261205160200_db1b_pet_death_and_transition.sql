@@ -86,8 +86,8 @@ alter table public.pet_death_records enable row level security;
 alter table public.pet_compassionate_transitions enable row level security;
 revoke all on table public.pet_death_records from anon, authenticated;
 revoke all on table public.pet_compassionate_transitions from anon, authenticated;
-grant select on table public.pet_death_records to authenticated;
-grant select on table public.pet_compassionate_transitions to authenticated;
+grant select on table public.pet_death_records to authenticated, service_role;
+grant select on table public.pet_compassionate_transitions to authenticated, service_role;
 
 create policy pet_death_records_read on public.pet_death_records for select to authenticated
   using (private.is_active_guardian(pet_id, (select auth.uid()), array['primary', 'co_guardian'])

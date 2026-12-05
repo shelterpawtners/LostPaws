@@ -117,9 +117,9 @@ alter table public.pet_adoption_record_sources enable row level security;
 revoke all on table public.pet_adoption_records from anon, authenticated;
 revoke all on table public.adoption_evidence_reviews from anon, authenticated;
 revoke all on table public.pet_adoption_record_sources from anon, authenticated;
-grant select on table public.pet_adoption_records to authenticated;
-grant select on table public.adoption_evidence_reviews to authenticated;
-grant select on table public.pet_adoption_record_sources to authenticated;
+grant select on table public.pet_adoption_records to authenticated, service_role;
+grant select on table public.adoption_evidence_reviews to authenticated, service_role;
+grant select on table public.pet_adoption_record_sources to authenticated, service_role;
 
 create policy pet_adoption_records_read on public.pet_adoption_records for select to authenticated
   using (private.is_active_guardian(pet_id, (select auth.uid()), array['primary', 'co_guardian'])

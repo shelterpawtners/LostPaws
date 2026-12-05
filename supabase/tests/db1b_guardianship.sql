@@ -5,7 +5,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(81);
 
 set local role postgres;
 create temporary table t_ids(name text primary key, id uuid, token text, note text) on commit drop;
@@ -33,6 +33,12 @@ select is((select count(*)::integer
               or has_table_privilege('anon', 'public.' || t.n, p.priv)
               or has_table_privilege('anon', 'public.' || t.n, 'SELECT')), 0,
   'clients cannot write the new tables and anonymous callers cannot read them');
+select is((select count(*)::integer
+           from unnest(array['pet_guardian_events', 'guardianship_invitations', 'pet_death_records', 'pet_compassionate_transitions',
+                             'pet_adoption_records', 'pet_adoption_record_sources', 'adoption_evidence_reviews']) t(n)
+           where not has_table_privilege('service_role', 'public.' || t.n, 'SELECT')
+              or has_table_privilege('service_role', 'public.' || t.n, 'INSERT')), 0,
+  'server operations read the new tables and write them only through the RPCs');
 select ok(not has_table_privilege('authenticated', 'public.guardianships', 'INSERT')
       and not has_table_privilege('authenticated', 'public.guardianships', 'UPDATE')
       and not has_table_privilege('authenticated', 'public.guardianships', 'DELETE')

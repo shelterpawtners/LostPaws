@@ -53,7 +53,7 @@ comment on table public.guardianship_invitations is
 
 alter table public.guardianship_invitations enable row level security;
 revoke all on table public.guardianship_invitations from anon, authenticated;
-grant select on table public.guardianship_invitations to authenticated;
+grant select on table public.guardianship_invitations to authenticated, service_role;
 -- The active primary sees the pet's invitations; whoever responded sees theirs.
 create policy guardianship_invitations_read on public.guardianship_invitations for select to authenticated
   using (private.is_active_guardian(pet_id, (select auth.uid()), array['primary'])

@@ -189,7 +189,7 @@ revoke all on function private.db1b_log_pet_event(uuid, text, uuid, text, uuid, 
 
 alter table public.pet_guardian_events enable row level security;
 revoke all on table public.pet_guardian_events from anon, authenticated;
-grant select on table public.pet_guardian_events to authenticated;
+grant select on table public.pet_guardian_events to authenticated, service_role;
 
 -------------------------------------------------------------------------------
 -- 4. Policy switch to the shared active-Guardian predicate

@@ -12,8 +12,11 @@ SELECT ok(
 );
 SELECT ok(has_table_privilege('anon', 'public.events', 'SELECT'),
   'anonymous event discovery remains grant-authorized');
-SELECT ok(has_table_privilege('authenticated', 'public.pets', 'INSERT'),
-  'guardian pet insertion remains grant-authorized');
+-- DB-1 B (#253, owner-approved 2026-12-05) revoked direct client pet inserts:
+-- pets are created by save_guardian_onboarding_pet. The Passport update stays.
+SELECT ok(has_table_privilege('authenticated', 'public.pets', 'UPDATE')
+      AND NOT has_table_privilege('authenticated', 'public.pets', 'INSERT'),
+  'guardian Passport updates remain grant-authorized; pets are created only through onboarding');
 SELECT ok(has_table_privilege('authenticated', 'public.offers', 'SELECT'),
   'signed-in offer reads remain grant-authorized');
 SELECT ok(NOT has_table_privilege('anon', 'public.offers', 'SELECT'),
