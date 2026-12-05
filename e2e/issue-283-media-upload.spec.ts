@@ -123,14 +123,16 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     await expect(page.getByLabel("How customers use it")).toHaveCount(0);
 
     // Cover photo starts disabled until the offer has a real id.
-    await expect(page.getByLabel("Cover photo")).toBeDisabled();
+    const coverInput = page
+      .locator('input[type="file"]')
+      .and(page.getByLabel("Cover photo"));
+    await expect(coverInput).toBeDisabled();
 
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByRole("status")).toContainText(
       "Saved as a new draft version",
     );
 
-    const coverInput = page.getByLabel("Cover photo");
     await expect(coverInput).toBeEnabled({ timeout: 15_000 });
     await coverInput.setInputFiles({
       name: "cover.png",

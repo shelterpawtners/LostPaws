@@ -1,0 +1,405 @@
+/* U1 uses the K1 surface, accent and focus values without reskinning other pages. */
+.u1Header,
+.u1Footer,
+.u1Home,
+.u1RoleNav {
+  --u1-pets: #7c2db8;
+  --u1-people: #0a7874;
+  --u1-business: #3354c4;
+  --u1-ink: #13213b;
+  --u1-muted: #46556e;
+  --u1-tint: #f6f7fb;
+  --u1-line: #cbd3df;
+  --u1-focus: #006964;
+  --u1-radius: 16px;
+}
+
+.u1Header {
+  box-shadow: 0 2px 10px #13213b0a;
+  backdrop-filter: none;
+}
+.u1Header .brand {
+  color: inherit;
+  background: none;
+  font-family: Outfit, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.u1BrandTile {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--u1-ink);
+}
+.u1BrandTile img {
+  display: block;
+  width: 36px;
+  height: 36px;
+}
+.u1Header #primary-navigation {
+  gap: clamp(10px, 1.4vw, 20px);
+}
+.u1Header .navGroup summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 3px 0 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.u1Header .navGroup[open] summary::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.u1Header .menu {
+  border: 1px solid var(--u1-line);
+  border-radius: 10px;
+}
+.u1Header a:focus-visible,
+.u1Header button:focus-visible,
+.u1Header summary:focus-visible {
+  outline: 3px solid #8ce3d8;
+  outline-offset: 3px;
+}
+.u1Header :is(.guardianAccountPanel, .navGroupPanel) :focus-visible,
+.u1Home a:focus-visible,
+.u1RoleNav a:focus-visible,
+#guardian-pets:focus-visible {
+  outline: 3px solid #006964;
+  outline-offset: 3px;
+}
+.u1Footer {
+  color: #fff;
+  background: var(--u1-ink);
+  padding-block: 36px 32px;
+}
+.u1Footer .footHeading {
+  color: #c8d3e7;
+}
+.u1Footer a:hover {
+  color: white;
+  text-decoration: underline;
+}
+.u1Footer a:focus-visible {
+  outline: 3px solid #82e2d8;
+  outline-offset: 2px;
+}
+.u1Footer .foot a {
+  min-width: 44px;
+}
+
+.u1Home {
+  color: var(--u1-ink);
+  background: #fff;
+}
+.u1Hero {
+  background: linear-gradient(145deg, #faf7ff, var(--u1-tint) 52%, #f1faf7);
+  border-bottom: 1px solid var(--u1-line);
+  padding-block: clamp(32px, 6vw, 84px);
+}
+.u1HeroLayout,
+.u1RaveLayout {
+  display: grid;
+  align-items: start;
+  gap: clamp(28px, 5vw, 64px);
+}
+.u1Hero h1,
+.u1Home h2 {
+  margin: 0;
+  font-family: Outfit, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.u1Hero h1 {
+  max-width: 19ch;
+  font-size: clamp(2.125rem, 5.2vw, 4.25rem);
+  font-weight: 700;
+}
+.u1Home h2 {
+  font-size: clamp(1.5rem, 3vw, 2.125rem);
+}
+.u1Lead,
+.u1Passport p,
+.u1Paths > p,
+.u1Rave p {
+  color: var(--u1-muted);
+  line-height: 1.6;
+}
+.u1Lead {
+  max-width: 48ch;
+  margin: 16px 0 20px;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+.u1Actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.u1Button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--u1-ink);
+  color: #fff;
+  font-weight: 800;
+  text-align: center;
+}
+.u1Button[data-side="pets"] {
+  background: var(--u1-pets);
+}
+.u1Button[data-side="people"] {
+  background: var(--u1-people);
+}
+.u1Button.u1ButtonSecondary {
+  border-color: #78859a;
+  background: #fff;
+  color: var(--u1-ink);
+}
+.u1Button:hover {
+  text-decoration: underline;
+}
+.u1Button svg,
+.u1TextLink svg,
+.u1Launch svg {
+  flex: none;
+  width: 18px;
+}
+.u1Launch {
+  display: flex;
+  gap: 8px;
+  color: var(--u1-muted);
+  max-width: 42ch;
+  margin: 16px 0 0;
+  line-height: 1.55;
+  font-size: 0.875rem;
+}
+.u1Launch svg {
+  color: var(--u1-people);
+}
+.u1Passport {
+  padding: clamp(18px, 4vw, 32px);
+  border-radius: var(--u1-radius);
+  border: 1px solid var(--u1-line);
+  border-top: 4px solid var(--u1-pets);
+  background: #fff;
+}
+.u1PassportIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  color: var(--u1-pets);
+  background: #f7effd;
+  border-radius: 12px;
+}
+.u1PassportIcon svg {
+  width: 24px;
+  height: 24px;
+}
+.u1TextLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--u1-business);
+  font-weight: 800;
+}
+.u1TextLink:hover {
+  text-decoration: underline;
+}
+.u1Paths,
+.u1Rave {
+  padding-block: clamp(32px, 6vw, 64px);
+}
+.u1Paths .cards {
+  gap: 12px;
+  margin-top: 20px;
+}
+.u1Paths .card {
+  min-height: 44px;
+  padding: 20px;
+  border: 1px solid var(--u1-line);
+  border-radius: var(--u1-radius);
+  background: #fff;
+  box-shadow: none;
+}
+.u1Paths .card > svg,
+.u1Paths .card b {
+  color: var(--u1-business);
+}
+.u1Paths .card:hover {
+  border-color: var(--u1-business);
+}
+.u1Rave {
+  border-top: 1px solid var(--u1-line);
+  background: var(--u1-tint);
+}
+.u1Rave .u1RaveLabel {
+  color: var(--u1-people);
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+.u1RaveLinks {
+  display: grid;
+  justify-items: start;
+}
+.u1RaveLinks p {
+  font-size: 0.875rem;
+}
+
+.u1RoleNav {
+  display: none;
+}
+#guardian-pets {
+  scroll-margin-top: 90px;
+}
+@media (min-width: 1024px) {
+  .u1HeroLayout,
+  .u1RaveLayout {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+  .u1HeroLayout {
+    align-items: center;
+  }
+}
+
+@media (max-width: 1023px) {
+  .u1Header .menu {
+    display: flex;
+  }
+  .u1Header #primary-navigation {
+    display: none;
+    position: absolute;
+    inset: 100% 14px auto;
+    max-height: calc(100dvh - 92px);
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--u1-line);
+    border-radius: 0 0 14px 14px;
+    box-shadow: var(--shadow);
+    z-index: 21;
+  }
+  .u1Header #primary-navigation.open {
+    display: grid;
+    align-items: stretch;
+    gap: 3px;
+  }
+  .u1Header #primary-navigation > a,
+  .u1Header .navGroup summary,
+  .u1Header .guardianAccountMenu summary {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+  .u1Header .navGroup summary {
+    justify-content: space-between;
+  }
+  .u1Header .guardianAccountPanel,
+  .u1Header .navGroupPanel {
+    position: static;
+    width: 100%;
+    margin-top: 4px;
+    box-shadow: none;
+  }
+  .u1Header .navGroupPanel {
+    min-width: 0;
+  }
+}
+@media (max-width: 767px) {
+  body:has(.u1RoleNav) {
+    --u1-dock-height: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+  html:has(.u1RoleNav) {
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .u1Home .shell {
+    width: calc(100% - 32px);
+  }
+  .u1Footer[data-role-dock] {
+    padding-bottom: calc(32px + var(--u1-dock-height));
+  }
+  .u1RoleNav {
+    --u1-role: var(--u1-pets);
+    display: grid;
+    position: fixed;
+    z-index: 18;
+    inset: auto 0 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px max(8px, env(safe-area-inset-right))
+      calc(5px + env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    border: 0;
+    border-top: 1px solid var(--u1-line);
+    border-radius: 0;
+    background: #fff;
+    box-shadow: 0 -4px 18px #13213b12;
+  }
+  .u1RoleNav[data-side="business"] {
+    --u1-role: var(--u1-business);
+  }
+  .u1RoleNav > a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 44px;
+    min-height: 55px;
+    padding: 5px 2px;
+    border-radius: 10px;
+    color: var(--u1-muted);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .u1RoleNav > a:hover,
+  .u1RoleNav > a[aria-current="page"] {
+    color: var(--u1-role);
+    background: var(--u1-tint);
+    text-decoration: underline;
+  }
+  .u1RoleNav svg {
+    width: 19px;
+    height: 19px;
+  }
+  body:has(.u1RoleNav) .backToTop,
+  body:has(.u1RoleNav) .gfStickyBar,
+  body:has(.u1RoleNav) .partnerOnboardingSticky,
+  body:has(.u1RoleNav) .marketStickyAction,
+  body:has(.u1RoleNav) .offerActionBar {
+    bottom: var(--u1-dock-height);
+  }
+  body:has(.u1RoleNav) .backToTop {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .u1Actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .u1Actions .u1Button {
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u1Header *,
+  .u1Home *,
+  .u1RoleNav *,
+  .u1Footer * {
+    animation: none;
+  }
+}

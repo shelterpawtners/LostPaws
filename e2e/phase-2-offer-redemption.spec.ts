@@ -351,11 +351,20 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
   test("Guardian sees current terms, claims the exact offer, and sees Pending activity", async ({
     page,
   }) => {
-    await signIn(page, "guardian-a@example.invalid", "Demo-only-Guardian-A!");
     await page.goto("/marketplace");
     const card = page.locator(".offerCard", { hasText: offerTitle });
     await expect(card).toBeVisible();
-    await card.getByRole("link", { name: "See offer and eligibility" }).click();
+    await card.getByRole("heading").getByRole("link").click();
+    await expect(page).toHaveURL(/\/offers\/[0-9a-f-]+$/i);
+    const offerUrl = page.url();
+    await page.getByRole("button", { name: "Get my code" }).click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.getByLabel("Email address").fill("guardian-a@example.invalid");
+    await page
+      .getByLabel("Password", { exact: true })
+      .fill("Demo-only-Guardian-A!");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(offerUrl);
     await page.reload();
     await expect(
       page.getByText("Demo only. One claim per guardian."),
@@ -373,9 +382,21 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     );
     await expect(shopLink).toHaveAttribute("target", "_blank");
     await expect(
-      page.getByText("ShelterPawtners does not process this purchase"),
+      page.getByText(/Purchases are handled by the provider/),
     ).toBeVisible();
-    const galleryImages = page.locator(".marketOfferGallery img");
+    await page.route("https://images.example.invalid/pin-*.jpg", (route) =>
+      route.fulfill({
+        contentType: "image/png",
+        body: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBj0AAAAASUVORK5CYII=",
+          "base64",
+        ),
+      }),
+    );
+    await page.reload();
+    const galleryImages = page.locator(
+      ".marketDetailHead .marketOfferPhoto, .marketGallery img",
+    );
     await expect(galleryImages).toHaveCount(2);
     await expect(galleryImages.nth(0)).toHaveAttribute(
       "src",
@@ -386,16 +407,23 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       "https://images.example.invalid/pin-back.jpg",
     );
 
-    await page.getByRole("button", { name: "Claim this offer" }).click();
-    await expect(page.getByRole("status")).toContainText("Claim ready");
-    redeemCode =
-      (await page.locator(".redemptionCode code").textContent()) || "";
+    await page.getByRole("button", { name: "Get my code" }).click();
+    const result = page.getByRole("region", { name: "Your private code" });
+    await expect(result).toContainText("This code is shown once.");
+    await expect(
+      result.getByRole("button", { name: "Copy code" }),
+    ).toBeVisible();
+    redeemCode = (await result.locator("code").textContent()) || "";
     expect(redeemCode).toHaveLength(64);
-    await expect(page.locator(".redemptionCode")).toContainText(
+    await expect(result).toContainText(
       "contains no name, email, or pet information",
     );
+    expect(page.url()).not.toContain(redeemCode);
+    expect(await page.title()).not.toContain(redeemCode);
+    await expect(result.locator("a")).toHaveCount(0);
 
     await page.goto("/dashboard");
+    await expect(page.getByText(redeemCode, { exact: true })).toHaveCount(0);
     const timelineItem = page.locator(".guardianTimelineItem", {
       hasText: offerTitle,
     });
@@ -499,6 +527,44 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       .getByRole("button", { name: "Scan QR with camera" })
       .evaluate((button) => button.getBoundingClientRect().height);
     expect(scanHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  test("concurrent claims persist only one claim for a guardian subject to a one-claim limit", async ({
+    page,
+  }) => {
+    await page.goto("/marketplace");
+    const card = page.locator(".offerCard", { hasText: offerTitle });
+    const href = await card
+      .getByRole("heading")
+      .getByRole("link")
+      .getAttribute("href");
+    expect(href).toMatch(/^\/offers\/[0-9a-f-]+$/i);
+    const offerId = href!.split("/").at(-1)!;
+    const guardianDb = createClient(
+      process.env.PLAYWRIGHT_SUPABASE_URL!,
+      process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const { data, error } = await guardianDb.auth.signInWithPassword({
+      email: "guardian-b@example.invalid",
+      password: "Demo-only-Guardian-B!",
+    });
+    expect(error).toBeNull();
+    const claim = () =>
+      guardianDb.rpc("claim_offer", { p_offer_id: offerId, p_pet_id: null });
+    const results = await Promise.all([claim(), claim()]);
+    expect(results.filter((result) => !result.error)).toHaveLength(1);
+    expect(results.find((result) => result.error)?.error?.message).toContain(
+      "Per-user claim limit reached",
+    );
+    const persisted = await guardianDb
+      .from("offer_claims")
+      .select("id,status")
+      .eq("offer_id", offerId)
+      .eq("guardian_id", data.user!.id);
+    expect(persisted.error).toBeNull();
+    expect(persisted.data).toHaveLength(1);
+    expect(persisted.data![0].status).toBe("claimed");
   });
 
   test("attaching an event to an already-published offer clearly warns it is now unpublished, and republishing restores event visibility", async ({
