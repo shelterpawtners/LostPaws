@@ -1,0 +1,107 @@
+.businessCatalog {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: 6rem;
+}
+
+.businessCatalog h1,
+.businessCatalog h2,
+.businessCatalog h3,
+.businessCatalog h4,
+.businessCatalog p {
+  margin: 0;
+}
+
+.businessCatalog section,
+.businessCatalog .panel {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.businessCatalog h3,
+.businessCatalog h4 {
+  overflow-wrap: anywhere;
+}
+
+.businessCatalog .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.businessCatalog > a {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.businessCatalog select {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.catalogColumns,
+.catalogSides,
+.catalogRecords {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.catalogSides,
+.catalogRecords {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalogStatus {
+  text-transform: capitalize;
+}
+
+.catalogRecords li {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.catalogActions,
+.catalogSidePicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.catalogSidePicker label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  margin-bottom: 0;
+}
+
+.catalogSidePicker input {
+  width: auto;
+  margin: 0;
+}
+
+.catalogEditor fieldset {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.businessCatalog :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (min-width: 48rem) {
+  .catalogColumns,
+  .catalogSides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
