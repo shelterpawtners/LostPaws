@@ -377,6 +377,7 @@
   }
   body:has(.u1RoleNav) .backToTop,
   body:has(.u1RoleNav) .gfStickyBar,
+  body:has(.u1RoleNav) .partnerOnboardingSticky,
   body:has(.u1RoleNav) .marketStickyAction,
   body:has(.u1RoleNav) .offerActionBar {
     bottom: var(--u1-dock-height);

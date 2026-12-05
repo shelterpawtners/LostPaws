@@ -372,6 +372,14 @@ test("ACC-U0-03/04 and ACC-U2-03/05: filter sheet keyboard, filters, and persist
   await page.goto("/marketplace");
   await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
   expect(calls.requests.at(-1)?.p_channel).toBe("rave");
+  await page.getByText("All offers", { exact: true }).click();
+  await expect(page).toHaveURL(/channel=all$/);
+  await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
+  await page.getByText("For People", { exact: true }).click();
+  await expect(page).toHaveURL(/channel=rave$/);
+  await page.goBack();
+  await expect(page.getByRole("radio", { name: "All offers" })).toBeChecked();
+  await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
 });
 
 test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty state", async ({

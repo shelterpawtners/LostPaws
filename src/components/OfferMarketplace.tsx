@@ -284,8 +284,7 @@ export function OfferMarketplace({
     setCategory("");
     setKind("");
     const changed = new URLSearchParams(params);
-    if (next === "all") changed.delete("channel");
-    else changed.set("channel", next);
+    changed.set("channel", next);
     setParams(changed);
   }
 

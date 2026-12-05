@@ -10,9 +10,8 @@ export function audienceFromChannelParam(
 }
 
 /**
- * "all" means no filter (both the ?channel= URL param and the
- * public_active_offers p_channel RPC argument treat null/absent the same
- * way: show every published offer regardless of channel).
+ * The offers RPC uses null for the unfiltered audience. The URL can use
+ * channel=all explicitly so history can restore that selection.
  */
 export function channelParamFromAudience(
   audience: MarketplaceAudience,

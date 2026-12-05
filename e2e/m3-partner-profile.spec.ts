@@ -404,6 +404,13 @@ test.describe.serial("M3 atomic profile editor with pinned L3", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page);
     await openProfile(page);
+    const dock = page.getByRole("navigation", { name: "Business navigation" });
+    await expect(dock).toBeVisible();
+    const dockHeight = await dock.evaluate((element) => element.offsetHeight);
+    await expect(page.locator(".partnerOnboardingSticky")).toHaveCSS(
+      "bottom",
+      `${dockHeight}px`,
+    );
     await page
       .getByLabel("Public description")
       .fill("Mobile publication fixture.");

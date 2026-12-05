@@ -421,6 +421,9 @@ test.describe("U1 intercepted", () => {
     });
     await expect(anchor).toBeFocused();
     await expect(guardian.locator("[aria-current=page]")).toHaveText("My pets");
+    await anchor.blur();
+    await guardian.getByRole("link", { name: "My pets" }).click();
+    await expect(anchor).toBeFocused();
     await guardian.getByRole("link", { name: "Account" }).click();
     await expect(page.getByRole("main")).toBeFocused();
     await expect(guardian.locator("[aria-current=page]")).toHaveText("Account");
@@ -474,6 +477,37 @@ test.describe("U1 intercepted", () => {
         () => (window as unknown as { u1DockTrace: string[] }).u1DockTrace,
       ),
     ).toEqual([businessRole]);
+  });
+
+  test("verified role switching works when role preferences cannot be stored", async ({
+    page,
+  }) => {
+    await installRoleFixtures(page, async () => {});
+    await page.addInitScript(() => {
+      const { getItem, setItem } = Storage.prototype;
+      Storage.prototype.getItem = function (key) {
+        if (key.startsWith("sp_active_role:")) throw new Error("Unavailable");
+        return getItem.call(this, key);
+      };
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith("sp_active_role:")) throw new Error("Unavailable");
+        setItem.call(this, key, value);
+      };
+    });
+    await signIn(page, signInInfo.guardian.email, "synthetic-guardian");
+    await expect(
+      page.getByRole("navigation", { name: guardianRole }),
+    ).toBeVisible();
+    const roles = page.getByRole("navigation", { name: "Your roles" });
+    await roles
+      .getByRole("button", { name: "Pet Guardian", exact: true })
+      .click();
+    await roles
+      .getByRole("button", { name: "Partner member", exact: true })
+      .click();
+    await expect(
+      page.getByRole("navigation", { name: businessRole }),
+    ).toBeVisible();
   });
 
   test("recovery and unsupported roles keep the shared menu and suppress role links", async ({

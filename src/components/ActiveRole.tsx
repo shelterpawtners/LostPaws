@@ -33,6 +33,22 @@ export function useActiveRole() {
   return useContext(ActiveRoleContext);
 }
 
+function readRolePreference(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function storeRolePreference(key: string, role: string) {
+  try {
+    localStorage.setItem(key, role);
+  } catch {
+    // The verified role still applies for the current session.
+  }
+}
+
 export function ActiveRoleProvider({
   userId,
   children,
@@ -73,12 +89,12 @@ export function ActiveRoleProvider({
         const preference =
           request?.userId === userId
             ? request.role
-            : localStorage.getItem(preferenceKey);
+            : readRolePreference(preferenceKey);
         const activeRole =
           preference && roles.includes(preference)
             ? preference
             : (roles[0] ?? "");
-        if (activeRole) localStorage.setItem(preferenceKey, activeRole);
+        if (activeRole) storeRolePreference(preferenceKey, activeRole);
         setState({ userId, roles, activeRole, roleError: "" });
       });
     return () => {
@@ -89,7 +105,7 @@ export function ActiveRoleProvider({
   function selectRole(role: string) {
     if (!currentRoles.roles.includes(role)) return;
     preferredRole.current = undefined;
-    localStorage.setItem(preferenceKey, role);
+    storeRolePreference(preferenceKey, role);
     setState({ ...currentRoles, activeRole: role });
   }
 

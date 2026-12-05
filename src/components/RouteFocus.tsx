@@ -22,17 +22,18 @@ import { useLocation, useNavigationType } from "react-router-dom";
  * or screen-reader user is otherwise left where the old page had them.
  */
 export function RouteFocus() {
-  const { pathname, hash, key } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
   const navigationType = useNavigationType();
   const previousLocation = useRef<{
     pathname: string;
+    search: string;
     hash: string;
     key: string;
   } | null>(null);
 
   useEffect(() => {
     const previous = previousLocation.current;
-    previousLocation.current = { pathname, hash, key };
+    previousLocation.current = { pathname, search, hash, key };
 
     // Let the browser restore position on back/forward.
     const petsAnchor = pathname === "/dashboard" && hash === "#guardian-pets";
@@ -46,7 +47,7 @@ export function RouteFocus() {
     if (
       previous?.pathname === pathname &&
       previous.hash === hash &&
-      (!petsAnchor || previous.key !== key)
+      (!petsAnchor || previous.search !== search)
     )
       return;
     const behavior = "auto";
@@ -78,7 +79,7 @@ export function RouteFocus() {
     window.scrollTo({ top: 0, left: 0, behavior });
     const main = document.getElementById("main");
     if (main) main.focus({ preventScroll: true });
-  }, [pathname, hash, key, navigationType]);
+  }, [pathname, search, hash, key, navigationType]);
 
   return null;
 }
