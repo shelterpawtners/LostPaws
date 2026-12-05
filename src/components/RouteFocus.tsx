@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import {
+  invitationPath,
+  invitationToken,
+} from "../lib/guardianship-invitation-link";
 
 /**
  * Puts each new page at the top and moves focus into it.
@@ -52,7 +56,10 @@ export function RouteFocus() {
       return;
     const behavior = "auto";
 
-    if (hash) {
+    const inviteFragment =
+      (pathname === invitationPath || pathname === "/login") &&
+      invitationToken(hash);
+    if (hash && !inviteFragment) {
       function focusAnchor() {
         const target = document.getElementById(hash.slice(1));
         if (!target) return false;

@@ -19,6 +19,7 @@ export default defineConfig({
     "issue-327-form-submit-guards.spec.ts",
     "issue-310-vendor-follow-ups.spec.ts",
     "issue-310-a11y-passport.spec.ts",
+    "db1b-passport-lifecycle.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

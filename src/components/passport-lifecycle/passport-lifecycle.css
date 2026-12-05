@@ -1,0 +1,84 @@
+.passportLifecycle {
+  margin-top: 1rem;
+}
+
+.lifecycleStack,
+.lifecycleList,
+.lifecycleActions {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.lifecycleStack > :is(h1, h2, h3, p, dl),
+.lifecycleInset > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lifecycleList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lifecycleInset {
+  min-width: 0;
+  padding: 0.9rem;
+  background: #f8fafc;
+  border: 1px solid #d9e0ea;
+  border-radius: 12px;
+}
+
+.lifecycleFacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.lifecycleFacts dt {
+  font-weight: 700;
+}
+
+.lifecycleFacts dd {
+  margin: 0 0 0.5rem;
+}
+
+.lifecycleConfirm summary {
+  display: list-item;
+  min-height: 44px;
+  align-content: center;
+}
+
+.lifecycleStack .btn,
+.lifecycleActions .btn {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.gfFields > .lifecycleOptionalDate[hidden] {
+  display: none;
+}
+
+.lifecycleStack input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .lifecycleStack > .btn,
+  .lifecycleInset > .btn,
+  .lifecycleStack .gfFields > .btn {
+    justify-self: start;
+  }
+
+  .lifecycleActions {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    justify-content: start;
+  }
+
+  .lifecycleFacts {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+  }
+}
