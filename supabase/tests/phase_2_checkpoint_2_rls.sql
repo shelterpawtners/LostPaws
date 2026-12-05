@@ -9,9 +9,9 @@ select plan(16);
 grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
   public.organization_categories, public.organization_social_links, public.organization_business_hours
   to anon, authenticated;
--- publish_partner_profile is retired for clients (20261205191000) but remains the
+-- publish_partner_profile is now private (20261205192000) but remains the
 -- publication rule inside save_partner_profile; grant it back here to keep testing it.
-grant execute on function public.publish_partner_profile(uuid) to authenticated;
+grant execute on function private.publish_partner_profile(uuid) to authenticated;
 
 -- Demo PetBiz A is owned by user ...003; Demo PetBiz B by ...006.
 set local role authenticated;
@@ -27,7 +27,7 @@ select lives_ok(
   'an owner can create private contacts for its organization'
 );
 select lives_ok(
-  $$select public.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,
+  $$select private.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,
   'an online Partner can publish without a street address'
 );
 
@@ -82,7 +82,7 @@ reset role;
 update public.organization_partner_profiles set publication_status='draft',public_description=null where organization_id='20000000-0000-0000-0000-000000000001';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
-select throws_ok($$select public.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,'23514',null,'publication requirements are enforced server-side');
+select throws_ok($$select private.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,'23514',null,'publication requirements are enforced server-side');
 
 reset role;
 update public.organization_partner_profiles set public_description='Former owner cannot edit' where organization_id='20000000-0000-0000-0000-000000000003';

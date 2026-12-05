@@ -6987,10 +6987,6 @@ export type Database = {
           version_number: number
         }[]
       }
-      publish_partner_profile: {
-        Args: { p_organization_id: string }
-        Returns: undefined
-      }
       publish_structured_offer: {
         Args: { p_expected_revision: number; p_offer_version_id: string }
         Returns: {
