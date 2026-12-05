@@ -244,8 +244,12 @@ test.describe
 
     await signInPage(page, email, password);
     await page.goto("/business");
-    const saveDraft = page.getByRole("button", { name: "Save draft" });
+    const saveDraft = page.getByRole("button", {
+      name: /^Save (draft|changes)$/,
+    });
     await expect(saveDraft).toBeEnabled({ timeout: 15_000 });
+    const saveStatus = page.getByTestId("partner-profile-save-status");
+    const wasPublished = (await saveStatus.textContent()) === "published";
     // The shared QA persona can accumulate more than one organization across
     // repeated test runs. Different pages have historically defaulted to
     // different orgs with no guaranteed agreement (PartnerProfileEditor sorts
@@ -262,8 +266,10 @@ test.describe
       .fill(`issue5-partner-${runSuffix}@example.invalid`);
     await page.getByLabel("How customers are served").selectOption("online");
     await saveDraft.click();
-    await expect(page.getByTestId("partner-profile-save-status")).toContainText(
-      "Saved as a private draft.",
+    await expect(saveStatus).toContainText(
+      wasPublished
+        ? "Your profile remains published."
+        : "Saved as a private draft.",
     );
     await page
       .getByRole("button", { name: "Publish profile", exact: true })
