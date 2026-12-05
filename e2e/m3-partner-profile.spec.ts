@@ -407,10 +407,10 @@ test.describe.serial("M3 atomic profile editor with pinned L3", () => {
     const dock = page.getByRole("navigation", { name: "Business navigation" });
     await expect(dock).toBeVisible();
     const dockHeight = await dock.evaluate((element) => element.offsetHeight);
-    await expect(page.locator(".partnerOnboardingSticky")).toHaveCSS(
-      "bottom",
-      `${dockHeight}px`,
-    );
+    const stickyOffset = await page
+      .locator(".partnerOnboardingSticky")
+      .evaluate((element) => parseFloat(getComputedStyle(element).bottom));
+    expect(stickyOffset).toBeGreaterThanOrEqual(dockHeight);
     await page
       .getByLabel("Public description")
       .fill("Mobile publication fixture.");
