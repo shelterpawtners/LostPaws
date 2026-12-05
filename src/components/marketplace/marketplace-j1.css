@@ -545,6 +545,19 @@
     padding-inline: 6px;
   }
 }
+@media (max-width: 360px) {
+  .marketChannel {
+    max-width: 100%;
+  }
+  .marketChannel label {
+    min-width: 0;
+  }
+  .marketChannel span {
+    padding-inline: 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 @media (min-width: 640px) {
   .marketStickyAction {
     position: static;
