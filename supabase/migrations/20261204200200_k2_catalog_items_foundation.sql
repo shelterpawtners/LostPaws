@@ -623,6 +623,9 @@ begin
     raise exception 'Catalog group not found or not authorized' using errcode = '42501';
   end if;
   select g.* into v_row from public.catalog_item_groups g where g.id = p_group_id for update;
+  if coalesce(p_remap_taxonomy, false) and v_row.status <> 'retired' then
+    raise exception 'A category remap is only allowed when restoring a retired group' using errcode = '22023';
+  end if;
   if p_action = 'restore' and not exists (
     select 1 from public.organizations o where o.id = v_row.organization_id and o.status = 'active') then
     raise exception 'Organization is not active' using errcode = '42501';

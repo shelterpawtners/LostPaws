@@ -159,12 +159,17 @@ create trigger organization_categories_k2_side_guard before insert or update on 
 
 -- Discovery taxonomy helper for catalog guards: a category may be mapped by a
 -- side-scoped record when it is active and either unscoped or on the same side.
+-- The category row is locked FOR SHARE so a concurrent side gain or retirement
+-- cannot interleave with a new mapping.
 create function private.k2_category_fits_side(p_category_id uuid, p_market_side text) returns boolean
-language sql stable set search_path = '' as $$
-  select exists (
-    select 1 from public.partner_categories c
-    where c.id = p_category_id and c.is_active
-      and (c.market_side is null or c.market_side = p_market_side)
-  )
-$$;
+language plpgsql set search_path = '' as $$
+declare
+  v_active boolean;
+  v_side text;
+begin
+  select c.is_active, c.market_side into v_active, v_side
+  from public.partner_categories c where c.id = p_category_id
+  for share;
+  return found and v_active and (v_side is null or v_side = p_market_side);
+end $$;
 revoke all on function private.k2_category_fits_side(uuid, text) from public, anon, authenticated;

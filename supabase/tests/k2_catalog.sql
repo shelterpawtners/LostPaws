@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(73);
+select plan(74);
 
 set local role postgres;
 
@@ -260,6 +260,8 @@ select results_eq(
 select is((select taxonomy_category_id from public.catalog_item_groups where name = 'Bath kits'), null::uuid, 'the remap is recorded on the group');
 select throws_ok($$select * from public.set_catalog_item_group_status((select id from public.catalog_item_groups where name = 'Bath kits'), 'retire', null, true, null)$$,
   '22023', null, 'a remap is only allowed with a restore');
+select throws_ok($$select * from public.set_catalog_item_group_status((select id from public.catalog_item_groups where name = 'Bath kits'), 'restore', null, true, '2c000000-0000-4000-8000-000000000001')$$,
+  '22023', 'A category remap is only allowed when restoring a retired group', 'a remap on an active group is refused rather than silently ignored');
 set local role postgres;
 select is((select count(*)::integer from private.audit_events where target_type in ('catalog_item','catalog_item_group')
   and context->>'organization_id' = '20000000-0000-0000-0000-000000000001'), 15,
