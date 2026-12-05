@@ -15,6 +15,10 @@
   overflow-wrap: anywhere;
 }
 
+.lifecycleStack [tabindex="-1"] {
+  scroll-margin-block: 96px;
+}
+
 .lifecycleList {
   list-style: none;
   padding: 0;

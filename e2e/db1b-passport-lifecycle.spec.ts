@@ -98,6 +98,15 @@ async function install(
     page,
     async (route, path, method) => {
       if (await handler(route, path, method)) return true;
+      if (
+        state.role === "none" &&
+        method === "POST" &&
+        path.endsWith("/rpc/guardian_activity_feed")
+      ) {
+        expect(route.request().postDataJSON()).toEqual({ p_limit: 25 });
+        await json(route, []);
+        return true;
+      }
       if (method !== "GET") return false;
       const url = new URL(route.request().url());
       if (path.endsWith("/user_roles")) {
@@ -109,6 +118,9 @@ async function install(
                 () => !url.searchParams.has("role_code"),
               ),
         );
+      } else if (state.role === "none" && path.endsWith("/donation_intents")) {
+        expect(url.searchParams.get("guardian_id")).toBe("eq." + userId);
+        await json(route, []);
       } else if (path.endsWith("/organization_memberships")) {
         await json(route, []);
       } else if (path.endsWith("/guardianships")) {
@@ -282,7 +294,13 @@ test("primary creates and copies a share link, transfers by invitation, revokes 
 
   for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 820 });
-    await panel.screenshot({
+    await panel.evaluate((el) => {
+      window.scrollTo({
+        top: el.getBoundingClientRect().top + window.scrollY - 96,
+        behavior: "instant",
+      });
+    });
+    await page.screenshot({
       path: test.info().outputPath("guardianship-" + width + ".png"),
       animations: "disabled",
     });
