@@ -6972,6 +6972,7 @@ export type Database = {
         Args: { p_market_side?: string; p_organization_id?: string }
         Returns: {
           applicability: string[]
+          availability_limit: number
           business_name: string
           certified_benefit: Json
           destination_url: string
@@ -6983,6 +6984,8 @@ export type Database = {
           offer_id: string
           offer_version_id: string
           organization_id: string
+          per_guardian_limit: number
+          per_pet_limit: number
           published_at: string
           redemption_instructions: string
           reward_form: string
