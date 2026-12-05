@@ -1876,30 +1876,36 @@ export type Database = {
       offer_market_sides: {
         Row: {
           bound_by: string
+          client_request_id: string | null
           created_at: string
           is_demo: boolean
           legacy_channel: Database["public"]["Enums"]["market_channel"]
           market_side: string
           offer_id: string
           organization_id: string
+          request_hash: string | null
         }
         Insert: {
           bound_by: string
+          client_request_id?: string | null
           created_at?: string
           is_demo?: boolean
           legacy_channel: Database["public"]["Enums"]["market_channel"]
           market_side: string
           offer_id: string
           organization_id: string
+          request_hash?: string | null
         }
         Update: {
           bound_by?: string
+          client_request_id?: string | null
           created_at?: string
           is_demo?: boolean
           legacy_channel?: Database["public"]["Enums"]["market_channel"]
           market_side?: string
           offer_id?: string
           organization_id?: string
+          request_hash?: string | null
         }
         Relationships: [
           {
@@ -2361,6 +2367,7 @@ export type Database = {
           created_by: string
           details: string | null
           disclosure: string | null
+          draft_revision: number
           eligibility_kind: string
           ends_at: string | null
           id: string
@@ -2384,6 +2391,7 @@ export type Database = {
           created_by: string
           details?: string | null
           disclosure?: string | null
+          draft_revision?: number
           eligibility_kind?: string
           ends_at?: string | null
           id?: string
@@ -2407,6 +2415,7 @@ export type Database = {
           created_by?: string
           details?: string | null
           disclosure?: string | null
+          draft_revision?: number
           eligibility_kind?: string
           ends_at?: string | null
           id?: string
@@ -5454,6 +5463,13 @@ export type Database = {
           result: string
         }[]
       }
+      acknowledge_structured_offer_terms: {
+        Args: { p_expected_revision: number; p_offer_version_id: string }
+        Returns: {
+          acknowledged_at: string
+          draft_revision: number
+        }[]
+      }
       adoption_verification_by_token: {
         Args: { p_token: string }
         Returns: {
@@ -5606,6 +5622,21 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_structured_offer: {
+        Args: {
+          p_draft?: Json
+          p_market_side: string
+          p_organization_id: string
+          p_request_id?: string
+        }
+        Returns: {
+          changed: boolean
+          draft_revision: number
+          offer_id: string
+          offer_version_id: string
+          version_number: number
+        }[]
+      }
       decline_guardianship_invitation: {
         Args: { p_token: string }
         Returns: string
@@ -5690,6 +5721,14 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: string
       }
+      preview_structured_offer: {
+        Args: { p_offer_version_id: string }
+        Returns: {
+          issues: string[]
+          offer: Json
+          ready: boolean
+        }[]
+      }
       public_active_offers: {
         Args: {
           p_channel?: Database["public"]["Enums"]["market_channel"]
@@ -5768,9 +5807,48 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: Json
       }
+      public_structured_offers: {
+        Args: { p_market_side?: string; p_organization_id?: string }
+        Returns: {
+          applicability: string[]
+          business_name: string
+          certified_benefit: Json
+          destination_url: string
+          details: string
+          disclosure: string
+          ends_at: string
+          image_path: string
+          market_side: string
+          offer_id: string
+          offer_version_id: string
+          organization_id: string
+          published_at: string
+          redemption_instructions: string
+          reward_form: string
+          scope_group_name: string
+          scope_item_names: string[]
+          scope_kind: string
+          standard_benefit: Json
+          starts_at: string
+          summary: string
+          terms: string
+          title: string
+          version_number: number
+        }[]
+      }
       publish_partner_profile: {
         Args: { p_organization_id: string }
         Returns: undefined
+      }
+      publish_structured_offer: {
+        Args: { p_expected_revision: number; p_offer_version_id: string }
+        Returns: {
+          offer_id: string
+          offer_version_id: string
+          published_at: string
+          version_number: number
+          version_status: string
+        }[]
       }
       record_adoption_verification_delivery: {
         Args: { p_delivered: boolean; p_request_id: string }
@@ -5914,6 +5992,17 @@ export type Database = {
           publication_status: string
         }[]
       }
+      save_structured_offer_draft: {
+        Args: {
+          p_draft: Json
+          p_expected_revision: number
+          p_offer_version_id: string
+        }
+        Returns: {
+          draft_revision: number
+          issues: string[]
+        }[]
+      }
       set_catalog_item_group_status: {
         Args: {
           p_action: string
@@ -5976,6 +6065,22 @@ export type Database = {
         }[]
       }
       set_primary_pet_media: { Args: { p_media_id: string }; Returns: string }
+      set_structured_offer_status: {
+        Args: { p_action: string; p_offer_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          offer_status: string
+        }[]
+      }
+      start_structured_offer_revision: {
+        Args: { p_offer_id: string }
+        Returns: {
+          changed: boolean
+          draft_revision: number
+          offer_version_id: string
+          version_number: number
+        }[]
+      }
       submit_adoption_evidence: {
         Args: {
           p_claimed_adoption_date?: string
