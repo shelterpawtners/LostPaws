@@ -33,6 +33,7 @@ const exactTitles: Record<string, string> = {
   "/support": "Help and support",
   "/events": "Events",
   "/dashboard": "My dashboard",
+  "/business/catalog": "Business catalog",
   "/administration": "Administration",
   "/guardianship/invite": "Guardianship invitation",
 };

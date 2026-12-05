@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { PartnerGivingPanel } from "./giving/PartnerGivingPanel";
 import type { Session } from "@supabase/supabase-js";
 import type { Database } from "../../supabase/types/database";
+import { Link } from "react-router-dom";
+import { businessCatalogPath } from "../lib/business-catalog";
 import { supabase as db } from "../lib/supabase";
 import {
   resolveDefaultOrgId,
@@ -643,6 +645,13 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         Your public profile helps guardians find you. Internal contacts stay
         private and are never shown in the directory.
       </p>
+      {ready && (
+        <p>
+          <Link className="textButton" to={businessCatalogPath}>
+            Manage market sides and catalog
+          </Link>
+        </p>
+      )}
       <div className="panel">
         <label>
           Organization

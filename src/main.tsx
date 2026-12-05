@@ -72,6 +72,8 @@ import "./site-header.css";
 import { PartnerDirectory } from "./components/PartnerDirectory";
 import { selectedOrgStorageKey } from "./lib/organization-selection";
 import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
+import { BusinessCatalog } from "./components/BusinessCatalog";
+import { businessCatalogPath } from "./lib/business-catalog";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
 import { OfferManager } from "./components/OfferManager";
 import { OfferMarketplace } from "./components/OfferMarketplace";
@@ -2529,6 +2531,16 @@ function PartnerProfileRoute() {
     </Page>
   );
 }
+function BusinessCatalogRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      {session && (
+        <BusinessCatalog key={session.user.id} userId={session.user.id} />
+      )}
+    </Page>
+  );
+}
 function PartnerOffersRoute() {
   const { session } = useAuth();
   return (
@@ -2806,6 +2818,14 @@ function App() {
           element={
             <Protected>
               <PartnerProfileRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path={businessCatalogPath}
+          element={
+            <Protected>
+              <BusinessCatalogRoute />
             </Protected>
           }
         />
