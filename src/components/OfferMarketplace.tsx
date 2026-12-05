@@ -3,6 +3,12 @@ import { Link, useSearchParams, useParams } from "react-router-dom";
 import { LayoutGrid, List, Search } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { OfferCard, type PublicOffer } from "./OfferCard";
+import { benefitDescription } from "../lib/offer-benefits";
+import {
+  marketSideFromAudience,
+  structuredScopeLabel,
+  type PublicStructuredOffer,
+} from "../lib/marketplace-offers";
 import {
   audienceFromChannelParam,
   channelParamFromAudience,
@@ -21,6 +27,8 @@ import {
   listingLabel,
   MarketplaceOfferCard,
   MarketplaceOfferDetail,
+  StructuredMarketplaceOfferDetail,
+  type MarketplaceListing,
 } from "./marketplace/MarketplaceOffer";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
@@ -35,19 +43,20 @@ const sortLabels = {
 } as const;
 type SortKey = keyof typeof sortLabels;
 
-type OfferState = {
+type LegacyOfferState = {
   offers: PublicOffer[];
   channelUnavailable: boolean;
   eventUnavailable: boolean;
 };
+type OfferState = LegacyOfferState & { structured: PublicStructuredOffer[] };
 type LoadResult = { key: string; data?: OfferState };
 
-async function loadOffers(
+async function loadLegacyOffers(
   client: NonNullable<typeof db>,
   organizationId: string | null,
   channel: "pet" | "rave" | null,
   eventId: string | null,
-): Promise<OfferState> {
+): Promise<LegacyOfferState> {
   const args = { p_organization_id: organizationId };
   const scoped = await client.rpc("public_active_offers", {
     ...args,
@@ -86,20 +95,71 @@ async function loadOffers(
   };
 }
 
+async function loadStructuredOffers(
+  client: NonNullable<typeof db>,
+  organizationId: string | null,
+  audience: MarketplaceAudience,
+  offerId: string | undefined,
+): Promise<PublicStructuredOffer[]> {
+  if (offerId && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(offerId))
+    return [];
+
+  const request = client.rpc("public_structured_offers", {
+    p_organization_id: organizationId,
+    p_market_side: marketSideFromAudience(audience),
+  });
+  const { data, error } = await (offerId
+    ? request.eq("offer_id", offerId)
+    : request);
+  if (error) throw error;
+  return data || [];
+}
+
 function usePublicOffers(
   organizationId: string | undefined,
-  channel: "pet" | "rave" | null,
+  audience: MarketplaceAudience,
   eventId: string | undefined,
+  offerId: string | undefined,
+  structuredOfferId: string | undefined,
 ) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<LoadResult>();
-  const key = JSON.stringify([organizationId, channel, eventId, attempt]);
+  const key = JSON.stringify([
+    organizationId,
+    audience,
+    eventId,
+    offerId,
+    structuredOfferId,
+    attempt,
+  ]);
   useEffect(() => {
     if (!db) return;
     let current = true;
-    void loadOffers(db, organizationId || null, channel, eventId || null).then(
-      (data) => {
-        if (current) setResult({ key, data });
+    const legacy = structuredOfferId
+      ? { offers: [], channelUnavailable: false, eventUnavailable: false }
+      : loadLegacyOffers(
+          db,
+          organizationId || null,
+          channelParamFromAudience(audience),
+          eventId || null,
+        );
+    // Structured offers have no event association in the public contract.
+    const structured =
+      offerId || eventId
+        ? []
+        : loadStructuredOffers(
+            db,
+            organizationId || null,
+            audience,
+            structuredOfferId,
+          );
+    void Promise.all([legacy, structured]).then(
+      ([legacyData, structuredData]) => {
+        if (current)
+          setResult({
+            key,
+            data: { ...legacyData, structured: structuredData },
+          });
       },
       () => {
         if (current) setResult({ key });
@@ -108,7 +168,7 @@ function usePublicOffers(
     return () => {
       current = false;
     };
-  }, [key, organizationId, channel, eventId]);
+  }, [key, organizationId, audience, eventId, offerId, structuredOfferId]);
 
   return {
     data: result?.key === key ? result.data : undefined,
@@ -134,8 +194,17 @@ function EmbedOffers({ data, event }: { data: OfferState; event: boolean }) {
           current offer is shown.
         </p>
       )}
-      {data.offers.length ? (
+      {data.offers.length || data.structured.length ? (
         <div className="marketplaceCardGrid marketplaceEmbeddedGrid">
+          {data.structured.map((offer) => (
+            <div
+              key={offer.offer_id}
+              className="marketJ1"
+              data-side={offer.market_side}
+            >
+              <MarketplaceOfferCard listing={{ source: "structured", offer }} />
+            </div>
+          ))}
           {data.offers.map((offer) => (
             <OfferCard key={offer.offer_id} offer={offer} concept="value" />
           ))}
@@ -159,10 +228,16 @@ function EmbedOffers({ data, event }: { data: OfferState; event: boolean }) {
   );
 }
 
-function sortedBy(offers: PublicOffer[], sort: SortKey) {
+function sortedBy(offers: MarketplaceListing[], sort: SortKey) {
   const timestamp = (value: string | null, fallback: number) =>
     value ? Date.parse(value) : fallback;
-  return [...offers].sort((first, second) => {
+  const newest = (listing: MarketplaceListing) =>
+    listing.source === "structured"
+      ? listing.offer.published_at
+      : listing.offer.starts_at;
+  return [...offers].sort((a, b) => {
+    const first = a.offer;
+    const second = b.offer;
     if (sort === "provider")
       return (first.business_name || "").localeCompare(
         second.business_name || "",
@@ -170,7 +245,7 @@ function sortedBy(offers: PublicOffer[], sort: SortKey) {
     if (sort === "title")
       return (first.title || "").localeCompare(second.title || "");
     if (sort === "newest")
-      return timestamp(second.starts_at, 0) - timestamp(first.starts_at, 0);
+      return timestamp(newest(b), 0) - timestamp(newest(a), 0);
     return (
       timestamp(first.ends_at, Infinity) - timestamp(second.ends_at, Infinity)
     );
@@ -186,7 +261,7 @@ function ListingGroup({
 }: {
   heading: string;
   id: string;
-  offers: PublicOffer[];
+  offers: MarketplaceListing[];
   view: "grid" | "list";
   children?: React.ReactNode;
 }) {
@@ -201,8 +276,11 @@ function ListingGroup({
           (view === "list" ? " marketListingGridList" : "")
         }
       >
-        {offers.map((offer) => (
-          <MarketplaceOfferCard key={offer.offer_id} offer={offer} />
+        {offers.map((listing) => (
+          <MarketplaceOfferCard
+            key={listing.offer.offer_id}
+            listing={listing}
+          />
         ))}
       </div>
     </section>
@@ -222,9 +300,10 @@ export function OfferMarketplace({
   authLoading?: boolean;
   recoverySession?: boolean;
 }) {
-  const { offerId } = useParams();
+  const { offerId, structuredOfferId } = useParams();
+  const detail = !!(offerId || structuredOfferId);
   const [params, setParams] = useSearchParams();
-  const listing = !offerId && !eventId && !organizationId;
+  const listing = !detail && !eventId && !organizationId;
   const fromLink = params.get("channel");
   const linkedEvent = listing ? params.get("event") || undefined : undefined;
   const audience =
@@ -235,8 +314,10 @@ export function OfferMarketplace({
         : "all";
   const { data, loading, failed, retry } = usePublicOffers(
     organizationId,
-    offerId ? null : channelParamFromAudience(audience),
+    detail ? "all" : audience,
     eventId || linkedEvent,
+    offerId,
+    structuredOfferId,
   );
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -247,10 +328,25 @@ export function OfferMarketplace({
 
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
+    const all: MarketplaceListing[] = [
+      ...(data?.structured || []).map((offer) => ({
+        source: "structured" as const,
+        offer,
+      })),
+      ...(data?.offers || []).map((offer) => ({
+        source: "legacy" as const,
+        offer,
+      })),
+    ];
     return sortedBy(
-      (data?.offers || []).filter((offer) => {
-        if (category && category !== offer.category) return false;
-        if (kind && kind !== offer.classification) return false;
+      all.filter((entry) => {
+        const { offer } = entry;
+        const legacy = entry.source === "legacy" ? entry.offer : undefined;
+        const structured =
+          entry.source === "structured" ? entry.offer : undefined;
+        const classification = legacy?.classification ?? "partner_published";
+        if (category && category !== legacy?.category) return false;
+        if (kind && kind !== classification) return false;
         return (
           !search ||
           [
@@ -258,9 +354,12 @@ export function OfferMarketplace({
             offer.summary,
             offer.business_name,
             offer.terms,
-            offer.category && categoryLabel(offer.category),
-            listingLabel(offer.classification),
-            offer.eligibility,
+            legacy?.category && categoryLabel(legacy.category),
+            listingLabel(classification),
+            legacy?.eligibility,
+            structured && structuredScopeLabel(structured),
+            structured && benefitDescription(structured.standard_benefit),
+            structured && benefitDescription(structured.certified_benefit),
             ...(offer.applicability || []).map(categoryLabel),
           ]
             .filter(Boolean)
@@ -291,7 +390,7 @@ export function OfferMarketplace({
   const loadingState = (
     <StateBlock
       state="loading"
-      title={offerId ? "Loading offer…" : "Loading current offers…"}
+      title={detail ? "Loading offer…" : "Loading current offers…"}
     />
   );
   const errorState = (
@@ -310,7 +409,12 @@ export function OfferMarketplace({
         </div>
       );
     }
-    if (!offerId) return <EmbedOffers data={data} event={!!eventId} />;
+    if (!detail) return <EmbedOffers data={data} event={!!eventId} />;
+    const structured = data.structured.find(
+      (item) => item.offer_id === structuredOfferId?.toLowerCase(),
+    );
+    if (structured)
+      return <StructuredMarketplaceOfferDetail offer={structured} />;
     const offer = data.offers.find((item) => item.offer_id === offerId);
     if (offer)
       return (
@@ -339,14 +443,16 @@ export function OfferMarketplace({
     ),
   ].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
   const kinds = [
-    ...new Set(
-      (data?.offers || []).map((o) => o.classification).filter(Boolean),
-    ),
+    ...new Set([
+      ...(data?.offers || []).map((o) => o.classification).filter(Boolean),
+      ...(data?.structured.length ? ["partner_published"] : []),
+    ]),
   ];
-  const side =
-    audience === "rave" ? "people" : audience === "pet" ? "pets" : undefined;
-  const partners = visible.filter((offer) => !isPublicResource(offer));
-  const resources = visible.filter(isPublicResource);
+  const side = marketSideFromAudience(audience) ?? undefined;
+  const resources = visible.filter(
+    (entry) => entry.source === "legacy" && isPublicResource(entry.offer),
+  );
+  const partners = visible.filter((entry) => !resources.includes(entry));
 
   return (
     <section
@@ -360,7 +466,8 @@ export function OfferMarketplace({
       </div>
       {audience === "rave" && (
         <p className="marketAudienceNote">
-          For People currently shows RAVE Shelter listings and shared offers.
+          For People includes People offers, RAVE Shelter listings and shared
+          offers.
         </p>
       )}
       <div className="marketSearchBar">
@@ -511,7 +618,7 @@ export function OfferMarketplace({
                   {visible.length}{" "}
                   {visible.length === 1 ? "listing" : "listings"}
                 </p>
-                {!data.offers.length ? (
+                {!data.offers.length && !data.structured.length ? (
                   <StateBlock
                     state="empty"
                     title={
