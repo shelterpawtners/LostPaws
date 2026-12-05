@@ -2,6 +2,14 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(16);
 
+-- R1 cutover (20261205170000) revoked direct client writes on the five profile
+-- tables; save_partner_profile is now their only client writer. RLS and the server
+-- guards below still protect every writer, so this rolled-back transaction grants
+-- the legacy client privileges back to keep exercising them.
+grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
+  public.organization_categories, public.organization_social_links, public.organization_business_hours
+  to anon, authenticated;
+
 -- Demo PetBiz A is owned by user ...003; Demo PetBiz B by ...006.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
