@@ -39,7 +39,7 @@ create temporary table m1_functions on commit drop as
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('private','public') and p.proname like 'm1\_%';
 
-select is((select count(*)::integer from m1_functions), 14, 'all 14 M1 functions are accounted for, all private');
+select is((select count(*)::integer from m1_functions), 18, 'all 18 M1 functions (14 + 4 from the N1 successor) are accounted for, all private');
 select is((select count(*)::integer from m1_functions where nspname <> 'private'), 0, 'M1 adds no public RPC (no writer, no activation)');
 select ok((select bool_and(exists(select 1 from unnest(proconfig) c where c = 'search_path=""')) from m1_functions),
   'every M1 function pins an empty search_path');

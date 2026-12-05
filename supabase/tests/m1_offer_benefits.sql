@@ -145,17 +145,17 @@ select throws_ok($$insert into public.offer_version_benefits(offer_version_id, o
 select throws_ok($$update public.offer_version_benefits set reward_quantity = 4
   where offer_version_id = '44000000-0000-4000-8000-000000000001' and tier = 'certified'$$,
   '23514', null, 'changing one tier alone breaks the doubled rule and is rejected');
-select lives_ok($$set constraints offer_version_benefits_tiers deferred;
+select lives_ok($$set constraints offer_version_benefits_tiers, offer_version_benefit_policies_tiers deferred;
   update public.offer_version_benefits set reward_quantity = 2
   where offer_version_id = '44000000-0000-4000-8000-000000000001' and tier = 'standard';
   update public.offer_version_benefits set reward_quantity = 4
   where offer_version_id = '44000000-0000-4000-8000-000000000001' and tier = 'certified';
-  set constraints offer_version_benefits_tiers immediate$$,
+  set constraints offer_version_benefits_tiers, offer_version_benefit_policies_tiers immediate$$,
   'both tiers can change together; the rule is checked when the change completes');
-select throws_ok($$set constraints offer_version_benefits_tiers deferred;
+select throws_ok($$set constraints offer_version_benefits_tiers, offer_version_benefit_policies_tiers deferred;
   update public.offer_version_benefits set reward_quantity = 3
   where offer_version_id = '44000000-0000-4000-8000-000000000001' and tier = 'standard';
-  set constraints offer_version_benefits_tiers immediate$$,
+  set constraints offer_version_benefits_tiers, offer_version_benefit_policies_tiers immediate$$,
   '23514', null, 'a deferred inconsistent change is still rejected at the check');
 select results_eq($$select tier, reward_quantity from public.offer_version_benefits
   where offer_version_id = '44000000-0000-4000-8000-000000000001' order by tier$$,
