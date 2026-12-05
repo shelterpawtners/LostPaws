@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -38,6 +38,9 @@ select pg_temp.publish('group', '{"title":"Bath day","summary":"S","terms":"T","
 select pg_temp.publish('items1', '{"title":"Toy deal","summary":"S","terms":"T","redemption_instructions":"Ask",
   "scope":{"kind":"items","item_ids":["2f100000-0000-4000-8000-000000000002"]},"reward_form":"greater_value",
   "benefits":{"standard":{"kind":"amount_off","amount_minor":500,"currency_code":"USD"},"certified":{"kind":"amount_off","amount_minor":1000,"currency_code":"USD"}}}');
+select pg_temp.publish('limited', '{"title":"One each","summary":"S","terms":"T","redemption_instructions":"Ask",
+  "scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,
+  "benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":900}}}');
 select pg_temp.publish('certonly', '{"title":"Adopter gift","summary":"S","terms":"T","redemption_instructions":"Ask",
   "scope":{"kind":"all"},"reward_form":"certified_only",
   "benefits":{"certified":{"kind":"free_item","reward_quantity":1,"free_item_label":"Treat"}}}');
@@ -63,6 +66,9 @@ select throws_ok($$select * from public.claim_structured_offer('00000000-0000-40
   '23514', 'Offer is not claimable', 'an unknown offer is not claimable');
 select throws_ok($$select * from public.claim_offer((select v from t_ids where k = 'group'))$$,
   '23514', 'Structured offers open for claims in a later release', 'the legacy claim still refuses structured offers');
+select lives_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$, 'the first claim within the business limit works');
+select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$,
+  '23514', 'Per-user claim limit reached', 'the business-set limit per Guardian is enforced');
 insert into t_codes select 'items1', redeem_code from public.claim_structured_offer((select v from t_ids where k = 'items1'));
 
 -- Evidence (private table; read as the owner of the database)
@@ -77,7 +83,7 @@ select is((select e.evaluated_item_id from public.offer_claim_evidence_snapshots
   'a one-item scope names its item automatically (#355 CLAUDE-13)');
 select is((select count(*)::integer from public.offer_claims c where c.offer_id = (select v from t_ids where k = 'group')
   and not exists (select 1 from public.offer_claim_evidence_snapshots e where e.claim_id = c.id)), 0, 'no claim is written without its evidence');
-select is((select count(*)::integer from private.audit_events where action = 'structured_offer.claim'), 3, 'every claim is audited');
+select is((select count(*)::integer from private.audit_events where action = 'structured_offer.claim'), 4, 'every claim is audited');
 select ok(not has_table_privilege('authenticated', 'public.offer_claim_evidence_snapshots', 'SELECT'), 'claim evidence stays private');
 
 -- Redemption through the existing business flow
