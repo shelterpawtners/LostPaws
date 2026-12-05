@@ -60,7 +60,7 @@ Affected areas:
 Phase 3 roadmap/progression only.
 
 Resolution:
-PENDING
+PARTIAL (owner, 2026-12-05, [#325](https://github.com/shelterpawtners/LostPaws/issues/325)). Schema-only Phase 3 development is authorized on the `integration` branch: veterinary organizations and practitioners, clinical encounters, vaccinations, medications, allergies, conditions, measurements, care records, documents, provenance and integration staging, with RLS and tests. Not authorized: Phase 3 UI, production apply, data collection or sharing, and certification. Releasing these tables to production needs separate privacy and security approval.
 
 ### OD-003 — Customer-facing verified-savings standard
 
@@ -552,6 +552,26 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** Public pages say that sign-ups are accepted nationwide and that the current focus is Metro Detroit and the state of Michigan.
 - **Reason:** D-021 set this direction, but the public pages did not say it.
 - **Consequence:** The statement appears on the home page, signup pages, the FAQ and the empty partner-directory search. No geographic restriction is added. Revisit the wording when the focus expands.
+
+### D-042 — Master data design defaults
+
+- **Status:** Owner-approved 2026-12-05 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325))
+- **Decision:**
+  1. Organizations use a neutral `business` kind with marketplace-side participation; veterinary practices use a `veterinary` kind. Legacy kinds stay valid.
+  2. Existing offers stay legacy until edited; new offers are structured, with a fixed side.
+  3. Each pet has one primary Guardian, optional co-Guardians, and transfer by invitation.
+  4. Health records are Guardian-entered in the MVP and practice-attested later.
+  5. A Guardian-reported death, reviewable by an administrator, starts the one-year compassionate transition.
+  6. When an account is deleted, its authored records are kept and the actor is replaced by an anonymous marker.
+- **Reason:** These choices set foreign keys, uniqueness rules and delete behaviour across the master data foundation.
+- **Consequence:** Database milestones build on these defaults. Changing one later needs a migration and an owner decision.
+
+### D-043 — Integration branch and milestone approvals
+
+- **Status:** Owner-approved 2026-12-05 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325))
+- **Decision:** Development integrates continuously on a non-production `integration` branch under milestone approvals; `main` stays production and changes only through owner-approved release packages or PRs. Owner approvals may be given in chat as one-click choices and are recorded on the Issue.
+- **Reason:** Per-packet approvals and production-coupled merges were producing many isolated local candidates and little integrated work.
+- **Consequence:** Agent Operations describes the branch, ownership and release rules. Production safeguards and required checks on `main` are unchanged.
 
 ---
 

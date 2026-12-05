@@ -18,6 +18,35 @@ durable content is fully represented here.
 
 Act on authorized reversible work. Prefer one Issue, one implementation owner and one focused PR for an implementation packet. A specialist may independently review consequential changes. Confirm file ownership before editing and record collisions on the current packet.
 
+## Integration branch and milestones
+
+- **Two long-lived branches.** `main` is production. `integration` is the shared
+  non-production baseline: Vercel builds only `main` (`vercel.json`), and
+  nothing applies migrations from `integration` to a hosted project.
+- **Milestone approvals.** The owner approves a milestone once (scope, gates and
+  stop condition, recorded on its Issue). Within it, the owning agent merges its
+  own short-lived PRs into `integration` when CI Gate and Database QA Gate pass.
+  No per-PR owner approval is needed for `integration`.
+- **Ownership.** Claude owns `supabase/migrations/**`, `supabase/tests/**`,
+  `supabase/multi_transaction_tests/**` and the interface reference. Codex owns
+  `src/**` and `e2e/**`. Shared files (`package.json`, the lockfile, `scripts/**`,
+  workflows) change only with the other owner named in the PR description.
+  Only one agent writes migrations.
+- **Interfaces.** `docs/engineering/INTERFACES.md` on `integration`, plus the
+  generated database types, is the single source of schema and RPC contracts.
+  The database owner updates both in the same PR as each migration.
+- **Local resources.** Each agent uses its own worktree and its own disposable
+  local Supabase project id and ports. Never point a local test or seed at a
+  hosted project; `scripts/supabase-cli.sh` refuses reset, test and seed
+  commands with `--linked` or `--db-url`.
+- **Releases.** Production changes only through a release PR from `integration`
+  to `main` that lists the exact app SHA and migration files, rehearsed locally
+  against a production schema dump, and approved by the owner as one package.
+  Database changes apply first and stay compatible with the running app.
+- **Checkpoints.** One Issue checkpoint per milestone stage; detailed evidence
+  stays in the PR. Drive is for restricted security evidence and release
+  packages only.
+
 ## Decision boundaries
 
 ### GREEN — decide and continue
