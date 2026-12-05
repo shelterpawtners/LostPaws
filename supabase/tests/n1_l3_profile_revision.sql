@@ -28,9 +28,9 @@ grant select, insert, update on n1_tok to authenticated;
 grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
   public.organization_categories, public.organization_social_links, public.organization_business_hours
   to anon, authenticated;
--- publish_partner_profile is retired for clients (20261205191000); grant it back here
+-- publish_partner_profile is now private (20261205192000); grant it back here
 -- to keep testing the legacy publish path against the revision token.
-grant execute on function public.publish_partner_profile(uuid) to authenticated;
+grant execute on function private.publish_partner_profile(uuid) to authenticated;
 
 create function pg_temp.rev(p_org uuid) returns timestamptz language sql as
   $$select updated_at from public.organization_partner_profiles where organization_id = p_org$$;
@@ -101,7 +101,7 @@ update public.organizations set website_url = 'https://n1.example.org' where id 
 select is(pg_temp.rev('3e000000-0000-4000-8000-000000000011'), pg_temp.tok('s'),
   'rewriting identical contact values does not advance the revision');
 select pg_temp.keep('s', pg_temp.rev('3e000000-0000-4000-8000-000000000011'));
-select public.publish_partner_profile('3e000000-0000-4000-8000-000000000011');
+select private.publish_partner_profile('3e000000-0000-4000-8000-000000000011');
 select ok(pg_temp.rev('3e000000-0000-4000-8000-000000000011') > pg_temp.tok('s'), 'the legacy publish call advances the revision');
 select pg_temp.keep('s', pg_temp.rev('3e000000-0000-4000-8000-000000000011'));
 insert into public.organization_social_links(organization_id, platform, url)
