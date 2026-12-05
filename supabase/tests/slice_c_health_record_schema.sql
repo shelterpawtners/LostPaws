@@ -1,9 +1,9 @@
 -- DB-1 slice C (#253): health-record tables, schema only (OD-002 narrowly).
--- Private by default: active Guardians read; nobody else; no client writes.
+-- Private by default: active Guardians and platform administrators read; nobody else; no client writes.
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 set local role postgres;
 
@@ -123,8 +123,12 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000007
 select is((select count(*)::integer from public.pet_vaccinations) + (select count(*)::integer from public.pet_allergies), 0,
   'a former Guardian reads nothing');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+select is((select count(*)::integer from public.pet_clinical_encounters) + (select count(*)::integer from public.pet_medications), 2,
+  'a platform administrator reads health records (owner answer on #355 CLAUDE-12)');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
 select is((select count(*)::integer from public.pet_clinical_encounters) + (select count(*)::integer from public.pet_medications), 0,
-  'an unrelated signed-in person (here the platform administrator) reads nothing (#355 CLAUDE-12)');
+  'an unrelated signed-in person (a shelter administrator) reads nothing');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
 select is((select count(*)::integer from public.health_import_batches), 0, 'the administrator can read staging (empty here)');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 select is((select count(*)::integer from public.pet_clinical_encounters) + (select count(*)::integer from public.pet_vaccinations), 0,
