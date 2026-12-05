@@ -28,6 +28,9 @@ grant select, insert, update on n1_tok to authenticated;
 grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
   public.organization_categories, public.organization_social_links, public.organization_business_hours
   to anon, authenticated;
+-- publish_partner_profile is retired for clients (20261205191000); grant it back here
+-- to keep testing the legacy publish path against the revision token.
+grant execute on function public.publish_partner_profile(uuid) to authenticated;
 
 create function pg_temp.rev(p_org uuid) returns timestamptz language sql as
   $$select updated_at from public.organization_partner_profiles where organization_id = p_org$$;
