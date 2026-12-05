@@ -23,19 +23,20 @@ Every operation raises a PostgreSQL error with a stable `code`. Branch on the co
 
 S structures · O secure operations · A app connected · I integrated end to end locally · P in production.
 
-| Capability                            | S   | O   | A   | I   | P   | Notes                                            |
-| ------------------------------------- | --- | --- | --- | --- | --- | ------------------------------------------------ |
-| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                      |
-| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                    |
-| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                            |
-| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes        |
-| Structured offers (scope, benefits)   | ●   | ○   | ○   | ○   | ○   | Builder RPCs in DB-1 A after the demo rebaseline |
-| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC    |
-| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                     |
-| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                                |
-| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                                |
-| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                    |
-| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths          |
+| Capability                            | S   | O   | A   | I   | P   | Notes                                         |
+| ------------------------------------- | --- | --- | --- | --- | --- | --------------------------------------------- |
+| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                   |
+| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                 |
+| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                         |
+| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes     |
+| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1    |
+| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet  |
+| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC |
+| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                  |
+| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                             |
+| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                             |
+| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                 |
+| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths       |
 
 ## Business market sides
 
@@ -76,22 +77,60 @@ Owner, administrator or publisher may write; members read. The organization's si
 - **Publication:** `p_publication` is `publish`, `unpublish` or `null`. Suspended or removed profiles cannot change publication: `42501`.
 - **R1 change:** direct client inserts, updates and deletes on the five profile tables (`organization_partner_profiles`, `organization_private_contacts`, `organization_categories`, `organization_social_links`, `organization_business_hours`) are revoked right after the R1 app deploys. Reads stay. This RPC is then the only writer. The logo upload (`organizations.logo_path`) is not affected. Migration `20261205170000_r1_profile_client_write_cutover`; a direct client write raises `42501`. The legacy `publish_partner_profile` RPC stops working for clients: publish with `p_publication` instead.
 
-## Structured offers (read-only for now)
+## Structured offers (DB-1 A builder)
 
-Tables: `offer_market_sides`, `offer_version_scopes`, `offer_version_scope_items`, `offer_version_scope_group_confirmations`, `offer_version_benefit_policies`, `offer_version_benefits`. Members of the owning organization can read them. Clients cannot write them.
+On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offer_builder`. Writers: owner, administrator or publisher of an active business. Preview: any member. Decisions behind it: #355 CLAUDE-1 to CLAUDE-5.
 
-- **Scope:** `scope_kind` is `all`, `group` (one catalog group, covering its items that are active when evaluated) or `items` (one row means one item, several rows mean several items).
+**Tables** (members read; clients never write them directly): `offer_market_sides` (the offer's fixed side), `offer_version_scopes`, `offer_version_scope_items`, `offer_version_scope_group_confirmations`, `offer_version_benefit_policies`, `offer_version_benefits`. `offer_versions.draft_revision` is the draft's revision token.
+
+- **Side:** set once at creation, never changed. A structured offer is an offer with an `offer_market_sides` row; legacy offers have none. (After the demo rebaseline, `offers.market_side` becomes a required column and that table retires.)
+- **Scope:** `all`, `group` (one catalog group, covering its items that are active when evaluated) or `items` (one or more items).
 - **Benefits:** one `standard` and one `certified` row per version.
-  - `benefit_kind` is `percent_off` (`percent_bps`, 1–10000), `amount_off` (`amount_minor` plus `currency_code`), `free_item` (`reward_quantity` plus a free item) or `buy_x_get_y` (`buy_quantity`, `reward_quantity`, `get_discount_bps`).
+  - `benefit_kind` is `percent_off` (`percent_bps`, 1–10000), `amount_off` (`amount_minor` plus `currency_code`), `free_item` (`reward_quantity` plus a free item id or label) or `buy_x_get_y` (`buy_quantity`, `reward_quantity`, `get_discount_bps`).
   - `reward_form` on the policy:
     - `doubled`: certified free quantity exactly twice the standard, same purchase.
     - `certified_only`: free-item or buy-one only.
     - `greater_value`: same kind and currency, certified strictly greater.
-- **Changing next (approved, DB-1 A after the demo rebaseline):**
-  - `market_side` becomes a required column on `offers`, and `offer_market_sides` is retired.
-  - Builder, publish and preview RPCs replace the legacy offer commands.
-  - A public structured-offer view is added.
-  - Build offer-builder screens against typed fixtures until then.
+- **Immutability:** only a draft changes. Publishing freezes the version; a change to a live offer is a new version.
+
+**Draft object** (`p_draft`, jsonb). Every key is optional; a key you send replaces that part. Unknown keys: `22023`.
+
+| Key                         | Value                                                                                                                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `summary`, `terms` | Text; required to publish                                                                                                                                                        |
+| `redemption_instructions`   | Text; required to publish on the Pets side                                                                                                                                       |
+| `details`, `disclosure`     | Text or null                                                                                                                                                                     |
+| `starts_at`, `ends_at`      | Timestamps or null; the end must follow the start. A future start publishes as `scheduled`                                                                                       |
+| `destination_url`           | An `https://` link or null                                                                                                                                                       |
+| `applicability`             | `online` (default), `all_organization_locations` or `national`                                                                                                                   |
+| `scope`                     | `{"kind":"all"}`, `{"kind":"group","group_id":id}` or `{"kind":"items","item_ids":[ids]}`. Add `"confirm_reconnection": true` to reconnect a group that was retired and restored |
+| `reward_form`               | `greater_value`, `certified_only` or `doubled`. Set it before (or with) the benefits                                                                                             |
+| `benefits`                  | `{"standard": Benefit or null, "certified": Benefit or null}`; null removes that tier                                                                                            |
+
+A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor units and basis points; `currency_code` such as `USD`; `free_item_id` or `free_item_label`).
+
+| RPC                                                                                              | Returns                                                                      | Notes                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_structured_offer(p_organization_id, p_market_side, p_draft = '{}', p_request_id = null)` | `(offer_id, offer_version_id, version_number, draft_revision, changed)`      | `p_market_side`: `pets` or `people`, active for the business (`23514`). Creates the offer and version 1 as a draft. Same `p_request_id` and details: same offer, `changed = false`; different details: `22023`                               |
+| `save_structured_offer_draft(p_offer_version_id, p_expected_revision, p_draft)`                  | `(draft_revision, issues)`                                                   | Drafts only (`23514`). Stale: `40001`. Every save clears the terms acknowledgement                                                                                                                                                           |
+| `acknowledge_structured_offer_terms(p_offer_version_id, p_expected_revision)`                    | `(draft_revision, acknowledged_at)`                                          | The last step: refused (`23514`) while any other issue remains                                                                                                                                                                               |
+| `preview_structured_offer(p_offer_version_id)`                                                   | `(ready, issues, offer)`                                                     | `offer` is a jsonb object with the public columns below                                                                                                                                                                                      |
+| `publish_structured_offer(p_offer_version_id, p_expected_revision)`                              | `(offer_id, offer_version_id, version_number, version_status, published_at)` | `published`, or `scheduled` for a future start. Not ready: `23514`. The previous live version becomes `archived`                                                                                                                             |
+| `start_structured_offer_revision(p_offer_id)`                                                    | `(offer_version_id, version_number, draft_revision, changed)`                | Copies the live version's terms, scope and benefits (not the acknowledgement). One open draft per offer. The live version stays public until the copy is published. A retired or disconnected group scope, and retired items, are not copied |
+| `set_structured_offer_status(p_offer_id, p_action, p_reason = null)`                             | `(offer_status, changed)`                                                    | `pause` (live only), `resume` (paused only), `end` (final). Repeating the current state: `changed = false`                                                                                                                                   |
+| `public_structured_offers(p_organization_id = null, p_market_side = null)`                       | rows                                                                         | Anonymous and signed in                                                                                                                                                                                                                      |
+
+**Issue codes** (returned in `issues`, and in the error `details` of a refused publish or acknowledgement, comma-separated): `title_missing`, `summary_missing`, `terms_missing`, `redemption_instructions_missing`, `offer_ended`, `market_side_not_active`, `scope_missing`, `scope_items_empty`, `scope_item_not_active`, `scope_group_retired`, `scope_group_reconnection_required`, `scope_group_has_no_active_items`, `benefit_policy_missing`, `certified_benefit_missing`, `standard_benefit_missing`, `free_item_not_active`, `merchant_terms_not_acknowledged`.
+
+**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published.
+
+Listed only when the version is the offer's current published version, it has started and not ended, the offer and the business are active, the side is active, and nothing is demo data.
+
+**Legacy compatibility (until the demo rebaseline):**
+
+- Legacy offers keep `create_partner_offer`, `revise_partner_offer`, `set_partner_offer_state`, `duplicate_partner_offer`, `set_partner_offer_image_path`, `public_active_offers` and `claim_offer` unchanged.
+- On a structured offer, `revise_partner_offer`, `set_partner_offer_state` and `duplicate_partner_offer` raise `23514` `This offer uses the structured offer builder`. `set_partner_offer_image_path` works for both.
+- Structured offers are not in `public_active_offers`, and `claim_offer` refuses them: `23514` `Structured offers open for claims in a later release`.
 
 ## Claim-time evidence
 
@@ -179,4 +218,4 @@ When both paths give a date, the higher-trust source sets `adoption_date` (`date
 - Certified eligibility at claim or redemption.
 - Health-record tables: schema-only work on `integration`; never in R1 and never in production without separate approval.
 - Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
-- The structured-offer builder RPCs (DB-1 A).
+- Claiming a structured offer, standard or certified (the claim packet).
