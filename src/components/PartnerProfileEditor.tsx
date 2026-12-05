@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PartnerGivingPanel } from "./giving/PartnerGivingPanel";
 import type { Session } from "@supabase/supabase-js";
+import type { Database } from "../../supabase/types/database";
 import { supabase as db } from "../lib/supabase";
 import {
   resolveDefaultOrgId,
@@ -16,6 +17,8 @@ import {
 import "./partner-onboarding.css";
 
 type Org = { id: string; public_name: string; role: string };
+type SavePartnerProfile =
+  Database["public"]["Functions"]["save_partner_profile"];
 type Hours = { opens_at: string; closes_at: string; is_closed: boolean };
 type ProfileFields = {
   public_description: string | null;
@@ -535,14 +538,15 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
     setFailure("");
     setStatus("Saving…");
     try {
+      const args = {
+        p_organization_id: id,
+        p_profile: changes,
+        p_expected_updated_at: loaded.revision ?? undefined,
+        p_publication: action ?? undefined,
+      } satisfies SavePartnerProfile["Args"];
       const { data, error } = await db
-        .rpc("save_partner_profile", {
-          p_organization_id: id,
-          p_profile: changes,
-          p_expected_updated_at: loaded.revision,
-          p_publication: action,
-        })
-        .single<{ profile_updated_at: string; publication_status: string }>();
+        .rpc("save_partner_profile", args)
+        .single<SavePartnerProfile["Returns"][number]>();
       if (error || !data?.profile_updated_at) {
         setStatus("");
         if (

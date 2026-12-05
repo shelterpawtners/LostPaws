@@ -20,7 +20,6 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
-  BadgeCheck,
   CalendarDays,
   Camera,
   Eye,
@@ -28,7 +27,6 @@ import {
   HeartHandshake,
   MapPin,
   Menu,
-  MessageCircle,
   Music2,
   PawPrint,
   Search,
@@ -46,6 +44,12 @@ import {
   recoveryRequestStatus,
 } from "./lib/auth-recovery";
 import { oauthReturnUrl } from "./lib/auth-oauth";
+import {
+  oauthCallbackAccessToken,
+  rememberOAuthOfferReturn,
+  signInReturnPath,
+  takeOAuthOfferReturn,
+} from "./lib/sign-in-return";
 import {
   adminSupabase,
   facebookAuthEnabled,
@@ -71,10 +75,16 @@ import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
 import { OfferManager } from "./components/OfferManager";
 import { OfferMarketplace } from "./components/OfferMarketplace";
-import { MarketplaceAudiencePrompt } from "./components/marketplace/MarketplaceAudiencePrompt";
+import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
-import { ExplainerTiles } from "./components/learn/ExplainerTiles";
+import { HomePage } from "./components/HomePage";
+import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
+import {
+  MobileRoleNavigation,
+  mobileNavigationRole,
+} from "./components/MobileRoleNavigation";
+import "./components/u1-shell.css";
 import { LearnHub } from "./components/learn/LearnHub";
 import { LearnArticlePage } from "./components/learn/LearnArticlePage";
 import { FaqPage } from "./components/learn/FaqPage";
@@ -132,15 +142,26 @@ const icons = {
   rave_vendor: Music2,
 };
 const recoverySessionStorageKey = "shelterpawtners-password-recovery-user";
+// Capture the initial callback before the Auth client removes its URL parameters.
+let initialOAuthToken = oauthCallbackAccessToken(new URL(location.href));
 type AuthState = {
   session: Session | null;
   loading: boolean;
   recoverySession: boolean;
 };
-const AuthContext = createContext<AuthState>({
+const AuthContext = createContext<
+  AuthState & {
+    signingOut: boolean;
+    signOutError: boolean;
+    signOut: () => void;
+  }
+>({
   session: null,
   loading: true,
   recoverySession: false,
+  signingOut: false,
+  signOutError: false,
+  signOut: () => {},
 });
 function hasRecoverySession(session: Session | null) {
   return (
@@ -157,17 +178,51 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     loading: true,
     recoverySession: false,
   });
+  const [signingOutUser, setSigningOutUser] = useState<string | null>(null);
+  const [signOutError, setSignOutError] = useState(false);
+  const userId = state.session?.user.id;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const signingOut = Boolean(
+    signingOutUser && (!userId || signingOutUser === userId),
+  );
+  useEffect(() => {
+    if (
+      signingOutUser &&
+      (userId ? signingOutUser !== userId : pathname === "/")
+    ) {
+      setSigningOutUser(null);
+    }
+  }, [pathname, signingOutUser, userId]);
+
+  async function signOut() {
+    if (!db || !userId || signingOut) return;
+    setSignOutError(false);
+    setSigningOutUser(userId);
+    navigate("/", { replace: true });
+    try {
+      const { error } = await db.auth.signOut();
+      if (!error) return;
+    } catch {
+      // Keep the account usable so the visitor can try again.
+    }
+    setSigningOutUser((pending) => (pending === userId ? null : pending));
+    setSignOutError(true);
+  }
   useEffect(() => {
     if (!adminSupabase) {
       setState({ session: null, loading: false, recoverySession: false });
       return;
     }
     const persistedClient = adminSupabase;
+    let refreshVersion = 0;
     const refresh = async () => {
+      const version = ++refreshVersion;
       if (!getActingSupabase()) await restoreActingSupabase();
       const { data } = await (
         getActingSupabase() || persistedClient
       ).auth.getSession();
+      if (version !== refreshVersion) return;
       setState({
         session: data.session,
         loading: false,
@@ -179,6 +234,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = persistedClient.auth.onAuthStateChange(
       (event, session) => {
         if (event === "PASSWORD_RECOVERY" && session) {
+          takeOAuthOfferReturn();
           window.sessionStorage.setItem(
             recoverySessionStorageKey,
             session.user.id,
@@ -189,48 +245,80 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     );
     return () => {
+      refreshVersion++;
       window.removeEventListener("sp-qa-changed", refresh);
       data.subscription.unsubscribe();
     };
   }, []);
-  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
+  const roleUserId =
+    !state.loading && !state.recoverySession && !signingOut
+      ? userId
+      : undefined;
+  return (
+    <AuthContext.Provider
+      value={{ ...state, signingOut, signOutError, signOut }}
+    >
+      <ActiveRoleProvider userId={roleUserId}>{children}</ActiveRoleProvider>
+    </AuthContext.Provider>
+  );
 }
 function useAuth() {
   return useContext(AuthContext);
 }
 function Header() {
-  const [o, setO] = useState(false);
-  const { session } = useAuth();
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const base = import.meta.env.BASE_URL;
-  useEffect(() => setO(false), [location.pathname, location.search]);
-  async function signOut() {
-    navigate("/", { replace: true });
-    await db?.auth.signOut();
-  }
+  useEffect(() => setOpen(false), [location.key, session?.user.id]);
   return (
-    <header className="siteHeader">
+    <header
+      className="siteHeader u1Header"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        const target = event.target;
+        const detail =
+          target instanceof HTMLElement
+            ? target.closest("details[open]")
+            : null;
+        if (detail instanceof HTMLDetailsElement) {
+          detail.open = false;
+          detail.querySelector("summary")?.focus();
+          event.stopPropagation();
+          return;
+        }
+        if (open) {
+          setOpen(false);
+          menuButton.current?.focus();
+          event.stopPropagation();
+        }
+      }}
+    >
       <div className="shell head">
         <Link className="brand" to="/">
-          <img
-            src={`${base}brand/ShelterPawtners/shelterpawtners.png`}
-            alt=""
-          />
+          <span className="u1BrandTile">
+            <img
+              src={`${base}brand/ShelterPawtners/shelterpawtners.png`}
+              alt=""
+            />
+          </span>
           ShelterPawtners
         </Link>
         <button
           className="menu"
-          onClick={() => setO(!o)}
-          aria-expanded={o}
+          type="button"
+          ref={menuButton}
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
           aria-controls="primary-navigation"
-          aria-label={o ? "Close menu" : "Open menu"}
+          aria-label={open ? "Close menu" : "Open menu"}
         >
-          {o ? <X /> : <Menu />}
+          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
         <nav
           id="primary-navigation"
-          className={o ? "open" : ""}
+          className={open ? "open" : ""}
           aria-label="Primary navigation"
         >
           <Link to="/marketplace">Marketplace</Link>
@@ -247,26 +335,38 @@ function Header() {
           </details>
           <Link to="/events">Events</Link>
           <Link to="/learn">Learn</Link>
-          {session && <AdminQaNavLink />}
-          {session ? (
+          {session && !signingOut && <AdminQaNavLink />}
+          {session && !signingOut ? (
             <>
               <Link to="/dashboard">My dashboard</Link>
-              <GuardianAccountMenu session={session} onSignOut={signOut} />
+              <GuardianAccountMenu
+                key={session.user.id}
+                session={session}
+                onSignOut={signOut}
+              />
             </>
-          ) : (
-            <Link className="btn quiet" to="/login">
-              Sign in
-            </Link>
-          )}
+          ) : !loading && !signingOut ? (
+            <>
+              <Link to="/register">Get started</Link>
+              <Link className="btn u1Button u1ButtonSecondary" to="/login">
+                Sign in
+              </Link>
+            </>
+          ) : null}
         </nav>
       </div>
+      {signOutError && (
+        <p className="siteSignOutError" role="alert">
+          Couldn’t sign out. Please try again.
+        </p>
+      )}
     </header>
   );
 }
-function Footer() {
+function Footer({ hasDock }: { hasDock: boolean }) {
   const base = import.meta.env.BASE_URL;
   return (
-    <footer>
+    <footer className="u1Footer" data-role-dock={hasDock || undefined}>
       <div className="shell foot">
         <div>
           <b>ShelterPawtners</b>
@@ -316,6 +416,8 @@ function Footer() {
   );
 }
 function Page({ children }: { children: React.ReactNode }) {
+  const { activeRole } = useActiveRole();
+  const mobileRole = mobileNavigationRole(activeRole);
   return (
     <>
       <Header />
@@ -323,38 +425,9 @@ function Page({ children }: { children: React.ReactNode }) {
       <main id="main" className="min-h-screen" tabIndex={-1}>
         {children}
       </main>
-      <Footer />
+      {mobileRole && <MobileRoleNavigation role={mobileRole} />}
+      <Footer hasDock={Boolean(mobileRole)} />
     </>
-  );
-}
-// Every blocking form on the site rendered the same quiet <p role="status">
-// for both success and failure text, so an invalid password or a failed
-// submit looked identical to a neutral confirmation message. This makes a
-// failure visually unmistakable and moves screen-reader focus to it, without
-// changing the neutral/success case anywhere it is used today.
-function FormStatus({
-  message,
-  isError = false,
-}: {
-  message: string;
-  isError?: boolean;
-}) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const alert = isError && !!message;
-  useEffect(() => {
-    if (alert) ref.current?.focus();
-  }, [alert, message]);
-  return (
-    <p
-      ref={ref}
-      role={alert ? "alert" : "status"}
-      aria-live={alert ? "assertive" : "polite"}
-      aria-atomic="true"
-      tabIndex={alert ? -1 : undefined}
-      className={`formStatus${alert ? " formStatusError" : ""}`}
-    >
-      {message}
-    </p>
   );
 }
 function PasswordField({
@@ -420,179 +493,6 @@ function Cards({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
           </Link>
         );
       })}
-    </div>
-  );
-}
-function Home() {
-  return (
-    <Page>
-      <section className="hero">
-        <div className="shell heroGrid">
-          <div>
-            <span className="eyebrow">Built for life after adoption</span>
-            <h1>Better pet care starts with a connected community.</h1>
-            <p className="lead">
-              Create a Digital Pet Passport, find practical savings, and connect
-              with shelters and businesses helping pets thrive.
-            </p>
-            <div className="actions">
-              <Link className="btn" to="/register?type=guardian">
-                Tell us about your pet <ArrowRight />
-              </Link>
-              <Link className="btn quiet" to="/marketplace">
-                Browse savings
-              </Link>
-            </div>
-            <small>
-              <ShieldCheck /> Private by default
-            </small>
-            <small className="launchFocus">
-              <MapPin /> Open across the U.S. Starting in Metro Detroit and
-              Michigan.
-            </small>
-          </div>
-          <div className="passport">
-            <div>
-              <b>Digital Pet Passport</b>
-              <BadgeCheck />
-            </div>
-            <span className="paw">
-              <PawPrint />
-            </span>
-            <small>Meet</small>
-            <h2>Your best friend</h2>
-            <p>
-              One evolving home for identity, care history, and the adoption
-              story.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section
-        className="lostPawsFeature"
-        data-testid="home-rave-shelter-teaser"
-      >
-        <div className="shell lostPawsFeatureCard">
-          <div>
-            <span className="eyebrow">RAVE Shelter</span>
-            <h2>Our community initiative for shelter support, everywhere.</h2>
-            <p className="lead">
-              RAVE Shelter — Rewarding Adoption with Vendor Exclusives —
-              connects ravers, festival vendors, and shelter supporters. Browse
-              participating partners, save on useful products and merch, and
-              help turn everyday spending into more support for shelter pets.
-            </p>
-            <div className="actions">
-              <Link className="btn" to="/rave">
-                See the RAVE Shelter mission <ArrowRight />
-              </Link>
-              <Link className="btn quiet" to="/marketplace?channel=rave">
-                Browse RAVE offers
-              </Link>
-            </div>
-            <ul
-              className="lostPawsActivations"
-              aria-label="RAVE Shelter activations"
-            >
-              <li>
-                <Link to="/sevenstars">
-                  Seven Star Shelters <ArrowRight />
-                </Link>
-              </li>
-              <li>
-                <Link to="/events">
-                  Events <ArrowRight />
-                </Link>
-              </li>
-            </ul>
-            <small>
-              Independent community initiative. No festival affiliation or
-              endorsement is implied.
-            </small>
-          </div>
-          <aside
-            className="lostPawsRoadmap"
-            aria-label="LostPaws for Lost Lands"
-          >
-            <PawPrint />
-            <span className="eyebrow">Lost Lands community</span>
-            <h3>LostPaws: our Lost Lands initiative</h3>
-            <p>
-              Same RAVE Shelter mission, built for the Lost Lands and Excision
-              festival family — gear and art from vendors who put part of every
-              sale behind shelter pets.
-            </p>
-            <Link to="/lostpaws">
-              Explore LostPaws <ArrowRight />
-            </Link>
-          </aside>
-        </div>
-      </section>
-      <ExplainerTiles heading="How it works, start to finish" />
-      <section className="section shell">
-        <span className="eyebrow">Choose your path</span>
-        <h2>One mission. A place for everyone.</h2>
-        <p className="lead">
-          Start with the role that fits today. Add another role later using the
-          same login.
-        </p>
-        <Cards />
-        <p className="homeLearnLink">
-          <Link to="/learn">
-            Learn how the Passport, marketplaces, and shelter support work{" "}
-            <ArrowRight />
-          </Link>
-        </p>
-      </section>
-      <section className="dark section">
-        <div className="shell">
-          <span className="eyebrow">Savings with context</span>
-          <h2>Useful offers for pets and people.</h2>
-          <Offers />
-        </div>
-      </section>
-      <section className="section shell connect">
-        <div>
-          <MessageCircle />
-          <h2>Community, with boundaries.</h2>
-          <p>
-            Follow organizations, save preferred providers, ask questions, and
-            start direct conversations. Connections never grant access to
-            private Passport information.
-          </p>
-        </div>
-        <div>
-          <p>
-            <BadgeCheck /> Verified relationships are labeled
-          </p>
-          <p>
-            <ShieldCheck /> Private data remains permission controlled
-          </p>
-        </div>
-      </section>
-    </Page>
-  );
-}
-const offerData = [
-  ["For pets", "Everyday pet care savings", "Public savings preview"],
-  ["For ravers", "Festival products and services", "RAVE Shelter preview"],
-  ["Shared value", "Community-supported offers", "Shared community"],
-];
-function Offers() {
-  return (
-    <div className="offers">
-      {offerData.map((o, i) => (
-        <article className={i === 1 ? "rave" : ""} key={o[0]}>
-          <em>{o[0]}</em>
-          {i === 1 ? <Music2 /> : <PawPrint />}
-          <small>{o[2]}</small>
-          <h3>{o[1]}</h3>
-          <p>
-            Explore clearly labeled opportunities and review the provider’s
-            current terms.
-          </p>
-        </article>
-      ))}
     </div>
   );
 }
@@ -665,6 +565,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    takeOAuthOfferReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -684,6 +585,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    takeOAuthOfferReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
@@ -1738,43 +1640,9 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
   );
 }
 function Marketplace() {
-  const rave =
-    new URLSearchParams(useLocation().search).get("channel") === "rave";
   return (
     <Page>
-      <section className="market">
-        <div className="shell">
-          <span className="eyebrow">ShelterPawtners marketplace</span>
-          <h1>Find value that fits your world.</h1>
-          <div className="search">
-            <Search />
-            <input
-              aria-label="Search marketplace"
-              placeholder="Search products, services, or vendors"
-            />
-          </div>
-        </div>
-      </section>
-      <section className="section shell">
-        <MarketplaceAudiencePrompt />
-        {/* Issue #27 owns the functional search/filter experience inside
-            OfferMarketplace; these static buttons stay hidden (see
-            marketplace.css) so they are not duplicated here. */}
-        <div className="filters">
-          <button>All offers</button>
-          <button>Pet savings</button>
-          <button className={rave ? "active" : ""}>RAVE Shelter</button>
-        </div>
-        <OfferMarketplace />
-        <div className="notice">
-          <ShieldCheck />
-          <p>
-            Public programs are not presented as ShelterPawtners partnerships.
-            Partner-published offers identify the responsible organization and
-            can be reported or suspended.
-          </p>
-        </div>
-      </section>
+      <OfferMarketplace />
     </Page>
   );
 }
@@ -1970,12 +1838,24 @@ function Login() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
+  const next = signInReturnPath(
+    new URLSearchParams(useLocation().search).get("next"),
+  );
+  useEffect(() => {
+    takeOAuthOfferReturn();
+    function clearRestoredIntent(event: PageTransitionEvent) {
+      if (event.persisted) takeOAuthOfferReturn();
+    }
+    window.addEventListener("pageshow", clearRestoredIntent);
+    return () => window.removeEventListener("pageshow", clearRestoredIntent);
+  }, []);
   function fail(message: string) {
     setStatus(message);
     setStatusIsError(true);
   }
   async function login(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    takeOAuthOfferReturn();
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
     const f = new FormData(e.currentTarget),
@@ -1984,29 +1864,37 @@ function Login() {
         password: String(f.get("password")),
       });
     if (error) return fail(error.message);
-    navigate("/dashboard", { replace: true });
+    navigate(next, { replace: true });
   }
   async function google() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
+    rememberOAuthOfferReturn(next);
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: oauthReturnUrl(location.origin, import.meta.env.BASE_URL),
       },
     });
-    if (error) fail(error.message);
+    if (error) {
+      takeOAuthOfferReturn();
+      fail(error.message);
+    }
   }
   async function facebook() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
+    rememberOAuthOfferReturn(next);
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
         redirectTo: oauthReturnUrl(location.origin, import.meta.env.BASE_URL),
       },
     });
-    if (error) fail("Facebook sign-in couldn't start. Please try again.");
+    if (error) {
+      takeOAuthOfferReturn();
+      fail("Facebook sign-in couldn't start. Please try again.");
+    }
   }
   return (
     <Page>
@@ -2195,8 +2083,8 @@ function ResetPassword() {
   );
 }
 function Protected({ children }: { children: React.ReactNode }) {
-  const { session, loading } = useAuth();
-  if (loading)
+  const { session, loading, signingOut } = useAuth();
+  if (loading || signingOut)
     return (
       <Page>
         <section className="section shell">
@@ -2307,28 +2195,18 @@ function GuardianAccountMenu({
 }
 function Dashboard() {
   const { session } = useAuth();
-  const [roles, setRoles] = useState<string[]>([]);
-  const [activeRole, setActiveRole] = useState("");
+  const {
+    roles,
+    activeRole,
+    roleError,
+    rolePending,
+    selectRole,
+    refreshRoles,
+  } = useActiveRole();
   const [pets, setPets] = useState<GuardianPet[]>([]);
   const [petsLoading, setPetsLoading] = useState(true);
   const [status, setStatus] = useState("");
   const navigate = useNavigate();
-  useEffect(() => {
-    if (!db || !session) return;
-    db.from("user_roles")
-      .select("role_code")
-      .eq("user_id", session.user.id)
-      .is("revoked_at", null)
-      .then(({ data, error }) => {
-        if (error) return setStatus(error.message);
-        const list = (data || []).map((row) => row.role_code as string);
-        setRoles(list);
-        const saved = localStorage.getItem("sp_active_role");
-        setActiveRole(
-          saved && list.includes(saved) ? saved : list[0] || "guardian",
-        );
-      });
-  }, [session]);
   useEffect(() => {
     if (!db || !session) return;
     setPetsLoading(true);
@@ -2358,10 +2236,7 @@ function Dashboard() {
       .limit(1)
       .then(({ data }) => setHasOrg(Boolean(data && data.length)));
   }, [session]);
-  function switchRole(role: string) {
-    localStorage.setItem("sp_active_role", role);
-    setActiveRole(role);
-  }
+
   async function addRole(kind: Kind) {
     if (!db || !session) return;
     const { error } = await db
@@ -2369,11 +2244,10 @@ function Dashboard() {
       .insert({ user_id: session.user.id, role_code: onboardingRole[kind] });
     if (error && error.code !== "23505") return setStatus(error.message);
     const role = onboardingRole[kind];
-    if (!roles.includes(role)) setRoles([...roles, role]);
-    switchRole(role);
+    refreshRoles(role);
     navigate(`/onboarding/${kind}`);
   }
-  const active = (activeRole || "guardian") as UserRole;
+  const active = activeRole as UserRole;
   const kind: Kind | "platform_admin" = active.startsWith("shelter")
     ? "shelter"
     : active.startsWith("partner")
@@ -2403,166 +2277,188 @@ function Dashboard() {
         </div>
       </section>
       <section className="section shell">
-        <div className="dashboardRoleNav">
-          <AccountSectionNav
-            label="Your roles"
-            activeId={activeRole}
-            onSelect={switchRole}
-            items={roles.map((role) => ({
-              id: role,
-              label: phaseOneRoleLabels[role as UserRole] || role,
-              icon: <UserRound aria-hidden="true" />,
-            }))}
-            footer={
-              addRoleChoices.length > 0 ? (
-                <details className="accountSectionNavAddRole">
-                  <summary>Add another role</summary>
-                  {addRoleChoices.map((c) => (
-                    <button
-                      type="button"
-                      className="accountSectionNavAddRoleOption"
-                      key={c.kind}
-                      onClick={() => addRole(c.kind)}
-                    >
-                      {c.title}
-                    </button>
-                  ))}
-                </details>
-              ) : undefined
-            }
-          />
-        </div>
-        <div className="dashboardMain">
-          <span className="eyebrow">{phaseOneRoleLabels[active]}</span>
-          <h2>
-            {kind === "guardian"
-              ? petsLoading || pets.length
-                ? "Your pets"
-                : "Your pet journey starts here"
-              : kind === "shelter"
-                ? "Build your shelter presence"
-                : "Manage your organization"}
-          </h2>
-          {kind === "guardian" && petsLoading && (
-            <LoadingState>Loading your pets…</LoadingState>
-          )}
-          {kind === "guardian" && pets.length > 0 && (
-            <div className="guardianPets" aria-label="Your pets">
-              {pets.map((pet) => (
-                <Link
-                  className="petTile"
-                  to={`/pets/${pet.id}`}
-                  key={pet.id}
-                  aria-label={`Open ${pet.name}`}
-                >
-                  <span className="petTileVisual" aria-hidden="true">
-                    <PawPrint />
-                  </span>
-                  <div>
-                    <b>{pet.name}</b>
-                    <p>
-                      {pet.species}
-                      {pet.breed ? ` · ${pet.breed}` : ""}
-                    </p>
-                  </div>
-                  <span className="petTileOpen">
-                    Open Passport <ArrowRight aria-hidden="true" />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-          {kind === "guardian" && <EventAttendancePrompt session={session} />}
-          {kind === "guardian" && <GuardianProfileLite session={session} />}
-          <div className="nextCards">
-            {kind === "guardian" ? (
-              !petsLoading &&
-              pets.length === 0 && (
-                <Link className="next primary" to="/pets/new">
-                  <PawPrint />
-                  <div>
-                    <b>Set up your pet</b>
-                    <p>
-                      Start a private Digital Pet Passport and adoption story.
-                    </p>
-                  </div>
-                  <ArrowRight />
-                </Link>
-              )
-            ) : hasOrg ? (
-              <>
-                <Link className="next primary" to="/business">
-                  <Store />
-                  <div>
-                    <b>Manage business profile</b>
-                    <p>Edit your existing organization's public profile.</p>
-                  </div>
-                  <ArrowRight />
-                </Link>
-                <Link className="next" to="/events">
-                  <CalendarDays />
-                  <div>
-                    <b>Manage events</b>
-                    <p>Create, edit, and publish your events.</p>
-                  </div>
-                  <ArrowRight />
-                </Link>
-                <Link className="next" to={`/onboarding/${kind}`}>
-                  <PawPrint />
-                  <div>
-                    <b>Add another business</b>
-                    <p>Set up a separate organization you also run.</p>
-                  </div>
-                  <ArrowRight />
-                </Link>
-              </>
-            ) : hasOrg === false ? (
-              <Link className="next primary" to={`/onboarding/${kind}`}>
-                <PawPrint />
-                <div>
-                  <b>Complete your organization</b>
-                  <p>Add the details people need to understand your work.</p>
-                </div>
-                <ArrowRight />
-              </Link>
-            ) : null}
-            {kind === "guardian" && pets.length > 0 && (
-              <Link className="next" to="/pets/new">
-                <PawPrint />
-                <div>
-                  <b>Add another pet</b>
-                  <p>
-                    Create a separate Passport for another pet in your care.
-                  </p>
-                </div>
-                <ArrowRight />
-              </Link>
-            )}
-            <Link className="next" to="/marketplace">
-              <Search />
-              <div>
-                <b>
-                  {kind === "guardian"
-                    ? "Browse savings"
-                    : "View the marketplace"}
-                </b>
-                <p>Explore active listings in the marketplace.</p>
-              </div>
-              <ArrowRight />
-            </Link>
-            {kind === "petbiz" && hasOrg && (
-              <Link className="next" to="/partner/offers">
-                <Tag />
-                <div>
-                  <b>Manage offers</b>
-                  <p>Create, preview, publish, pause, and version offers.</p>
-                </div>
-                <ArrowRight />
-              </Link>
-            )}
+        {!rolePending && !roleError && (
+          <div className="dashboardRoleNav">
+            <AccountSectionNav
+              label="Your roles"
+              activeId={activeRole}
+              onSelect={selectRole}
+              items={roles.map((role) => ({
+                id: role,
+                label: phaseOneRoleLabels[role as UserRole] || role,
+                icon: <UserRound aria-hidden="true" />,
+              }))}
+              footer={
+                addRoleChoices.length > 0 ? (
+                  <details className="accountSectionNavAddRole">
+                    <summary>Add another role</summary>
+                    {addRoleChoices.map((c) => (
+                      <button
+                        type="button"
+                        className="accountSectionNavAddRoleOption"
+                        key={c.kind}
+                        onClick={() => addRole(c.kind)}
+                      >
+                        {c.title}
+                      </button>
+                    ))}
+                  </details>
+                ) : undefined
+              }
+            />
           </div>
+        )}
+        <div className="dashboardMain">
+          {!activeRole ? (
+            rolePending ? (
+              <LoadingState>Loading your roles…</LoadingState>
+            ) : (
+              <h2>Choose a role to get started</h2>
+            )
+          ) : (
+            <>
+              <span className="eyebrow">{phaseOneRoleLabels[active]}</span>
+              <h2
+                id={activeRole === "guardian" ? "guardian-pets" : undefined}
+                tabIndex={activeRole === "guardian" ? -1 : undefined}
+              >
+                {kind === "guardian"
+                  ? petsLoading || pets.length
+                    ? "Your pets"
+                    : "Your pet journey starts here"
+                  : kind === "shelter"
+                    ? "Build your shelter presence"
+                    : "Manage your organization"}
+              </h2>
+              {kind === "guardian" && petsLoading && (
+                <LoadingState>Loading your pets…</LoadingState>
+              )}
+              {kind === "guardian" && pets.length > 0 && (
+                <div className="guardianPets" aria-label="Your pets">
+                  {pets.map((pet) => (
+                    <Link
+                      className="petTile"
+                      to={`/pets/${pet.id}`}
+                      key={pet.id}
+                      aria-label={`Open ${pet.name}`}
+                    >
+                      <span className="petTileVisual" aria-hidden="true">
+                        <PawPrint />
+                      </span>
+                      <div>
+                        <b>{pet.name}</b>
+                        <p>
+                          {pet.species}
+                          {pet.breed ? ` · ${pet.breed}` : ""}
+                        </p>
+                      </div>
+                      <span className="petTileOpen">
+                        Open Passport <ArrowRight aria-hidden="true" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {kind === "guardian" && (
+                <EventAttendancePrompt session={session} />
+              )}
+              {kind === "guardian" && <GuardianProfileLite session={session} />}
+              <div className="nextCards">
+                {kind === "guardian" ? (
+                  !petsLoading &&
+                  pets.length === 0 && (
+                    <Link className="next primary" to="/pets/new">
+                      <PawPrint />
+                      <div>
+                        <b>Set up your pet</b>
+                        <p>
+                          Start a private Digital Pet Passport and adoption
+                          story.
+                        </p>
+                      </div>
+                      <ArrowRight />
+                    </Link>
+                  )
+                ) : hasOrg ? (
+                  <>
+                    <Link className="next primary" to="/business">
+                      <Store />
+                      <div>
+                        <b>Manage business profile</b>
+                        <p>Edit your existing organization's public profile.</p>
+                      </div>
+                      <ArrowRight />
+                    </Link>
+                    <Link className="next" to="/events">
+                      <CalendarDays />
+                      <div>
+                        <b>Manage events</b>
+                        <p>Create, edit, and publish your events.</p>
+                      </div>
+                      <ArrowRight />
+                    </Link>
+                    <Link className="next" to={`/onboarding/${kind}`}>
+                      <PawPrint />
+                      <div>
+                        <b>Add another business</b>
+                        <p>Set up a separate organization you also run.</p>
+                      </div>
+                      <ArrowRight />
+                    </Link>
+                  </>
+                ) : hasOrg === false ? (
+                  <Link className="next primary" to={`/onboarding/${kind}`}>
+                    <PawPrint />
+                    <div>
+                      <b>Complete your organization</b>
+                      <p>
+                        Add the details people need to understand your work.
+                      </p>
+                    </div>
+                    <ArrowRight />
+                  </Link>
+                ) : null}
+                {kind === "guardian" && pets.length > 0 && (
+                  <Link className="next" to="/pets/new">
+                    <PawPrint />
+                    <div>
+                      <b>Add another pet</b>
+                      <p>
+                        Create a separate Passport for another pet in your care.
+                      </p>
+                    </div>
+                    <ArrowRight />
+                  </Link>
+                )}
+                <Link className="next" to="/marketplace">
+                  <Search />
+                  <div>
+                    <b>
+                      {kind === "guardian"
+                        ? "Browse savings"
+                        : "View the marketplace"}
+                    </b>
+                    <p>Explore active listings in the marketplace.</p>
+                  </div>
+                  <ArrowRight />
+                </Link>
+                {kind === "petbiz" && hasOrg && (
+                  <Link className="next" to="/partner/offers">
+                    <Tag />
+                    <div>
+                      <b>Manage offers</b>
+                      <p>
+                        Create, preview, publish, pause, and version offers.
+                      </p>
+                    </div>
+                    <ArrowRight />
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
           <p role="status" aria-live="polite" aria-atomic="true">
-            {status}
+            {status || roleError}
           </p>
         </div>
       </section>
@@ -2604,6 +2500,59 @@ function DocumentTitle() {
   }, [pathname]);
   return null;
 }
+function HomeAfterSignIn() {
+  const { session, loading, recoverySession } = useAuth();
+  const { activeRole } = useActiveRole();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (loading) return;
+    if (
+      !initialOAuthToken ||
+      session?.access_token !== initialOAuthToken ||
+      recoverySession ||
+      !adminSupabase
+    ) {
+      initialOAuthToken = null;
+      takeOAuthOfferReturn();
+      return;
+    }
+    let current = true;
+    void adminSupabase.auth.initialize().then(({ error }) => {
+      if (!current) return;
+      initialOAuthToken = null;
+      const next = takeOAuthOfferReturn();
+      if (!error && next) navigate(next, { replace: true });
+    });
+    return () => {
+      current = false;
+    };
+  }, [session, loading, recoverySession, navigate]);
+  return (
+    <Page>
+      <HomePage
+        petPath={
+          activeRole === "guardian"
+            ? "/pets/new"
+            : accountRegistrationPath("guardian")
+        }
+      >
+        <Cards />
+      </HomePage>
+    </Page>
+  );
+}
+function OfferDetailRoute() {
+  const { session, loading, recoverySession } = useAuth();
+  return (
+    <Page>
+      <OfferMarketplace
+        claimUserId={session?.user.id}
+        authLoading={loading}
+        recoverySession={recoverySession}
+      />
+    </Page>
+  );
+}
 function App() {
   return (
     <>
@@ -2611,7 +2560,7 @@ function App() {
       <RouteFocus />
       <BackToTop />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomeAfterSignIn />} />
         <Route path="/rave" element={<RaveMissionPage />} />
         <Route
           path="/sevenstars"
@@ -2764,14 +2713,7 @@ function App() {
           path="/hero-vendors"
           element={<Navigate to="/hero-vendor" replace />}
         />
-        <Route
-          path="/offers/:offerId"
-          element={
-            <Page>
-              <OfferMarketplace />
-            </Page>
-          }
-        />
+        <Route path="/offers/:offerId" element={<OfferDetailRoute />} />
         <Route
           path="/partner/offers"
           element={

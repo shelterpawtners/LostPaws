@@ -86,6 +86,12 @@ jobs:
         run: bash scripts/install-playwright-chromium.sh
       - name: Run public browser regressions
         run: npm run test:e2e:public
+      - name: Run isolated Marketplace, claim and role navigation regressions
+        run: npx playwright test -c e2e/u1-local.config.ts marketplace-j1.spec.ts home-navigation-u1.spec.ts
+      - name: Run public homepage and navigation regressions
+        env:
+          J1_PUBLIC_ONLY: "1"
+        run: npx playwright test -c e2e/u1-local.config.ts home-navigation-u1.spec.ts phase-1-accessibility.spec.ts
       # Starts its own app server against a mock backend that is never served;
       # no Supabase stack or credential is involved.
       - name: Run intercepted form-submit regressions

@@ -112,20 +112,21 @@ test.describe
     const firstOffer = page.locator(".offerCard").first();
     await expect(firstOffer).toBeVisible();
     const detailsHref = await firstOffer
-      .getByRole("link", { name: /^See (offer|benefit) and eligibility/ })
+      .getByRole("heading")
+      .getByRole("link")
       .getAttribute("href");
     expect(detailsHref).toMatch(/^\/offers\//);
     await page.goto(detailsHref!);
     // Whichever offer happens to sort first can be an internal partner offer
-    // (shows "Claim this offer") or an external public-program/community
+    // (shows "Get my code") or an external public-program/community
     // listing (shows "Visit official program", or a no-claim notice when it
     // has no destination URL) -- OfferMarketplace branches on classification,
     // so accept any of its three valid action states here.
     await expect(
       page
-        .getByRole("button", { name: "Claim this offer" })
+        .getByRole("button", { name: "Get my code" })
         .or(page.getByRole("link", { name: "Visit official program" }))
-        .or(page.getByText("This public resource is listed for reference.")),
+        .or(page.getByText("The official link is currently unavailable.")),
     ).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/marketplace$/);

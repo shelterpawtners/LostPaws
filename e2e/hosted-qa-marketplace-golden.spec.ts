@@ -121,12 +121,15 @@ test.describe
     );
     await page.goto("/marketplace");
 
-    const demoOfferCard = page.locator(".offerCard", { hasText: offerTitle });
-    await expect(demoOfferCard).toHaveCount(0);
-
-    const realProgramCard = page.locator(".offerCard", {
+    const programs = page.getByRole("region", {
+      name: "Public programs and resources",
+    });
+    const realProgramCard = programs.locator(".offerCard", {
       hasText: "PetSmart Adoption Kit",
     });
     await expect(realProgramCard).toBeVisible();
+    await expect(
+      page.locator(".offerCard", { hasText: offerTitle }),
+    ).toHaveCount(0);
   });
 });
