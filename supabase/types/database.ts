@@ -9,6 +9,115 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      adoption_evidence_reviews: {
+        Row: {
+          adoption_record_id: string | null
+          claimed_adoption_date: string | null
+          created_at: string
+          evidence_kind: string
+          evidence_path: string | null
+          guardian_note: string | null
+          id: string
+          is_demo: boolean
+          pet_id: string
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          shelter_name: string
+          shelter_organization_id: string | null
+          submitted_by: string | null
+          submitter_guardianship_id: string | null
+          updated_at: string
+          verified_adoption_date: string | null
+        }
+        Insert: {
+          adoption_record_id?: string | null
+          claimed_adoption_date?: string | null
+          created_at?: string
+          evidence_kind: string
+          evidence_path?: string | null
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shelter_name: string
+          shelter_organization_id?: string | null
+          submitted_by?: string | null
+          submitter_guardianship_id?: string | null
+          updated_at?: string
+          verified_adoption_date?: string | null
+        }
+        Update: {
+          adoption_record_id?: string | null
+          claimed_adoption_date?: string | null
+          created_at?: string
+          evidence_kind?: string
+          evidence_path?: string | null
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shelter_name?: string
+          shelter_organization_id?: string | null
+          submitted_by?: string | null
+          submitter_guardianship_id?: string | null
+          updated_at?: string
+          verified_adoption_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adoption_evidence_reviews_adoption_record_id_fkey"
+            columns: ["adoption_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_adoption_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_shelter_organization_id_fkey"
+            columns: ["shelter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_submitter_guardianship_id_fkey"
+            columns: ["submitter_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       adoption_verification_requests: {
         Row: {
           approximate_adoption_date: string | null
@@ -1098,32 +1207,144 @@ export type Database = {
         }
         Relationships: []
       }
+      guardianship_invitations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          invitation_kind: string
+          invited_by: string | null
+          inviter_guardianship_id: string
+          is_demo: boolean
+          pet_id: string
+          responded_at: string | null
+          responded_by: string | null
+          resulting_guardianship_id: string | null
+          status: string
+          status_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          invitation_kind: string
+          invited_by?: string | null
+          inviter_guardianship_id: string
+          is_demo?: boolean
+          pet_id: string
+          responded_at?: string | null
+          responded_by?: string | null
+          resulting_guardianship_id?: string | null
+          status?: string
+          status_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invitation_kind?: string
+          invited_by?: string | null
+          inviter_guardianship_id?: string
+          is_demo?: boolean
+          pet_id?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          resulting_guardianship_id?: string | null
+          status?: string
+          status_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guardianship_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_inviter_guardianship_id_fkey"
+            columns: ["inviter_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_resulting_guardianship_id_fkey"
+            columns: ["resulting_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guardianships: {
         Row: {
+          end_reason: string | null
           ended_at: string | null
+          ended_by: string | null
           guardian_id: string
+          id: string
+          invitation_id: string | null
           pet_id: string
           relationship: string
+          start_reason: string
           started_at: string
+          started_by: string | null
           status: string
         }
         Insert: {
+          end_reason?: string | null
           ended_at?: string | null
+          ended_by?: string | null
           guardian_id: string
+          id?: string
+          invitation_id?: string | null
           pet_id: string
           relationship?: string
+          start_reason?: string
           started_at?: string
+          started_by?: string | null
           status?: string
         }
         Update: {
+          end_reason?: string | null
           ended_at?: string | null
+          ended_by?: string | null
           guardian_id?: string
+          id?: string
+          invitation_id?: string | null
           pet_id?: string
           relationship?: string
+          start_reason?: string
           started_at?: string
+          started_by?: string | null
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guardianships_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guardianships_guardian_id_fkey"
             columns: ["guardian_id"]
@@ -1132,10 +1353,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "guardianships_invitation_fk"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "guardianship_invitations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "guardianships_pet_id_fkey"
             columns: ["pet_id"]
             isOneToOne: false
             referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianships_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3636,6 +3871,369 @@ export type Database = {
           },
         ]
       }
+      pet_adoption_record_sources: {
+        Row: {
+          adoption_evidence_review_id: string | null
+          adoption_record_id: string
+          adoption_verification_request_id: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          provenance_code: string
+          reported_adoption_date: string | null
+          shelter_name: string | null
+          verification_path: string
+          verified_at: string
+          verified_by: string | null
+        }
+        Insert: {
+          adoption_evidence_review_id?: string | null
+          adoption_record_id: string
+          adoption_verification_request_id?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          provenance_code: string
+          reported_adoption_date?: string | null
+          shelter_name?: string | null
+          verification_path: string
+          verified_at: string
+          verified_by?: string | null
+        }
+        Update: {
+          adoption_evidence_review_id?: string | null
+          adoption_record_id?: string
+          adoption_verification_request_id?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          provenance_code?: string
+          reported_adoption_date?: string | null
+          shelter_name?: string | null
+          verification_path?: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_adoption_record_sources_adoption_evidence_review_id_fkey"
+            columns: ["adoption_evidence_review_id"]
+            isOneToOne: true
+            referencedRelation: "adoption_evidence_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_adoption_record_id_fkey"
+            columns: ["adoption_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_adoption_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_adoption_verification_request__fkey"
+            columns: ["adoption_verification_request_id"]
+            isOneToOne: true
+            referencedRelation: "adoption_verification_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_adoption_records: {
+        Row: {
+          adoption_date: string | null
+          created_at: string
+          date_conflict: boolean
+          date_provenance_code: string | null
+          first_verification_path: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          record_status: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          shelter_name: string
+          shelter_organization_id: string | null
+          updated_at: string
+          verified_at: string
+        }
+        Insert: {
+          adoption_date?: string | null
+          created_at?: string
+          date_conflict?: boolean
+          date_provenance_code?: string | null
+          first_verification_path: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          record_status?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          shelter_name: string
+          shelter_organization_id?: string | null
+          updated_at?: string
+          verified_at: string
+        }
+        Update: {
+          adoption_date?: string | null
+          created_at?: string
+          date_conflict?: boolean
+          date_provenance_code?: string | null
+          first_verification_path?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          record_status?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          shelter_name?: string
+          shelter_organization_id?: string | null
+          updated_at?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_adoption_records_date_provenance_code_fkey"
+            columns: ["date_provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_adoption_records_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_records_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_records_shelter_organization_id_fkey"
+            columns: ["shelter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_compassionate_transitions: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string
+          death_record_id: string
+          ends_on: string
+          guardian_id: string | null
+          guardianship_id: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          start_basis: string
+          starts_on: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          death_record_id: string
+          ends_on: string
+          guardian_id?: string | null
+          guardianship_id: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          start_basis?: string
+          starts_on: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          death_record_id?: string
+          ends_on?: string
+          guardian_id?: string | null
+          guardianship_id?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          start_basis?: string
+          starts_on?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_compassionate_transitions_death_record_id_fkey"
+            columns: ["death_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_death_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_compassionate_transitions_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_compassionate_transitions_guardianship_id_fkey"
+            columns: ["guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_compassionate_transitions_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_death_records: {
+        Row: {
+          created_at: string
+          death_date: string
+          guardian_note: string | null
+          id: string
+          is_demo: boolean
+          pet_id: string
+          provenance_code: string
+          reported_at: string
+          reported_by: string | null
+          reporter_guardianship_id: string | null
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          updated_at: string
+          verified_at: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          death_date: string
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          provenance_code?: string
+          reported_at?: string
+          reported_by?: string | null
+          reporter_guardianship_id?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          verified_at?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          death_date?: string
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          provenance_code?: string
+          reported_at?: string
+          reported_by?: string | null
+          reporter_guardianship_id?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          verified_at?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_death_records_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_death_records_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_reporter_guardianship_id_fkey"
+            columns: ["reporter_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_withdrawn_by_fkey"
+            columns: ["withdrawn_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_external_identifiers: {
         Row: {
           external_identifier: string
@@ -3677,6 +4275,73 @@ export type Database = {
             columns: ["source_system_id"]
             isOneToOne: false
             referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_guardian_events: {
+        Row: {
+          actor_id: string | null
+          actor_role: string
+          event_type: string
+          from_value: string | null
+          guardianship_id: string | null
+          id: string
+          is_demo: boolean
+          occurred_at: string
+          pet_id: string
+          reason: string | null
+          related_id: string | null
+          to_value: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_role: string
+          event_type: string
+          from_value?: string | null
+          guardianship_id?: string | null
+          id?: string
+          is_demo?: boolean
+          occurred_at?: string
+          pet_id: string
+          reason?: string | null
+          related_id?: string | null
+          to_value?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_role?: string
+          event_type?: string
+          from_value?: string | null
+          guardianship_id?: string | null
+          id?: string
+          is_demo?: boolean
+          occurred_at?: string
+          pet_id?: string
+          reason?: string | null
+          related_id?: string | null
+          to_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_guardian_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_guardian_events_guardianship_id_fkey"
+            columns: ["guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_guardian_events_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
             referencedColumns: ["id"]
           },
         ]
@@ -3966,15 +4631,21 @@ export type Database = {
           breed: string | null
           created_at: string
           created_by: string
+          guardianship_revision: number
           id: string
           is_demo: boolean
+          life_status: string
+          life_status_changed_at: string | null
           name: string
           onboarding_submission_id: string | null
           photo_path: string | null
           primary_photo_path: string | null
+          record_status: string
+          record_status_changed_at: string | null
           sex: string | null
           shelter_confirmed_at: string | null
           species: string
+          status_revision: number
           updated_at: string
           weight_minor: number | null
           weight_unit: string | null
@@ -3987,15 +4658,21 @@ export type Database = {
           breed?: string | null
           created_at?: string
           created_by: string
+          guardianship_revision?: number
           id?: string
           is_demo?: boolean
+          life_status?: string
+          life_status_changed_at?: string | null
           name: string
           onboarding_submission_id?: string | null
           photo_path?: string | null
           primary_photo_path?: string | null
+          record_status?: string
+          record_status_changed_at?: string | null
           sex?: string | null
           shelter_confirmed_at?: string | null
           species: string
+          status_revision?: number
           updated_at?: string
           weight_minor?: number | null
           weight_unit?: string | null
@@ -4008,15 +4685,21 @@ export type Database = {
           breed?: string | null
           created_at?: string
           created_by?: string
+          guardianship_revision?: number
           id?: string
           is_demo?: boolean
+          life_status?: string
+          life_status_changed_at?: string | null
           name?: string
           onboarding_submission_id?: string | null
           photo_path?: string | null
           primary_photo_path?: string | null
+          record_status?: string
+          record_status_changed_at?: string | null
           sex?: string | null
           shelter_confirmed_at?: string | null
           species?: string
+          status_revision?: number
           updated_at?: string
           weight_minor?: number | null
           weight_unit?: string | null
@@ -4762,6 +5445,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_guardianship_invitation: {
+        Args: { p_token: string }
+        Returns: {
+          guardianship_id: string
+          pet_id: string
+          relationship: string
+          result: string
+        }[]
+      }
       adoption_verification_by_token: {
         Args: { p_token: string }
         Returns: {
@@ -4856,6 +5548,14 @@ export type Database = {
           group_revision: number
         }[]
       }
+      create_guardianship_invitation: {
+        Args: { p_invitation_kind: string; p_pet_id: string }
+        Returns: {
+          expires_at: string
+          invitation_id: string
+          invitation_token: string
+        }[]
+      }
       create_partner_contribution_commitment: {
         Args: { p_organization_id: string; p_terms: Json }
         Returns: string
@@ -4906,7 +5606,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      decline_guardianship_invitation: {
+        Args: { p_token: string }
+        Returns: string
+      }
       duplicate_partner_offer: { Args: { p_offer_id: string }; Returns: string }
+      end_guardianship: {
+        Args: { p_guardianship_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          guardianship_status: string
+        }[]
+      }
       event_attendance_count: { Args: { p_event_id: string }; Returns: number }
       event_participant_organizations: {
         Args: { p_event_id: string }
@@ -4934,6 +5645,15 @@ export type Database = {
           pet_id: string
           pet_name: string
           redeemed_at: string
+        }[]
+      }
+      guardianship_invitation_by_token: {
+        Args: { p_token: string }
+        Returns: {
+          expires_at: string
+          invitation_kind: string
+          pet_name: string
+          pet_species: string
         }[]
       }
       issue_adoption_verification_token: {
@@ -5075,6 +5795,16 @@ export type Database = {
         Args: { p_media_ids: string[]; p_pet_id: string }
         Returns: undefined
       }
+      report_pet_death: {
+        Args: { p_death_date: string; p_note?: string; p_pet_id: string }
+        Returns: {
+          changed: boolean
+          death_record_id: string
+          life_status: string
+          review_status: string
+          status_revision: number
+        }[]
+      }
       request_adoption_verification: {
         Args: {
           p_approximate_adoption_date?: string
@@ -5103,6 +5833,20 @@ export type Database = {
         Args: { p_reason: string; p_redemption_id: string }
         Returns: undefined
       }
+      review_adoption_evidence: {
+        Args: {
+          p_adoption_date?: string
+          p_decision: string
+          p_evidence_review_id: string
+          p_note?: string
+          p_shelter_organization_id?: string
+        }
+        Returns: {
+          adoption_record_id: string
+          changed: boolean
+          review_status: string
+        }[]
+      }
       review_partner_contribution_evidence: {
         Args: { p_action: string; p_evidence_id: string; p_reason: string }
         Returns: number
@@ -5111,9 +5855,37 @@ export type Database = {
         Args: { p_organization_id: string; p_reason: string; p_state: string }
         Returns: number
       }
+      review_pet_death_report: {
+        Args: {
+          p_death_date?: string
+          p_death_record_id: string
+          p_decision: string
+          p_note?: string
+        }
+        Returns: {
+          changed: boolean
+          life_status: string
+          review_status: string
+          status_revision: number
+        }[]
+      }
       revise_partner_offer: {
         Args: { p_offer_id: string; p_terms: Json }
         Returns: string
+      }
+      revoke_guardianship_invitation: {
+        Args: { p_invitation_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          invitation_status: string
+        }[]
+      }
+      revoke_pet_adoption_record: {
+        Args: { p_adoption_record_id: string; p_reason: string }
+        Returns: {
+          changed: boolean
+          record_status: string
+        }[]
       }
       save_guardian_onboarding_pet: {
         Args: {
@@ -5190,7 +5962,35 @@ export type Database = {
         Args: { p_action: string; p_offer_id: string }
         Returns: string
       }
+      set_pet_record_status: {
+        Args: {
+          p_action: string
+          p_expected_revision?: number
+          p_pet_id: string
+          p_reason?: string
+        }
+        Returns: {
+          changed: boolean
+          record_status: string
+          status_revision: number
+        }[]
+      }
       set_primary_pet_media: { Args: { p_media_id: string }; Returns: string }
+      submit_adoption_evidence: {
+        Args: {
+          p_claimed_adoption_date?: string
+          p_evidence_kind: string
+          p_evidence_path?: string
+          p_note?: string
+          p_pet_id: string
+          p_shelter_name: string
+        }
+        Returns: {
+          changed: boolean
+          evidence_review_id: string
+          review_status: string
+        }[]
+      }
       submit_partner_contribution_evidence: {
         Args: { p_evidence: Json; p_organization_id: string }
         Returns: string
@@ -5246,6 +6046,15 @@ export type Database = {
           expires_at: string
           offer_title: string
           status: string
+        }[]
+      }
+      withdraw_pet_death_report: {
+        Args: { p_death_record_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          life_status: string
+          review_status: string
+          status_revision: number
         }[]
       }
     }

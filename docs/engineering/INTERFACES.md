@@ -32,6 +32,10 @@ S structures · O secure operations · A app connected · I integrated end to en
 | Structured offers (scope, benefits)   | ●   | ○   | ○   | ○   | ○   | Builder RPCs in DB-1 A after the demo rebaseline |
 | Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC    |
 | Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                     |
+| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                                |
+| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                                |
+| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                    |
+| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths          |
 
 ## Business market sides
 
@@ -95,12 +99,14 @@ Tables: `offer_market_sides`, `offer_version_scopes`, `offer_version_scope_items
 
 ## Pet and Guardian integrity
 
-These rules apply to direct writes by signed-in clients. Platform administrators, server operations and the service role are not constrained. All existing app paths keep working.
+These rules apply to direct writes by signed-in clients. Platform administrators, server operations and the service role are not constrained, except where a row says otherwise. All existing app paths keep working.
 
 | Table                                     | Refused for clients                                                                                                                               | Code and message                                                                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `pets` (update)                           | changing `created_by`, `shelter_confirmed_at`, `adopted_self_reported`, `is_demo`, `onboarding_submission_id`, `photo_path`, `primary_photo_path` | `42501` `Provenance, adoption confirmation, demo, onboarding and photo fields are set by the server`                         |
-| `pets` (insert)                           | setting any of the fields above                                                                                                                   | `42501` `Adoption, demo, onboarding and photo fields are set by the server`                                                  |
+| `pets` (insert)                           | any direct insert (DB-1 B): pets are created by `save_guardian_onboarding_pet`                                                                    | `42501` (permission denied)                                                                                                  |
+| `pets` (update, everyone incl. admins)    | changing `life_status`, `record_status`, their `*_changed_at`, `status_revision` or `guardianship_revision`                                       | `42501` `Life and record status are set by the server`                                                                       |
+| `guardianships`                           | any direct insert, update or delete (DB-1 B)                                                                                                      | `42501` (permission denied)                                                                                                  |
 | `pets`                                    | a blank `name` or `species` being set                                                                                                             | `23514` `Pet name is required` / `Pet species is required`                                                                   |
 | `pet_identifiers`                         | anything other than `verification_status = 'unverified'`, no verifier, `provenance_code = 'guardian_entered'`                                     | `42501` `Identifier verification and provenance are set by the server`                                                       |
 | `adoption_verification_requests` (insert) | any status other than `draft`, or any token, delivery, reminder or responder field                                                                | `42501` `A Guardian starts an adoption verification request as a draft; confirmation comes from the shelter or the platform` |
@@ -108,9 +114,69 @@ These rules apply to direct writes by signed-in clients. Platform administrators
 
 Guardian flows: onboarding uses `save_guardian_onboarding_pet`, adoption requests use `request_adoption_verification`, and shelters confirm through `respond_to_adoption_verification` (unchanged).
 
+Who can read (DB-1 B): every pet, identifier, lifecycle, media and pet-photo policy uses one rule, `private.is_active_guardian`: a guardianship row with `status = 'active'` and no `ended_at`. Reads allow the primary and co-Guardians; Passport edits, photo uploads and deletes allow the primary only (unchanged). A pet's creator no longer reads it after handing it over. `save_guardian_onboarding_pet` refuses (`42501`) a resubmission by someone who is no longer the pet's primary.
+
+## Guardianship, life status and adoption (DB-1 B)
+
+On `integration` only, after the R1 cut. Not in R1. All writes are RPCs; every new table is read-only to signed-in clients and invisible to anonymous callers. Each change also writes a row to `pet_guardian_events` (the pet's history) and to the platform audit log.
+
+**Reads**
+
+| Table                                          | Who reads                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `guardianships`                                | Your own rows (current and past); the active primary also sees the pet's other rows                    |
+| `pets.life_status`, `record_status`, revisions | As `pets`. `life_status`: `living` or `deceased`. `record_status`: `active`, `archived` or `withdrawn` |
+| `pet_guardian_events`                          | Active Guardians of the pet, administrators                                                            |
+| `guardianship_invitations`                     | The pet's active primary, whoever responded, administrators. No token is stored here                   |
+| `pet_death_records`                            | Active Guardians of the pet, administrators                                                            |
+| `pet_compassionate_transitions`                | The Guardian the row belongs to (even after their guardianship ends), administrators                   |
+| `pet_adoption_records`, `..._record_sources`   | Active Guardians of the pet, administrators                                                            |
+| `adoption_evidence_reviews`                    | The submitter, the pet's active primary, administrators                                                |
+
+`guardianships` gains `id`, `start_reason` (`onboarding`, `invitation`, `transfer`, `administrator`, `server`, `legacy`), `started_by`, `end_reason` (`left`, `removed_by_primary`, `transferred`, `promoted`, `administrator`, `server`, `legacy`), `ended_by` and `invitation_id`. A pet has at most one open primary.
+
+**Co-Guardians and transfer** (D-042: one primary, optional co-Guardians, transfer by invitation; no dispute or legal flow)
+
+| RPC                                                                                      | Returns                                                | Notes                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_guardianship_invitation(p_pet_id, p_invitation_kind)`                            | `(invitation_id, invitation_token, expires_at)`        | Primary only. Kind `co_guardian` or `primary_transfer`. The token is shown once; the Guardian shares the link. Expires in 14 days. A new transfer invitation replaces the open one          |
+| `guardianship_invitation_by_token(p_token)`                                              | `(invitation_kind, pet_name, pet_species, expires_at)` | Signed-in preview. No row means unavailable                                                                                                                                                 |
+| `accept_guardianship_invitation(p_token)`                                                | `(result, pet_id, relationship, guardianship_id)`      | `result`: `accepted`, `already_guardian` or `unavailable`. Accepting your own: `23514`. A transfer ends the former primary's guardianship (`transferred`) and closes their open invitations |
+| `decline_guardianship_invitation(p_token)`                                               | `text`: `declined` or `unavailable`                    | The invitee declines                                                                                                                                                                        |
+| `revoke_guardianship_invitation(p_invitation_id, p_reason = null)`                       | `(invitation_status, changed)`                         | Primary or administrator                                                                                                                                                                    |
+| `end_guardianship(p_guardianship_id, p_reason = null)`                                   | `(guardianship_status, changed)`                       | A co-Guardian leaves; the primary removes a co-Guardian; an administrator ends any (reason required). A primary leaving: `23514`, use a transfer                                            |
+| `set_pet_record_status(p_pet_id, p_action, p_expected_revision = null, p_reason = null)` | `(record_status, status_revision, changed)`            | `archive` / `restore` by the primary or an administrator; `withdraw` and restoring a withdrawn record by an administrator with a reason. Stale revision: `40001`                            |
+
+An archived or withdrawn record takes no invitations. A pet reported as deceased cannot be transferred.
+
+**Death report and compassionate transition** (D-042 (5))
+
+| RPC                                                                                          | Returns                                                                   | Notes                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `report_pet_death(p_pet_id, p_death_date, p_note = null)`                                    | `(death_record_id, review_status, life_status, status_revision, changed)` | Primary only. The pet becomes `deceased` at once; the report is `pending`. Same date again: `changed = false`. A different date corrects a pending report |
+| `withdraw_pet_death_report(p_death_record_id, p_reason = null)`                              | `(review_status, life_status, status_revision, changed)`                  | Primary, pending reports only. The pet is `living` again                                                                                                  |
+| `review_pet_death_report(p_death_record_id, p_decision, p_death_date = null, p_note = null)` | same                                                                      | Administrator. `verify` (may correct the date) or `reject` (note required; the pet is `living` again)                                                     |
+
+`pet_death_records` keeps three dates apart: `death_date` (actual), `reported_at` and `verified_at`. `pet_compassionate_transitions` has one row per guardianship active at the report: `starts_on` is the date of death and `ends_on` one year later. A withdrawal or rejection marks the rows `cancelled`. **These rows have no eligibility, claim, reward or access effect.** Show them as information only.
+
+**Canonical adoption record**
+
+One verified `pet_adoption_records` row per pet, fed by two paths. Each contribution is a `pet_adoption_record_sources` row with its provenance (`shelter_verified` or `platform_admin`).
+
+- **Shelter path:** unchanged. When a shelter confirms through `respond_to_adoption_verification`, the record is created or corroborated automatically. Confirmed requests from before DB-1 B are backfilled.
+- **Administrator path:**
+
+| RPC                                                                                                                                          | Returns                                        | Notes                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `submit_adoption_evidence(p_pet_id, p_shelter_name, p_evidence_kind, p_claimed_adoption_date = null, p_evidence_path = null, p_note = null)` | `(evidence_review_id, review_status, changed)` | Primary only. Kind: `adoption_contract`, `adoption_receipt`, `shelter_letter`, `microchip_transfer` or `other`. Upload the file first to `adoption-evidence/<your user id>/...`. One pending review per pet (`23505`); an already verified adoption: `23514` |
+| `review_adoption_evidence(p_evidence_review_id, p_decision, p_adoption_date = null, p_note = null, p_shelter_organization_id = null)`        | `(review_status, adoption_record_id, changed)` | Administrator. `verify` or `reject` (note required). Administrators can read the evidence files                                                                                                                                                              |
+| `revoke_pet_adoption_record(p_adoption_record_id, p_reason)`                                                                                 | `(record_status, changed)`                     | Administrator, reason required. The Guardian may then submit evidence again                                                                                                                                                                                  |
+
+When both paths give a date, the higher-trust source sets `adoption_date` (`date_provenance_code` says which) and a disagreement sets `date_conflict`. `pets.shelter_confirmed_at` is unchanged and still set by the shelter path. Nothing reads the canonical record for eligibility yet.
+
 ## Not built yet (do not depend on)
 
 - Certified eligibility at claim or redemption.
 - Health-record tables: schema-only work on `integration`; never in R1 and never in production without separate approval.
-- Pet life status and the compassionate transition (DB-1 B).
+- Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
 - The structured-offer builder RPCs (DB-1 A).
