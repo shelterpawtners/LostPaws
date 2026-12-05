@@ -573,6 +573,13 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** Per-packet approvals and production-coupled merges were producing many isolated local candidates and little integrated work.
 - **Consequence:** Agent Operations describes the branch, ownership and release rules. Production safeguards and required checks on `main` are unchanged.
 
+### D-044 — Owner decisions queue while the owner is away
+
+- **Status:** Owner-approved 2026-12-05 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7445022060))
+- **Decision:** While the owner is away, agents log every question and every decision made on the owner's behalf as comments on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Reversible choices inside the approved scope are made and marked ASSUMED; risky choices (money, legal, privacy, permissions policy, production, deleting data, out of scope) are marked PARKED and set aside. Each entry names the one place to change and how to undo it.
+- **Reason:** The owner asked agents to "log it and keep going" so every choice is easy to review and easy to fix on return.
+- **Consequence:** Agent Operations describes the queue. Assumptions stay on `integration` or in open PRs until the owner reviews them; nothing reaches production without a release approval.
+
 ---
 
 ## Autonomous agent decisions (AD-)
