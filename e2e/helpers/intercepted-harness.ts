@@ -98,6 +98,15 @@ export async function mockBackend(page: Page, handler: Handler) {
       });
     if (await handler(route, path, method)) return;
     if (method === "GET" && path === "/auth/v1/user") return json(route, user);
+    if (method === "GET" && path === "/rest/v1/user_roles") {
+      const query = new URL(route.request().url()).searchParams;
+      if (
+        query.get("select") === "role_code" &&
+        query.get("user_id") === `eq.${userId}` &&
+        query.get("revoked_at") === "is.null"
+      )
+        return json(route, []);
+    }
     if (method === "GET" && emptyReads.has(path)) return json(route, []);
     blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
     return route.abort("blockedbyclient");

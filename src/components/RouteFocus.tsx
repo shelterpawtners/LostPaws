@@ -22,40 +22,64 @@ import { useLocation, useNavigationType } from "react-router-dom";
  * or screen-reader user is otherwise left where the old page had them.
  */
 export function RouteFocus() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
   const navigationType = useNavigationType();
-  const previousPath = useRef<string | null>(null);
+  const previousLocation = useRef<{
+    pathname: string;
+    search: string;
+    hash: string;
+    key: string;
+  } | null>(null);
 
   useEffect(() => {
-    const samePage = previousPath.current === pathname;
-    previousPath.current = pathname;
+    const previous = previousLocation.current;
+    previousLocation.current = { pathname, search, hash, key };
+
+    // Let the browser restore position on back/forward.
+    const petsAnchor = pathname === "/dashboard" && hash === "#guardian-pets";
+    if (
+      navigationType === "POP" &&
+      (!petsAnchor || (previous && previous.key !== key))
+    )
+      return;
 
     // A query-only change (filters, audience choice) is not a new page.
-    if (samePage) return;
-    // Let the browser restore position on back/forward.
-    if (navigationType === "POP") return;
-
-    const reduceMotion = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const behavior: ScrollBehavior = reduceMotion ? "auto" : "auto";
+    if (
+      previous?.pathname === pathname &&
+      previous.hash === hash &&
+      (!petsAnchor || previous.search !== search)
+    )
+      return;
+    const behavior = "auto";
 
     if (hash) {
-      const target = document.querySelector(hash);
-      if (target) {
+      function focusAnchor() {
+        const target = document.getElementById(hash.slice(1));
+        if (!target) return false;
         target.scrollIntoView({ behavior, block: "start" });
-        if (target instanceof HTMLElement) {
-          if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-          target.focus({ preventScroll: true });
-        }
-        return;
+        if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        return true;
+      }
+      if (focusAnchor()) return;
+      if (petsAnchor) {
+        // The destination is rendered only once the active role is verified.
+        const observer = new MutationObserver(() => {
+          if (focusAnchor()) observer.disconnect();
+        });
+        observer.observe(document.getElementById("root") ?? document.body, {
+          childList: true,
+          subtree: true,
+          attributeFilter: ["id"],
+        });
+        return () => observer.disconnect();
       }
     }
 
     window.scrollTo({ top: 0, left: 0, behavior });
     const main = document.getElementById("main");
     if (main) main.focus({ preventScroll: true });
-  }, [pathname, hash, navigationType]);
+  }, [pathname, search, hash, key, navigationType]);
 
   return null;
 }

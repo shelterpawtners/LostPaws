@@ -10,12 +10,29 @@ export function audienceFromChannelParam(
 }
 
 /**
- * "all" means no filter (both the ?channel= URL param and the
- * public_active_offers p_channel RPC argument treat null/absent the same
- * way: show every published offer regardless of channel).
+ * The offers RPC uses null for the unfiltered audience. The URL can use
+ * channel=all explicitly so history can restore that selection.
  */
 export function channelParamFromAudience(
   audience: MarketplaceAudience,
 ): "pet" | "rave" | null {
   return audience === "all" ? null : audience;
+}
+
+export function readMarketplaceAudience(): MarketplaceAudience {
+  try {
+    return audienceFromChannelParam(
+      localStorage.getItem(MARKETPLACE_AUDIENCE_STORAGE_KEY),
+    );
+  } catch {
+    return "all";
+  }
+}
+
+export function storeMarketplaceAudience(audience: MarketplaceAudience) {
+  try {
+    localStorage.setItem(MARKETPLACE_AUDIENCE_STORAGE_KEY, audience);
+  } catch {
+    // Browsing continues if the browser has disabled storage.
+  }
 }

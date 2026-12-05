@@ -112,20 +112,21 @@ test.describe
     const firstOffer = page.locator(".offerCard").first();
     await expect(firstOffer).toBeVisible();
     const detailsHref = await firstOffer
-      .getByRole("link", { name: /^See (offer|benefit) and eligibility/ })
+      .getByRole("heading")
+      .getByRole("link")
       .getAttribute("href");
     expect(detailsHref).toMatch(/^\/offers\//);
     await page.goto(detailsHref!);
     // Whichever offer happens to sort first can be an internal partner offer
-    // (shows "Claim this offer") or an external public-program/community
+    // (shows "Get my code") or an external public-program/community
     // listing (shows "Visit official program", or a no-claim notice when it
     // has no destination URL) -- OfferMarketplace branches on classification,
     // so accept any of its three valid action states here.
     await expect(
       page
-        .getByRole("button", { name: "Claim this offer" })
+        .getByRole("button", { name: "Get my code" })
         .or(page.getByRole("link", { name: "Visit official program" }))
-        .or(page.getByText("This public resource is listed for reference.")),
+        .or(page.getByText("The official link is currently unavailable.")),
     ).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/marketplace$/);
@@ -244,8 +245,12 @@ test.describe
 
     await signInPage(page, email, password);
     await page.goto("/business");
-    const saveDraft = page.getByRole("button", { name: "Save draft" });
+    const saveDraft = page.getByRole("button", {
+      name: /^Save (draft|changes)$/,
+    });
     await expect(saveDraft).toBeEnabled({ timeout: 15_000 });
+    const saveStatus = page.getByTestId("partner-profile-save-status");
+    const wasPublished = (await saveStatus.textContent()) === "published";
     // The shared QA persona can accumulate more than one organization across
     // repeated test runs. Different pages have historically defaulted to
     // different orgs with no guaranteed agreement (PartnerProfileEditor sorts
@@ -262,8 +267,10 @@ test.describe
       .fill(`issue5-partner-${runSuffix}@example.invalid`);
     await page.getByLabel("How customers are served").selectOption("online");
     await saveDraft.click();
-    await expect(page.getByTestId("partner-profile-save-status")).toContainText(
-      "Saved as a private draft.",
+    await expect(saveStatus).toContainText(
+      wasPublished
+        ? "Your profile remains published."
+        : "Saved as a private draft.",
     );
     await page
       .getByRole("button", { name: "Publish profile", exact: true })

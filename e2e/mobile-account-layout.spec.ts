@@ -88,7 +88,20 @@ test.describe("Mobile account layout", () => {
       await expect(
         page.getByRole("heading", { name: "Create a new offer" }),
       ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
 
+      // A single business with no offers does not show the picker.
+      await page
+        .getByRole("textbox", { name: "Title", exact: true })
+        .fill(`Mobile layout fixture ${viewport.name} ${Date.now()}`);
+      await page.getByLabel("Deal / description").fill("Synthetic test offer.");
+      await page
+        .getByRole("button", { name: "Save draft", exact: true })
+        .click();
+      await expect(page.getByRole("status")).toContainText(
+        "Saved as a new draft version",
+      );
+      await expect(page.locator(".offerTopBar")).toBeVisible();
       await expectNoHorizontalOverflow(page);
       await expectNavAboveContent(page, ".offerTopBar", ".offerEditorPanel");
     });
