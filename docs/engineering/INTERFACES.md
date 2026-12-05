@@ -23,20 +23,21 @@ Every operation raises a PostgreSQL error with a stable `code`. Branch on the co
 
 S structures · O secure operations · A app connected · I integrated end to end locally · P in production.
 
-| Capability                            | S   | O   | A   | I   | P   | Notes                                         |
-| ------------------------------------- | --- | --- | --- | --- | --- | --------------------------------------------- |
-| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                   |
-| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                 |
-| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                         |
-| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes     |
-| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1    |
-| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet  |
-| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC |
-| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                  |
-| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                             |
-| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                             |
-| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                 |
-| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths       |
+| Capability                            | S   | O   | A   | I   | P   | Notes                                          |
+| ------------------------------------- | --- | --- | --- | --- | --- | ---------------------------------------------- |
+| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                    |
+| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                  |
+| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                          |
+| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes      |
+| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1     |
+| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet   |
+| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC  |
+| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                   |
+| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
+| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
+| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                  |
+| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths        |
+| Health records (slice C, schema only) | ●   | ○   | ○   | ○   | ○   | Not for production; no writers, no UI (OD-002) |
 
 ## Business market sides
 
@@ -213,9 +214,21 @@ One verified `pet_adoption_records` row per pet, fed by two paths. Each contribu
 
 When both paths give a date, the higher-trust source sets `adoption_date` (`date_provenance_code` says which) and a disagreement sets `date_conflict`. `pets.shelter_confirmed_at` is unchanged and still set by the shelter path. Nothing reads the canonical record for eligibility yet.
 
+## Health records (slice C, schema only)
+
+On `integration` only. **Never released to production without a separate privacy and security approval (OD-002).** No UI is built on these tables, and nothing writes them: there is no client write privilege and no write RPC yet. Migration `20261205200000_slice_c_health_record_schema`.
+
+| Table                                                                                                                                                               | Who reads                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pet_clinical_encounters`, `pet_vaccinations`, `pet_medications`, `pet_allergies`, `pet_conditions`, `pet_measurements`, `pet_care_records`, `pet_health_documents` | The pet's active Guardians (primary and co-Guardians) only. Not former Guardians, practices, partners, administrators or anonymous callers |
+| `veterinary_practitioners`                                                                                                                                          | Members of the veterinary practice (an organization of type `veterinary_provider`)                                                         |
+| `health_source_connections`, `health_import_batches`, `health_mapping_versions`                                                                                     | Platform administrators                                                                                                                    |
+
+Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `administrator`), `author_profile_id` (cleared if the account is deleted; the record stays), `source_kind` (`guardian_entered`, `practice_record`, `import`), `source_system_id` and `import_batch_id` for imports, `provenance_code`, `verification_status` (`unverified`, `practice_attested`, `disputed`) and `record_status` (`active`, `entered_in_error`, `superseded`). Measurements are exact decimals in a stated unit. Nothing outside these tables references them, so no clinical data reaches offers, claims or marketing.
+
 ## Not built yet (do not depend on)
 
 - Certified eligibility at claim or redemption.
-- Health-record tables: schema-only work on `integration`; never in R1 and never in production without separate approval.
+- Health-record writers (Guardian entry, practice attestation, imports), a document file store and any Phase 3 UI.
 - Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
 - Claiming a structured offer, standard or certified (the claim packet).
