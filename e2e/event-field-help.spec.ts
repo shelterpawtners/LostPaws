@@ -80,3 +80,58 @@ for (const width of [390, 768, 1280]) {
     expect(blocked).toEqual([]);
   });
 }
+
+test("event Marketplace link preserves the event filter", async ({ page }) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await blockEverythingElse(page);
+  const eventId = "10000000-0000-4000-8000-000000000422";
+  const eventFilters: string[] = [];
+  await mockBackend(
+    page,
+    async (route, path, method) => {
+      if (method === "GET" && path.endsWith("/events")) {
+        await json(route, {
+          id: eventId,
+          title: "Fixture event",
+          audience: "pet",
+          summary: "Synthetic event.",
+        });
+        return true;
+      }
+      if (method === "POST" && path.endsWith("/public_structured_offers")) {
+        eventFilters.push(route.request().postDataJSON().p_event_id ?? "");
+        await json(route, []);
+        return true;
+      }
+      if (method === "POST" && path.endsWith("/event_attendance_count")) {
+        await json(route, 0);
+        return true;
+      }
+      if (
+        method === "POST" &&
+        path.endsWith("/event_participant_organizations")
+      ) {
+        await json(route, []);
+        return true;
+      }
+      return false;
+    },
+    { mockPasswordSignIn: true },
+  );
+
+  await page.goto(`/events/${eventId}`);
+  await expect(
+    page.getByRole("heading", { name: "Offers for this event" }),
+  ).toBeVisible();
+  await expect.poll(() => eventFilters.at(-1)).toBe(eventId);
+  eventFilters.length = 0;
+
+  await page.getByRole("link", { name: /See all in Marketplace/ }).click();
+  await expect(page).toHaveURL(`/marketplace?event=${eventId}`);
+  await expect.poll(() => eventFilters.at(-1)).toBe(eventId);
+  await page.getByRole("link", { name: "Browse all current offers" }).click();
+  await expect(page).toHaveURL("/marketplace");
+  await expect.poll(() => eventFilters.at(-1)).toBe("");
+  expect(blocked).toEqual([]);
+});

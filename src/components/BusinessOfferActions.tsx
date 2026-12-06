@@ -6,6 +6,12 @@ import { supabase } from "../lib/supabase";
 import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
 
+const endDate = new Intl.DateTimeFormat(undefined, {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
+
 export function BusinessOfferActions({
   offer,
   organizationId,
@@ -46,22 +52,68 @@ export function BusinessOfferActions({
       : offer.status === "suspended"
         ? "resume"
         : null;
+  const status = ended
+    ? { label: "Ended", tone: "ended" }
+    : !published
+      ? { label: "Draft", tone: "draft" }
+      : offer.status === "suspended"
+        ? { label: "Paused", tone: "paused" }
+        : current.status === "scheduled"
+          ? { label: "Scheduled", tone: "scheduled" }
+          : { label: "Live", tone: "live" };
+  const live = published ? current : undefined;
+  const endText = live
+    ? live.ends_at
+      ? "Ends " + endDate.format(new Date(live.ends_at))
+      : "No expiration"
+    : draft?.ends_at
+      ? "Ends " + endDate.format(new Date(draft.ends_at))
+      : null;
+  const canRevise =
+    canWrite &&
+    published &&
+    !draft &&
+    (offer.status === "active" || offer.status === "suspended") &&
+    canUseSide;
   return (
-    <li className="panel structuredOfferPanel">
-      <h3>{title}</h3>
-      <p>
-        {marketSideNames[side]} ·{" "}
-        {ended ? "Ended" : published ? current.status : "Draft"}
+    <li className="panel structuredOfferPanel managedOfferCard">
+      <div className="managedOfferHeader">
+        <h3>{title}</h3>
+        <span className="managedOfferStatus" data-tone={status.tone}>
+          {status.label}
+        </span>
+      </div>
+      <p className="managedOfferFacts">
+        <span>{marketSideNames[side]}</span>
+        {live && <span>Live version {live.version_number}</span>}
+        {endText && <span>{endText}</span>}
+        {draft && published && !ended && (
+          <span className="managedOfferPending">Unpublished changes</span>
+        )}
       </p>
       <div className="managedOfferButtons">
         {draft && !ended && (
           <button
             type="button"
-            className="btn quiet"
+            className={canWrite ? "btn managedOfferPrimary" : "btn quiet"}
             disabled={busy}
+            aria-label={
+              (canWrite ? "Edit draft " : "Preview draft ") +
+              (draft.title || title)
+            }
             onClick={() => open(canWrite ? "edit" : "view", draft.id, side)}
           >
-            {canWrite ? "Edit draft" : "Preview draft"} {draft.title || title}
+            {canWrite ? "Edit draft" : "Preview draft"}
+          </button>
+        )}
+        {canRevise && (
+          <button
+            type="button"
+            className="btn managedOfferPrimary"
+            disabled={busy}
+            onClick={() => revise(side)}
+          >
+            Edit offer
           </button>
         )}
         {published && (
@@ -69,25 +121,12 @@ export function BusinessOfferActions({
             type="button"
             className="btn quiet"
             disabled={busy}
+            aria-label={"View offer " + current.title}
             onClick={() => open("view", current.id, side)}
           >
-            View offer {current.title}
+            View offer
           </button>
         )}
-        {canWrite &&
-          published &&
-          !draft &&
-          (offer.status === "active" || offer.status === "suspended") &&
-          canUseSide && (
-            <button
-              type="button"
-              className="btn quiet"
-              disabled={busy}
-              onClick={() => revise(side)}
-            >
-              Edit offer
-            </button>
-          )}
         {canWrite && canUseSide && (draft || current) && (
           <button
             type="button"
@@ -114,7 +153,7 @@ export function BusinessOfferActions({
         {canWrite && !ended && !confirmEnd && (
           <button
             type="button"
-            className="btn quiet"
+            className="btn quiet managedOfferEnd"
             disabled={busy}
             onClick={() => setConfirmEnd(true)}
           >
@@ -126,7 +165,7 @@ export function BusinessOfferActions({
         <div
           role="group"
           aria-label={`Confirm ending ${title}`}
-          className="structuredOfferPanel"
+          className="structuredOfferPanel managedOfferConfirm"
         >
           <p>Ending this offer is final.</p>
           <div className="managedOfferButtons">
@@ -151,29 +190,31 @@ export function BusinessOfferActions({
           </div>
         </div>
       )}
-      {published && <OfferHistory offerId={offer.id} />}
-      {canWrite && !ended && (
-        <details>
-          <summary>Cover photo for {title}</summary>
-          <label>
-            Cover photo
-            <MediaUpload
-              ownerId={organizationId}
-              recordId={offer.id}
-              value={image}
-              onChange={setImage}
-              onPersist={async (path) => {
-                if (!supabase) return "Connection unavailable.";
-                const result = await supabase.rpc(
-                  "set_partner_offer_image_path",
-                  { p_offer_id: offer.id, p_image_path: path },
-                );
-                return result.error?.message ?? null;
-              }}
-            />
-          </label>
-        </details>
-      )}
+      <div className="managedOfferMore">
+        {published && <OfferHistory offerId={offer.id} />}
+        {canWrite && !ended && (
+          <details>
+            <summary>Cover photo for {title}</summary>
+            <label>
+              Cover photo
+              <MediaUpload
+                ownerId={organizationId}
+                recordId={offer.id}
+                value={image}
+                onChange={setImage}
+                onPersist={async (path) => {
+                  if (!supabase) return "Connection unavailable.";
+                  const result = await supabase.rpc(
+                    "set_partner_offer_image_path",
+                    { p_offer_id: offer.id, p_image_path: path },
+                  );
+                  return result.error?.message ?? null;
+                }}
+              />
+            </label>
+          </details>
+        )}
+      </div>
     </li>
   );
 }
