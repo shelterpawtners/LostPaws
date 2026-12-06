@@ -108,7 +108,7 @@ export function AdoptionVerificationResponder() {
           </h1>
           <p>
             Thank you. The Guardian can now see the updated verification state
-            in their private Digital Pet Passport.
+            in their private PawsPort.
           </p>
           <div className="notice">
             <p>

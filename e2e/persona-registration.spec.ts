@@ -81,7 +81,7 @@ test.describe("Persona registration and onboarding", () => {
     });
 
     await expect(page.getByRole("status")).toContainText(
-      /Pet Passport started/,
+      /Pet PawsPort started/,
     );
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
     await expect(
