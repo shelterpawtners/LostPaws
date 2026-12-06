@@ -296,12 +296,6 @@
   margin: 0;
 }
 
-@media (min-width: 1024px) {
-  .pawsPortOfferSections {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-}
 .pawsPortClaimList {
   list-style: none;
   padding: 0;
@@ -326,4 +320,102 @@
   padding-block: 0.5rem;
   cursor: pointer;
   font-weight: 800;
+}
+
+/* D8 (#403): claim details. Status chip and the claimed benefit stay visible;
+   the as-claimed record reads as a compact fact grid. From 1024 px the
+   sections sit two to a row instead of three narrow columns. */
+.pawsPortOfferSections {
+  gap: 1.25rem;
+}
+
+.pawsPortOfferSections h3 {
+  margin: 0;
+}
+
+.pawsPortClaimList {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+}
+
+.pawsPortClaimList li + li {
+  margin-top: 0;
+}
+
+.pawsPortClaimHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pawsPortClaimStatus {
+  flex: none;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pawsPortClaimStatus[data-tone="live"] {
+  color: var(--success);
+  background: #eaf6f1;
+}
+
+.pawsPortClaimStatus[data-tone="done"] {
+  color: var(--primary);
+  background: #f0ecfb;
+}
+
+.pawsPortClaimStatus[data-tone="ended"] {
+  color: var(--muted-text);
+  background: #f2f4f8;
+}
+
+.pawsPort .pawsPortClaim .pawsPortClaimValue {
+  margin-top: 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.pawsPortClaimDate,
+.pawsPortClaimNote {
+  color: var(--muted-text);
+  font-size: 0.9rem;
+}
+
+.pawsPortClaim summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-block: 0.6rem;
+}
+
+.petDetail .pawsPortClaim dl {
+  display: grid;
+  gap: 0 1rem;
+  margin: 0;
+}
+
+.petDetail .pawsPortClaim dl div {
+  padding: 0.5rem 0;
+}
+
+@media (min-width: 48rem) {
+  .petDetail .pawsPortClaim dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .petDetail .pawsPortClaim dl .pawsPortClaimWide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pawsPortOfferSections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
