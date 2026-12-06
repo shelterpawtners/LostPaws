@@ -108,6 +108,7 @@ import {
 import { SupportPage } from "./components/SupportPage";
 import { EventsPage } from "./components/events/EventsPage";
 import { EventDetailPage } from "./components/events/EventDetailPage";
+import { RoyalOakPages } from "./components/RoyalOakPages";
 import { EventAttendancePrompt } from "./components/events/EventAttendancePrompt";
 import { StorePage } from "./components/store/StorePage";
 import { StoreProductDetail } from "./components/store/StoreProductDetail";
@@ -411,6 +412,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         </div>
         <div>
           <span className="footHeading">Support</span>
+          <Link to="/royal-oak">Royal Oak Locals</Link>
           <Link to="/support">Help &amp; support</Link>
           <a href="mailto:contact@shelterpawtners.com">General questions</a>
           <a href="mailto:adoptions@shelterpawtners.com">Adoption support</a>
@@ -2792,6 +2794,22 @@ function App() {
         <Route path="/support" element={<SupportRoute />} />
         <Route path="/events" element={<EventsRoute />} />
         <Route path="/events/:id" element={<EventDetailRoute />} />
+        <Route
+          path="/royal-oak"
+          element={
+            <Page>
+              <RoyalOakPages />
+            </Page>
+          }
+        />
+        <Route
+          path="/royal-oak/animal-shelter"
+          element={
+            <Page>
+              <RoyalOakPages shelter />
+            </Page>
+          }
+        />
         <Route
           path="/hero-vendor"
           element={
