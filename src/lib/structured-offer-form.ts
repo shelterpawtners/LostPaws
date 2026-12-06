@@ -190,8 +190,14 @@ export function makeStructuredDraft({
         "Enter the title, summary, merchant terms and any required redemption instructions.",
       );
     }
+    const endChoice = text(form, "endChoice");
     const start = formDate(text(form, "start"), initial?.starts_at);
-    const end = formDate(text(form, "end"), initial?.ends_at);
+    const end =
+      endChoice === "date"
+        ? formDate(text(form, "end"), initial?.ends_at)
+        : null;
+    if (!partial && endChoice !== "open" && !end)
+      throw new Error("Choose an end date or No expiration.");
     if (start && end && Date.parse(end) <= Date.parse(start))
       throw new Error("The end date must be after the start date.");
     const url = text(form, "destination");
@@ -242,6 +248,7 @@ export function makeStructuredDraft({
         disclosure: text(form, "disclosure") || null,
         starts_at: start,
         ends_at: end,
+        open_ended: endChoice === "open",
         destination_url: url || null,
         ...(form.has("eventId")
           ? { event_id: text(form, "eventId") || null }

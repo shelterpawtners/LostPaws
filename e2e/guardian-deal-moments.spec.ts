@@ -102,6 +102,11 @@ test("Guardian Deal Moment survives claim to redemption, supports replace, and r
   );
   await expect(dealMoment.locator(".dealMomentImage")).toHaveCount(1);
 
+  const validation = await partnerDb.rpc("validate_redemption_code", {
+    p_code: claim.redeem_code,
+  });
+  expect(validation.error).toBeNull();
+  expect(validation.data).toHaveLength(1);
   const { data: redemptionId, error: redeemError } = await partnerDb.rpc(
     "confirm_redemption",
     {

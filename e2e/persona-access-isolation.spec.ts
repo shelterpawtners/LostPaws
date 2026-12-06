@@ -132,7 +132,7 @@ test.describe("Seeded persona access and isolation", () => {
       p_location_id: null,
       p_attribution: {},
     });
-    expect(confirmError).not.toBeNull();
+    expect(confirmError).toMatchObject({ code: "P0001", hint: "code_invalid" });
   });
 
   test("concurrent claims persist one claim when a structured offer has a one-claim limit", async () => {

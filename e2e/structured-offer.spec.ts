@@ -462,6 +462,7 @@ async function startOffer(page: Page, { side = "pets", scope = "group" } = {}) {
       .selectOption(group.id);
   if (scope === "items")
     await page.getByRole("checkbox", { name: item.display_name }).check();
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByLabel("Offer title").fill("Grooming special");
   await page.getByLabel("Summary", { exact: true }).fill("Save on a service.");
   await page
@@ -500,7 +501,8 @@ test("previews and schedules a group offer using separate eligibility tiers", as
   await startOffer(page);
   await fillPercentOffer(page);
   await page.getByLabel("Starts (optional)").fill("2099-07-01T09:00");
-  await page.getByLabel("Ends (optional)").fill("2099-07-31T17:00");
+  await page.getByRole("radio", { name: "Set an end date" }).check();
+  await page.getByLabel("End date and time").fill("2099-07-31T17:00");
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText("10.25% off", { exact: true })).toBeVisible();

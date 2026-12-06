@@ -11,7 +11,13 @@ export type StructuredClaim = {
   claim_id: string;
   redeem_code: string;
   expires_at: string | null;
-  tier_applied: "standard";
+  tier_applied: "standard" | "certified";
+  offer_version_id?: string;
+  offer_ends_at?: string | null;
+  offer_open_ended?: boolean;
+  pet_id?: string | null;
+  pet_name?: string | null;
+  pet_photo_path?: string | null;
   benefit: Json;
 };
 

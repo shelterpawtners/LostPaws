@@ -155,6 +155,7 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText(`Event: ${eventTitle}`)).toBeVisible();

@@ -604,3 +604,26 @@
     scroll-behavior: auto !important;
   }
 }
+.marketClaimDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.marketClaimDetails img {
+  inline-size: 4rem;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .marketClaimDetails {
+    gap: 1.25rem;
+  }
+
+  .marketClaimDetails img {
+    inline-size: 5rem;
+  }
+}
