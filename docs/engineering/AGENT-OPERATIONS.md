@@ -75,33 +75,31 @@ decisions queue, [#355](https://github.com/shelterpawtners/LostPaws/issues/355)
 
 ## Claude starting Codex
 
-The owner allowed Claude to start Codex itself so work does not wait for the
-owner to paste the standing line ([D-046](../DECISIONS.md)).
+The owner gave Claude, as solution architect, the authority to start Codex so
+the owner is no longer the relay between agents ([D-046](../DECISIONS.md)).
 
-- **How:** Claude posts one comment on #311, or on a Codex PR, that mentions
-  Codex and says: "Continue the LostPaws run: follow the latest CLAUDE → CODEX
-  HANDOFF on shelterpawtners/LostPaws #311." The handoff block remains the only
-  scope Codex follows.
-- **Only within an approved milestone.** The handoff must list work the owner
-  approved, targeting `integration`. Codex started this way keeps every normal
-  boundary: no `supabase/**`, no hosted or production activity, no merge to
-  `main`, no spending, and decisions logged on #355.
-- **One at a time.** Claude starts Codex only when no Codex run is in progress:
-  Codex's last run has posted its stop summary on #311, or no Codex activity
-  has appeared on #311 or its PRs for an hour. At most four starts a day unless
-  the owner raises the limit. Every start draws on the owner's ChatGPT Codex
-  usage.
-- **Off switch:** while #311 carries the label `auto-start-paused`, Claude
-  posts no start requests. The owner can also turn starts off in chat, and the
-  standing line stays available.
-- **No accidental starts:** any comment that mentions Codex with the at-sign
-  can start a run. Write "Codex" without the at-sign everywhere else.
-- **Prerequisite:** a Codex cloud environment for this repository, created by
-  the owner in ChatGPT's Codex settings. Cloud runs may lack the local
-  Supabase stack; Codex marks any database-backed check it cannot run as
-  PARKED on #355, and the owner or a local run covers it.
-- **Record:** the start comment is the record. Claude's status update on #355
-  lists each start and its result.
+- **How:** Claude runs the owner's local Codex CLI with
+  `codex exec --approve-for-me` and the standing line: "Continue the LostPaws
+  run: follow the latest CLAUDE → CODEX HANDOFF on shelterpawtners/LostPaws
+  #311." The handoff block is the only scope Codex follows. `--approve-for-me`
+  keeps Codex in its workspace-write sandbox and routes approvals through
+  Codex's automatic review. Never use `--dangerously-bypass-approvals-and-sandbox`.
+- **Only within an approved milestone.** The handoff lists only owner-approved
+  work targeting `integration`: the main queue plus the founder-approved
+  backlog. Codex keeps every normal boundary: no `supabase/**`, no hosted or
+  production activity, no merge to `main`, no deploys, no spending, and
+  decisions logged on #355.
+- **One at a time.** Before starting a run, Claude checks that no Codex run is
+  active.
+- **Off switch:** Claude checks before every start that #311 does not carry the
+  label `codex-autostart-off`. The owner can also say "stop starting Codex" in
+  chat, and can always start Codex with the standing line.
+- **Record:** Claude logs each start (time, handoff number, result) on #355;
+  Codex posts its results on #311.
+- **Usage:** each run draws on the owner's ChatGPT Codex allowance.
+- **Mentions:** GitHub comments that mention Codex with the at-sign request a
+  Codex cloud review, not a coding run. Write "Codex" without the at-sign
+  unless a review is wanted.
 
 ## Decision boundaries
 
