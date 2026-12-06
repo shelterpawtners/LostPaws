@@ -23,7 +23,9 @@ export type StructuredClaim = {
   benefit: Json;
 };
 
-export function structuredClaimError(message: string) {
+export function structuredClaimError(message: string, hint?: string) {
+  if (hint === "pet_required" || hint === "certified_only")
+    return "Choose an eligible pet with a verified shelter adoption.";
   if (/per-pet claim limit/i.test(message))
     return "This pet has reached the claim limit for this offer.";
   if (/claim limit/i.test(message))
