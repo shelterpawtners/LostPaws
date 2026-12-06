@@ -106,6 +106,7 @@ import {
   invitationToken,
 } from "./lib/guardianship-invitation-link";
 import { SupportPage } from "./components/SupportPage";
+import { ParticipationPages } from "./components/ParticipationPages";
 import { EventsPage } from "./components/events/EventsPage";
 import { EventDetailPage } from "./components/events/EventDetailPage";
 import { EventAttendancePrompt } from "./components/events/EventAttendancePrompt";
@@ -392,6 +393,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         </div>
         <div>
           <span className="footHeading">Get started</span>
+          <Link to="/participate">Ways to participate</Link>
           <Link to={accountRegistrationPath("guardian")}>Pet guardians</Link>
           <Link to={accountRegistrationPath("shelter")}>
             Shelters &amp; rescues
@@ -2667,6 +2669,14 @@ function App() {
         <Route
           path="/data-deletion"
           element={<LegalPlaceholderPage name="data-deletion" />}
+        />
+        <Route
+          path="/participate/:persona?"
+          element={
+            <Page>
+              <ParticipationPages />
+            </Page>
+          }
         />
         <Route path="/register" element={<Register />} />
         <Route
