@@ -645,6 +645,7 @@ export function MarketplaceOfferDetail({
           <section>
             <h2>Benefits and eligibility</h2>
             <StructuredBenefits offer={offer} />
+            <p>Certified benefits are based on verified shelter adoption.</p>
           </section>
           <OfferClaimLimits limits={offer} headingLevel={2} />
           <section>
