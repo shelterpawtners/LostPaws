@@ -861,3 +861,46 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     expect(blocked).toEqual([]);
   });
 }
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Support fits with a long request subject at ${width}px`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    const subject = "imported-reference-".repeat(8);
+    await mockBackend(page, async (route, path, method) => {
+      if (method === "GET" && path === "/rest/v1/support_tickets") {
+        await json(route, [
+          { id: "fixture", reference_code: "SUP-001", subject, status: "open" },
+        ]);
+        return true;
+      }
+      if (method === "GET" && path === "/rest/v1/user_roles") {
+        await json(route, []);
+        return true;
+      }
+      return false;
+    });
+    await page.goto("/support");
+    const title = page.getByText(subject, { exact: true });
+    await expect(title).toBeVisible();
+    const overflows = await title.evaluate(
+      (text) =>
+        text.getBoundingClientRect().right >
+        document.documentElement.clientWidth,
+    );
+    expect(overflows).toBe(false);
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 360 || width === 1280) {
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
