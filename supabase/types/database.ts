@@ -452,6 +452,7 @@ export type Database = {
           retired_at: string | null
           retired_by: string | null
           revision: number
+          sort_order: number
           status: string
           taxonomy_category_id: string | null
           updated_at: string
@@ -472,6 +473,7 @@ export type Database = {
           retired_at?: string | null
           retired_by?: string | null
           revision?: number
+          sort_order?: number
           status?: string
           taxonomy_category_id?: string | null
           updated_at?: string
@@ -492,6 +494,7 @@ export type Database = {
           retired_at?: string | null
           retired_by?: string | null
           revision?: number
+          sort_order?: number
           status?: string
           taxonomy_category_id?: string | null
           updated_at?: string
@@ -6692,6 +6695,15 @@ export type Database = {
         Args: { p_attribution?: Json; p_code: string; p_location_id?: string }
         Returns: string
       }
+      convert_legacy_offer: {
+        Args: { p_market_side: string; p_offer_id: string }
+        Returns: {
+          draft_revision: number
+          offer_id: string
+          offer_version_id: string
+          version_number: number
+        }[]
+      }
       create_catalog_item: {
         Args: {
           p_display_name: string
@@ -7029,6 +7041,18 @@ export type Database = {
         Returns: number
       }
       remove_event: { Args: { p_event_id: string }; Returns: string }
+      reorder_catalog_items: {
+        Args: {
+          p_item_group_id: string
+          p_item_ids: string[]
+          p_market_side: string
+          p_organization_id: string
+        }
+        Returns: {
+          item_id: string
+          sort_order: number
+        }[]
+      }
       reorder_pet_media: {
         Args: { p_media_ids: string[]; p_pet_id: string }
         Returns: undefined
