@@ -36,6 +36,9 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   const admin = client(fixtureKey!);
   const owner = client(publicKey!);
   const visitor = client(publicKey!);
+  const guardianClient = client(publicKey!);
+  const guardianEmail = "guardian-a@example.invalid";
+  const guardianPassword = "Demo-only-Guardian-A!";
   const suffix = randomUUID().slice(0, 8);
   const email = `offer-${suffix}@example.invalid`;
   const password = `LocalOffer${randomUUID()}!`;
@@ -44,25 +47,21 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   const originalTerms = "Book a grooming appointment before checkout.";
   const revisedTerms = "Book a grooming appointment at least a day ahead.";
   const petName = `Certified dog ${suffix}`;
-  const guardianId = "10000000-0000-0000-0000-000000000001";
-  const petId = randomUUID();
-  const { error: petError } = await admin.from("pets").insert({
-    id: petId,
-    created_by: guardianId,
-    name: petName,
-    species: "dog",
-    is_demo: false,
+  const guardianSignIn = await guardianClient.auth.signInWithPassword({
+    email: guardianEmail,
+    password: guardianPassword,
   });
+  expect(guardianSignIn.error).toBeNull();
+  const { data: petId, error: petError } = await guardianClient.rpc(
+    "save_guardian_onboarding_pet",
+    {
+      p_submission_id: randomUUID(),
+      p_name: petName,
+      p_species: "dog",
+    },
+  );
   expect(petError).toBeNull();
-  const { error: guardianshipError } = await admin
-    .from("guardianships")
-    .insert({
-      pet_id: petId,
-      guardian_id: guardianId,
-      relationship: "primary",
-      status: "active",
-    });
-  expect(guardianshipError).toBeNull();
+  if (!petId) throw new Error("Guardian onboarding did not return a pet ID.");
   const { error: verificationError } = await admin
     .from("pet_adoption_records")
     .insert({
@@ -339,12 +338,10 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     });
     const guardian = await guardianContext.newPage();
     await guardian.goto("/login?next=" + encodeURIComponent(offerPath));
-    await guardian
-      .getByLabel("Email address")
-      .fill("guardian-a@example.invalid");
+    await guardian.getByLabel("Email address").fill(guardianEmail);
     await guardian
       .getByLabel("Password", { exact: true })
-      .fill("Demo-only-Guardian-A!");
+      .fill(guardianPassword);
     await guardian
       .getByRole("button", { name: "Sign in", exact: true })
       .click();

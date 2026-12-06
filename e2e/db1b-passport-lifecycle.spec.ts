@@ -464,7 +464,9 @@ test("co-Guardian acceptance and existing access both open the PawsPort", async 
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(page.getByRole("heading", { name: outcome })).toBeFocused();
     await page.getByRole("link", { name: "Open PawsPort" }).click();
-    await expect(page.getByRole("heading", { name: pet.name })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: pet.name, exact: true }),
+    ).toBeVisible();
   }
 });
 

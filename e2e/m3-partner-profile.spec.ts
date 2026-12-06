@@ -459,6 +459,9 @@ test.describe.serial("M3 atomic profile editor with pinned L3", () => {
       "Mobile publication fixture.",
     );
     await page.unroute(saveEndpoint);
+    await page
+      .getByRole("button", { name: "Optional details", exact: true })
+      .click();
     await page.getByLabel("Business logo").setInputFiles({
       name: "m3-synthetic.png",
       mimeType: "image/png",
