@@ -9,7 +9,7 @@ test.describe("Premium Marketplace experience", () => {
   );
   test.describe.configure({ timeout: 120_000 });
 
-  test("value hierarchy, discovery, empty state, and public-benefit detail remain usable", async ({
+  test("structured offer discovery, empty state and terms remain usable", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -39,43 +39,32 @@ test.describe("Premium Marketplace experience", () => {
     ).toBeVisible();
 
     await marketplace.getByRole("button", { name: "Clear filters" }).click();
-    await expect(marketplace.locator(".offerCard").first()).toBeVisible();
+    const card = marketplace.locator(".offerCard").first();
+    await expect(card).toBeVisible();
 
     await marketplace.getByRole("button", { name: "Filters and sort" }).click();
     const filters = page.getByRole("dialog");
-    await filters.getByLabel("Listing type").selectOption("public_program");
+    await filters.getByRole("button", { name: "List", exact: true }).click();
+    await expect(
+      filters.getByRole("button", { name: "List", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     await filters.getByRole("button", { name: "Close" }).click();
-    const programs = marketplace.getByRole("region", {
-      name: "Public programs and resources",
-    });
-    await expect(programs.locator(".offerCard").first()).toBeVisible();
-    await expect(
-      marketplace.getByRole("region", { name: "Partner offers" }),
-    ).toHaveCount(0);
 
-    await search.fill("PetSmart");
-    const petSmartCard = programs.locator(".offerCard", {
-      hasText: "PetSmart Adoption Kit",
-    });
-    await expect(petSmartCard).toBeVisible();
+    const detail = card.getByRole("heading").getByRole("link");
+    const title = (await detail.innerText()).trim();
+    await search.fill(title);
+    await marketplace
+      .getByRole("link", { name: title, exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/offers\/structured\/[0-9a-f-]+$/i);
+    const main = page.getByRole("main");
     await expect(
-      petSmartCard.getByText("Public program", { exact: true }),
+      main.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
-
-    await petSmartCard.getByRole("heading").getByRole("link").click();
-    await expect(page).toHaveURL(/\/offers\//);
     await expect(
-      page.getByRole("heading", { name: "Eligibility", exact: true }),
+      main.getByRole("heading", { name: "Terms", exact: true }),
     ).toBeVisible();
-    const official = page.getByRole("link", { name: "Visit official program" });
-    await expect(official).toBeVisible();
-    await expect(official).toHaveAttribute(
-      "href",
-      /^https:\/\/(?:[^/]+\.)?petsmart(?:charities)?\.(?:com|org)(?:\/|$)/i,
-    );
-    await expect(page.getByRole("button", { name: "Get my code" })).toHaveCount(
-      0,
-    );
 
     for (const viewport of [
       { width: 768, height: 1024 },

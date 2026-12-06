@@ -93,18 +93,22 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
     // .passportLead panel. PR #78 ("photo-first experience") introduced that
     // split and this assertion had been failing ever since.
     const passportIntro = page.locator(".passportLead");
-    const passportForm = page
-      .getByRole("heading", { name: "PawsPort basics" })
-      .locator("..");
+    const optionalBasics = page.getByRole("region", {
+      name: "Complete this PawsPort",
+    });
     await expect(
       passportIntro.getByRole("heading", { name: "Demo Pet A" }),
     ).toBeVisible();
     await expect(
       passportIntro.getByText("Private to active Guardians"),
     ).toBeVisible();
-    await passportForm.getByLabel("Breed").fill("Phase 3 Labrador mix");
-    await passportForm.getByLabel("Birth date").fill("2021-05-10");
-    await passportForm
+    const addBasics = optionalBasics.getByRole("button", {
+      name: "Add optional basics",
+    });
+    if (await addBasics.count()) await addBasics.click();
+    await optionalBasics.getByLabel("Breed").fill("Phase 3 Labrador mix");
+    await optionalBasics.getByLabel("Birth date").fill("2021-05-10");
+    await optionalBasics
       .getByLabel("Spay/neuter status")
       .selectOption("neutered");
     await page.getByRole("button", { name: "Save PawsPort" }).click();
@@ -113,18 +117,15 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
     ).toContainText("PawsPort saved.");
 
     await page.reload();
-    const reloadedPassportForm = page
-      .getByRole("heading", { name: "PawsPort basics" })
-      .locator("..");
-    await expect(reloadedPassportForm.getByLabel("Breed")).toHaveValue(
+    await expect(optionalBasics.getByLabel("Breed")).toHaveValue(
       "Phase 3 Labrador mix",
     );
-    await expect(reloadedPassportForm.getByLabel("Birth date")).toHaveValue(
+    await expect(optionalBasics.getByLabel("Birth date")).toHaveValue(
       "2021-05-10",
     );
-    await expect(
-      reloadedPassportForm.getByLabel("Spay/neuter status"),
-    ).toHaveValue("neutered");
+    await expect(optionalBasics.getByLabel("Spay/neuter status")).toHaveValue(
+      "neutered",
+    );
 
     await page.getByRole("link", { name: "Back to your pets" }).click();
     await expect(page.getByText("Phase 3 Labrador mix")).toBeVisible();
