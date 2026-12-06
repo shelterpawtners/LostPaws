@@ -6,6 +6,8 @@
  * bookmarks, and to anything that reads a title when a link is shared.
  */
 
+import { findParticipationPage } from "./participation-pages";
+
 const SUFFIX = "ShelterPawtners";
 
 const exactTitles: Record<string, string> = {
@@ -27,6 +29,7 @@ const exactTitles: Record<string, string> = {
   "/terms": "Terms of service",
   "/data-deletion": "Data deletion instructions",
   "/register": "Create your account",
+  "/participate": "Ways to participate",
   "/login": "Sign in",
   "/forgot-password": "Reset your password",
   "/reset-password": "Choose a new password",
@@ -50,6 +53,12 @@ export function titleForPath(pathname: string, learnTitle?: string): string {
 
   if (path.startsWith("/offers/")) return `Offer details | ${SUFFIX}`;
   if (path.startsWith("/store/")) return `Product details | ${SUFFIX}`;
+  if (path.startsWith("/participate/")) {
+    const audience = findParticipationPage(
+      path.slice("/participate/".length),
+    )?.audience;
+    if (audience) return `${audience} | ${SUFFIX}`;
+  }
   if (path.startsWith("/events/")) return `Event details | ${SUFFIX}`;
   if (path.startsWith("/partners/")) return `Partner profile | ${SUFFIX}`;
   if (path.startsWith("/learn/")) return `Learn | ${SUFFIX}`;

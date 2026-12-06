@@ -610,6 +610,70 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   });
 }
 
+const personaRoutes = [
+  "guardians",
+  "shelters-and-rescues",
+  "veterinary-practices",
+  "pet-businesses",
+  "human-businesses",
+  "retailers-and-sponsors",
+  "technology-providers",
+  "animal-welfare-networks",
+  "volunteers-and-community",
+];
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Participation pages fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/participate");
+    const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("Ways to participate");
+    expect.soft(await layoutIssues(page), "persona index").toEqual([]);
+    for (const slug of personaRoutes) {
+      const path = `/participate/${slug}`;
+      await main.locator(`a[href="${path}"]`).click();
+      await expect(heading).not.toHaveText("Ways to participate");
+      expect.soft(await layoutIssues(page), path).toEqual([]);
+      await main.getByRole("link", { name: "All ways to participate" }).click();
+    }
+    await main.getByRole("link", { name: "Guardians", exact: true }).click();
+    if (width === 390 || width === 1280) {
+      await info.attach(`participation-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Participation pages lead to a working role signup", async ({ page }) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/participate");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Pet businesses", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Pet businesses | ShelterPawtners");
+  await expect(main).toBeFocused();
+  await main.getByRole("link", { name: "Register a pet business" }).click();
+  await expect(page).toHaveURL(/\/register\?type=petbiz$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.goto("/participate/unknown");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "That trail does not lead anywhere yet.",
+  );
+});
+
 test("guided profile saves edited hours and gates publication on required details", async ({
   page,
 }) => {
