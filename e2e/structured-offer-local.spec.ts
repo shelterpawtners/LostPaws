@@ -241,7 +241,10 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     preview.getByRole("button", { name: "Publish offer" }),
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Back to partner offers" }).click();
-  await expect(page.getByText("Your offers (0)")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Create a new offer" }),
+  ).toBeVisible();
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   await page.goto("/marketplace?channel=pet");
   const offerLink = page.getByRole("link", { name: title, exact: true });
   const card = page.getByRole("article").filter({ has: offerLink });
