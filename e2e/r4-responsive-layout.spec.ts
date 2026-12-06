@@ -341,6 +341,46 @@ test("guided profile saves edited hours and gates publication on required detail
 });
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Adoption calculator fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/learn/adoption-savings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Adoption savings calculator",
+    );
+    const example = page.getByRole("button", {
+      name: "Use the worked example",
+    });
+    await example.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    const results = page.getByRole("region", {
+      name: "Illustrative potential savings",
+    });
+    await expect(results.getByText("$10.00", { exact: true })).toBeVisible();
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`calculator-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    await page.getByLabel("Estimate period").selectOption("12");
+    await expect(results.getByText("$10.00", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    await expect(results.getByText("$120.00", { exact: true })).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test("Secondary R4 workflows fit at " + width + "px", async ({ page }) => {
     requireInterceptedConfig();
     resetBlocked();

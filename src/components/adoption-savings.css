@@ -1,0 +1,103 @@
+.adoptionSavings {
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+.adoptionSavings header {
+  position: static;
+  background: transparent;
+  max-width: 65ch;
+  margin-bottom: 1.5rem;
+}
+
+.adoptionSavings h1 {
+  font:
+    700 clamp(2rem, 5vw, 3.5rem)/1.1 Outfit,
+    system-ui,
+    sans-serif;
+}
+
+.adoptionSavingsLayout,
+.adoptionSavingsFields {
+  display: grid;
+  gap: 1rem;
+}
+
+.adoptionSavingsLayout > form,
+.adoptionSavingsLayout > section {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.adoptionSavingsLayout > section {
+  background: #eeeaf9;
+}
+
+.adoptionSavingsFields {
+  margin-block: 1rem;
+}
+
+.adoptionSavingsFields label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.adoptionSavingsFields :is(input, select) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #68768a;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.adoptionSavings :is(input, select, button):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.adoptionScenario {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--control-border);
+}
+
+.adoptionScenario h3 {
+  margin: 0;
+}
+
+.adoptionScenario dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-bottom: 0;
+}
+
+.adoptionScenario dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.adoptionWorkedExample {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--control-border);
+}
+
+@media (min-width: 768px) {
+  .adoptionSavingsFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .adoptionSavingsLayout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
