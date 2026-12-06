@@ -32,6 +32,7 @@ import {
 } from "../lib/structured-offer-form";
 import { claimLimitFields } from "../lib/offer-claim-limits";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
+import { supabase } from "../lib/supabase";
 
 export type ExistingOfferDraft = DraftRevision & {
   side: MarketSide;
@@ -58,6 +59,11 @@ export function StructuredOfferForm({
   finish: () => void;
 }) {
   const initialData = initial?.data ?? template?.data;
+  const [eventId, setEventId] = useState(initialData?.event_id ?? "");
+  const [events, setEvents] = useState<{ id: string; title: string }[]>([]);
+  const [eventRead, setEventRead] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
   const [side, setSide] = useState<MarketSide | "">(
     initial?.side ?? template?.side ?? (sides.length === 1 ? sides[0] : ""),
   );
@@ -112,6 +118,29 @@ export function StructuredOfferForm({
     if (preview) previewTitle.current?.focus();
   }, [preview]);
   useEffect(() => {
+    if (!supabase) {
+      setEventRead("failed");
+      return;
+    }
+    let current = true;
+    void supabase
+      .from("events")
+      .select("id,title")
+      .eq("status", "active")
+      .not("published_at", "is", null)
+      .eq("is_demo", false)
+      .order("title")
+      .order("id")
+      .then(({ data, error }) => {
+        if (!current) return;
+        setEvents(data ?? []);
+        setEventRead(error ? "failed" : "ready");
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
+  useEffect(() => {
     if (published) responseTitle.current?.focus();
   }, [published]);
   useEffect(() => {
@@ -128,8 +157,17 @@ export function StructuredOfferForm({
     event.preventDefault();
     if (pending.current || error?.stale || !side || !scope || !reward || !kind)
       return;
+    const form = new FormData(event.currentTarget);
+    // An untouched existing link survives an unavailable event lookup.
+    if (
+      initial &&
+      eventId &&
+      eventId === initialData?.event_id &&
+      !events.some(({ id }) => id === eventId)
+    )
+      form.delete("eventId");
     const result = makeStructuredDraft({
-      form: new FormData(event.currentTarget),
+      form,
       side,
       scopeKind: scope,
       rewardForm: reward,
@@ -446,6 +484,32 @@ export function StructuredOfferForm({
                 maxLength={160}
                 defaultValue={initialData?.title}
               />
+            </label>
+            <label>
+              Event (optional)
+              <select
+                name="eventId"
+                value={eventId}
+                onChange={(event) => setEventId(event.target.value)}
+                aria-describedby="structured-event-help"
+              >
+                <option value="">No event</option>
+                {eventId && !events.some(({ id }) => id === eventId) && (
+                  <option value={eventId}>Current event</option>
+                )}
+                {events.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+              <small id="structured-event-help">
+                {eventRead === "loading"
+                  ? "Loading published events…"
+                  : eventRead === "failed"
+                    ? "Published events couldn’t be loaded."
+                    : "Linked offers appear on the event page while the offer is live."}
+              </small>
             </label>
             <label>
               Summary

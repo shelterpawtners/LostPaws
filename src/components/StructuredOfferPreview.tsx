@@ -28,6 +28,7 @@ export function StructuredOfferPreview({
         {offer.business_name} · {marketSideNames[offer.market_side]}
       </p>
       <h3>{offer.title}</h3>
+      {offer.event_title && <p>Event: {offer.event_title}</p>}
       {offer.summary && <p>{offer.summary}</p>}
       {offer.details && <p className="structuredOfferText">{offer.details}</p>}
       {offer.reward_form && <p>{rewardForms[offer.reward_form]}</p>}

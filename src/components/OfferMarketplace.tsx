@@ -41,7 +41,7 @@ function usePublicOffers(
   organizationId: string | undefined,
   audience: MarketplaceAudience,
   offerId: string | undefined,
-  eventScoped: boolean,
+  eventId: string | undefined,
 ) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
@@ -52,15 +52,18 @@ function usePublicOffers(
     organizationId,
     audience,
     offerId,
-    eventScoped,
+    eventId,
     attempt,
   ]);
-  const unavailable = eventScoped || (!!offerId && !offerUuid.test(offerId));
+  const unavailable =
+    (eventId !== undefined && !offerUuid.test(eventId)) ||
+    (!!offerId && !offerUuid.test(offerId));
   useEffect(() => {
     if (!supabase || unavailable) return;
     const request = supabase.rpc("public_structured_offers", {
       p_organization_id: organizationId ?? null,
       p_market_side: marketSideFromAudience(audience),
+      ...(eventId ? { p_event_id: eventId } : {}),
     });
     let current = true;
     void Promise.resolve(
@@ -77,7 +80,7 @@ function usePublicOffers(
     return () => {
       current = false;
     };
-  }, [key, organizationId, audience, offerId, unavailable]);
+  }, [key, organizationId, audience, offerId, eventId, unavailable]);
 
   return {
     offers: unavailable ? [] : result?.key === key ? result.offers : undefined,
@@ -122,17 +125,17 @@ export function OfferMarketplace({
   const offerId = structuredOfferId ?? legacyId;
   const [params, setParams] = useSearchParams();
   const listing = !offerId && !eventId && !organizationId;
-  const linkedEvent = listing && params.has("event");
+  const linkedEvent = listing ? (params.get("event") ?? undefined) : undefined;
   const audience = params.has("channel")
     ? audienceFromChannelParam(params.get("channel"))
-    : listing && !linkedEvent
+    : listing && linkedEvent === undefined
       ? readMarketplaceAudience()
       : "all";
   const { offers, loading, failed, retry } = usePublicOffers(
     organizationId,
     offerId ? "all" : audience,
     offerId,
-    !!eventId || linkedEvent,
+    eventId ?? linkedEvent,
   );
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("ending");
@@ -252,143 +255,131 @@ export function OfferMarketplace({
           }}
         />
       </div>
-      {linkedEvent ? (
-        <StateBlock
-          state="empty"
-          title="Event-specific offers are currently unavailable."
-        >
-          <Link
-            className="marketButton marketButtonSecondary"
-            to="/marketplace"
-          >
-            Browse all current offers
-          </Link>
-        </StateBlock>
-      ) : (
-        <>
-          <div className="marketSearchBar">
-            <label className="marketSearch">
-              <Search aria-hidden="true" />
-              <span className="srOnly">Search current offers</span>
-              <input
-                value={query}
-                type="search"
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search offers"
-              />
+      {linkedEvent !== undefined && (
+        <Link className="marketButton marketButtonSecondary" to="/marketplace">
+          Browse all current offers
+        </Link>
+      )}
+      <div className="marketSearchBar">
+        <label className="marketSearch">
+          <Search aria-hidden="true" />
+          <span className="srOnly">Search current offers</span>
+          <input
+            value={query}
+            type="search"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search offers"
+          />
+        </label>
+        <ChoiceSheet label="Filters and sort">
+          <div className="marketSheetFields">
+            <label>
+              Sort by
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortKey)}
+              >
+                {Object.entries(sortLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
             </label>
-            <ChoiceSheet label="Filters and sort">
-              <div className="marketSheetFields">
-                <label>
-                  Sort by
-                  <select
-                    value={sort}
-                    onChange={(event) => setSort(event.target.value as SortKey)}
-                  >
-                    {Object.entries(sortLabels).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div
-                  className="marketView"
-                  role="group"
-                  aria-label="Marketplace view"
-                >
-                  <button
-                    type="button"
-                    className="marketButton marketButtonSecondary"
-                    aria-pressed={view === "grid"}
-                    onClick={() => setView("grid")}
-                  >
-                    <LayoutGrid aria-hidden="true" /> Grid
-                  </button>
-                  <button
-                    type="button"
-                    className="marketButton marketButtonSecondary"
-                    aria-pressed={view === "list"}
-                    onClick={() => setView("list")}
-                  >
-                    <List aria-hidden="true" /> List
-                  </button>
-                </div>
-                {query && (
-                  <button
-                    type="button"
-                    className="marketButton marketButtonSecondary"
-                    onClick={() => setQuery("")}
-                  >
-                    Clear filters
-                  </button>
-                )}
-              </div>
-            </ChoiceSheet>
+            <div
+              className="marketView"
+              role="group"
+              aria-label="Marketplace view"
+            >
+              <button
+                type="button"
+                className="marketButton marketButtonSecondary"
+                aria-pressed={view === "grid"}
+                onClick={() => setView("grid")}
+              >
+                <LayoutGrid aria-hidden="true" /> Grid
+              </button>
+              <button
+                type="button"
+                className="marketButton marketButtonSecondary"
+                aria-pressed={view === "list"}
+                onClick={() => setView("list")}
+              >
+                <List aria-hidden="true" /> List
+              </button>
+            </div>
+            {query && (
+              <button
+                type="button"
+                className="marketButton marketButtonSecondary"
+                onClick={() => setQuery("")}
+              >
+                Clear filters
+              </button>
+            )}
           </div>
-          {state ?? (
-            <>
-              <p className="marketResultCount marketCompactCount" role="status">
-                {visible.length} {visible.length === 1 ? "listing" : "listings"}
-              </p>
-              {!offers?.length ? (
-                <StateBlock
-                  state="empty"
-                  title={
-                    audience === "rave"
-                      ? "No current offers for people"
-                      : audience === "pet"
-                        ? "No current offers for pets"
-                        : "No current offers yet"
-                  }
-                >
-                  <p>Check back as businesses publish offers.</p>
-                  <Link
-                    className="marketButton marketButtonSecondary"
-                    to={
-                      audience === "rave"
-                        ? "/register?type=rave_vendor"
-                        : "/register?type=petbiz"
-                    }
-                  >
-                    List your business
-                  </Link>
-                </StateBlock>
-              ) : !visible.length ? (
-                <StateBlock
-                  state="empty"
-                  title="No current offers match that search."
-                >
-                  <button
-                    type="button"
-                    className="marketButton marketButtonSecondary"
-                    onClick={() => setQuery("")}
-                  >
-                    Clear filters
-                  </button>
-                </StateBlock>
-              ) : (
-                <section
-                  className="marketListingGroup"
-                  aria-labelledby="market-partner-offers"
-                >
-                  <h2 id="market-partner-offers">Partner offers</h2>
-                  <div
-                    className={
-                      "marketListingGrid" +
-                      (view === "list" ? " marketListingGridList" : "")
-                    }
-                  >
-                    {visible.map((offer) => (
-                      <MarketplaceOfferCard
-                        key={offer.offer_id}
-                        offer={offer}
-                      />
-                    ))}
-                  </div>
-                </section>
-              )}
-            </>
+        </ChoiceSheet>
+      </div>
+      {state ?? (
+        <>
+          <p className="marketResultCount marketCompactCount" role="status">
+            {visible.length} {visible.length === 1 ? "listing" : "listings"}
+          </p>
+          {!offers?.length ? (
+            <StateBlock
+              state="empty"
+              title={
+                linkedEvent !== undefined
+                  ? "No current offers for this event"
+                  : audience === "rave"
+                    ? "No current offers for people"
+                    : audience === "pet"
+                      ? "No current offers for pets"
+                      : "No current offers yet"
+              }
+            >
+              <p>Check back as businesses publish offers.</p>
+              <Link
+                className="marketButton marketButtonSecondary"
+                to={
+                  audience === "rave"
+                    ? "/register?type=rave_vendor"
+                    : "/register?type=petbiz"
+                }
+              >
+                List your business
+              </Link>
+            </StateBlock>
+          ) : !visible.length ? (
+            <StateBlock
+              state="empty"
+              title="No current offers match that search."
+            >
+              <button
+                type="button"
+                className="marketButton marketButtonSecondary"
+                onClick={() => setQuery("")}
+              >
+                Clear filters
+              </button>
+            </StateBlock>
+          ) : (
+            <section
+              className="marketListingGroup"
+              aria-labelledby="market-partner-offers"
+            >
+              <h2 id="market-partner-offers">Partner offers</h2>
+              <div
+                className={
+                  "marketListingGrid" +
+                  (view === "list" ? " marketListingGridList" : "")
+                }
+              >
+                {visible.map((offer) => (
+                  <MarketplaceOfferCard key={offer.offer_id} offer={offer} />
+                ))}
+              </div>
+            </section>
           )}
         </>
       )}

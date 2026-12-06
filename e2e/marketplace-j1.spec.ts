@@ -146,6 +146,8 @@ function offer(
     ends_at: null,
     disclosure: null,
     destination_url: null,
+    event_id: null,
+    event_title: null,
     image_path: null,
     published_at: "2026-02-01T12:00:00Z",
     scope_kind: "all",
@@ -188,6 +190,7 @@ type Options = {
   empty?: boolean;
   claimError?: string;
   photo?: boolean;
+  eventOffer?: boolean;
   claimPet?: string;
   oauth?: "success" | "cancel" | "expired" | "recovery" | "back";
   sessionDelay?: Promise<void>;
@@ -245,11 +248,17 @@ async function install(page: Page, options: Options = {}) {
       return json(
         route,
         rows
+          .map((row) =>
+            options.eventOffer && row.offer_id === petId
+              ? { ...row, event_id: eventId, event_title: "Fixture event" }
+              : row,
+          )
           .filter(
             (row) =>
               (!args.p_market_side || row.market_side === args.p_market_side) &&
               (!args.p_organization_id ||
                 row.organization_id === args.p_organization_id) &&
+              (!args.p_event_id || row.event_id === args.p_event_id) &&
               (!offerFilter || offerFilter === "eq." + row.offer_id),
           )
           .map((row) => {
@@ -693,18 +702,22 @@ for (const [backend, expected] of [
   });
 }
 
-test("event links explain missing event scope and a converted offer keeps its old URL", async ({
+test("event links filter structured offers and a converted offer keeps its old URL", async ({
   page,
 }) => {
-  const mock = await install(page, { photo: true });
+  const mock = await install(page, { photo: true, eventOffer: true });
   await page.goto("/events/" + eventId);
   await expect(
     page.getByRole("heading", { name: "Offers for this event" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Event-specific offers are currently unavailable."),
-  ).toBeVisible();
-  expect(mock.reads()).toBe(0);
+  const eventOffers = page.getByRole("region", {
+    name: "Offers for this event",
+  });
+  await expect(eventOffers.getByRole("article")).toHaveCount(1);
+  await expect(eventOffers.getByRole("link", { name: benefit })).toBeVisible();
+  expect(mock.requests).toContainEqual(
+    expect.objectContaining({ p_event_id: eventId }),
+  );
   await page.getByRole("link", { name: /See all in Marketplace/ }).click();
   await expect(page).toHaveURL(/\/marketplace$/);
   const card = page.getByRole("article").filter({ hasText: benefit });
@@ -719,11 +732,11 @@ test("event links explain missing event scope and a converted offer keeps its ol
     new RegExp(imagePath + "$"),
   );
   await page.goto("/marketplace?event=" + eventId + "&channel=pet");
-  await expect(
-    page.getByRole("heading", {
-      name: "Event-specific offers are currently unavailable.",
-    }),
-  ).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: benefit })).toBeVisible();
+  expect(mock.requests).toContainEqual(
+    expect.objectContaining({ p_event_id: eventId, p_market_side: "pets" }),
+  );
   await page.getByRole("link", { name: "Browse all current offers" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
 });

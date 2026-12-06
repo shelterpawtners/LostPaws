@@ -217,6 +217,9 @@ export function makeStructuredDraft({
         starts_at: start,
         ends_at: end,
         destination_url: url || null,
+        ...(form.has("eventId")
+          ? { event_id: text(form, "eventId") || null }
+          : {}),
         applicability: applicability as keyof typeof applicabilityNames,
         ...readClaimLimits(form),
         scope: formScope(scopeKind, form),
