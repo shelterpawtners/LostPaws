@@ -250,6 +250,11 @@
   background: #fff6e5;
 }
 
+.managedOfferStatus[data-tone="scheduled"] {
+  color: var(--secondary);
+  background: #e8f7f6;
+}
+
 .managedOfferStatus[data-tone="draft"] {
   color: var(--primary);
   background: #f0ecfb;

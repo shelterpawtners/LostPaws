@@ -58,7 +58,9 @@ export function BusinessOfferActions({
       ? { label: "Draft", tone: "draft" }
       : offer.status === "suspended"
         ? { label: "Paused", tone: "paused" }
-        : { label: "Live", tone: "live" };
+        : current.status === "scheduled"
+          ? { label: "Scheduled", tone: "scheduled" }
+          : { label: "Live", tone: "live" };
   const live = published ? current : undefined;
   const endText = live
     ? live.ends_at
