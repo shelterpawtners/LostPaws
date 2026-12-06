@@ -1,0 +1,238 @@
+﻿import { expect, test, type Page } from "@playwright/test";
+import {
+  blocked,
+  blockEverythingElse,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
+
+const pet = {
+  id: "10000000-0000-4000-8000-000000000403",
+  name: "Juniper",
+  species: "dog",
+  breed: "Collie",
+  record_status: "active",
+  life_status: "living",
+};
+const organization = {
+  id: "20000000-0000-4000-8000-000000000403",
+  public_name: "Fern Pet Care",
+  organization_type: "pet_business",
+  status: "active",
+};
+const offerId = "30000000-0000-4000-8000-000000000403";
+const offerPath = "/offers/structured/" + offerId;
+const offerTitle = "Weekend grooming savings";
+const fixtures: Record<string, unknown[]> = {
+  guardianships: [{ relationship: "primary", pets: pet }],
+  organizations: [organization],
+  organization_memberships: [
+    {
+      organization_id: organization.id,
+      organizations: organization,
+      role: "owner",
+    },
+  ],
+  organization_market_sides: [{ market_side: "pets", status: "active" }],
+  organization_partner_profiles: [
+    { public_description: "Pet grooming and care." },
+  ],
+  user_roles: [{ role_code: "guardian" }],
+};
+
+async function installFixtures(page: Page) {
+  await blockEverythingElse(page);
+  await mockBackend(page, async (route, path, method) => {
+    const name = path.split("/").at(-1) ?? "";
+    if (method === "POST" && name === "public_structured_offers") {
+      await json(route, [
+        {
+          offer_id: offerId,
+          offer_version_id: offerId,
+          business_name: organization.public_name,
+          market_side: "pets",
+          title: offerTitle,
+          summary: "Save on a weekend self-service pet wash.",
+          terms: "Show your code at the counter before paying.",
+          applicability: ["all_organization_locations"],
+          published_at: "2026-01-01T12:00:00Z",
+          ends_at: "2098-06-30T23:30:00Z",
+          scope_kind: "all",
+          scope_item_names: [],
+          reward_form: "standard_only",
+          standard_benefit: { kind: "percent_off", percent_bps: 1000 },
+        },
+      ]);
+      return true;
+    }
+    if (method === "POST" && name === "claim_structured_offer") {
+      await json(route, [
+        { tier_applied: "standard", redeem_code: "1".repeat(64) },
+      ]);
+      return true;
+    }
+    if (method === "POST" && name === "public_partner_impact_summary") {
+      await json(route, null);
+      return true;
+    }
+    if (method === "POST" && name === "guardian_activity_feed") {
+      await json(route, []);
+      return true;
+    }
+    if (method !== "GET" || !path.startsWith("/rest/v1/")) return false;
+    const query = new URL(route.request().url()).searchParams;
+    const values =
+      name === "user_roles" && query.has("role_code")
+        ? []
+        : (fixtures[name] ?? []);
+    const acceptsObject = route
+      .request()
+      .headers()
+      .accept?.includes("vnd.pgrst.object");
+    await json(route, acceptsObject ? (values[0] ?? null) : values);
+    return true;
+  });
+}
+
+async function layoutIssues(page: Page) {
+  return page.evaluate(() => {
+    const issues: string[] = [];
+    const viewport = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > viewport + 1) {
+      issues.push("Document scrolls horizontally");
+    }
+
+    const controls = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        "main button, main input, main select, main textarea, main summary, main a",
+      ),
+    ).flatMap((element) => {
+      let details = element.closest("details:not([open])");
+      while (details) {
+        if (!details.querySelector(":scope > summary")?.contains(element))
+          return [];
+        details = details.parentElement?.closest("details:not([open])") ?? null;
+      }
+      const box = element.getBoundingClientRect();
+      if (
+        box.width < 2 ||
+        box.height < 2 ||
+        getComputedStyle(element).visibility !== "visible"
+      ) {
+        return [];
+      }
+      const label =
+        element.getAttribute("aria-label") ||
+        element.textContent?.trim().replace(/\s+/g, " ").slice(0, 80) ||
+        element.getAttribute("name") ||
+        element.tagName;
+      if (box.left < -1 || box.right > viewport + 1) {
+        issues.push(`Control outside viewport: ${label}`);
+      }
+      for (
+        let parent = element.parentElement;
+        parent;
+        parent = parent.parentElement
+      ) {
+        if (
+          !["hidden", "clip", "auto", "scroll"].includes(
+            getComputedStyle(parent).overflowX,
+          )
+        )
+          continue;
+        const bounds = parent.getBoundingClientRect();
+        if (box.left < bounds.left - 1 || box.right > bounds.right + 1) {
+          issues.push(`Control clipped by container: ${label}`);
+          break;
+        }
+      }
+      if (
+        element.matches("button, summary") &&
+        element.scrollWidth > element.clientWidth + 1
+      ) {
+        issues.push(`Control content clipped: ${label}`);
+      }
+      return [{ element, box, label }];
+    });
+
+    for (const [index, first] of controls.entries()) {
+      for (const second of controls.slice(index + 1)) {
+        if (
+          first.element.contains(second.element) ||
+          second.element.contains(first.element)
+        )
+          continue;
+        const width =
+          Math.min(first.box.right, second.box.right) -
+          Math.max(first.box.left, second.box.left);
+        const height =
+          Math.min(first.box.bottom, second.box.bottom) -
+          Math.max(first.box.top, second.box.top);
+        if (width > 2 && height > 2)
+          issues.push(`Controls overlap: ${first.label} and ${second.label}`);
+      }
+    }
+    return issues;
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`R4 journeys fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await installFixtures(page);
+
+    async function check(screen: string) {
+      if (width === 390 || width === 1280) {
+        await info.attach(`${screen}-${width}.png`, {
+          body: await page.screenshot({ animations: "disabled" }),
+          contentType: "image/png",
+        });
+      }
+      expect.soft(await layoutIssues(page), screen).toEqual([]);
+    }
+
+    await page.goto("/marketplace");
+    await expect(
+      page.getByRole("link", { name: new RegExp(offerTitle) }),
+    ).toBeVisible();
+    await check("marketplace");
+
+    await page.goto(offerPath);
+    await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
+    await check("offer-detail");
+    await page.getByRole("button", { name: "Get my code" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Your private code" }),
+    ).toBeFocused();
+    await check("claim-result");
+
+    await page.goto("/business");
+    await expect(page.getByLabel("Public description")).toBeEditable();
+    await check("partner-profile");
+
+    await page.goto("/partner/offers");
+    await page.getByRole("button", { name: "Create structured offer" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Benefits and eligibility" }),
+    ).toBeVisible();
+    await check("offer-builder");
+
+    await page.goto("/pets/" + pet.id);
+    await expect(
+      page.getByRole("heading", { name: pet.name, exact: true }),
+    ).toBeVisible();
+    await check("pawsport");
+
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("link", { name: "Open Juniper" }),
+    ).toBeVisible();
+    await check("dashboard");
+
+    expect(blocked).toEqual([]);
+  });
+}

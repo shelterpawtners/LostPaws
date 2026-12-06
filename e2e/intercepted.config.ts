@@ -23,6 +23,7 @@ export default defineConfig({
     "business-catalog.spec.ts",
     "structured-offer.spec.ts",
     "event-field-help.spec.ts",
+    "r4-responsive-layout.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
