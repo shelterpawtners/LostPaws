@@ -1,6 +1,6 @@
 # CL-05: Connected Communities and the Royal Oak pilot
 
-**Status: PROPOSED contract, awaiting founder approval.** Authority to design: [#325 approval](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479), [#400 activation](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7462461452). Architecture and contract preparation only; no implementation is authorized by this document. Not part of the R4 release candidate.
+**Status: APPROVED by the founder 2026-12-06 ([#400](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7463433538)), with the proposed defaults below.** Authority to design: [#325 approval](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479), [#400 activation](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7462461452). Architecture and contract preparation only; no implementation is authorized by this document. Not part of the R4 release candidate.
 
 ## Goal
 

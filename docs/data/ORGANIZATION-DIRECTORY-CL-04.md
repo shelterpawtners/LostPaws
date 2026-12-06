@@ -1,6 +1,6 @@
 # CL-04: organization directory and verified ownership claims
 
-**Status: PROPOSED contract, awaiting founder approval.** Authority to design: [#325 approval](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479), [#400 activation](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7462461452). Implementation (Claude: schema, RLS, RPCs; Codex: CX-08 UI) starts only after this contract is approved on #400. Not part of the R4 release candidate.
+**Status: APPROVED by the founder 2026-12-06 ([#400](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7463433538)), with the proposed defaults below.** Authority to design: [#325 approval](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479), [#400 activation](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7462461452). Implementation (Claude: schema, RLS, RPCs; Codex: CX-08 UI) starts only after this contract is approved on #400. Not part of the R4 release candidate.
 
 ## Problem
 

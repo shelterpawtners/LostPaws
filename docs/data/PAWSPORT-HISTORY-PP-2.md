@@ -1,6 +1,6 @@
 # CL-06: PawsPort PP-2 offer history (contract)
 
-**Status: PROPOSED contract, awaiting architecture approval** ([#398 activation](https://github.com/shelterpawtners/LostPaws/issues/398#issuecomment-7462461820), [#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479)). Implementation and the Codex CX-11 handoff start only after approval on #398. Not part of the R4 release candidate. **No monetary savings**: OD-003 (verified-savings standard) is still open, so this contract returns no savings amounts or totals.
+**Status: APPROVED by the founder 2026-12-06 ([#398](https://github.com/shelterpawtners/LostPaws/issues/398#issuecomment-7463433785)), with default P-PP2-1 (own claims only)** ([#398 activation](https://github.com/shelterpawtners/LostPaws/issues/398#issuecomment-7462461820), [#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479)). Implementation and the Codex CX-11 handoff start only after approval on #398. Not part of the R4 release candidate. **No monetary savings**: OD-003 (verified-savings standard) is still open, so this contract returns no savings amounts or totals.
 
 ## What PP-1, IF-05 and D7 already give (reused)
 
