@@ -23,7 +23,7 @@ grant all on t_ids to authenticated, anon;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 insert into t_ids(k, v, o) select 'a', offer_version_id, offer_id from public.create_structured_offer('2d800000-0000-4000-8000-000000000001', 'people',
-  '{"title":"Fest sticker","summary":"S","terms":"T","scope":{"kind":"all"},"reward_form":"greater_value","event_id":"2e800000-0000-4000-8000-000000000001",
+  '{"title":"Fest sticker","open_ended":true,"summary":"S","terms":"T","scope":{"kind":"all"},"reward_form":"greater_value","event_id":"2e800000-0000-4000-8000-000000000001",
     "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
 select is((select event_id from public.offer_versions where id = (select v from t_ids where k = 'a')),
   '2e800000-0000-4000-8000-000000000001'::uuid, 'a new offer can name its event');

@@ -121,7 +121,7 @@ insert into public.organization_market_sides(organization_id, market_side, statu
 create function pg_temp.publish_offer(p_org uuid, p_title text, p_extra jsonb default '{}') returns uuid language plpgsql as $f$
 declare v uuid; r integer;
 begin
-  select offer_version_id, draft_revision into v, r from public.create_structured_offer(p_org, 'pets', jsonb_build_object(
+  select offer_version_id, draft_revision into v, r from public.create_structured_offer(p_org, 'pets', jsonb_build_object('open_ended', true, 
     'title', p_title, 'summary', 'QA offer', 'terms', 'QA terms', 'redemption_instructions', 'Show the private code.',
     'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
@@ -164,6 +164,8 @@ select is(
 );
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+-- D5: the business validates a code before confirming it.
+select count(*) from feed_test, public.validate_redemption_code(feed_test.code);
 update feed_test set redemption_id=public.confirm_redemption(code,null);
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);

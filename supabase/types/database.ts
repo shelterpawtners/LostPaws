@@ -2577,6 +2577,7 @@ export type Database = {
           event_id: string | null
           id: string
           offer_id: string
+          open_ended: boolean
           per_pet_limit: number | null
           per_user_limit: number | null
           published_at: string | null
@@ -2602,6 +2603,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           offer_id: string
+          open_ended?: boolean
           per_pet_limit?: number | null
           per_user_limit?: number | null
           published_at?: string | null
@@ -2627,6 +2629,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           offer_id?: string
+          open_ended?: boolean
           per_pet_limit?: number | null
           per_user_limit?: number | null
           published_at?: string | null
@@ -6811,6 +6814,12 @@ export type Database = {
           benefit: Json
           claim_id: string
           expires_at: string
+          offer_ends_at: string
+          offer_open_ended: boolean
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
           redeem_code: string
           tier_applied: string
         }[]
@@ -7008,6 +7017,39 @@ export type Database = {
           responder_token: string
         }[]
       }
+      offer_claim_details: {
+        Args: { p_claim_id?: string }
+        Returns: {
+          applicability: string[]
+          benefit: Json
+          business_name: string
+          claim_id: string
+          claimed_at: string
+          claimed_item_name: string
+          expires_at: string
+          offer_details: string
+          offer_disclosure: string
+          offer_ends_at: string
+          offer_id: string
+          offer_open_ended: boolean
+          offer_published_at: string
+          offer_starts_at: string
+          offer_summary: string
+          offer_terms: string
+          offer_title: string
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
+          redemption_instructions: string
+          scope_group_name: string
+          scope_item_names: string[]
+          scope_kind: string
+          status: string
+          tier_applied: string
+          version_number: number
+        }[]
+      }
       partner_impact_summary: {
         Args: { p_organization_id: string }
         Returns: Json
@@ -7120,6 +7162,7 @@ export type Database = {
           market_side: string
           offer_id: string
           offer_version_id: string
+          open_ended: boolean
           organization_id: string
           per_guardian_limit: number
           per_pet_limit: number
@@ -7401,6 +7444,32 @@ export type Database = {
           changed: boolean
           draft_revision: number
           offer_version_id: string
+          version_number: number
+        }[]
+      }
+      structured_offer_change_events: {
+        Args: { p_offer_id: string }
+        Returns: {
+          action: string
+          actor_kind: string
+          actor_name: string
+          details: Json
+          occurred_at: string
+          offer_version_id: string
+        }[]
+      }
+      structured_offer_history: {
+        Args: { p_offer_id: string }
+        Returns: {
+          changed_fields: string[]
+          created_at: string
+          created_by_kind: string
+          created_by_name: string
+          is_current: boolean
+          offer_version_id: string
+          published_at: string
+          status: string
+          terms: Json
           version_number: number
         }[]
       }

@@ -45,7 +45,8 @@ grant all on t_ids, t_codes to authenticated, anon;
 create function pg_temp.publish(p_k text, p_side text, p_draft jsonb) returns void language plpgsql as $$
 declare v uuid; r integer;
 begin
-  select offer_version_id, draft_revision into v, r from public.create_structured_offer('2d500000-0000-4000-8000-000000000001', p_side, p_draft);
+  select offer_version_id, draft_revision into v, r from public.create_structured_offer('2d500000-0000-4000-8000-000000000001', p_side,
+    case when p_draft ? 'ends_at' then p_draft else p_draft || '{"open_ended":true}' end);
   insert into t_ids values (p_k, (select offer_id from public.offer_versions where id = v));
   perform public.acknowledge_structured_offer_terms(v, r);
   perform public.publish_structured_offer(v, r + 1);

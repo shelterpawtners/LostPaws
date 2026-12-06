@@ -17,7 +17,7 @@ grant all on t_ids to authenticated, anon;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 insert into t_ids select 'v1', offer_version_id from public.create_structured_offer('2d200000-0000-4000-8000-000000000001', 'pets',
-  '{"title":"Limited","summary":"S","terms":"T","redemption_instructions":"Ask","scope":{"kind":"all"},"reward_form":"greater_value",
+  '{"title":"Limited","open_ended":true,"summary":"S","terms":"T","redemption_instructions":"Ask","scope":{"kind":"all"},"reward_form":"greater_value",
     "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":1500}},
     "per_guardian_limit":1,"per_pet_limit":2,"availability_limit":50}');
 select results_eq($$select per_user_limit, per_pet_limit, availability_limit from public.offer_versions where id = (select v from t_ids where k = 'v1')$$,
