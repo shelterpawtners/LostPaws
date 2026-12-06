@@ -7,6 +7,7 @@ import {
   type StructuredDraft,
   type StructuredScope,
 } from "./structured-offer";
+import { readClaimLimits } from "./offer-claim-limits";
 import type { MarketSide } from "./business-catalog";
 
 export const defaultApplicability = "online";
@@ -21,7 +22,7 @@ export const rewardKindNames: Record<OfferKind, string> = {
   percent_off: "Percentage off",
   amount_off: "Amount off",
   free_item: "Free item",
-  buy_x_get_y: "Buy one, get a reward",
+  buy_x_get_y: "Buy X, get a reward",
 };
 
 type DraftInput = {
@@ -68,14 +69,14 @@ function formScope(
   return { kind, item_ids: itemIds };
 }
 
-function wholeQuantity(value: string) {
+function wholeQuantity(value: string, label = "reward quantity") {
   const quantity = /^\d+$/.test(value) ? Number(value) : NaN;
   if (
     !Number.isSafeInteger(quantity) ||
     quantity < 1 ||
     quantity > 2_147_483_647
   ) {
-    throw new Error("Enter a positive whole number for the reward quantity.");
+    throw new Error(`Enter a positive whole number for the ${label}.`);
   }
   return quantity;
 }
@@ -122,9 +123,12 @@ function formBenefits(
     };
   }
 
-  const certified = wholeQuantity(certifiedText);
   const standard =
     rewardForm === "certified_only" ? null : wholeQuantity(standardText);
+  const certified =
+    kind === "buy_x_get_y" && standard !== null
+      ? wholeQuantity(String(standard * 2), "doubled certified reward quantity")
+      : wholeQuantity(certifiedText);
   if (standard !== null && certified !== standard * 2) {
     throw new Error(
       "Enter a certified quantity that is exactly twice the standard quantity.",
@@ -143,12 +147,16 @@ function formBenefits(
   if (kind === "buy_x_get_y" && (!discount || discount > 10_000)) {
     throw new Error("Enter a reward discount above 0% and up to 100%.");
   }
+  const buyQuantity =
+    kind === "buy_x_get_y"
+      ? wholeQuantity(text(form, "buyQuantity"), "purchase quantity")
+      : 0;
   const tier = (reward_quantity: number): StructuredBenefit =>
     kind === "free_item"
       ? { kind, reward_quantity, ...item }
       : {
           kind,
-          buy_quantity: 1,
+          buy_quantity: buyQuantity,
           reward_quantity,
           get_discount_bps: discount ?? 0,
           ...item,
@@ -210,6 +218,7 @@ export function makeStructuredDraft({
         ends_at: end,
         destination_url: url || null,
         applicability: applicability as keyof typeof applicabilityNames,
+        ...readClaimLimits(form),
         scope: formScope(scopeKind, form),
         reward_form: rewardForm,
         benefits: formBenefits(form, rewardForm, benefitKind),

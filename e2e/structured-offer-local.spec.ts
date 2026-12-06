@@ -119,9 +119,12 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .selectOption("doubled");
   await page
     .getByRole("combobox", { name: "Benefit type" })
-    .selectOption("free_item");
+    .selectOption("buy_x_get_y");
   await page.getByLabel("Standard reward quantity").fill("1");
-  await page.getByLabel("Certified reward quantity").fill("2");
+  await page.getByLabel("Purchase quantity").fill("3");
+  await page.getByLabel("Claims per Guardian (optional)").fill("2");
+  await page.getByLabel("Claims per pet (optional)").fill("1");
+  await page.getByLabel("Total claims available (optional)").fill("12");
   await page
     .getByRole("combobox", { name: "Reward item", exact: true })
     .selectOption(item.data!.item_id);
@@ -133,8 +136,15 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .fill("Show this offer at checkout.");
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
-  await expect(preview.getByText("Get 1 free item (Nail trim)")).toBeVisible();
-  await expect(preview.getByText("Get 2 free items (Nail trim)")).toBeVisible();
+  await expect(
+    preview.getByText("Buy 3, get 1 free (Nail trim)"),
+  ).toBeVisible();
+  await expect(
+    preview.getByText("Buy 3, get 2 free (Nail trim)"),
+  ).toBeVisible();
+  await expect(
+    preview.getByRole("region", { name: "Claim limits" }),
+  ).toContainText("Total claims available 12");
 
   const bindings = await owner
     .from("offer_market_sides")
@@ -161,6 +171,15 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await page.reload();
   await page.getByRole("button", { name: `Edit draft ${title}` }).click();
   await expect(page.getByLabel("Offer title")).toHaveValue(title);
+  await expect(page.getByLabel("Purchase quantity")).toHaveValue("3");
+  await expect(page.getByLabel("Claims per Guardian (optional)")).toHaveValue(
+    "2",
+  );
+  await expect(page.getByLabel("Claims per pet (optional)")).toHaveValue("1");
+  await expect(
+    page.getByLabel("Total claims available (optional)"),
+  ).toHaveValue("12");
+  await page.getByLabel("Claims per pet (optional)").clear();
   await expect(
     page.getByRole("combobox", { name: "Catalog group" }),
   ).toHaveValue(group.data!.group_id);
@@ -193,8 +212,17 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
       terms: "Book a grooming appointment before checkout.",
       scope_group_name: "Grooming",
       reward_form: "doubled",
-      standard_benefit: expect.objectContaining({ reward_quantity: 1 }),
-      certified_benefit: expect.objectContaining({ reward_quantity: 2 }),
+      per_guardian_limit: 2,
+      per_pet_limit: null,
+      availability_limit: 12,
+      standard_benefit: expect.objectContaining({
+        buy_quantity: 3,
+        reward_quantity: 1,
+      }),
+      certified_benefit: expect.objectContaining({
+        buy_quantity: 3,
+        reward_quantity: 2,
+      }),
     }),
   ]);
   const legacy = await visitor.rpc("public_active_offers", {
@@ -206,10 +234,22 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   ).toBe(false);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
   await page.getByRole("button", { name: `View offer ${title}` }).click();
-  await expect(preview.getByText("Get 2 free items (Nail trim)")).toBeVisible();
+  await expect(
+    preview.getByText("Buy 3, get 2 free (Nail trim)"),
+  ).toBeVisible();
   await expect(
     preview.getByRole("button", { name: "Publish offer" }),
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Back to partner offers" }).click();
   await expect(page.getByText("Your offers (0)")).toBeVisible();
+  await page.goto("/marketplace?channel=pet");
+  const offerLink = page.getByRole("link", { name: title, exact: true });
+  const card = page.getByRole("article").filter({ has: offerLink });
+  await expect(card).toContainText("Buy 3, get 1 free (Nail trim)");
+  await expect(card).toContainText("Buy 3, get 2 free (Nail trim)");
+  await offerLink.click();
+  const limits = page.getByRole("region", { name: "Claim limits" });
+  await expect(limits).toContainText("Claims per Guardian 2");
+  await expect(limits).toContainText("Total claims available 12");
+  await expect(limits.getByText("Claims per pet")).toHaveCount(0);
 });

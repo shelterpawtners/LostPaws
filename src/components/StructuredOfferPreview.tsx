@@ -1,3 +1,4 @@
+import { OfferClaimLimits } from "./OfferClaimLimits";
 import { marketSideNames } from "../lib/business-catalog";
 import {
   applicabilityNames,
@@ -82,6 +83,7 @@ export function StructuredOfferPreview({
           </dd>
         </div>
       </dl>
+      <OfferClaimLimits limits={offer} headingLevel={4} />
       {offer.terms && (
         <>
           <h4>Merchant terms</h4>

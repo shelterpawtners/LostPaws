@@ -1,5 +1,6 @@
 import type { MarketSide } from "./business-catalog";
-import { formatMoneyMinor } from "./currency";
+import { benefitDescription as describeBenefit } from "./offer-benefits";
+import type { ClaimLimits } from "./offer-claim-limits";
 
 export const structuredOfferPath = "/partner/offers/structured";
 
@@ -32,7 +33,7 @@ export type StructuredScope =
   | { kind: "group"; group_id: string; confirm_reconnection?: boolean }
   | { kind: "items"; item_ids: string[] };
 
-export type StructuredDraft = {
+export type StructuredDraft = Partial<ClaimLimits> & {
   title?: string;
   summary?: string;
   details?: string | null;
@@ -89,7 +90,7 @@ export type PublicBenefit = {
   get_discount_bps: number | null;
   free_item_label: string | null;
 };
-export type StructuredOfferPreview = {
+export type StructuredOfferPreview = ClaimLimits & {
   offer_id: string;
   offer_version_id: string;
   version_number: number;
@@ -209,7 +210,7 @@ export function offerOperationFailure(error: unknown) {
       return {
         stale: false,
         message:
-          "Some offer details were refused. Check the dates, link and reward values.",
+          "Some offer details were refused. Check the dates, link, reward values and claim limits.",
         issues,
       };
     case "23503":
@@ -245,31 +246,9 @@ export function toHundredths(value: string): number | null {
 }
 
 export function benefitDescription(benefit: PublicBenefit | null) {
-  if (!benefit) return "No benefit for this eligibility tier.";
-  const item = benefit.free_item_label;
-  const quantity = benefit.reward_quantity;
-  switch (benefit.kind) {
-    case "percent_off":
-      return benefit.percent_bps === null
-        ? "Value pending"
-        : `${benefit.percent_bps / 100}% off`;
-    case "amount_off":
-      if (benefit.amount_minor === null || !benefit.currency_code)
-        return "Value pending";
-      if (benefit.currency_code === "USD")
-        return `${formatMoneyMinor(benefit.amount_minor)} off`;
-      return `${benefit.amount_minor} ${benefit.currency_code} minor units off`;
-    case "free_item":
-      return `Get ${quantity} free ${quantity === 1 ? "item" : "items"}${item ? ` (${item})` : ""}`;
-    case "buy_x_get_y": {
-      const percent =
-        benefit.get_discount_bps === null
-          ? null
-          : benefit.get_discount_bps / 100;
-      const reward = percent === 100 ? "free" : `at ${percent}% off`;
-      return `Buy ${benefit.buy_quantity}, get ${quantity} ${reward}${item ? ` (${item})` : ""}`;
-    }
-  }
+  return benefit
+    ? (describeBenefit(benefit) ?? "Value pending")
+    : "No benefit for this eligibility tier.";
 }
 
 export function localOfferDate(iso: string | null | undefined) {

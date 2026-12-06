@@ -30,6 +30,7 @@ import {
   rewardKinds,
   type OfferKind,
 } from "../lib/structured-offer-form";
+import { claimLimitFields } from "../lib/offer-claim-limits";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 
 export type ExistingOfferDraft = DraftRevision & {
@@ -536,6 +537,28 @@ export function StructuredOfferForm({
               end date.
             </p>
           </section>
+          <section
+            className="panel structuredOfferPanel"
+            aria-labelledby="structured-limits-title"
+          >
+            <h2 id="structured-limits-title">Claim limits</h2>
+            <p>
+              Leave any field empty for no limit. Limits apply to this offer
+              version when claiming opens.
+            </p>
+            <div className="structuredOfferColumns">
+              {claimLimitFields.map(({ key, label }) => (
+                <label key={key}>
+                  {label} (optional)
+                  <input
+                    name={key}
+                    inputMode="numeric"
+                    defaultValue={initialData?.[key] ?? ""}
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
           <button className="btn" type="submit" disabled={!!error?.stale}>
             {busy === "preview" ? "Saving…" : "Save and preview"}
           </button>
@@ -624,6 +647,8 @@ function RewardInputs({
   setRewardPick: (id: string) => void;
 }) {
   const numeric = kind === "percent_off" || kind === "amount_off";
+  const derivesCertifiedQuantity =
+    reward === "doubled" && kind === "buy_x_get_y";
   const currency =
     initial?.certified?.kind === "amount_off"
       ? initial.certified.currency_code
@@ -653,36 +678,52 @@ function RewardInputs({
             />
           </label>
         )}
-        <label>
-          Certified {valueLabel}
-          <input
-            name="certifiedValue"
-            required
-            inputMode={numeric ? "decimal" : "numeric"}
-            defaultValue={benefitInputValue(certified)}
-          />
-        </label>
+        {!derivesCertifiedQuantity && (
+          <label>
+            Certified {valueLabel}
+            <input
+              name="certifiedValue"
+              required
+              inputMode={numeric ? "decimal" : "numeric"}
+              defaultValue={benefitInputValue(certified)}
+            />
+          </label>
+        )}
       </div>
       {reward === "doubled" && (
         <p>
-          Use the same reward for both tiers. The certified quantity must be
-          exactly twice the standard quantity.
+          {derivesCertifiedQuantity
+            ? "Both tiers share the purchase quantity, discount and reward item. The certified reward quantity is twice the standard quantity."
+            : "Use the same reward for both tiers. The certified quantity must be exactly twice the standard quantity."}
         </p>
       )}
       {kind === "buy_x_get_y" && (
-        <label>
-          Reward discount (%)
-          <input
-            name="rewardDiscount"
-            required
-            inputMode="decimal"
-            defaultValue={
-              certified?.kind === "buy_x_get_y"
-                ? certified.get_discount_bps / 100
-                : 100
-            }
-          />
-        </label>
+        <div className="structuredOfferColumns">
+          <label>
+            Purchase quantity
+            <input
+              name="buyQuantity"
+              required
+              inputMode="numeric"
+              defaultValue={
+                certified?.kind === "buy_x_get_y" ? certified.buy_quantity : 1
+              }
+            />
+          </label>
+          <label>
+            Reward discount (%)
+            <input
+              name="rewardDiscount"
+              required
+              inputMode="decimal"
+              defaultValue={
+                certified?.kind === "buy_x_get_y"
+                  ? certified.get_discount_bps / 100
+                  : 100
+              }
+            />
+          </label>
+        </div>
       )}
       {!numeric && (
         <>
@@ -721,7 +762,6 @@ function RewardInputs({
               />
             </label>
           )}
-          {kind === "buy_x_get_y" && <p>One purchase is required.</p>}
         </>
       )}
     </>

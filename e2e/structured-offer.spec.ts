@@ -237,6 +237,9 @@ async function install(
             summary: draft.summary ?? null,
             details: draft.details ?? null,
             terms: draft.terms ?? null,
+            per_guardian_limit: draft.per_guardian_limit ?? null,
+            per_pet_limit: draft.per_pet_limit ?? null,
+            availability_limit: draft.availability_limit ?? null,
             redemption_instructions: draft.redemption_instructions ?? null,
             disclosure: draft.disclosure ?? null,
             destination_url: draft.destination_url ?? null,
@@ -473,7 +476,16 @@ for (const width of [390, 768, 1280]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await install(page);
     await startOffer(page, { side: "people", scope: "all" });
-    await fillPercentOffer(page);
+    await page
+      .getByRole("combobox", { name: "Reward form" })
+      .selectOption("doubled");
+    await page
+      .getByRole("combobox", { name: "Benefit type" })
+      .selectOption("buy_x_get_y");
+    await page.getByLabel("Standard reward quantity").fill("2");
+    await page.getByLabel("Purchase quantity").fill("3");
+    await page.getByLabel("Claims per Guardian (optional)").fill("2");
+    await page.getByLabel("Total claims available (optional)").fill("20");
     await page.getByRole("button", { name: "Save and preview" }).focus();
     await page.keyboard.press("Enter");
     const form = page.getByRole("region", { name: "Structured offer builder" });
@@ -487,6 +499,15 @@ for (const width of [390, 768, 1280]) {
       'region "Certified Shelter Pet benefit"',
     );
     expect(accessibilityTree).toContain("verified shelter adoption");
+    await expect(
+      preview.getByText("Buy 3, get 2 free", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      preview.getByText("Buy 3, get 4 free", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      preview.getByRole("region", { name: "Claim limits" }),
+    ).toContainText("Claims per Guardian 2");
     expect(
       await form.evaluate(
         (element) => element.scrollWidth <= element.clientWidth,
@@ -514,3 +535,35 @@ for (const width of [390, 768, 1280]) {
     ).toBeFocused();
   });
 }
+
+test("refuses invalid claim limits and saves a certified-only buy-X reward", async ({
+  page,
+}) => {
+  const fixture = await install(page);
+  await startOffer(page, { side: "people", scope: "all" });
+  await page
+    .getByRole("combobox", { name: "Reward form" })
+    .selectOption("certified_only");
+  await page
+    .getByRole("combobox", { name: "Benefit type" })
+    .selectOption("buy_x_get_y");
+  await page.getByLabel("Purchase quantity").fill("5");
+  await page.getByLabel("Certified reward quantity").fill("2");
+  await page.getByLabel("Claims per pet (optional)").fill("1.5");
+  await page.getByRole("button", { name: "Save and preview" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Claims per pet must be a whole number",
+  );
+  expect(fixture.requests).toEqual([]);
+  await page.getByLabel("Claims per pet (optional)").clear();
+  await page.getByRole("button", { name: "Save and preview" }).click();
+  await expect(
+    page.getByRole("region", { name: "Offer preview" }),
+  ).toContainText("Buy 5, get 2 free");
+  expect(fixture.draft()).toMatchObject({
+    per_guardian_limit: null,
+    per_pet_limit: null,
+    availability_limit: null,
+    benefits: { standard: null, certified: { buy_quantity: 5 } },
+  });
+});

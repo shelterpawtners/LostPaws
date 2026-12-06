@@ -107,7 +107,7 @@ describe("structured offer form", () => {
       draft(
         makeForm({
           standardValue: "2",
-          certifiedValue: "4",
+          buyQuantity: "3",
           rewardLabel: "Treat",
           rewardDiscount: "75.99",
         }),
@@ -119,14 +119,14 @@ describe("structured offer form", () => {
         benefits: {
           standard: {
             kind: "buy_x_get_y",
-            buy_quantity: 1,
+            buy_quantity: 3,
             reward_quantity: 2,
             get_discount_bps: 7599,
             free_item_label: "Treat",
           },
           certified: {
             kind: "buy_x_get_y",
-            buy_quantity: 1,
+            buy_quantity: 3,
             reward_quantity: 4,
             get_discount_bps: 7599,
             free_item_label: "Treat",
@@ -145,6 +145,83 @@ describe("structured offer form", () => {
         "free_item",
       ),
     ).toMatchObject({ error: expect.stringContaining("exactly twice") });
+  });
+
+  it("accepts a configurable certified-only purchase and explicitly clears empty limits", () => {
+    expect(
+      draft(
+        makeForm({
+          certifiedValue: "2",
+          buyQuantity: "5",
+          rewardDiscount: "100",
+          per_guardian_limit: "4",
+          availability_limit: "25",
+        }),
+        "certified_only",
+        "buy_x_get_y",
+      ),
+    ).toMatchObject({
+      draft: {
+        per_guardian_limit: 4,
+        per_pet_limit: null,
+        availability_limit: 25,
+        benefits: {
+          standard: null,
+          certified: {
+            kind: "buy_x_get_y",
+            buy_quantity: 5,
+            reward_quantity: 2,
+            get_discount_bps: 10000,
+          },
+        },
+      },
+    });
+  });
+
+  it.each(["0", "-1", "2.5", "100001"])(
+    "refuses an invalid per-pet limit %s",
+    (limit) => {
+      expect(
+        draft(
+          makeForm({
+            standardValue: "10",
+            certifiedValue: "20",
+            per_pet_limit: limit,
+          }),
+          "greater_value",
+          "percent_off",
+        ),
+      ).toMatchObject({
+        error: expect.stringContaining("Claims per pet must be a whole number"),
+      });
+    },
+  );
+
+  it("refuses a non-whole purchase and a doubled quantity outside the database range", () => {
+    expect(
+      draft(
+        makeForm({
+          certifiedValue: "1",
+          buyQuantity: "2.5",
+          rewardDiscount: "100",
+        }),
+        "certified_only",
+        "buy_x_get_y",
+      ),
+    ).toMatchObject({ error: expect.stringContaining("purchase quantity") });
+    expect(
+      draft(
+        makeForm({
+          standardValue: "1073741824",
+          buyQuantity: "2",
+          rewardDiscount: "100",
+        }),
+        "doubled",
+        "buy_x_get_y",
+      ),
+    ).toMatchObject({
+      error: expect.stringContaining("doubled certified reward quantity"),
+    });
   });
 
   it("rejects backwards dates and an insecure destination link", () => {

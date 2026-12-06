@@ -41,7 +41,10 @@ export default defineConfig({
   timeout: 60_000,
   reporter: "line",
   use: { baseURL: appOrigin, serviceWorkers: "block" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [390, 768, 1280].map((width) => ({
+    name: `chromium-${width}`,
+    use: { ...devices["Desktop Chrome"], viewport: { width, height: 950 } },
+  })),
   webServer: {
     command: "npm run dev -- --host 127.0.0.1 --port 5365 --strictPort",
     cwd: "..",

@@ -11,6 +11,7 @@ import {
 } from "../../lib/marketplace-offers";
 import { supabase } from "../../lib/supabase";
 import { mediaPublicUrl, type PublicOffer } from "../OfferCard";
+import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 
@@ -248,6 +249,7 @@ export function StructuredMarketplaceOfferDetail({
             <p>Certified benefits require a verified shelter adoption.</p>
             <p className="marketDisclosure">{claimingNotice}</p>
           </section>
+          <OfferClaimLimits limits={offer} headingLevel={2} />
           <section>
             <h2>Terms</h2>
             <p className="marketOfferTerms">{offer.terms}</p>
