@@ -333,6 +333,7 @@ function Header() {
           aria-label="Primary navigation"
         >
           <Link to="/marketplace">Marketplace</Link>
+          <Link to="/directory">Directory</Link>
           <Link to="/store">Swag</Link>
           <details className="navGroup" key={location.pathname}>
             <summary>RAVE Shelter</summary>
