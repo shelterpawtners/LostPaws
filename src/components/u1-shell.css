@@ -2,7 +2,8 @@
 .u1Header,
 .u1Footer,
 .u1Home,
-.u1RoleNav {
+.u1RoleNav,
+.dirPage {
   --u1-pets: #7c2db8;
   --u1-people: #0a7874;
   --u1-business: #3354c4;

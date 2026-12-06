@@ -394,6 +394,7 @@ async function install(page: Page, options: Options = {}) {
       const query = new URL(req.url()).searchParams;
       return json(route, query.has("id") ? event : [event]);
     }
+    if (path.endsWith("/rpc/public_partner_directory")) return json(route, []);
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))

@@ -27,6 +27,7 @@ export default defineConfig({
     "event-field-help.spec.ts",
     "redemption-entry.spec.ts",
     "r4-responsive-layout.spec.ts",
+    "directory-phase-a.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

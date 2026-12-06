@@ -83,6 +83,7 @@ import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
+import { ConnectedEcosystem } from "./components/ConnectedEcosystem";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
@@ -94,6 +95,7 @@ import { LearnHub } from "./components/learn/LearnHub";
 import { LearnArticlePage } from "./components/learn/LearnArticlePage";
 import { FaqPage } from "./components/learn/FaqPage";
 import { SavingsExplorer } from "./components/learn/SavingsExplorer";
+import { AdoptionSavingsCalculator } from "./components/AdoptionSavingsCalculator";
 import { HeroVendorProgram } from "./components/learn/HeroVendorProgram";
 import { RedemptionFlow } from "./components/RedemptionFlow";
 import { GuardianProfileLite } from "./components/GuardianProfileLite";
@@ -106,8 +108,10 @@ import {
   invitationToken,
 } from "./lib/guardianship-invitation-link";
 import { SupportPage } from "./components/SupportPage";
+import { ParticipationPages } from "./components/ParticipationPages";
 import { EventsPage } from "./components/events/EventsPage";
 import { EventDetailPage } from "./components/events/EventDetailPage";
+import { RoyalOakPages } from "./components/RoyalOakPages";
 import { EventAttendancePrompt } from "./components/events/EventAttendancePrompt";
 import { StorePage } from "./components/store/StorePage";
 import { StoreProductDetail } from "./components/store/StoreProductDetail";
@@ -333,6 +337,7 @@ function Header() {
           aria-label="Primary navigation"
         >
           <Link to="/marketplace">Marketplace</Link>
+          <Link to="/directory">Directory</Link>
           <Link to="/store">Swag</Link>
           <details className="navGroup" key={location.pathname}>
             <summary>RAVE Shelter</summary>
@@ -382,16 +387,19 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         <div>
           <b>ShelterPawtners</b>
           <p>Care, savings, and community supporting shelter adoption.</p>
+          <Link to="/ecosystem">Connected Ecosystem</Link>
         </div>
         <div>
           <span className="footHeading">Learn</span>
           <Link to="/learn">Learn how it works</Link>
           <Link to="/faq">FAQ</Link>
           <Link to="/learn/savings-explorer">Savings explorer</Link>
+          <Link to="/learn/adoption-savings">Adoption savings calculator</Link>
           <Link to="/events">Events</Link>
         </div>
         <div>
           <span className="footHeading">Get started</span>
+          <Link to="/participate">Ways to participate</Link>
           <Link to={accountRegistrationPath("guardian")}>Pet guardians</Link>
           <Link to={accountRegistrationPath("shelter")}>
             Shelters &amp; rescues
@@ -411,6 +419,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         </div>
         <div>
           <span className="footHeading">Support</span>
+          <Link to="/royal-oak">Royal Oak Locals</Link>
           <Link to="/support">Help &amp; support</Link>
           <a href="mailto:contact@shelterpawtners.com">General questions</a>
           <a href="mailto:adoptions@shelterpawtners.com">Adoption support</a>
@@ -2640,6 +2649,14 @@ function App() {
       <BackToTop />
       <Routes>
         <Route path="/" element={<HomeAfterSignIn />} />
+        <Route
+          path="/ecosystem"
+          element={
+            <Page>
+              <ConnectedEcosystem />
+            </Page>
+          }
+        />
         <Route path="/rave" element={<RaveMissionPage />} />
         <Route
           path="/sevenstars"
@@ -2667,6 +2684,14 @@ function App() {
         <Route
           path="/data-deletion"
           element={<LegalPlaceholderPage name="data-deletion" />}
+        />
+        <Route
+          path="/participate/:persona?"
+          element={
+            <Page>
+              <ParticipationPages />
+            </Page>
+          }
         />
         <Route path="/register" element={<Register />} />
         <Route
@@ -2766,6 +2791,14 @@ function App() {
           }
         />
         <Route
+          path="/learn/adoption-savings"
+          element={
+            <Page>
+              <AdoptionSavingsCalculator />
+            </Page>
+          }
+        />
+        <Route
           path="/learn/savings-explorer"
           element={
             <Page>
@@ -2792,6 +2825,22 @@ function App() {
         <Route path="/support" element={<SupportRoute />} />
         <Route path="/events" element={<EventsRoute />} />
         <Route path="/events/:id" element={<EventDetailRoute />} />
+        <Route
+          path="/royal-oak"
+          element={
+            <Page>
+              <RoyalOakPages />
+            </Page>
+          }
+        />
+        <Route
+          path="/royal-oak/animal-shelter"
+          element={
+            <Page>
+              <RoyalOakPages shelter />
+            </Page>
+          }
+        />
         <Route
           path="/hero-vendor"
           element={
