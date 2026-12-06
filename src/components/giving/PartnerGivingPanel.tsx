@@ -1,3 +1,4 @@
+import { ActionButton } from "../ActionButton";
 import { useEffect, useState } from "react";
 import { HandHeart, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../../lib/supabase";
@@ -259,9 +260,14 @@ export function PartnerGivingPanel({
             </select>
           </label>
         </div>
-        <button className="givingSubmit" disabled={saving}>
+        <ActionButton
+          variant="save"
+          type="submit"
+          className="givingSubmit"
+          disabled={saving}
+        >
           {saving ? "Saving…" : "Save commitment"}
-        </button>
+        </ActionButton>
         <p className="givingStatusLine" role="status" aria-live="polite">
           {status}
         </p>

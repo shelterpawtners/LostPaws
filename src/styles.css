@@ -23,6 +23,8 @@
   --error: #b42318;
   --border: #dfe5ee;
   --focus: #14b8a6;
+  --control-border: #9aa6ba;
+  --publish-gradient: linear-gradient(110deg, #7820ac, #3655bd, #0b736f);
 }
 .appNav {
   display: flex;
@@ -228,28 +230,60 @@ nav > a:not(.btn):hover {
   background: none;
   color: #fff;
 }
+.menu[aria-expanded="true"] {
+  border: 1px solid #f7a59c;
+  border-radius: 8px;
+  background: #fff2f0;
+  color: var(--error);
+}
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 13px 19px;
-  border: 0;
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 1px solid var(--control-border);
   border-radius: 13px;
-  background: linear-gradient(110deg, #8b26c9, #3d62dd, #0e9f9a);
-  color: #fff;
+  background: var(--surface);
+  color: var(--navy);
   font-weight: 800;
-  box-shadow: 0 10px 26px #5c36be38;
 }
 .btn.quiet {
-  background: #eae3fa;
-  color: var(--navy);
-  border: 1px solid #a899d1;
-  box-shadow: 0 4px 12px #3d2a7a14;
+  background: #f4f6fb;
 }
-.btn.quiet:hover {
-  background: #e5ddf8;
-  border-color: #aa99dc;
+.btn:not(:disabled):hover {
+  border-color: var(--muted);
+}
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 44px;
+}
+.actionButton .actionButtonIcon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+button.actionButton[data-action-variant="cancel"] {
+  border: 1px solid var(--error);
+  background: #fff2f0;
+  color: var(--error);
+}
+button.actionButton[data-action-variant="save"] {
+  border: 1px solid var(--success);
+  background: var(--success);
+  color: #fff;
+}
+button.actionButton[data-action-variant="publish"] {
+  border: 1px solid transparent;
+  background: var(--publish-gradient);
+  color: #fff;
+}
+button.actionButton[data-action-variant]:not(:disabled):hover {
+  filter: brightness(0.94);
 }
 .fieldHelp {
   display: inline-flex;
@@ -262,11 +296,12 @@ nav > a:not(.btn):hover {
   border-radius: 50%;
   color: var(--purple);
   background: #f0ecfb;
-  cursor: help;
-  font-size: 0.72rem;
-  font-weight: 800;
-  line-height: 1;
+  cursor: pointer;
   vertical-align: text-bottom;
+}
+.fieldHelp svg {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 .fieldHelpPanel {
   margin-top: 0.35rem;

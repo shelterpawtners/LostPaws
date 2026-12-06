@@ -1,3 +1,4 @@
+import { ActionButton } from "./components/ActionButton";
 import {
   StrictMode,
   createContext,
@@ -1636,9 +1637,14 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
             </div>
           )}
           <div className="gfStickyBar">
-            <button className="btn" disabled={saving}>
+            <ActionButton
+              variant="save"
+              type="submit"
+              className="btn"
+              disabled={saving}
+            >
               {saving ? "Saving…" : "Save and continue"}
-            </button>
+            </ActionButton>
             <p role="status" aria-live="polite" aria-atomic="true">
               {status}
             </p>

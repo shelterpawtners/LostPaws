@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useState } from "react";
 import { marketSideNames, type MarketSide } from "../lib/business-catalog";
 import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
@@ -124,22 +125,24 @@ export function BusinessOfferActions({
         >
           <p>Ending this offer is final.</p>
           <div className="managedOfferButtons">
-            <button
+            <ActionButton
+              variant="publish"
               type="button"
               className="btn"
               disabled={busy}
               onClick={() => changeStatus("end")}
             >
               Confirm end offer
-            </button>
-            <button
+            </ActionButton>
+            <ActionButton
+              variant="cancel"
               type="button"
               className="btn quiet"
               disabled={busy}
               onClick={() => setConfirmEnd(false)}
             >
               Cancel
-            </button>
+            </ActionButton>
           </div>
         </div>
       )}

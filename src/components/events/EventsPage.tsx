@@ -1,3 +1,4 @@
+import { ActionButton } from "../ActionButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, MapPin, Pencil, Plus, Users } from "lucide-react";
@@ -510,13 +511,18 @@ export function EventsPage({ session }: { session: Session | null }) {
                 </label>
               </div>
               <div className="evFormActions">
-                <button className="evSubmit" disabled={submitting}>
+                <ActionButton
+                  variant="save"
+                  type="submit"
+                  className="evSubmit"
+                  disabled={submitting}
+                >
                   {submitting
                     ? "Saving…"
                     : editingId
                       ? "Save changes"
                       : "Save event"}
-                </button>
+                </ActionButton>
               </div>
             </form>
           )}
@@ -566,14 +572,15 @@ export function EventsPage({ session }: { session: Session | null }) {
                               : "Unpublish"}
                           </button>
                         ) : (
-                          <button
+                          <ActionButton
+                            variant="publish"
                             type="button"
                             className="evPublishButton"
                             disabled={publishBusyId === item.id}
                             onClick={() => void publishEvent(item)}
                           >
                             {publishBusyId === item.id ? "Working…" : "Publish"}
-                          </button>
+                          </ActionButton>
                         )}
                         <button
                           type="button"

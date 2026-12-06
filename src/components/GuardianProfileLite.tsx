@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -221,9 +222,14 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
                 />
               </label>
             </div>
-            <button className="btn quiet" disabled={saving}>
+            <ActionButton
+              variant="save"
+              type="submit"
+              className="btn quiet"
+              disabled={saving}
+            >
               {saving ? "Saving…" : "Save private profile"}
-            </button>
+            </ActionButton>
             <p role="status" aria-live="polite" aria-atomic="true">
               {status}
             </p>

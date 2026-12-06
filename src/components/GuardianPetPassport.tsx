@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -420,9 +421,14 @@ export function GuardianPetPassport({
               <PassportAllergies key={pet.id} petId={pet.id} />
             </div>
             {canEdit ? (
-              <button className="btn" disabled={saving}>
+              <ActionButton
+                variant="save"
+                type="submit"
+                className="btn"
+                disabled={saving}
+              >
                 {saving ? "Saving…" : "Save Passport basics"}
-              </button>
+              </ActionButton>
             ) : (
               <p>
                 This relationship is view-only in this checkpoint. Primary
@@ -493,9 +499,14 @@ export function GuardianPetPassport({
                           kg
                         </button>
                       </div>
-                      <button className="btn quiet" disabled={weightSaving}>
+                      <ActionButton
+                        variant="save"
+                        type="submit"
+                        className="btn quiet"
+                        disabled={weightSaving}
+                      >
                         {weightSaving ? "Saving…" : "Save weight"}
-                      </button>
+                      </ActionButton>
                       <p role="status" aria-live="polite" aria-atomic="true">
                         {weightStatus}
                       </p>
@@ -559,9 +570,14 @@ export function GuardianPetPassport({
                         Manufacturer or issuer (optional)
                         <input name="issuer_manufacturer" autoComplete="off" />
                       </label>
-                      <button className="btn quiet" disabled={microchipSaving}>
+                      <ActionButton
+                        variant="save"
+                        type="submit"
+                        className="btn quiet"
+                        disabled={microchipSaving}
+                      >
                         {microchipSaving ? "Saving…" : "Save microchip number"}
-                      </button>
+                      </ActionButton>
                       <p role="status" aria-live="polite" aria-atomic="true">
                         {microchipStatus}
                       </p>

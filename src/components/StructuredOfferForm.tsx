@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   marketSideNames,
@@ -632,9 +633,14 @@ export function StructuredOfferForm({
               ))}
             </div>
           </section>
-          <button className="btn" type="submit" disabled={!!error?.stale}>
+          <ActionButton
+            variant="save"
+            className="btn"
+            type="submit"
+            disabled={!!error?.stale}
+          >
             {busy === "preview" ? "Saving…" : "Save and preview"}
-          </button>
+          </ActionButton>
         </fieldset>
       </form>
 
@@ -681,14 +687,15 @@ export function StructuredOfferForm({
                 />
                 I confirm the merchant terms shown in this preview.
               </label>
-              <button
+              <ActionButton
+                variant="publish"
                 className="btn"
                 type="button"
                 disabled={!checkedTerms || !!busy || !!error?.stale}
                 onClick={() => void publish()}
               >
                 {busy === "publish" ? "Publishing…" : "Publish offer"}
-              </button>
+              </ActionButton>
             </>
           )}
         </section>

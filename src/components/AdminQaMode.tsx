@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -151,7 +152,9 @@ export function QaBanner() {
     return (
       <div className="qaBanner" role="alert">
         {notice}
-        <button onClick={() => setNotice("")}>Dismiss</button>
+        <ActionButton variant="cancel" onClick={() => setNotice("")}>
+          Dismiss
+        </ActionButton>
       </div>
     );
   return (

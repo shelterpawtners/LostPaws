@@ -1,3 +1,4 @@
+import { CircleHelp } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 export function FieldHelp({
@@ -25,7 +26,7 @@ export function FieldHelp({
           setOpen(false);
         }}
       >
-        ?
+        <CircleHelp aria-hidden="true" />
       </button>
       <p id={id} hidden={!open}>
         {children}
