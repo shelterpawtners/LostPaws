@@ -68,6 +68,68 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     expect(blocked, "unexpected requests were attempted").toEqual([]);
   });
 
+  for (const filled of [false, true]) {
+    test(`view-only Passport shows ${filled ? "recorded fields" : "the allergy exception for empty fields"}`, async ({
+      page,
+    }) => {
+      await mockReads(page, {
+        guardianships: [
+          {
+            ...guardianship,
+            relationship: "co_guardian",
+            pets: {
+              ...guardianship.pets,
+              breed: filled ? "Collie" : null,
+              birth_date: filled ? "2020-02-03" : null,
+              altered_status: filled ? "spayed" : "unknown",
+              weight_minor: filled ? 254 : null,
+              weight_unit: filled ? "lb" : null,
+            },
+          },
+        ],
+        pet_allergies: filled ? [{ allergen: "Chicken" }] : [],
+      });
+      await page.goto(`/pets/${petId}`);
+      await expect(
+        page.getByText(
+          filled ? "Allergies: Chicken" : "Allergies: not recorded",
+        ),
+      ).toBeVisible();
+      for (const name of ["Breed", "Birth date"]) {
+        await expect(page.getByLabel(name, { exact: true })).toHaveCount(
+          filled ? 1 : 0,
+        );
+      }
+      await expect(
+        page.getByRole("combobox", { name: "Spay/neuter status" }),
+      ).toHaveCount(filled ? 1 : 0);
+      if (filled) {
+        await expect(page.getByLabel("Breed", { exact: true })).toHaveValue(
+          "Collie",
+        );
+        await expect(page.getByText("25.4 lb")).toBeVisible();
+      } else {
+        await expect(
+          page.locator("summary").filter({ hasText: /Weight|Microchip/ }),
+        ).toHaveCount(0);
+      }
+    });
+  }
+
+  test("primary Guardian can reveal blank optional basics", async ({
+    page,
+  }) => {
+    await mockReads(page, { guardianships: [guardianship] });
+    await page.goto(`/pets/${petId}`);
+    await expect(page.getByText("Allergies: not recorded")).toBeVisible();
+    const breed = page.getByLabel("Breed", { exact: true });
+    await expect(breed).toHaveCount(0);
+    await page.getByRole("button", { name: "Add optional basics" }).click();
+    await expect(breed).toBeEditable();
+    await page.getByRole("button", { name: "Hide optional basics" }).click();
+    await expect(breed).toHaveCount(0);
+  });
+
   for (const [status, label] of [
     ["submitted", "Submitted"],
     ["declined", "Unable to verify"],

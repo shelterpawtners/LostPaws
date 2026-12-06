@@ -7,6 +7,7 @@ import { LoadingState } from "./LoadingState";
 import { GuardianAdoptionVerification } from "./GuardianAdoptionVerification";
 import { PetMediaGallery } from "./PetMediaGallery";
 import { PassportLifecycleSections } from "./passport-lifecycle/PassportLifecycleSections";
+import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 import "./guardian-forms.css";
 
 type PassportPet = {
@@ -49,6 +50,32 @@ function weightToText(minor: number | null) {
   return minor === null ? "" : (minor / 10).toString();
 }
 
+function PassportAllergies({ petId }: { petId: string }) {
+  const read = useCallback(async () => {
+    if (!db) throw new Error("Passport connection unavailable");
+    const { data, error } = await db
+      .from("pet_allergies")
+      .select("allergen")
+      .eq("pet_id", petId)
+      .eq("record_status", "active")
+      .order("allergen");
+    if (error) throw error;
+    return data.map(({ allergen }) => allergen);
+  }, [petId]);
+  const { data, loading, failed } = useLifecycleRead(read);
+
+  return (
+    <p>
+      <b>Allergies:</b>{" "}
+      {loading
+        ? "Loading…"
+        : failed
+          ? "Unavailable"
+          : data?.join(", ") || "not recorded"}
+    </p>
+  );
+}
+
 export function GuardianPetPassport({
   session,
   petId,
@@ -59,6 +86,7 @@ export function GuardianPetPassport({
   const [verificationSummary, setVerificationSummary] = useState("");
   const [pet, setPet] = useState<PassportPet | null>(null);
   const [form, setForm] = useState<PassportForm>(emptyForm);
+  const [showEmptyBasics, setShowEmptyBasics] = useState(false);
   const [relationship, setRelationship] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -144,6 +172,11 @@ export function GuardianPetPassport({
   }, [loadMicrochip]);
 
   const canEdit = relationship === "primary";
+  const hasBreed = Boolean(pet?.breed?.trim());
+  const hasBirthDate = Boolean(pet?.birth_date);
+  const hasAlteredStatus = Boolean(
+    pet?.altered_status && pet.altered_status !== "unknown",
+  );
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -279,7 +312,7 @@ export function GuardianPetPassport({
 
           <form className="panel detail passportBasicsPanel" onSubmit={save}>
             <h2>Passport basics</h2>
-            <div className="gfFields">
+            <div className="gfFields" id="passport-basic-fields">
               <label>
                 Pet name
                 <input
@@ -312,52 +345,71 @@ export function GuardianPetPassport({
                   <option value="other">Other</option>
                 </select>
               </label>
-              <label>
-                Breed
-                <input
-                  value={form.breed}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      breed: event.target.value,
-                    }))
-                  }
-                  disabled={!canEdit}
-                />
-              </label>
-              <label>
-                Birth date
-                <input
-                  type="date"
-                  value={form.birth_date}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      birth_date: event.target.value,
-                    }))
-                  }
-                  disabled={!canEdit}
-                />
-              </label>
-              <label>
-                Spay/neuter status
-                <select
-                  value={form.altered_status}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      altered_status: event.target.value,
-                    }))
-                  }
-                  disabled={!canEdit}
-                >
-                  <option value="unknown">Unknown</option>
-                  <option value="unaltered">Not spayed/neutered</option>
-                  <option value="spayed">Spayed</option>
-                  <option value="neutered">Neutered</option>
-                </select>
-              </label>
+              {(hasBreed || (canEdit && showEmptyBasics)) && (
+                <label>
+                  Breed
+                  <input
+                    value={form.breed}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        breed: event.target.value,
+                      }))
+                    }
+                    disabled={!canEdit}
+                  />
+                </label>
+              )}
+              {(hasBirthDate || (canEdit && showEmptyBasics)) && (
+                <label>
+                  Birth date
+                  <input
+                    type="date"
+                    value={form.birth_date}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        birth_date: event.target.value,
+                      }))
+                    }
+                    disabled={!canEdit}
+                  />
+                </label>
+              )}
+              {(hasAlteredStatus || (canEdit && showEmptyBasics)) && (
+                <label>
+                  Spay/neuter status
+                  <select
+                    value={form.altered_status}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        altered_status: event.target.value,
+                      }))
+                    }
+                    disabled={!canEdit}
+                  >
+                    <option value="unknown">Unknown</option>
+                    <option value="unaltered">Not spayed/neutered</option>
+                    <option value="spayed">Spayed</option>
+                    <option value="neutered">Neutered</option>
+                  </select>
+                </label>
+              )}
             </div>
+            {canEdit && (!hasBreed || !hasBirthDate || !hasAlteredStatus) && (
+              <button
+                type="button"
+                className="btn quiet"
+                aria-expanded={showEmptyBasics}
+                aria-controls="passport-basic-fields"
+                onClick={() => setShowEmptyBasics((shown) => !shown)}
+              >
+                {showEmptyBasics
+                  ? "Hide optional basics"
+                  : "Add optional basics"}
+              </button>
+            )}
             <div className="notice">
               <p>
                 <b>Adoption status:</b>{" "}
@@ -365,6 +417,7 @@ export function GuardianPetPassport({
                   ? "Guardian reported adopted"
                   : "Not reported as adopted"}
               </p>
+              <PassportAllergies key={pet.id} petId={pet.id} />
             </div>
             {canEdit ? (
               <button className="btn" disabled={saving}>
@@ -391,128 +444,136 @@ export function GuardianPetPassport({
               </p>
             </div>
 
-            <details className="gfAccordion">
-              <summary>
-                <span className="gfAccordionTitle">Weight</span>
-                <span className="gfAccordionHint">
-                  {pet.weight_minor === null
-                    ? "Not added yet"
-                    : `${weightToText(pet.weight_minor)} ${pet.weight_unit || "lb"}`}
-                </span>
-              </summary>
-              <div className="gfAccordionBody">
-                <p>Track the weight from your pet's last vet visit.</p>
-                {canEdit ? (
-                  <form className="gfFields" onSubmit={saveWeight}>
-                    <label>
-                      Weight
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.1"
-                        min="0"
-                        value={weightValue}
-                        onChange={(event) => setWeightValue(event.target.value)}
-                      />
-                    </label>
-                    <div
-                      className="gfChoiceRow"
-                      role="group"
-                      aria-label="Weight unit"
-                    >
-                      <button
-                        type="button"
-                        className="gfChoice"
-                        aria-pressed={weightUnit === "lb"}
-                        onClick={() => setWeightUnit("lb")}
+            {(canEdit || pet.weight_minor !== null) && (
+              <details className="gfAccordion">
+                <summary>
+                  <span className="gfAccordionTitle">Weight</span>
+                  <span className="gfAccordionHint">
+                    {pet.weight_minor === null
+                      ? "Add weight"
+                      : `${weightToText(pet.weight_minor)} ${pet.weight_unit || "lb"}`}
+                  </span>
+                </summary>
+                <div className="gfAccordionBody">
+                  <p>Track the weight from your pet's last vet visit.</p>
+                  {canEdit ? (
+                    <form className="gfFields" onSubmit={saveWeight}>
+                      <label>
+                        Weight
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.1"
+                          min="0"
+                          value={weightValue}
+                          onChange={(event) =>
+                            setWeightValue(event.target.value)
+                          }
+                        />
+                      </label>
+                      <div
+                        className="gfChoiceRow"
+                        role="group"
+                        aria-label="Weight unit"
                       >
-                        lb
+                        <button
+                          type="button"
+                          className="gfChoice"
+                          aria-pressed={weightUnit === "lb"}
+                          onClick={() => setWeightUnit("lb")}
+                        >
+                          lb
+                        </button>
+                        <button
+                          type="button"
+                          className="gfChoice"
+                          aria-pressed={weightUnit === "kg"}
+                          onClick={() => setWeightUnit("kg")}
+                        >
+                          kg
+                        </button>
+                      </div>
+                      <button className="btn quiet" disabled={weightSaving}>
+                        {weightSaving ? "Saving…" : "Save weight"}
                       </button>
-                      <button
-                        type="button"
-                        className="gfChoice"
-                        aria-pressed={weightUnit === "kg"}
-                        onClick={() => setWeightUnit("kg")}
-                      >
-                        kg
-                      </button>
-                    </div>
-                    <button className="btn quiet" disabled={weightSaving}>
-                      {weightSaving ? "Saving…" : "Save weight"}
-                    </button>
-                    <p role="status" aria-live="polite" aria-atomic="true">
-                      {weightStatus}
-                    </p>
-                  </form>
-                ) : (
-                  <p>Primary Guardian authority is required to edit weight.</p>
-                )}
-              </div>
-            </details>
-
-            <details className="gfAccordion">
-              <summary>
-                <span className="gfAccordionTitle">Microchip</span>
-                <span className="gfAccordionHint">
-                  {microchipLoading
-                    ? "Loading…"
-                    : microchip
-                      ? "On file"
-                      : "Not added yet"}
-                </span>
-              </summary>
-              <div className="gfAccordionBody">
-                <p>
-                  Private to your Passport. Full microchip numbers are never
-                  shown on {pet.name}'s public profile.
-                </p>
-                {microchipLoading ? (
-                  <LoadingState>Loading microchip details…</LoadingState>
-                ) : microchip ? (
-                  <div className="notice">
-                    <div>
-                      <b>{microchip.identifier_value}</b>
-                      <p>
-                        {microchip.issuer_manufacturer
-                          ? `${microchip.issuer_manufacturer} · `
-                          : ""}
-                        {microchip.verification_status === "verified"
-                          ? "Verified"
-                          : "Unverified"}
+                      <p role="status" aria-live="polite" aria-atomic="true">
+                        {weightStatus}
                       </p>
-                    </div>
-                  </div>
-                ) : null}
-                {canEdit ? (
-                  <form className="gfFields" onSubmit={saveMicrochip}>
-                    <label>
-                      {microchip
-                        ? "Add a corrected microchip number"
-                        : "Microchip number"}
-                      <input
-                        name="identifier_value"
-                        autoComplete="off"
-                        inputMode="numeric"
-                      />
-                    </label>
-                    <label>
-                      Manufacturer or issuer (optional)
-                      <input name="issuer_manufacturer" autoComplete="off" />
-                    </label>
-                    <button className="btn quiet" disabled={microchipSaving}>
-                      {microchipSaving ? "Saving…" : "Save microchip number"}
-                    </button>
-                    <p role="status" aria-live="polite" aria-atomic="true">
-                      {microchipStatus}
+                    </form>
+                  ) : (
+                    <p>
+                      Primary Guardian authority is required to edit weight.
                     </p>
-                  </form>
-                ) : (
+                  )}
+                </div>
+              </details>
+            )}
+
+            {(canEdit || (microchip && !microchipLoading)) && (
+              <details className="gfAccordion">
+                <summary>
+                  <span className="gfAccordionTitle">Microchip</span>
+                  <span className="gfAccordionHint">
+                    {microchipLoading
+                      ? "Loading…"
+                      : microchip
+                        ? "On file"
+                        : "Not added yet"}
+                  </span>
+                </summary>
+                <div className="gfAccordionBody">
                   <p>
-                    Primary Guardian authority is required to add a microchip.
+                    Private to your Passport. Full microchip numbers are never
+                    shown on {pet.name}'s public profile.
                   </p>
-                )}
-              </div>
-            </details>
+                  {microchipLoading ? (
+                    <LoadingState>Loading microchip details…</LoadingState>
+                  ) : microchip ? (
+                    <div className="notice">
+                      <div>
+                        <b>{microchip.identifier_value}</b>
+                        <p>
+                          {microchip.issuer_manufacturer
+                            ? `${microchip.issuer_manufacturer} · `
+                            : ""}
+                          {microchip.verification_status === "verified"
+                            ? "Verified"
+                            : "Unverified"}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+                  {canEdit ? (
+                    <form className="gfFields" onSubmit={saveMicrochip}>
+                      <label>
+                        {microchip
+                          ? "Add a corrected microchip number"
+                          : "Microchip number"}
+                        <input
+                          name="identifier_value"
+                          autoComplete="off"
+                          inputMode="numeric"
+                        />
+                      </label>
+                      <label>
+                        Manufacturer or issuer (optional)
+                        <input name="issuer_manufacturer" autoComplete="off" />
+                      </label>
+                      <button className="btn quiet" disabled={microchipSaving}>
+                        {microchipSaving ? "Saving…" : "Save microchip number"}
+                      </button>
+                      <p role="status" aria-live="polite" aria-atomic="true">
+                        {microchipStatus}
+                      </p>
+                    </form>
+                  ) : (
+                    <p>
+                      Primary Guardian authority is required to add a microchip.
+                    </p>
+                  )}
+                </div>
+              </details>
+            )}
 
             <details className="gfAccordion">
               <summary>

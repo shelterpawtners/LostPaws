@@ -42,6 +42,12 @@ function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
   return (
     <>
       {scope && <p className="marketSecondary">Applies to {scope}</p>}
+      {offer.event_id && offer.event_title && (
+        <p className="marketSecondary">
+          Event:{" "}
+          <Link to={`/events/${offer.event_id}`}>{offer.event_title}</Link>
+        </p>
+      )}
       <div className="marketFacts">
         {offer.starts_at && (
           <span>
