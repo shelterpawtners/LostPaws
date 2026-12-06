@@ -46,8 +46,8 @@ select pg_temp.publish('certonly', '{"title":"Adopter gift","summary":"S","terms
   "benefits":{"certified":{"kind":"free_item","reward_quantity":1,"free_item_label":"Treat"}}}');
 
 -- Privileges
-select ok(not has_function_privilege('anon', 'public.claim_structured_offer(uuid,uuid,uuid)', 'EXECUTE'), 'anonymous callers cannot claim');
-select ok(has_function_privilege('authenticated', 'public.claim_structured_offer(uuid,uuid,uuid)', 'EXECUTE'), 'signed-in Guardians can claim');
+select ok(not has_function_privilege('anon', 'public.claim_structured_offer(uuid,uuid,uuid,uuid,text)', 'EXECUTE'), 'anonymous callers cannot claim');
+select ok(has_function_privilege('authenticated', 'public.claim_structured_offer(uuid,uuid,uuid,uuid,text)', 'EXECUTE'), 'signed-in Guardians can claim');
 
 -- Guardian A (user 1) owns Demo Pet A (seed).
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
@@ -55,13 +55,13 @@ insert into t_codes select 'group', redeem_code from public.claim_structured_off
   '30000000-0000-0000-0000-000000000001', '2f100000-0000-4000-8000-000000000001');
 select is((select count(*)::integer from t_codes where code ~ '^[0-9a-f]{64}$'), 1, 'a claim returns a one-time code');
 select results_eq($$select tier_applied, benefit->>'kind', benefit->>'percent_bps' from public.claim_structured_offer((select v from t_ids where k = 'group'))$$,
-  $$values ('standard'::text, 'percent_off'::text, '1000'::text)$$, 'the standard tier applies (certified claims are not built yet)');
+  $$values ('standard'::text, 'percent_off'::text, '1000'::text)$$, 'without a pet the standard tier applies');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'group'), null, '2f100000-0000-4000-8000-000000000002')$$,
   '23514', 'This offer does not cover that item', 'an item outside the scope is refused');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'group'), '30000000-0000-0000-0000-000000000002')$$,
   '42501', 'Pet is not under your guardianship', 'another Guardian''s pet is refused');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'certonly'))$$,
-  '23514', 'Certified claims open later', 'a certified-only offer is refused until IF-05');
+  '23514', 'Choose your adopted pet to claim this offer', 'a certified-only offer needs a pet (IF-05)');
 select throws_ok($$select * from public.claim_structured_offer('00000000-0000-4000-8000-000000000000')$$,
   '23514', 'Offer is not claimable', 'an unknown offer is not claimable');
 select lives_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$, 'the first claim within the business limit works');

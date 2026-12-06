@@ -4,7 +4,7 @@
 -- Demo Pet B (30..02); C 10..03 primary of a fixture pet (6c..01); admin 10..05.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 set local role postgres;
 create temporary table t_ids(name text primary key, id uuid, token text, note text) on commit drop;
@@ -13,6 +13,10 @@ insert into public.pets(id, created_by, name, species) values
   ('6c000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000003', 'Clover', 'rabbit');
 insert into public.guardianships(pet_id, guardian_id, relationship, status) values
   ('6c000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000003', 'primary', 'active');
+
+-- IF-05 E2: these fixtures' shelter contacts are approved, so confirmations certify at once.
+insert into public.approved_shelter_contacts(match_kind, match_value, shelter_name)
+values ('domain', 'example.invalid', 'Fixture shelters');
 
 -- Shelter-confirmation path ------------------------------------------------------------------------
 set local role authenticated;
@@ -136,6 +140,10 @@ set local role anon;
 select public.respond_to_adoption_verification((select token from t_ids where name = 'req_c'), true, '2021-01-01', 'Casey', null, null);
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+-- IF-05 E2: a phone-only contact is not approved, so an administrator verifies the confirmation.
+select is((select review_status from public.review_shelter_confirmation((select id from public.shelter_confirmation_reviews
+           where adoption_verification_request_id = (select id from t_ids where name = 'req_c')), 'verify')), 'verified',
+  'an administrator verifies a confirmation from an unapproved contact');
 select is((select review_status from public.review_adoption_evidence((select id from t_ids where name = 'ev_c'), 'verify')), 'verified',
   'pending evidence is still verified after the shelter confirmed');
 set local role postgres;

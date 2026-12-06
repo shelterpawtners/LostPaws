@@ -1,6 +1,6 @@
 # Certified eligibility at claim time (IF-05): design proposal
 
-Status: **design decided (D-045, founder, 2026-12-06); not built.** Proposal approved on #325: "certified eligibility (IF-05) design proposal, as a document with options for the founder and no database changes". The founder's answers are in section 5. Building it needs a separate approval. The structured claim (#366) applies the standard tier only until the founder approves this design and a separate build.
+Status: **design decided (D-045, founder, 2026-12-06); database contract built on `integration` (migration `20261206120000_if05_certified_eligibility`, founder approval #325 comment 7455497681; contract in [INTERFACES](../engineering/INTERFACES.md#if-05-certified-eligibility)). Not in production.** Proposal approved on #325: "certified eligibility (IF-05) design proposal, as a document with options for the founder and no database changes". The founder's answers are in section 5. Building it needs a separate approval. The structured claim (#366) applies the standard tier only until the founder approves this design and a separate build.
 
 ## 1. The question
 
