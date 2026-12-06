@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   catalogFailure,
@@ -153,11 +159,28 @@ function OrganizationCatalog({
   const origin = useRef<HTMLButtonElement>(null);
   const sideHeading = useRef<HTMLHeadingElement>(null);
   const itemHeadings = useRef(new Map<string, HTMLHeadingElement>());
+  const focusAfterClose = useRef<{
+    itemId?: string;
+    opener: HTMLButtonElement | null;
+  }>(null);
   const { canActivateSide, canEditCatalog } = catalogPermissions(
     organization.role,
     isPlatformAdmin,
   );
   const organizationId = organization.id;
+
+  useLayoutEffect(() => {
+    const target = focusAfterClose.current;
+    if (!target) return;
+    focusAfterClose.current = null;
+    const moved = target.itemId
+      ? itemHeadings.current.get(target.itemId)
+      : undefined;
+    if (moved) moved.focus();
+    else if (target.opener?.isConnected && !target.opener.disabled)
+      target.opener.focus();
+    else sideHeading.current?.focus();
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -205,18 +228,10 @@ function OrganizationCatalog({
   }
 
   function closeEditor(focusItemId?: string) {
+    focusAfterClose.current = { itemId: focusItemId, opener: origin.current };
     setEditor(undefined);
     setFailure(undefined);
     onEditing(false);
-    const opener = origin.current;
-    requestAnimationFrame(() => {
-      const moved = focusItemId
-        ? itemHeadings.current.get(focusItemId)
-        : undefined;
-      if (moved) moved.focus();
-      else if (opener?.isConnected && !opener.disabled) opener.focus();
-      else sideHeading.current?.focus();
-    });
   }
 
   async function reload() {
