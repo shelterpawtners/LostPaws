@@ -75,7 +75,7 @@ export function AdoptionSavingsCalculator() {
 
   return (
     <div className="shell adoptionSavings">
-      <header>
+      <div className="adoptionSavingsIntro">
         <h1>Adoption savings calculator</h1>
         <p className="lead">
           Try your own budget and discount assumptions. Participating businesses
@@ -83,7 +83,7 @@ export function AdoptionSavingsCalculator() {
           adoption for offers that require it. Offer availability and terms
           vary.
         </p>
-      </header>
+      </div>
       <div className="adoptionSavingsLayout">
         <form
           aria-labelledby="adoption-assumptions"
