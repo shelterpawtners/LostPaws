@@ -439,9 +439,7 @@ function ClaimPanel({
           refusal.hint === "pet_required" ||
           refusal.hint === "certified_only"
         ) {
-          refreshPreview(
-            "Choose an eligible pet with a verified shelter adoption.",
-          );
+          refreshPreview(structuredClaimError(refusal.message, refusal.hint));
         } else setError(structuredClaimError(refusal.message));
         return;
       }

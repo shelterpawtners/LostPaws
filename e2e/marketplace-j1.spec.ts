@@ -1054,8 +1054,14 @@ for (const width of [390, 768, 1280]) {
       );
     }
     await expect(
-      page.getByText(/Claiming now applies the standard benefit/),
+      page.getByText("Standard benefit", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByText("Certified shelter pet benefit", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Get my code", exact: true }),
+    ).toBeEnabled();
     await capture("detail-photo-date");
     await install(page, { empty: true });
     await page.goto("/marketplace?channel=rave");
