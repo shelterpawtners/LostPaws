@@ -195,6 +195,7 @@ export function OfferMarketplace({
           claimUserId={claimUserId}
           authLoading={authLoading}
           recoverySession={recoverySession}
+          refreshOffer={retry}
         />
       );
     return (

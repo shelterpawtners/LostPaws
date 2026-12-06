@@ -1,6 +1,7 @@
 import { ActionButton } from "./ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { benefitDescription } from "../lib/offer-benefits";
 import type { Database } from "../../supabase/types/database";
 import { supabase as db } from "../lib/supabase";
 
@@ -248,6 +249,20 @@ export function RedemptionFlow() {
             <h2>{claim.offer_title}</h2>
             <p>{claim.business_name}</p>
             <p>Claim status: {claim.status}</p>
+            {claim.tier_applied && (
+              <p>
+                Applied tier:{" "}
+                <strong>
+                  {claim.tier_applied === "certified"
+                    ? "Certified"
+                    : "Standard"}
+                </strong>
+              </p>
+            )}
+            {claim.certified_shelter_pet && <p>Certified Shelter Pet: Yes</p>}
+            {benefitDescription(claim.benefit) && (
+              <p>Recorded benefit: {benefitDescription(claim.benefit)}</p>
+            )}
             <p>Expires {new Date(claim.expires_at).toLocaleString()}</p>
             <fieldset>
               <legend>Optional savings and customer context</legend>

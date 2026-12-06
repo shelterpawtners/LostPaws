@@ -2124,6 +2124,7 @@ type GuardianPet = {
   species: string;
   breed: string | null;
   adopted_self_reported: boolean | null;
+  pet_adoption_records?: { record_status: string }[];
 };
 // Reachable signed in or out: signed-out visitors get the email routes and a
 // sign-in prompt rather than a dead end.
@@ -2230,7 +2231,9 @@ function Dashboard() {
     if (!db || !session) return;
     setPetsLoading(true);
     db.from("guardianships")
-      .select("pets(id,name,species,breed,adopted_self_reported)")
+      .select(
+        "pets(id,name,species,breed,adopted_self_reported,pet_adoption_records(record_status))",
+      )
       .eq("guardian_id", session.user.id)
       .eq("status", "active")
       .is("ended_at", null)
@@ -2370,6 +2373,13 @@ function Dashboard() {
                           {pet.species}
                           {pet.breed ? ` · ${pet.breed}` : ""}
                         </p>
+                        {pet.pet_adoption_records?.some(
+                          ({ record_status }) => record_status === "verified",
+                        ) && (
+                          <p>
+                            <strong>Certified Shelter Pet</strong>
+                          </p>
+                        )}
                       </div>
                       <span className="petTileOpen">
                         Open PawsPort <ArrowRight aria-hidden="true" />

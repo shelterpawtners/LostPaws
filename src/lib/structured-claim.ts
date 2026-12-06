@@ -5,6 +5,8 @@ export type ClaimStructuredArgs = {
   p_offer_id: string;
   p_pet_id: string | null;
   p_item_id: string | null;
+  p_expected_offer_version_id: string;
+  p_expected_tier: "standard" | "certified";
 };
 
 export type StructuredClaim = {
@@ -22,8 +24,6 @@ export type StructuredClaim = {
 };
 
 export function structuredClaimError(message: string) {
-  if (/certified claims/i.test(message))
-    return "Certified shelter pet claims will open later.";
   if (/per-pet claim limit/i.test(message))
     return "This pet has reached the claim limit for this offer.";
   if (/claim limit/i.test(message))

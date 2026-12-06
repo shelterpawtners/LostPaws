@@ -162,11 +162,16 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
         path.endsWith("/pet_adoption_records") &&
         query.get("pet_id") === "eq." + petId
       ) {
-        await json(route, {
+        const record = {
           id: "40000000-0000-4000-8000-000000000311",
           adoption_date: null,
           shelter_name: null,
-        });
+          record_status: "verified",
+        };
+        await json(
+          route,
+          query.get("select") === "id,record_status" ? [record] : record,
+        );
       } else {
         await json(route, single ? null : []);
       }

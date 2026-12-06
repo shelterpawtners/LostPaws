@@ -180,17 +180,22 @@ export function GuardianPetPassport({
   }, [loadMicrochip]);
 
   const readCertification = useCallback(async () => {
-    if (!db || !petId || !session) return false;
+    if (!db || !petId || !session) return [];
     const { data, error } = await db
       .from("pet_adoption_records")
-      .select("id")
+      .select("id,record_status")
       .eq("pet_id", petId)
-      .eq("record_status", "verified")
-      .maybeSingle();
+      .in("record_status", ["verified", "revoked"]);
     if (error) throw error;
-    return Boolean(data);
+    return (data ?? []) as { id: string; record_status: string }[];
   }, [petId, session]);
-  const { data: certified } = useLifecycleRead(readCertification);
+  const { data: adoptionRecords } = useLifecycleRead(readCertification);
+  const certified = adoptionRecords?.some(
+    ({ record_status }) => record_status === "verified",
+  );
+  const certificationRemoved =
+    !certified &&
+    adoptionRecords?.some(({ record_status }) => record_status === "revoked");
 
   const canEdit = relationship === "primary";
   const hasBreed = Boolean(pet?.breed?.trim());
@@ -439,6 +444,16 @@ export function GuardianPetPassport({
                       ? "Guardian reported adopted"
                       : "Not reported as adopted"}
                 </p>
+                {certified && <p>Shelter adoption verified.</p>}
+                {certificationRemoved && (
+                  <p>
+                    Adoption verification removed. Open claims keep their
+                    original terms.{" "}
+                    <Link className="textButton" to="/support">
+                      Contact Adoption Support
+                    </Link>
+                  </p>
+                )}
                 <PassportAllergies key={pet.id} petId={pet.id} />
               </div>
             </form>
