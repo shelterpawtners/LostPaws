@@ -23,20 +23,21 @@ Every operation raises a PostgreSQL error with a stable `code`. Branch on the co
 
 S structures · O secure operations · A app connected · I integrated end to end locally · P in production.
 
-| Capability                            | S   | O   | A   | I   | P   | Notes                                         |
-| ------------------------------------- | --- | --- | --- | --- | --- | --------------------------------------------- |
-| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                   |
-| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                 |
-| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                         |
-| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes     |
-| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1    |
-| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet  |
-| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC |
-| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                  |
-| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                             |
-| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                             |
-| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                 |
-| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths       |
+| Capability                            | S   | O   | A   | I   | P   | Notes                                          |
+| ------------------------------------- | --- | --- | --- | --- | --- | ---------------------------------------------- |
+| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                    |
+| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                  |
+| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                          |
+| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes      |
+| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1     |
+| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet   |
+| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC  |
+| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                   |
+| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
+| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
+| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                  |
+| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths        |
+| Health records (slice C, schema only) | ●   | ○   | ○   | ○   | ○   | Not for production; no writers, no UI (OD-002) |
 
 ## Business market sides
 
@@ -75,7 +76,7 @@ Owner, administrator or publisher may write; members read. The organization's si
 - **Sections** (send only what changed): copy fields (`public_description`, `public_about`, `business_model`, `public_booking_url`, `public_order_url`, `public_service_area`, `species_served` as an array, where `null` clears it), `social_links`, `hours`, `organization` (`website_url`, `public_email`, `public_phone`), `contacts`, `categories` (array of category ids, replacing the set).
 - **Roles:** publishers may send copy, `social_links` and `hours`. `organization`, `contacts` and `categories` need an owner or administrator, otherwise `42501`.
 - **Publication:** `p_publication` is `publish`, `unpublish` or `null`. Suspended or removed profiles cannot change publication: `42501`.
-- **R1 change:** direct client inserts, updates and deletes on the five profile tables (`organization_partner_profiles`, `organization_private_contacts`, `organization_categories`, `organization_social_links`, `organization_business_hours`) are revoked right after the R1 app deploys. Reads stay. This RPC is then the only writer. The logo upload (`organizations.logo_path`) is not affected. Migration `20261205170000_r1_profile_client_write_cutover`; a direct client write raises `42501`. The legacy `publish_partner_profile` RPC is **retired for clients** (migration `20261205191000_retire_publish_partner_profile`; calling it raises `42501`): publish with `p_publication` instead. The publication requirements are unchanged.
+- **R1 change:** direct client inserts, updates and deletes on the five profile tables (`organization_partner_profiles`, `organization_private_contacts`, `organization_categories`, `organization_social_links`, `organization_business_hours`) are revoked right after the R1 app deploys. Reads stay. This RPC is then the only writer. The logo upload (`organizations.logo_path`) is not affected. Migration `20261205170000_r1_profile_client_write_cutover`; a direct client write raises `42501`. The legacy `publish_partner_profile` RPC is **removed** (migrations `20261205191000` and `20261205192000`; #355 CLAUDE-6): publish with `p_publication` instead. The publication requirements are unchanged; they live in a private helper only `save_partner_profile` calls.
 
 ## Structured offers (DB-1 A builder)
 
@@ -95,17 +96,18 @@ On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offe
 
 **Draft object** (`p_draft`, jsonb). Every key is optional; a key you send replaces that part. Unknown keys: `22023`.
 
-| Key                         | Value                                                                                                                                                                            |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`, `summary`, `terms` | Text; required to publish                                                                                                                                                        |
-| `redemption_instructions`   | Text; required to publish on the Pets side                                                                                                                                       |
-| `details`, `disclosure`     | Text or null                                                                                                                                                                     |
-| `starts_at`, `ends_at`      | Timestamps or null; the end must follow the start. A future start publishes as `scheduled`                                                                                       |
-| `destination_url`           | An `https://` link or null                                                                                                                                                       |
-| `applicability`             | `online` (default), `all_organization_locations` or `national`                                                                                                                   |
-| `scope`                     | `{"kind":"all"}`, `{"kind":"group","group_id":id}` or `{"kind":"items","item_ids":[ids]}`. Add `"confirm_reconnection": true` to reconnect a group that was retired and restored |
-| `reward_form`               | `greater_value`, `certified_only` or `doubled`. Set it before (or with) the benefits                                                                                             |
-| `benefits`                  | `{"standard": Benefit or null, "certified": Benefit or null}`; null removes that tier                                                                                            |
+| Key                                                         | Value                                                                                                                                                                                              |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `summary`, `terms`                                 | Text; required to publish                                                                                                                                                                          |
+| `redemption_instructions`                                   | Text; required to publish on the Pets side                                                                                                                                                         |
+| `details`, `disclosure`                                     | Text or null                                                                                                                                                                                       |
+| `starts_at`, `ends_at`                                      | Timestamps or null; the end must follow the start. A future start publishes as `scheduled`                                                                                                         |
+| `destination_url`                                           | An `https://` link or null                                                                                                                                                                         |
+| `applicability`                                             | `online` (default), `all_organization_locations` or `national`                                                                                                                                     |
+| `per_guardian_limit`, `per_pet_limit`, `availability_limit` | Claim limits the business sets: whole numbers of at least 1, or null for no limit (#355). Per Guardian and per pet count claims on this version; `availability_limit` is the total for the version |
+| `scope`                                                     | `{"kind":"all"}`, `{"kind":"group","group_id":id}` or `{"kind":"items","item_ids":[ids]}`. Add `"confirm_reconnection": true` to reconnect a group that was retired and restored                   |
+| `reward_form`                                               | `greater_value`, `certified_only` or `doubled`. Set it before (or with) the benefits                                                                                                               |
+| `benefits`                                                  | `{"standard": Benefit or null, "certified": Benefit or null}`; null removes that tier                                                                                                              |
 
 A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor units and basis points; `currency_code` such as `USD`; `free_item_id` or `free_item_label`).
 
@@ -122,7 +124,7 @@ A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor u
 
 **Issue codes** (returned in `issues`, and in the error `details` of a refused publish or acknowledgement, comma-separated): `title_missing`, `summary_missing`, `terms_missing`, `redemption_instructions_missing`, `offer_ended`, `market_side_not_active`, `scope_missing`, `scope_items_empty`, `scope_item_not_active`, `scope_group_retired`, `scope_group_reconnection_required`, `scope_group_has_no_active_items`, `benefit_policy_missing`, `certified_benefit_missing`, `standard_benefit_missing`, `free_item_not_active`, `merchant_terms_not_acknowledged`.
 
-**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published.
+**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `per_guardian_limit`, `per_pet_limit`, `availability_limit` (null = no limit), `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published.
 
 Listed only when the version is the offer's current published version, it has started and not ended, the offer and the business are active, the side is active, and nothing is demo data.
 
@@ -213,9 +215,21 @@ One verified `pet_adoption_records` row per pet, fed by two paths. Each contribu
 
 When both paths give a date, the higher-trust source sets `adoption_date` (`date_provenance_code` says which) and a disagreement sets `date_conflict`. `pets.shelter_confirmed_at` is unchanged and still set by the shelter path. Nothing reads the canonical record for eligibility yet.
 
+## Health records (slice C, schema only)
+
+On `integration` only. **Never released to production without a separate privacy and security approval (OD-002).** No UI is built on these tables, and nothing writes them: there is no client write privilege and no write RPC yet. Migration `20261205200000_slice_c_health_record_schema`.
+
+| Table                                                                                                                                                               | Who reads                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pet_clinical_encounters`, `pet_vaccinations`, `pet_medications`, `pet_allergies`, `pet_conditions`, `pet_measurements`, `pet_care_records`, `pet_health_documents` | The pet's active Guardians (primary and co-Guardians) and platform administrators (#355 CLAUDE-12). Not former Guardians, practices, partners or anonymous callers |
+| `veterinary_practitioners`                                                                                                                                          | Members of the veterinary practice (an organization of type `veterinary_provider`)                                                                                 |
+| `health_source_connections`, `health_import_batches`, `health_mapping_versions`                                                                                     | Platform administrators                                                                                                                                            |
+
+Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `administrator`), `author_profile_id` (cleared if the account is deleted; the record stays), `source_kind` (`guardian_entered`, `practice_record`, `import`), `source_system_id` and `import_batch_id` for imports, `provenance_code`, `verification_status` (`unverified`, `practice_attested`, `disputed`) and `record_status` (`active`, `entered_in_error`, `superseded`). Measurements are exact decimals in a stated unit. Nothing outside these tables references them, so no clinical data reaches offers, claims or marketing.
+
 ## Not built yet (do not depend on)
 
 - Certified eligibility at claim or redemption.
-- Health-record tables: schema-only work on `integration`; never in R1 and never in production without separate approval.
+- Health-record writers (Guardian entry, practice attestation, imports), a document file store and any Phase 3 UI.
 - Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
 - Claiming a structured offer, standard or certified (the claim packet).

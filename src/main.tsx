@@ -2798,6 +2798,10 @@ function App() {
         />
         <Route path="/offers/:offerId" element={<OfferDetailRoute />} />
         <Route
+          path="/offers/structured/:structuredOfferId"
+          element={<OfferDetailRoute />}
+        />
+        <Route
           path="/partner/offers"
           element={
             <Protected>

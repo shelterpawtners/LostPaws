@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { ctaLabelFor, isSafeHttpsUrl } from "../../lib/offer-media";
+import { marketSideNames } from "../../lib/business-catalog";
+import { benefitDescription } from "../../lib/offer-benefits";
+import {
+  publicStructuredOfferPath,
+  structuredScopeLabel,
+  type PublicStructuredOffer,
+} from "../../lib/marketplace-offers";
 import { supabase } from "../../lib/supabase";
 import { mediaPublicUrl, type PublicOffer } from "../OfferCard";
 import { FormStatus } from "../FormStatus";
@@ -43,9 +50,9 @@ function offerPhotos(offer: PublicOffer) {
   ];
 }
 
-function OfferPhoto({ offer }: { offer: PublicOffer }) {
+function OfferPhoto({ urls }: { urls: string[] }) {
   const [index, setIndex] = useState(0);
-  const url = offerPhotos(offer)[index];
+  const url = urls[index];
   if (!url) return null;
   return (
     <img
@@ -82,33 +89,196 @@ function OfferFacts({ offer }: { offer: PublicOffer }) {
   );
 }
 
-export function MarketplaceOfferCard({ offer }: { offer: PublicOffer }) {
-  const benefit = offer.summary?.trim() || offer.title;
+const claimingNotice = "Claiming is coming to the Marketplace.";
+const certifiedOnly = "Certified shelter pets only";
+
+function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
+  const scope = structuredScopeLabel(offer);
+  const date = (value: string) =>
+    new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
+  return (
+    <>
+      {scope && <p className="marketSecondary">Applies to {scope}</p>}
+      <div className="marketFacts">
+        {offer.starts_at && (
+          <span>
+            Starts{" "}
+            <time dateTime={offer.starts_at}>{date(offer.starts_at)}</time>
+          </span>
+        )}
+        <span>
+          {offer.ends_at ? (
+            <>
+              Ends <time dateTime={offer.ends_at}>{date(offer.ends_at)}</time>
+            </>
+          ) : (
+            "No end date listed"
+          )}
+        </span>
+      </div>
+    </>
+  );
+}
+
+function StructuredBenefits({ offer }: { offer: PublicStructuredOffer }) {
+  const exclusive = offer.reward_form === "certified_only";
+  return (
+    <dl className="marketBenefitTiers">
+      {!exclusive && (
+        <div>
+          <dt>Standard benefit</dt>
+          <dd>
+            {benefitDescription(offer.standard_benefit) || "Value unavailable"}
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt>{exclusive ? certifiedOnly : "Certified shelter pet benefit"}</dt>
+        <dd>
+          {benefitDescription(offer.certified_benefit) || "Value unavailable"}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export type MarketplaceListing =
+  | { source: "legacy"; offer: PublicOffer }
+  | { source: "structured"; offer: PublicStructuredOffer };
+
+export function MarketplaceOfferCard({
+  listing,
+}: {
+  listing: MarketplaceListing;
+}) {
+  const { offer } = listing;
+  const structured = listing.source === "structured" ? listing.offer : null;
+  const legacy = listing.source === "legacy" ? listing.offer : null;
+  const heading = legacy?.summary?.trim() || offer.title;
+  const classification = legacy?.classification ?? "partner_published";
+  const photos = legacy
+    ? offerPhotos(legacy)
+    : [mediaPublicUrl(offer.image_path)];
+
   return (
     <article
-      className={
-        "offerCard marketListing marketOfferCard-" + offer.classification
-      }
+      className={"offerCard marketListing marketOfferCard-" + classification}
     >
       <div className="marketListingBody">
         <div className="marketChips">
-          <StatusChip>{listingLabel(offer.classification)}</StatusChip>
-          {offer.category && <span>{categoryLabel(offer.category)}</span>}
+          <StatusChip>
+            {structured
+              ? marketSideNames[structured.market_side]
+              : listingLabel(classification)}
+          </StatusChip>
+          {legacy?.category && <span>{categoryLabel(legacy.category)}</span>}
         </div>
         <h3>
-          <Link to={"/offers/" + encodeURIComponent(offer.offer_id)}>
-            {benefit}
+          <Link
+            to={
+              structured
+                ? publicStructuredOfferPath(offer.offer_id)
+                : "/offers/" + encodeURIComponent(offer.offer_id)
+            }
+          >
+            {heading}
             <ArrowRight aria-hidden="true" />
           </Link>
         </h3>
         <p className="marketProvider">{offer.business_name}</p>
-        {offer.title !== benefit && (
-          <p className="marketSecondary">{offer.title}</p>
+        {legacy && (
+          <>
+            {offer.title !== heading && (
+              <p className="marketSecondary">{offer.title}</p>
+            )}
+            <OfferFacts offer={legacy} />
+          </>
         )}
-        <OfferFacts offer={offer} />
+        {structured && (
+          <>
+            {structured.summary !== heading && <p>{structured.summary}</p>}
+            <StructuredBenefits offer={structured} />
+            <StructuredOfferFacts offer={structured} />
+            <p className="marketOfferTerms">{structured.terms}</p>
+            <p className="marketSecondary">{claimingNotice}</p>
+          </>
+        )}
       </div>
-      <OfferPhoto key={offer.version_id} offer={offer} />
+      <OfferPhoto
+        key={legacy?.version_id ?? structured?.offer_version_id}
+        urls={photos}
+      />
     </article>
+  );
+}
+
+export function StructuredMarketplaceOfferDetail({
+  offer,
+}: {
+  offer: PublicStructuredOffer;
+}) {
+  const destination = externalUrl(offer.destination_url);
+
+  return (
+    <section
+      className="marketJ1 marketDetail shell"
+      data-side={offer.market_side}
+    >
+      <Link className="marketBack" to="/marketplace">
+        ← Marketplace
+      </Link>
+      <div className="marketDetailLayout">
+        <div className="marketDetailHead">
+          <div className="marketChips">
+            <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
+          </div>
+          <h1>{offer.title}</h1>
+          <p className="marketProvider">{offer.business_name}</p>
+          {offer.summary !== offer.title && <p>{offer.summary}</p>}
+          <StructuredOfferFacts offer={offer} />
+          <OfferPhoto
+            key={offer.offer_version_id}
+            urls={[mediaPublicUrl(offer.image_path)]}
+          />
+        </div>
+        <div className="marketDetailInfo">
+          <section>
+            <h2>Benefits and eligibility</h2>
+            <StructuredBenefits offer={offer} />
+            <p>Certified benefits require a verified shelter adoption.</p>
+            <p className="marketDisclosure">{claimingNotice}</p>
+          </section>
+          <section>
+            <h2>Terms</h2>
+            <p className="marketOfferTerms">{offer.terms}</p>
+            {!!offer.applicability.length && (
+              <p>{offer.applicability.map(categoryLabel).join(" · ")}</p>
+            )}
+            {offer.redemption_instructions && (
+              <p className="marketOfferTerms">
+                {offer.redemption_instructions}
+              </p>
+            )}
+          </section>
+          {offer.details && offer.details !== offer.summary && (
+            <p>{offer.details}</p>
+          )}
+          {offer.disclosure && (
+            <p className="marketDisclosure">{offer.disclosure}</p>
+          )}
+          {destination && (
+            <a
+              className="marketSource"
+              href={destination}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Visit provider website <ArrowUpRight aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -260,7 +430,7 @@ export function MarketplaceOfferDetail({
           <p className="marketProvider">{offer.business_name}</p>
           {offer.title !== benefit && <p>{offer.title}</p>}
           <OfferFacts offer={offer} />
-          <OfferPhoto key={offer.version_id} offer={offer} />
+          <OfferPhoto key={offer.version_id} urls={offerPhotos(offer)} />
         </div>
         <div className="marketDetailInfo">
           <section>
