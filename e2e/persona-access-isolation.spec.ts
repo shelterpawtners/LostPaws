@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { publishOfferFixture } from "./helpers/structured-offer-fixture";
 
 const url = process.env.PLAYWRIGHT_SUPABASE_URL || "";
 const key = process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY || "";
@@ -95,47 +96,29 @@ test.describe("Seeded persona access and isolation", () => {
       "Demo-only-Guardian-A!",
     );
 
-    const organizationA = "20000000-0000-0000-0000-000000000001";
-    const offerPayload = {
-      title: `Isolation offer ${Date.now()}`,
-      summary: "QA-only cross-Partner isolation offer.",
-      terms: "QA only.",
-      eligibility_kind: "all_pets",
-      claim_window_days: "30",
-      per_user_limit: "1",
-      redemption_instructions: "Show private code.",
-      applicability: "online",
-    };
-
-    const { data: offerId, error: createError } = await partnerA.rpc(
-      "create_partner_offer",
-      { p_organization_id: organizationA, p_terms: offerPayload },
+    const offerId = await publishOfferFixture(
+      partnerA,
+      `Isolation offer ${Date.now()}`,
     );
-    expect(createError).toBeNull();
-    expect(typeof offerId).toBe("string");
-
-    const { error: publishError } = await partnerA.rpc(
-      "set_partner_offer_state",
-      {
-        p_offer_id: offerId,
-        p_action: "publish",
-      },
+    const { error: reviseError } = await partnerB.rpc(
+      "start_structured_offer_revision",
+      { p_offer_id: offerId },
     );
-    expect(publishError).toBeNull();
-
-    const { error: reviseError } = await partnerB.rpc("revise_partner_offer", {
-      p_offer_id: offerId,
-      p_terms: { title: "Unauthorized edit", summary: "Must fail" },
-    });
-    expect(reviseError).not.toBeNull();
+    expect(reviseError).toMatchObject({ code: "42501" });
 
     const { data: claimRows, error: claimError } = await guardian.rpc(
-      "claim_offer",
+      "claim_structured_offer",
       { p_offer_id: offerId, p_pet_id: null },
     );
     expect(claimError).toBeNull();
     const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
     expect(claim?.redeem_code).toBeTruthy();
+
+    const ownerValidation = await partnerA.rpc("validate_redemption_code", {
+      p_code: claim.redeem_code,
+    });
+    expect(ownerValidation.error).toBeNull();
+    expect(ownerValidation.data).toHaveLength(1);
 
     const { data: validation, error: validationError } = await partnerB.rpc(
       "validate_redemption_code",
@@ -146,9 +129,43 @@ test.describe("Seeded persona access and isolation", () => {
 
     const { error: confirmError } = await partnerB.rpc("confirm_redemption", {
       p_code: claim.redeem_code,
-      p_notes: null,
+      p_location_id: null,
+      p_attribution: {},
     });
     expect(confirmError).not.toBeNull();
+  });
+
+  test("concurrent claims persist one claim when a structured offer has a one-claim limit", async () => {
+    const partner = await signedIn(
+      "partner-admin@example.invalid",
+      "Demo-only-Partner!",
+    );
+    const guardian = await signedIn(
+      "guardian-b@example.invalid",
+      "Demo-only-Guardian-B!",
+    );
+    const { data: auth, error: authError } = await guardian.auth.getUser();
+    expect(authError).toBeNull();
+    const offerId = await publishOfferFixture(
+      partner,
+      `One-claim offer ${Date.now()}`,
+      1,
+    );
+    const claim = () =>
+      guardian.rpc("claim_structured_offer", { p_offer_id: offerId });
+    const results = await Promise.all([claim(), claim()]);
+    expect(results.filter(({ error }) => !error)).toHaveLength(1);
+    expect(results.find(({ error }) => error)?.error).toMatchObject({
+      code: "23514",
+      message: "Per-user claim limit reached",
+    });
+    const persisted = await guardian
+      .from("offer_claims")
+      .select("status")
+      .eq("offer_id", offerId)
+      .eq("guardian_id", auth.user!.id);
+    expect(persisted.error).toBeNull();
+    expect(persisted.data).toEqual([{ status: "claimed" }]);
   });
 
   test("Shelter and RAVE vendor seeded organizations remain linked to their owners", async () => {

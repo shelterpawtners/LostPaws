@@ -529,44 +529,6 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     expect(scanHeight).toBeGreaterThanOrEqual(44);
   });
 
-  test("concurrent claims persist only one claim for a guardian subject to a one-claim limit", async ({
-    page,
-  }) => {
-    await page.goto("/marketplace");
-    const card = page.locator(".offerCard", { hasText: offerTitle });
-    const href = await card
-      .getByRole("heading")
-      .getByRole("link")
-      .getAttribute("href");
-    expect(href).toMatch(/^\/offers\/[0-9a-f-]+$/i);
-    const offerId = href!.split("/").at(-1)!;
-    const guardianDb = createClient(
-      process.env.PLAYWRIGHT_SUPABASE_URL!,
-      process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
-    const { data, error } = await guardianDb.auth.signInWithPassword({
-      email: "guardian-b@example.invalid",
-      password: "Demo-only-Guardian-B!",
-    });
-    expect(error).toBeNull();
-    const claim = () =>
-      guardianDb.rpc("claim_offer", { p_offer_id: offerId, p_pet_id: null });
-    const results = await Promise.all([claim(), claim()]);
-    expect(results.filter((result) => !result.error)).toHaveLength(1);
-    expect(results.find((result) => result.error)?.error?.message).toContain(
-      "Per-user claim limit reached",
-    );
-    const persisted = await guardianDb
-      .from("offer_claims")
-      .select("id,status")
-      .eq("offer_id", offerId)
-      .eq("guardian_id", data.user!.id);
-    expect(persisted.error).toBeNull();
-    expect(persisted.data).toHaveLength(1);
-    expect(persisted.data![0].status).toBe("claimed");
-  });
-
   test("attaching an event to an already-published offer clearly warns it is now unpublished, and republishing restores event visibility", async ({
     page,
   }) => {
