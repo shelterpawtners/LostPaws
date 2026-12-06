@@ -23,6 +23,7 @@ const exactTitles: Record<string, string> = {
   "/partners": "PetBiz and community partners",
   "/shelters": "For shelters and rescues",
   "/about": "About ShelterPawtners",
+  "/ecosystem": "Connected Ecosystem",
   "/terms": "Terms of service",
   "/data-deletion": "Data deletion instructions",
   "/register": "Create your account",

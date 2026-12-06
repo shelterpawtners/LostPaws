@@ -83,6 +83,7 @@ import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
+import { ConnectedEcosystem } from "./components/ConnectedEcosystem";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
@@ -382,6 +383,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         <div>
           <b>ShelterPawtners</b>
           <p>Care, savings, and community supporting shelter adoption.</p>
+          <Link to="/ecosystem">Connected Ecosystem</Link>
         </div>
         <div>
           <span className="footHeading">Learn</span>
@@ -2640,6 +2642,14 @@ function App() {
       <BackToTop />
       <Routes>
         <Route path="/" element={<HomeAfterSignIn />} />
+        <Route
+          path="/ecosystem"
+          element={
+            <Page>
+              <ConnectedEcosystem />
+            </Page>
+          }
+        />
         <Route path="/rave" element={<RaveMissionPage />} />
         <Route
           path="/sevenstars"

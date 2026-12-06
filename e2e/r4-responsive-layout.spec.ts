@@ -232,6 +232,61 @@ async function layoutIssues(page: Page) {
 }
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Connected Ecosystem fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/ecosystem");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Make shelter adoption easier to choose.",
+    );
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`ecosystem-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Connected Ecosystem links to existing registration choices", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Connected Ecosystem" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/ecosystem$/);
+  const main = page.getByRole("main");
+  await expect(main).toBeFocused();
+  await expect(
+    main.getByRole("link", { name: "Choose how to participate" }),
+  ).toHaveAttribute("href", "/register");
+  for (const [name, type] of [
+    ["Create a Guardian account", "guardian"],
+    ["Register a shelter or rescue", "shelter"],
+    ["Register a pet business", "petbiz"],
+    ["Register as a RAVE Shelter vendor", "rave_vendor"],
+  ]) {
+    await expect(main.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      `/register?type=${type}`,
+    );
+  }
+  await main.getByRole("link", { name: "Create a Guardian account" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test(`R4 journeys fit at ${width}px`, async ({ page }, info) => {
     requireInterceptedConfig();
     resetBlocked();
