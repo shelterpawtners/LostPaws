@@ -680,15 +680,17 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
   await expect(
     page.getByRole("heading", { name: "Benefits and eligibility" }),
   ).toBeVisible();
-  await expect(
-    page.getByText(/Claiming now applies the standard benefit/),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Foffers%2F/);
   expect(mock.claims()).toBe(0);
   await login(page);
   await expect(page).toHaveURL(new RegExp(offerPath + "$"));
   expect(mock.logins()).toBe(1);
+  await expect(
+    page
+      .getByRole("region", { name: "Claim this offer" })
+      .getByText("Standard benefit 20% off", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(
     page.getByRole("heading", { name: "Your private code" }),
