@@ -3,6 +3,7 @@ import { useState } from "react";
 import { marketSideNames, type MarketSide } from "../lib/business-catalog";
 import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
+import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
 
 export function BusinessOfferActions({
@@ -150,6 +151,7 @@ export function BusinessOfferActions({
           </div>
         </div>
       )}
+      {published && <OfferHistory offerId={offer.id} />}
       {canWrite && !ended && (
         <details>
           <summary>Cover photo for {title}</summary>
