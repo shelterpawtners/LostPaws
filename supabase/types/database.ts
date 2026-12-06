@@ -6647,6 +6647,16 @@ export type Database = {
           redeem_code: string
         }[]
       }
+      claim_structured_offer: {
+        Args: { p_item_id?: string; p_offer_id: string; p_pet_id?: string }
+        Returns: {
+          benefit: Json
+          claim_id: string
+          expires_at: string
+          redeem_code: string
+          tier_applied: string
+        }[]
+      }
       claim_support_delivery_candidates: {
         Args: { p_lease_seconds?: number; p_limit?: number }
         Returns: {

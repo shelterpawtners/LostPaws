@@ -140,15 +140,27 @@ Listed only when the version is the offer's current published version, it has st
 - On a structured offer, `revise_partner_offer`, `set_partner_offer_state` and `duplicate_partner_offer` raise `23514` `This offer uses the structured offer builder`. `set_partner_offer_image_path` works for both.
 - Structured offers are not in `public_active_offers`, and `claim_offer` refuses them: `23514` `Structured offers open for claims in a later release`.
 
-**Converting a legacy offer (R3 held branch, not on `integration` until R2 ships):**
+**Converting a legacy offer (R3, on `integration`; production only in R3 with founder approval):**
 
 | RPC                                               | Returns                                                        | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `convert_legacy_offer(p_offer_id, p_market_side)` | `(offer_id, offer_version_id, version_number, draft_revision)` | Owner, administrator or publisher of the business. Same offer id, image, claims and history. A live legacy offer is paused and a new draft version copies its text, link, dates, limits and locations, with the whole catalog as scope; a never-published offer keeps its draft. The business then sets the benefits, acknowledges the terms and publishes with the builder RPCs above. Refused (`23514`): already structured, ended, or not a business offer (public programs and community resources). Side not active: `23514`. Not a manager or unknown: `42501` |
 
+## Structured offer claims (R3 claim packet)
+
+**R3:** on `integration` since R2 shipped; production only in R3 with founder approval. Migration `20261205210000_r3_structured_offer_claim`.
+
+**`claim_structured_offer(p_offer_id uuid, p_pet_id uuid = null, p_item_id uuid = null)`** → `(claim_id, redeem_code, expires_at, tier_applied, benefit)`
+
+- Signed-in Guardians. The offer must be listed by `public_structured_offers` (current published version, started, not ended; offer, business and side active). Otherwise: `23514` `Offer is not claimable`.
+- `tier_applied` is always `standard` (certified eligibility waits for IF-05). `benefit` has the same keys as `standard_benefit`. A `certified_only` offer: `23514` `Certified claims open later`.
+- `p_pet_id`: a pet you are an active Guardian of, otherwise `42501`. `p_item_id`: optional; it must be covered by the scope (`23514` `This offer does not cover that item`; `23503` if it is not this business's item). A one-item scope names its item automatically.
+- Limits and messages as the legacy claim. `redeem_code` is shown once; businesses redeem with `validate_redemption_code` and `confirm_redemption`.
+- Each claim writes its private claim-time evidence row.
+
 ## Claim-time evidence
 
-`offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by the future claim RPC.
+`offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by `claim_structured_offer`.
 
 ## Pet and Guardian integrity
 
@@ -244,4 +256,4 @@ Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `adm
 - Certified eligibility at claim or redemption.
 - Health-record writers (Guardian entry, practice attestation, imports), a document file store and any Phase 3 UI.
 - Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
-- Claiming a structured offer, standard or certified (the claim packet).
+- Certified claims of structured offers (IF-05); standard claims are held for R3.
