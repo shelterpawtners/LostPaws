@@ -2,7 +2,7 @@
 -- structured-offer list. Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(78);
+select plan(69);
 
 set local role postgres;
 
@@ -48,7 +48,7 @@ select ok(not has_function_privilege('anon', 'public.create_structured_offer(uui
 select ok(not has_function_privilege('anon', 'public.publish_structured_offer(uuid, integer)', 'EXECUTE'), 'anon cannot publish');
 select ok(has_function_privilege('anon', 'public.public_structured_offers(uuid,text,uuid)', 'EXECUTE'), 'anyone can read the public list');
 select ok(not has_table_privilege('authenticated', 'public.offer_version_benefits', 'INSERT,UPDATE,DELETE'), 'benefits stay RPC-write only');
-select ok(not has_table_privilege('authenticated', 'public.offer_market_sides', 'INSERT,UPDATE,DELETE'), 'side bindings stay RPC-write only');
+select ok(not has_table_privilege('authenticated', 'public.offers', 'INSERT,UPDATE,DELETE'), 'offers and their side stay RPC-write only');
 select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname in ('create_structured_offer','save_structured_offer_draft','acknowledge_structured_offer_terms',
     'preview_structured_offer','publish_structured_offer','start_structured_offer_revision','set_structured_offer_status','public_structured_offers')
@@ -87,12 +87,12 @@ select throws_ok($$select * from public.create_structured_offer('2d000000-0000-4
   '42501', 'Organization not found or not authorized', 'another tenant cannot create offers here');
 
 set local role postgres;
-select results_eq($$select market_side, legacy_channel::text from public.offer_market_sides where offer_id = (select v from t_ids where k = 'o1')$$,
-  $$values ('pets', 'pet')$$, 'the side is fixed at creation (CLAUDE-1)');
+select results_eq($$select market_side from public.offers where id = (select v from t_ids where k = 'o1')$$,
+  $$values ('pets'::text)$$, 'the side is fixed at creation (CLAUDE-1)');
 select results_eq($$select o.status::text, o.title, o.is_demo, o.current_version_id = (select v from t_ids where k = 'v1') from public.offers o where o.id = (select v from t_ids where k = 'o1')$$,
   $$values ('draft', 'Bath day', false, true)$$, 'the offer starts as a draft that mirrors its title');
-select throws_ok($$update public.offer_market_sides set market_side = 'people' where offer_id = (select v from t_ids where k = 'o1')$$,
-  'P0001', 'Record is append-only', 'the side never changes');
+select throws_ok($$update public.offers set market_side = 'people' where id = (select v from t_ids where k = 'o1')$$,
+  '42501', 'An offer''s business, side and request key never change', 'the side never changes');
 
 -- Save -------------------------------------------------------------------------------
 set local role authenticated;
@@ -161,33 +161,7 @@ select results_eq($$select title, market_side, scope_kind, scope_group_name, rew
   $$values ('Bath day', 'pets', 'group', 'Grooming', 'doubled', '1', '2', 'Treat', array['online'])$$,
   'anyone sees the published structured offer');
 select is((select count(*)::integer from public.public_structured_offers(null, 'people')), 0, 'the side filter applies');
-select is((select count(*)::integer from public.public_active_offers() where offer_id = (select v from t_ids where k = 'o1')), 0,
-  'structured offers stay out of the legacy list (CLAUDE-3)');
-
--- Legacy commands and claims (CLAUDE-3, CLAUDE-4) ------------------------------------------------
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
-select throws_ok($$select * from public.claim_offer((select v from t_ids where k = 'o1'))$$,
-  '23514', 'Structured offers open for claims in a later release', 'structured offers cannot be claimed yet');
-select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
-select throws_ok($$select public.revise_partner_offer((select v from t_ids where k = 'o1'), '{"title":"x","summary":"y"}')$$,
-  '23514', 'This offer uses the structured offer builder', 'the legacy edit refuses structured offers');
-select throws_ok($$select public.set_partner_offer_state((select v from t_ids where k = 'o1'), 'pause')$$,
-  '23514', 'This offer uses the structured offer builder', 'the legacy state command refuses structured offers');
-select throws_ok($$select public.duplicate_partner_offer((select v from t_ids where k = 'o1'))$$,
-  '23514', 'This offer uses the structured offer builder', 'the legacy duplicate refuses structured offers');
-select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
-select throws_ok($$select public.revise_partner_offer((select v from t_ids where k = 'o1'), '{"title":"x","summary":"y"}')$$,
-  '42501', 'Not authorized to manage this offer', 'another tenant learns nothing about the offer kind');
-select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
-insert into t_ids select 'legacy', public.create_partner_offer('2d000000-0000-4000-8000-000000000001',
-  '{"title":"Legacy deal","summary":"Still works","terms":"Terms","redemption_instructions":"Ask"}');
-select is(public.set_partner_offer_state((select v from t_ids where k = 'legacy'), 'publish'), 'published', 'legacy offers still publish');
-set local role anon;
-select is((select count(*)::integer from public.public_active_offers() where offer_id = (select v from t_ids where k = 'legacy')), 1,
-  'legacy offers are still listed');
-select is((select count(*)::integer from public.public_structured_offers() where offer_id = (select v from t_ids where k = 'legacy')), 0,
-  'legacy offers are not in the structured list');
+-- (R3b removed the legacy list, commands and claim that CLAUDE-3 and CLAUDE-4 kept apart.)
 
 -- Revisions ---------------------------------------------------------------------------------------
 set local role authenticated;

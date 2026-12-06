@@ -213,7 +213,7 @@ declare
     'public.partner_contribution_commitments','public.pet_media','public.offer_claim_evidence_snapshots',
     'public.offer_claims','public.offer_version_benefits','public.offer_version_benefit_policies',
     'public.offer_version_scope_group_confirmations','public.offer_version_scope_items','public.offer_version_scopes',
-    'public.offer_market_sides','public.offer_versions','public.offer_locations','public.offer_eligibility_rules',
+    'public.offer_versions','public.offer_locations','public.offer_eligibility_rules',
     'public.offers','public.catalog_item_revisions','public.catalog_items','public.catalog_item_group_revisions',
     'public.catalog_item_groups','public.organization_market_side_events','public.organization_market_sides',
     'public.pet_guardian_events','public.pet_adoption_record_sources','public.pet_adoption_records',
@@ -268,7 +268,6 @@ begin
   delete from public.offer_version_scope_group_confirmations where offer_version_id in (select v.id from public.offer_versions v where v.offer_id in (select id from rb_offer));
   delete from public.offer_version_scope_items where offer_version_id in (select v.id from public.offer_versions v where v.offer_id in (select id from rb_offer));
   delete from public.offer_version_scopes where offer_id in (select id from rb_offer);
-  delete from public.offer_market_sides where offer_id in (select id from rb_offer);
   update public.offers set current_version_id = null where id in (select id from rb_offer);
   delete from public.offers where id in (select id from rb_offer);
 

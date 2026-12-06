@@ -23,8 +23,8 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('anon','public.public_active_offers(uuid,public.market_channel,uuid)','execute'),
-  'anon can execute curated public_active_offers RPC'
+  has_function_privilege('anon','public.public_structured_offers(uuid,text,uuid)','execute'),
+  'anon can execute curated public_structured_offers RPC'
 );
 
 select ok(

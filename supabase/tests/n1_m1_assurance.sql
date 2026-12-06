@@ -23,18 +23,16 @@ insert into public.catalog_items(id, organization_id, market_side, item_group_id
   ('85000000-0000-4000-8000-000000000001', '81000000-0000-4000-8000-000000000001', 'pets', '82000000-0000-4000-8000-000000000001', 'service', 'Full groom', 'active', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006'),
   ('85000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000001', 'pets', null, 'product', 'Dog treat', 'active', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006'),
   ('85000000-0000-4000-8000-000000000003', '81000000-0000-4000-8000-000000000001', 'pets', '82000000-0000-4000-8000-000000000002', 'product', 'Biscuit', 'active', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006');
-insert into public.offers(id, organization_id, created_by, channel, title, summary, category) values
-  ('83000000-0000-4000-8000-000000000001', '81000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pet', 'Bound', 'Synthetic', 'General'),
-  ('83000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pet', 'Unbound', 'Synthetic', 'General');
+-- R3b: every offer carries its side; offer 2 is a second offer of the same business.
+insert into public.offers(id, organization_id, created_by, market_side, title, summary, category) values
+  ('83000000-0000-4000-8000-000000000001', '81000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pets', 'Bound', 'Synthetic', 'General'),
+  ('83000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pets', 'Second', 'Synthetic', 'General');
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by)
 select ('84000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, '83000000-0000-4000-8000-000000000001', n,
        'v' || n, 'Synthetic', '10000000-0000-0000-0000-000000000006'
 from generate_series(1, 8) n;
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by, status, published_at) values
-  ('84000000-0000-4000-8000-000000000090', '83000000-0000-4000-8000-000000000002', 1, 'Unbound draft', 'Synthetic', '10000000-0000-0000-0000-000000000006', 'draft', null),
-  ('84000000-0000-4000-8000-000000000091', '83000000-0000-4000-8000-000000000002', 2, 'Unbound live', 'Synthetic', '10000000-0000-0000-0000-000000000006', 'published', now());
-insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by) values
-  ('83000000-0000-4000-8000-000000000001', '81000000-0000-4000-8000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000006');
+  ('84000000-0000-4000-8000-000000000090', '83000000-0000-4000-8000-000000000002', 1, 'Second draft', 'Synthetic', '10000000-0000-0000-0000-000000000006', 'draft', null);
 -- v1 group scope, v2 items scope, v3 greater value, v4 doubled + all scope,
 -- v5 published group scope for evidence, v6 empty items scope, v7 empty group, v8 spare.
 insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, item_group_id, created_by, updated_by) values
@@ -109,7 +107,7 @@ select lives_ok($$insert into public.offer_versions(offer_id, version_number, ti
   values ('83000000-0000-4000-8000-000000000001', 21, 'New draft', 'x', '10000000-0000-0000-0000-000000000006')$$,
   'R4: a bound offer still receives new draft versions');
 select throws_ok($$update public.offer_versions set offer_id = '83000000-0000-4000-8000-000000000001' where id = '84000000-0000-4000-8000-000000000090'$$,
-  '42501', null, 'R4: a version cannot be moved into a bound offer');
+  '42501', null, 'R4: a version cannot be moved into another offer');
 update public.offer_versions set status = 'published', published_at = '2001-01-01' where id = '84000000-0000-4000-8000-000000000002';
 select is((select published_at from public.offer_versions where id = '84000000-0000-4000-8000-000000000002'), now(),
   'R4: the publication time of a bound version is set by the server');
@@ -123,8 +121,8 @@ select throws_ok($$insert into public.offer_locations(offer_version_id, applicab
   '42501', null, 'R5: a location cannot be added to a published bound version');
 select throws_ok($$insert into public.offer_eligibility_rules(offer_version_id, rule_type, rule_value) values ('84000000-0000-4000-8000-000000000002', 'x', '{}')$$,
   '42501', null, 'R5: an eligibility rule cannot be added to a published bound version');
-select lives_ok($$insert into public.offer_locations(offer_version_id, applicability) values ('84000000-0000-4000-8000-000000000091', 'online')$$,
-  'R5: unbound versions keep today''s behavior');
+select lives_ok($$insert into public.offer_locations(offer_version_id, applicability) values ('84000000-0000-4000-8000-000000000090', 'online')$$,
+  'R5: a draft version still takes locations');
 
 -- R6: evidence cites the claim-time state --------------------------------------------------
 insert into public.offer_claims(id, offer_id, offer_version_id, guardian_id) values
@@ -175,10 +173,10 @@ select ok('scope_group_retired' = any(private.m1_offer_version_structure_issues(
 update public.catalog_item_groups set status = 'active', updated_by = '10000000-0000-0000-0000-000000000006' where id = '82000000-0000-4000-8000-000000000002';
 select ok('scope_group_reconnection_required' = any(private.m1_offer_version_structure_issues('84000000-0000-4000-8000-000000000001')), 'a restored group needing confirmation is reported');
 
--- Unbound drafts get no structure (non-vacuous version of the M1 check) ------------------
+-- A scope uses its offer's own side (R3b: the foreign key is on offers) --------------------
 select throws_ok($$insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, created_by, updated_by)
-  values ('84000000-0000-4000-8000-000000000090', '83000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000001', 'pets', 'all', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006')$$,
-  '23503', null, 'an unbound draft version gets no scope (no side binding)');
+  values ('84000000-0000-4000-8000-000000000090', '83000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000001', 'people', 'all', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006')$$,
+  '23514', 'The organization is not active on this market side', 'a draft version gets no scope on a side other than its offer''s');
 
 -- R8: demo state follows the offer ---------------------------------------------------------
 update public.offers set is_demo = true where id = '83000000-0000-4000-8000-000000000001';

@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(21);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -64,8 +64,6 @@ select throws_ok($$select * from public.claim_structured_offer((select v from t_
   '23514', 'Certified claims open later', 'a certified-only offer is refused until IF-05');
 select throws_ok($$select * from public.claim_structured_offer('00000000-0000-4000-8000-000000000000')$$,
   '23514', 'Offer is not claimable', 'an unknown offer is not claimable');
-select throws_ok($$select * from public.claim_offer((select v from t_ids where k = 'group'))$$,
-  '23514', 'Structured offers open for claims in a later release', 'the legacy claim still refuses structured offers');
 select lives_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$, 'the first claim within the business limit works');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$,
   '23514', 'Per-user claim limit reached', 'the business-set limit per Guardian is enforced');

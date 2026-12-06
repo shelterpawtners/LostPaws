@@ -41,7 +41,7 @@ S structures · O secure operations · A app connected · I integrated end to en
 
 ## Business market sides
 
-Reference table `market_sides` (anyone may read): `code` is `pets` or `people`, mapped to the legacy `offers.channel` values `pet` and `rave`.
+Reference table `market_sides` (anyone may read): `code` is `pets` or `people`. (R3b retired the legacy `offers.channel`, its `shared` value and the `market_channel` type.)
 
 **`set_organization_market_side(p_organization_id uuid, p_market_side text, p_action text, p_reason text = null)`**
 → `(result_status text, result_revision int, changed bool)`
@@ -88,9 +88,9 @@ Owner, administrator or publisher may write; members read. The organization's si
 
 On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offer_builder`. Writers: owner, administrator or publisher of an active business. Preview: any member. Decisions behind it: #355 CLAUDE-1 to CLAUDE-5.
 
-**Tables** (members read; clients never write them directly): `offer_market_sides` (the offer's fixed side), `offer_version_scopes`, `offer_version_scope_items`, `offer_version_scope_group_confirmations`, `offer_version_benefit_policies`, `offer_version_benefits`. `offer_versions.draft_revision` is the draft's revision token.
+**Tables** (members read; clients never write them directly): `offer_version_scopes`, `offer_version_scope_items`, `offer_version_scope_group_confirmations`, `offer_version_benefit_policies`, `offer_version_benefits`. `offer_versions.draft_revision` is the draft's revision token.
 
-- **Side:** set once at creation, never changed. A structured offer is an offer with an `offer_market_sides` row; legacy offers have none. (After the demo rebaseline, `offers.market_side` becomes a required column and that table retires.)
+- **Side:** `offers.market_side` (`pets` or `people`, required), set once at creation and never changed; the business and the request key never change either (`42501`). A new offer's business must be active on its side (`23514`). Every offer is structured (R3b, migration `20261206100200`); `offer_market_sides` is gone.
 - **Scope:** `all`, `group` (one catalog group, covering its items that are active when evaluated) or `items` (one or more items).
 - **Benefits:** one `standard` and one `certified` row per version.
   - `benefit_kind` is `percent_off` (`percent_bps`, 1–10000), `amount_off` (`amount_minor` plus `currency_code`), `free_item` (`reward_quantity` plus a free item id or label) or `buy_x_get_y` (`buy_quantity`, `reward_quantity`, `get_discount_bps`).
@@ -136,17 +136,12 @@ A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor u
 
 Listed only when the version is the offer's current published version, it has started and not ended, the offer and the business are active, the side is active, and nothing is demo data.
 
-**Legacy compatibility (until the demo rebaseline):**
+**R3b: the legacy path is removed** (on `integration`; production only with founder approval). Migrations `20261206100000` to `20261206100200`.
 
-- Legacy offers keep `create_partner_offer`, `revise_partner_offer`, `set_partner_offer_state`, `duplicate_partner_offer`, `set_partner_offer_image_path`, `public_active_offers` and `claim_offer` unchanged.
-- On a structured offer, `revise_partner_offer`, `set_partner_offer_state` and `duplicate_partner_offer` raise `23514` `This offer uses the structured offer builder`. `set_partner_offer_image_path` works for both.
-- Structured offers are not in `public_active_offers`, and `claim_offer` refuses them: `23514` `Structured offers open for claims in a later release`.
-
-**Converting a legacy offer (R3, on `integration`; production only in R3 with founder approval):**
-
-| RPC                                               | Returns                                                        | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `convert_legacy_offer(p_offer_id, p_market_side)` | `(offer_id, offer_version_id, version_number, draft_revision)` | Owner, administrator or publisher of the business. Same offer id, image, claims and history. A live legacy offer is paused and a new draft version copies its text, link, dates, limits and locations, with the whole catalog as scope; a never-published offer keeps its draft. The business then sets the benefits, acknowledges the terms and publishes with the builder RPCs above. Refused (`23514`): already structured, ended, or not a business offer (public programs and community resources). Side not active: `23514`. Not a manager or unknown: `42501` |
+- Removed: `create_partner_offer`, `revise_partner_offer`, `set_partner_offer_state`, `duplicate_partner_offer`, `public_active_offers` and `claim_offer`. Use the structured RPCs above and `claim_structured_offer`. `duplicate_partner_offer` has no replacement. `set_partner_offer_image_path` stays.
+- `convert_legacy_offer` is retired (#355 CLAUDE-15): every legacy offer that was not converted is ended (`expired`), with one `offer.legacy_retired` audit row each that records its old status, channel and classification. Claims, redemptions and history stay.
+- Only business offers can be live: `classification` must be `partner_published` unless the offer has ended (`23514`). Ended public programs and community resources stay as history (#355 CLAUDE-14).
+- `offers.product_label`, `offers.cta_label` and `offers.image_urls` have no writer any more (the structured builder never set them); they are kept as history.
 
 ## Structured offer claims (R3 claim packet)
 

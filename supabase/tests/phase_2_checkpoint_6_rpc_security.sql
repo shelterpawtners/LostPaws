@@ -30,11 +30,12 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('anon','public.create_partner_offer(uuid,jsonb)','EXECUTE')
-  and not has_function_privilege('anon','public.revise_partner_offer(uuid,jsonb)','EXECUTE')
-  and not has_function_privilege('anon','public.set_partner_offer_state(uuid,text)','EXECUTE')
-  and not has_function_privilege('anon','public.duplicate_partner_offer(uuid)','EXECUTE')
-  and not has_function_privilege('anon','public.claim_offer(uuid,uuid)','EXECUTE')
+  not has_function_privilege('anon','public.create_structured_offer(uuid,text,jsonb,uuid)','EXECUTE')
+  and not has_function_privilege('anon','public.save_structured_offer_draft(uuid,integer,jsonb)','EXECUTE')
+  and not has_function_privilege('anon','public.publish_structured_offer(uuid,integer)','EXECUTE')
+  and not has_function_privilege('anon','public.set_structured_offer_status(uuid,text,text)','EXECUTE')
+  and not has_function_privilege('anon','public.start_structured_offer_revision(uuid)','EXECUTE')
+  and not has_function_privilege('anon','public.claim_structured_offer(uuid,uuid,uuid)','EXECUTE')
   and not has_function_privilege('anon','public.validate_redemption_code(text)','EXECUTE')
   and not has_function_privilege('anon','public.confirm_redemption(text,uuid,jsonb)','EXECUTE')
   and not has_function_privilege('anon','public.reverse_redemption(uuid,text)','EXECUTE')
@@ -43,11 +44,12 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('authenticated','public.create_partner_offer(uuid,jsonb)','EXECUTE')
-  and has_function_privilege('authenticated','public.revise_partner_offer(uuid,jsonb)','EXECUTE')
-  and has_function_privilege('authenticated','public.set_partner_offer_state(uuid,text)','EXECUTE')
-  and has_function_privilege('authenticated','public.duplicate_partner_offer(uuid)','EXECUTE')
-  and has_function_privilege('authenticated','public.claim_offer(uuid,uuid)','EXECUTE')
+  has_function_privilege('authenticated','public.create_structured_offer(uuid,text,jsonb,uuid)','EXECUTE')
+  and has_function_privilege('authenticated','public.save_structured_offer_draft(uuid,integer,jsonb)','EXECUTE')
+  and has_function_privilege('authenticated','public.publish_structured_offer(uuid,integer)','EXECUTE')
+  and has_function_privilege('authenticated','public.set_structured_offer_status(uuid,text,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.start_structured_offer_revision(uuid)','EXECUTE')
+  and has_function_privilege('authenticated','public.claim_structured_offer(uuid,uuid,uuid)','EXECUTE')
   and has_function_privilege('authenticated','public.validate_redemption_code(text)','EXECUTE')
   and has_function_privilege('authenticated','public.confirm_redemption(text,uuid,jsonb)','EXECUTE')
   and has_function_privilege('authenticated','public.reverse_redemption(uuid,text)','EXECUTE')
@@ -56,7 +58,7 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('anon','public.public_active_offers(uuid,public.market_channel,uuid)','EXECUTE')
+  has_function_privilege('anon','public.public_structured_offers(uuid,text,uuid)','EXECUTE')
   and has_function_privilege('anon','public.public_partner_directory(text,text,text,text,text)','EXECUTE')
   and has_function_privilege('anon','public.public_partner_profile(uuid)','EXECUTE')
   and has_function_privilege('anon','public.public_partner_profile_details(uuid)','EXECUTE'),

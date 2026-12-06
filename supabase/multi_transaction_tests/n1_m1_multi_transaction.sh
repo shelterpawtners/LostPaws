@@ -20,16 +20,14 @@ insert into public.organizations(id, created_by, organization_type, organization
 values ('$ORG', '$OWNER', 'pet_business', 'pet_business', 'N1 Multi-transaction Shop', 'active', false) on conflict do nothing;
 insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by)
 values ('$ORG', 'pets', 'active', '$OWNER', '$OWNER') on conflict do nothing;
-insert into public.offers(id, organization_id, created_by, channel, title, summary, category) values
-  ('9a000000-0000-4000-8000-0000000000a1', '$ORG', '$OWNER', 'pet', 'Ack deal', 'Synthetic', 'General'),
-  ('9a000000-0000-4000-8000-0000000000b1', '$ORG', '$OWNER', 'pet', 'Skew RC', 'Synthetic', 'General'),
-  ('9a000000-0000-4000-8000-0000000000b2', '$ORG', '$OWNER', 'pet', 'Skew RR', 'Synthetic', 'General');
+insert into public.offers(id, organization_id, created_by, market_side, title, summary, category) values
+  ('9a000000-0000-4000-8000-0000000000a1', '$ORG', '$OWNER', 'pets', 'Ack deal', 'Synthetic', 'General'),
+  ('9a000000-0000-4000-8000-0000000000b1', '$ORG', '$OWNER', 'pets', 'Skew RC', 'Synthetic', 'General'),
+  ('9a000000-0000-4000-8000-0000000000b2', '$ORG', '$OWNER', 'pets', 'Skew RR', 'Synthetic', 'General');
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by) values
   ('9a000000-0000-4000-8000-0000000000a2', '9a000000-0000-4000-8000-0000000000a1', 1, 'Ack deal', 'Synthetic', '$OWNER'),
   ('9a000000-0000-4000-8000-0000000000b3', '9a000000-0000-4000-8000-0000000000b1', 1, 'Skew RC', 'Synthetic', '$OWNER'),
   ('9a000000-0000-4000-8000-0000000000b4', '9a000000-0000-4000-8000-0000000000b2', 1, 'Skew RR', 'Synthetic', '$OWNER');
-insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-select id, '$ORG', 'pets', 'pet', '$OWNER' from public.offers where organization_id = '$ORG';
 insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, created_by, updated_by)
 select v.id, v.offer_id, '$ORG', 'pets', 'all', '$OWNER', '$OWNER' from public.offer_versions v join public.offers o on o.id = v.offer_id where o.organization_id = '$ORG';
 insert into public.offer_version_benefit_policies(offer_version_id, offer_id, organization_id, market_side, reward_form, created_by, updated_by) values

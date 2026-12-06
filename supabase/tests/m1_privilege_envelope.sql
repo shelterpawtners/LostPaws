@@ -6,7 +6,7 @@ select plan(13);
 
 create temporary table m1_tables(name text) on commit drop;
 insert into m1_tables values
-  ('public.offer_market_sides'), ('public.offer_version_scopes'), ('public.offer_version_scope_items'),
+  ('public.offer_version_scopes'), ('public.offer_version_scope_items'),
   ('public.offer_version_scope_group_confirmations'), ('public.offer_version_benefit_policies'),
   ('public.offer_version_benefits'), ('public.offer_claim_evidence_snapshots');
 
@@ -39,7 +39,7 @@ create temporary table m1_functions on commit drop as
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('private','public') and p.proname like 'm1\_%';
 
-select is((select count(*)::integer from m1_functions), 18, 'all 18 M1 functions (14 + 4 from the N1 successor) are accounted for, all private');
+select is((select count(*)::integer from m1_functions), 17, 'all 17 M1 functions (13 + 4 from the N1 successor; R3b retired the side-table guard) are accounted for, all private');
 select is((select count(*)::integer from m1_functions where nspname <> 'private'), 0, 'M1 adds no public RPC (no writer, no activation)');
 select ok((select bool_and(exists(select 1 from unnest(proconfig) c where c = 'search_path=""')) from m1_functions),
   'every M1 function pins an empty search_path');

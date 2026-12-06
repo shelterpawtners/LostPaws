@@ -3,8 +3,9 @@
 --
 -- * Creates three labelled demo businesses ("Demo · ..."), their sides, a small
 --   catalog, published profiles and published offers, through the same
---   operations the app uses (save_partner_profile, create_partner_offer,
---   set_partner_offer_state, the catalog operations).
+--   operations the app uses (save_partner_profile, the structured offer
+--   builder, the catalog operations). R3b: offers are structured; the demo
+--   benefit values below are labelled demo data, not partner pricing.
 -- * Creates no login, no pet and no claim: every login is kept as it is, and
 --   Guardians add their own pets.
 -- * Every row is demo-flagged (is_demo = true), so today's demo isolation keeps
@@ -24,7 +25,8 @@ do $seed$
 declare
   v_owner uuid := nullif(current_setting('rebaseline.demo_owner'), '')::uuid;
   v_org record;
-  v_offer uuid;
+  v_version uuid;
+  v_rev integer;
   v_updated timestamptz;
 begin
   if v_owner is null or not exists (select 1 from public.profiles p where p.id = v_owner) then
@@ -74,21 +76,33 @@ begin
       null, 'active', '2d0e1000-0000-4000-8000-000000000002');
     perform public.create_catalog_item('2d0e0000-0000-4000-8000-000000000001', 'pets', 'Self-service wash', 'service',
       null, null, 'active', '2d0e1000-0000-4000-8000-000000000003');
-    v_offer := public.create_partner_offer('2d0e0000-0000-4000-8000-000000000001', jsonb_build_object(
+    select c.offer_version_id, c.draft_revision into v_version, v_rev
+    from public.create_structured_offer('2d0e0000-0000-4000-8000-000000000001', 'pets', jsonb_build_object(
       'title', 'Demo: 20% off your first groom', 'summary', 'For adopted shelter pets. Demo offer for testing.',
       'terms', 'Demo offer. Not redeemable.', 'redemption_instructions', 'Show your code at the desk.',
-      'channel', 'pet', 'applicability', 'all_organization_locations'));
-    perform public.set_partner_offer_state(v_offer, 'publish');
+      'applicability', 'all_organization_locations', 'scope', jsonb_build_object('kind', 'all'),
+      'reward_form', 'greater_value',
+      'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000),
+                                     'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2500))),
+      '2d0e2000-0000-4000-8000-000000000001') c;
+    perform public.acknowledge_structured_offer_terms(v_version, v_rev);
+    perform public.publish_structured_offer(v_version, v_rev + 1);
   end if;
 
   -- People-side catalog and offer (Corner Coffee)
   if not exists (select 1 from public.offers o where o.organization_id = '2d0e0000-0000-4000-8000-000000000002') then
     perform public.create_catalog_item('2d0e0000-0000-4000-8000-000000000002', 'people', 'Any drink', 'product',
       null, null, 'active', '2d0e1000-0000-4000-8000-000000000004');
-    v_offer := public.create_partner_offer('2d0e0000-0000-4000-8000-000000000002', jsonb_build_object(
+    select c.offer_version_id, c.draft_revision into v_version, v_rev
+    from public.create_structured_offer('2d0e0000-0000-4000-8000-000000000002', 'people', jsonb_build_object(
       'title', 'Demo: free drink for new adopters', 'summary', 'Thank-you drink for shelter adopters. Demo offer for testing.',
-      'terms', 'Demo offer. Not redeemable.', 'channel', 'rave', 'applicability', 'all_organization_locations'));
-    perform public.set_partner_offer_state(v_offer, 'publish');
+      'terms', 'Demo offer. Not redeemable.', 'applicability', 'all_organization_locations',
+      'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'certified_only',
+      'benefits', jsonb_build_object('certified', jsonb_build_object('kind', 'free_item', 'reward_quantity', 1,
+                                                                     'free_item_label', 'Any drink'))),
+      '2d0e2000-0000-4000-8000-000000000002') c;
+    perform public.acknowledge_structured_offer_terms(v_version, v_rev);
+    perform public.publish_structured_offer(v_version, v_rev + 1);
   end if;
 
   if exists (select 1 from public.organizations o where o.id in ('2d0e0000-0000-4000-8000-000000000001',
