@@ -107,28 +107,6 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .single();
   expect(item.error).toBeNull();
 
-  // Exercise conversion and fresh creation in separate runs on the same
-  // disposable stack while the legacy fixture is still available.
-  const convertFixture = process.env.R3_HELD_CONVERSION_FIXTURE === "1";
-  if (convertFixture) {
-    const legacy = await owner.rpc("create_partner_offer", {
-      p_organization_id: orgId,
-      p_terms: {
-        title,
-        summary: "A grooming reward.",
-        terms: "Appointment required.",
-        redemption_instructions: "Ask at checkout.",
-        event_id: eventId,
-      },
-    });
-    expect(legacy.error).toBeNull();
-    const live = await owner.rpc("set_partner_offer_state", {
-      p_offer_id: legacy.data!,
-      p_action: "publish",
-    });
-    expect(live.error).toBeNull();
-  }
-
   await page.context().route("**/*", (route) => {
     const origin = new URL(route.request().url()).origin;
     return origin === app || origin === backend
@@ -141,23 +119,10 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/partner/offers", { waitUntil: "domcontentloaded" });
-  if (convertFixture) {
-    await page
-      .getByText(`Move ${title} to the new offer format`, { exact: true })
-      .click();
-    await page
-      .getByRole("combobox", { name: `Market side for ${title}` })
-      .selectOption("pets");
-    await page
-      .getByRole("button", { name: "Move to the new offer format" })
-      .click();
-    await expect(page.getByLabel("Offer title")).toHaveValue(title);
-  } else {
-    await page.getByRole("button", { name: "Create structured offer" }).click();
-    await page
-      .getByRole("combobox", { name: "Market side" })
-      .selectOption("pets");
-  }
+  await page.getByRole("button", { name: "Create structured offer" }).click();
+  await page
+    .getByRole("combobox", { name: "Market side" })
+    .selectOption("pets");
   await page
     .getByRole("combobox", { name: "Offer scope" })
     .selectOption("group");
@@ -180,12 +145,13 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .selectOption(item.data!.item_id);
   await page.getByLabel("Offer title").fill(title);
   const eventPicker = page.getByRole("combobox", { name: "Event (optional)" });
-  if (convertFixture) await expect(eventPicker).toHaveValue(eventId);
   await eventPicker.selectOption({ label: eventTitle });
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A grooming reward.");
-  await page.getByLabel("Merchant terms").fill("Appointment required.");
+  await page
+    .getByRole("textbox", { name: "Merchant terms" })
+    .fill("Appointment required.");
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
@@ -243,7 +209,7 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     page.getByRole("combobox", { name: "Reward item", exact: true }),
   ).toHaveValue(item.data!.item_id);
   await page
-    .getByLabel("Merchant terms")
+    .getByRole("textbox", { name: "Merchant terms" })
     .fill("Book a grooming appointment before checkout.");
   await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(

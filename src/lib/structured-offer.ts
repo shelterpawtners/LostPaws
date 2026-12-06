@@ -181,11 +181,6 @@ export type StructuredOfferOperations = {
       changed: boolean;
     };
   };
-  // Held conversion contract from #370.
-  convert_legacy_offer: {
-    args: { p_offer_id: string; p_market_side: MarketSide };
-    result: DraftRevision & { offer_id: string; version_number: number };
-  };
 };
 export type RunOfferOperation = <N extends keyof StructuredOfferOperations>(
   name: N,

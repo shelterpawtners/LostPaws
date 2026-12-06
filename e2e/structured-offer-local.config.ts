@@ -33,14 +33,36 @@ if (
   throw new Error("This smoke refuses local Vite environment files.");
 }
 
+// The regression specs also use this verified loopback backend.
+if (
+  (process.env.PLAYWRIGHT_SUPABASE_URL &&
+    process.env.PLAYWRIGHT_SUPABASE_URL !== backend) ||
+  (process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY &&
+    process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY !== key)
+) {
+  throw new Error("Unexpected regression backend override.");
+}
+process.env.PLAYWRIGHT_SUPABASE_URL = backend;
+process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY = key;
+
 export default defineConfig({
   testDir: ".",
-  testMatch: "structured-offer-local.spec.ts",
+  testMatch: [
+    "structured-offer-local.spec.ts",
+    "phase-2-offer-redemption.spec.ts",
+    "issue-283-offer-channel-persistence.spec.ts",
+  ],
   outputDir: "../test-results/structured-offer-local",
   workers: 1,
   timeout: 90_000,
   reporter: "line",
-  use: { baseURL: appOrigin, serviceWorkers: "block" },
+  use: {
+    baseURL: appOrigin,
+    serviceWorkers: "block",
+    launchOptions: {
+      args: ["--host-resolver-rules=EXCLUDE 127.0.0.1, MAP * ~NOTFOUND"],
+    },
+  },
   projects: [390, 768, 1280].map((width) => ({
     name: `chromium-${width}`,
     use: { ...devices["Desktop Chrome"], viewport: { width, height: 950 } },
