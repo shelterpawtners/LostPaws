@@ -12,13 +12,13 @@ export function ParticipationPages() {
   if (!persona) {
     return (
       <div className="shell participationPage">
-        <header className="participationHero">
+        <div className="participationHero">
           <h1>Ways to participate</h1>
           <p className="lead">
             Find where you can help support shelter adoption and lifelong pet
             care.
           </p>
-        </header>
+        </div>
         <ul className="participationDirectory">
           {participationPages.map(({ slug, audience }) => (
             <li key={slug}>
@@ -41,11 +41,11 @@ export function ParticipationPages() {
       <Link className="participationBack" to="/participate">
         All ways to participate
       </Link>
-      <header className="participationHero">
+      <div className="participationHero">
         <p className="eyebrow">{page.audience}</p>
         <h1>{page.heading}</h1>
         <p className="lead">{page.summary}</p>
-      </header>
+      </div>
       <section
         className="participationSteps"
         aria-labelledby="participation-steps"

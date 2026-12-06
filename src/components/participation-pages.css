@@ -4,7 +4,6 @@
 }
 
 .participationHero {
-  position: static;
   border-radius: 1.5rem;
   padding: clamp(1.25rem, 5vw, 3rem);
   background: #eeeaf9;
