@@ -1,3 +1,4 @@
+import { ActionButton } from "../ActionButton";
 import { useId, useRef, type ReactNode } from "react";
 import { AlertCircle, Tag } from "lucide-react";
 import type { MarketplaceAudience } from "../../lib/marketplace-audience";
@@ -83,12 +84,13 @@ export function ChoiceSheet({
         <div className="marketSheetHeading">
           <h2 id={titleId}>{label}</h2>
           <form method="dialog">
-            <button
+            <ActionButton
+              variant="cancel"
               type="submit"
               className="marketButton marketButtonSecondary"
             >
               Close
-            </button>
+            </ActionButton>
           </form>
         </div>
         {children}

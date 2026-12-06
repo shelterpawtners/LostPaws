@@ -1,3 +1,5 @@
+import { FieldHelp } from "./FieldHelp";
+import { ActionButton } from "./ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { PartnerGivingPanel } from "./giving/PartnerGivingPanel";
 import type { Session } from "@supabase/supabase-js";
@@ -721,7 +723,13 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
                 onChange={(e) => setDescription(e.target.value)}
               />
             </label>
-            {field("Public website", website, setWebsite, "url", !canManage)}
+            <div>
+              {field("Public website", website, setWebsite, "url", !canManage)}
+              <FieldHelp field="public business contact">
+                Customers can see the contact details you add here on your
+                published profile.
+              </FieldHelp>
+            </div>
             {field("Public email", email, setEmail, "email", !canManage)}
             {field("Public phone", phone, setPhone, "tel", !canManage)}
             <label>
@@ -887,7 +895,8 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
             </p>
           )}
           <div className="partnerOnboardingSticky actions">
-            <button
+            <ActionButton
+              variant="save"
               className="btn quiet"
               disabled={stale}
               onClick={() => void save()}
@@ -895,14 +904,15 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
               {publication === "draft" || publication === "unpublished"
                 ? "Save draft"
                 : "Save changes"}
-            </button>
-            <button
+            </ActionButton>
+            <ActionButton
+              variant="publish"
               className="btn"
               disabled={stale || !canChangePublication}
               onClick={() => void save("publish")}
             >
               Publish profile
-            </button>
+            </ActionButton>
             <button
               className="textButton"
               disabled={stale || !canChangePublication}

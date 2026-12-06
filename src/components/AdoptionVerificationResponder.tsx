@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
@@ -186,9 +187,9 @@ export function AdoptionVerificationResponder() {
             <textarea name="notes" rows={4} />
           </label>
         </div>
-        <button className="btn" type="submit">
+        <ActionButton variant="save" className="btn" type="submit">
           Confirm this adoption
-        </button>
+        </ActionButton>
         <button
           className="btn quiet"
           type="button"

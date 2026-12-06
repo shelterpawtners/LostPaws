@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import {
   useEffect,
   useLayoutEffect,
@@ -933,12 +934,22 @@ function CatalogEditor({
       <fieldset disabled={busy}>
         {fields}
         <div className="catalogActions">
-          <button className="btn primary" type="submit" disabled={stale}>
+          <ActionButton
+            variant={retiring ? "publish" : "save"}
+            className="btn primary"
+            type="submit"
+            disabled={stale}
+          >
             {retiring ? "Confirm retirement" : "Save"}
-          </button>
-          <button className="btn" type="button" onClick={onCancel}>
+          </ActionButton>
+          <ActionButton
+            variant="cancel"
+            className="btn"
+            type="button"
+            onClick={onCancel}
+          >
             Cancel
-          </button>
+          </ActionButton>
         </div>
       </fieldset>
     </form>

@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase as db } from "../lib/supabase";
@@ -257,9 +258,9 @@ export function RedemptionFlow() {
                 </select>
               </label>
             </fieldset>
-            <button className="btn" onClick={confirm}>
+            <ActionButton variant="publish" className="btn" onClick={confirm}>
               Confirm utilization
-            </button>
+            </ActionButton>
           </div>
         )}
         <p role="status" aria-live="polite">
