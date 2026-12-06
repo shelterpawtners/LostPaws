@@ -302,3 +302,28 @@
     gap: 1.25rem;
   }
 }
+.pawsPortClaimList {
+  list-style: none;
+  padding: 0;
+}
+
+.pawsPortClaim {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.pawsPortClaimList li + li {
+  margin-top: 0.5rem;
+}
+
+.pawsPortClaim p {
+  margin: 0 0 0.35rem;
+}
+
+.pawsPortClaim summary {
+  padding-block: 0.5rem;
+  cursor: pointer;
+  font-weight: 800;
+}
