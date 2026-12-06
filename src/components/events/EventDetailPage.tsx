@@ -236,7 +236,7 @@ export function EventDetailPage({ session }: { session: Session | null }) {
         <div className="evWrap">
           <OfferMarketplace eventId={event.id} />
           <p className="evFootNote">
-            <Link to="/marketplace">
+            <Link to={`/marketplace?event=${event.id}`}>
               See all in Marketplace <ArrowUpRight aria-hidden="true" />
             </Link>
           </p>

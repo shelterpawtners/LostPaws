@@ -1,10 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import {
-  openOfferDetailGroups,
-  openYourOffers,
-  pickOffer,
-} from "./helpers/offers";
+  fillStructuredOffer,
+  managedOfferRow,
+  publicOfferCard,
+  publishStructuredOffer,
+  saveStructuredOffer,
+} from "./helpers/structured-offers";
 
 // Uses a freshly signed-up vendor per run (not a shared seeded persona) so
 // this file cannot race phase-2-offer-redemption.spec.ts or
@@ -74,6 +76,15 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
       });
     expect(organizationError).toBeNull();
     expect(organizationId).toBeTruthy();
+    const { error: activationError } = await vendorDb.rpc(
+      "set_organization_market_side",
+      {
+        p_organization_id: organizationId,
+        p_market_side: "people",
+        p_action: "activate",
+      },
+    );
+    expect(activationError).toBeNull();
   });
 
   async function signIn(page: Page) {
@@ -84,12 +95,13 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   }
 
-  test("a new LostPaws offer defaults to RAVE and Lost Lands, and its uploaded cover photo renders on every public surface", async ({
+  test("a People offer linked to a RAVE event keeps its uploaded cover on public surfaces", async ({
     page,
   }) => {
     await signIn(page);
     await page.goto("/events");
     await page.getByRole("button", { name: /Add an event/ }).click();
+    await page.getByLabel("Who is it for?").selectOption("rave");
     await page.getByLabel("Title").fill(eventTitle);
     await page
       .getByLabel("Summary")
@@ -100,101 +112,70 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     await draftItem.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText(/Published\. It now appears/)).toBeVisible();
 
-    await page.goto("/partner/offers?channel=rave");
-    await expect(
-      page.getByRole("heading", { name: "Create a new offer" }),
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByLabel("Offer audience")).toHaveValue("rave");
-    await openOfferDetailGroups(page, ["Event & link"]);
-    const eventSelect = page.getByLabel(
-      "Feature this offer at an event (optional)",
-    );
-    await expect(eventSelect).toHaveValue(/.+/, { timeout: 15_000 });
-    await expect(eventSelect.locator("option:checked")).toHaveText(eventTitle);
+    await page.goto("/partner/offers");
+    await fillStructuredOffer(page, {
+      side: "people",
+      title: offerTitle,
+      terms: "Demo only.",
+    });
+    const eventSelect = page.getByRole("combobox", {
+      name: "Event (optional)",
+    });
+    await eventSelect.selectOption({ label: eventTitle });
     const eventId = await eventSelect.inputValue();
-    expect(eventId).not.toBe("");
 
-    await page.getByLabel("Title").fill(offerTitle);
+    await saveStructuredOffer(page);
     await page
-      .getByLabel("Deal / description")
-      .fill("A test-only offer for the cover photo regression.");
-    await openOfferDetailGroups(page, ["Terms & redemption"]);
-    await page.getByLabel("Terms and conditions").fill("Demo only.");
-    await expect(page.getByLabel("How customers use it")).toHaveCount(0);
-
-    // Cover photo starts disabled until the offer has a real id.
-    const coverInput = page
-      .locator('input[type="file"]')
-      .and(page.getByLabel("Cover photo"));
-    await expect(coverInput).toBeDisabled();
-
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
-
-    await expect(coverInput).toBeEnabled({ timeout: 15_000 });
-    await coverInput.setInputFiles({
+      .getByRole("button", { name: "Back to structured offers" })
+      .click();
+    const row = managedOfferRow(page, offerTitle);
+    const cover = row.getByText("Cover photo for " + offerTitle, {
+      exact: true,
+    });
+    await cover.click();
+    await row.locator('input[type="file"]').setInputFiles({
       name: "cover.png",
       mimeType: "image/png",
       buffer: onePixelPng,
     });
-    // Issue #283 P1 recovery: the upload attaches image_path to the offer
-    // row immediately after the Storage write succeeds, via
-    // set_partner_offer_image_path -- it no longer waits on a later manual
-    // Save. A vendor who uploads and then navigates away (or whose next
-    // save fails) must not end up with an orphaned Storage object and a
-    // null image_path, which is exactly what happened to the real hosted
-    // owner offer that prompted this fix.
-    await expect(page.getByText("Photo uploaded and attached.")).toBeVisible({
-      timeout: 15_000,
-    });
-    const preview = page.locator(".mediaUploadPreview");
-    await expect(preview).toBeVisible();
-    const uploadedSrc = await preview.getAttribute("src");
-    expect(uploadedSrc).toContain("event-offer-media");
+    await expect(row.getByText("Photo uploaded and attached.")).toBeVisible();
 
-    // Reload, re-select the offer from the list (selection is in-memory
-    // state, not persisted), and confirm the photo path came back from the
-    // database rather than only surviving in local component state --
-    // deliberately without an intervening manual Save.
+    // The upload persists immediately, before any later save or publish.
     await page.reload();
-    await openYourOffers(page);
-    await pickOffer(page, offerTitle);
-    await openOfferDetailGroups(page, ["Event & link"]);
-    await expect(page.getByLabel("Title")).toHaveValue(offerTitle);
-    await expect(page.getByLabel("Offer audience")).toHaveValue("rave");
+    await cover.click();
+    const image = row.locator(".mediaUploadPreview");
+    await expect(image).toHaveAttribute(
+      "src",
+      /event-offer-media\/.+\/cover\.png/,
+    );
+    const uploadedSrc = await image.getAttribute("src");
+    await row.getByRole("button", { name: "Edit draft " + offerTitle }).click();
+    await expect(page.getByLabel("Offer title")).toHaveValue(offerTitle);
     await expect(eventSelect).toHaveValue(eventId);
-    await expect(page.locator(".mediaUploadPreview")).toHaveAttribute(
+    await saveStructuredOffer(page);
+    await publishStructuredOffer(page);
+
+    await page.goto("/marketplace?channel=rave");
+    const card = publicOfferCard(page, offerTitle);
+    await expect(card.locator(".marketOfferPhoto")).toHaveAttribute(
       "src",
       uploadedSrc!,
-      { timeout: 15_000 },
     );
-
-    await page.getByRole("button", { name: "Save & publish" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
-    await page.getByRole("link", { name: "View in Marketplace" }).click();
-    await expect(page).toHaveURL(/\/offers\//);
+    await card.getByRole("link", { name: offerTitle, exact: true }).click();
+    await expect(page).toHaveURL(/\/offers\/structured\//);
     await expect(page.locator(".marketOfferPhoto")).toHaveAttribute(
       "src",
       uploadedSrc!,
-      { timeout: 15_000 },
     );
 
-    await page.goto("/marketplace?channel=rave");
+    await page.goto(`/events/${eventId}`);
+    const linkedOffers = page.getByRole("region", {
+      name: "Offers for this event",
+    });
     await expect(
-      page
+      linkedOffers
         .locator(".offerCard", { hasText: offerTitle })
         .locator(".marketOfferPhoto"),
-    ).toHaveAttribute("src", uploadedSrc!, { timeout: 15_000 });
-
-    await page.goto(`/marketplace?event=${eventId}`);
-    await expect(
-      page
-        .locator(".offerCard", { hasText: offerTitle })
-        .locator(".marketOfferPhoto"),
-    ).toHaveAttribute("src", uploadedSrc!, { timeout: 15_000 });
+    ).toHaveAttribute("src", uploadedSrc!);
   });
 });
