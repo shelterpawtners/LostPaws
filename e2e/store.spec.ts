@@ -96,14 +96,27 @@ test.describe("Store", () => {
     await expect(page).toHaveURL(/\/store$/);
   });
 
-  test("Swag is reachable from primary navigation", async ({ page }) => {
-    await page.goto("/");
-    await page
-      .getByRole("navigation", { name: "Primary navigation" })
-      .getByRole("link", { name: "Swag", exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/store$/);
-  });
+  for (const width of [390, 768, 1280]) {
+    test(`Swag is reachable from primary navigation at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const menu = page.getByRole("button", { name: "Open menu" });
+      if (await menu.isVisible()) {
+        await menu.focus();
+        await page.keyboard.press("Enter");
+        await expect(
+          page.getByRole("button", { name: "Close menu" }),
+        ).toHaveAttribute("aria-expanded", "true");
+      }
+      await page
+        .getByRole("navigation", { name: "Primary navigation" })
+        .getByRole("link", { name: "Swag", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/store$/);
+    });
+  }
 
   test("existing Marketplace behavior is unchanged", async ({ page }) => {
     await page.goto("/marketplace");
