@@ -138,6 +138,21 @@ Revocation (E6, founder decision A) does not touch open claims: from then on, ne
 | E8  | Limits                   | Per-pet counting across Guardians; at most 4 co-Guardians; 30-day pause after a transfer | Accepted                    |
 | E9  | Privacy                  | Business sees only "certified: yes" and the tier                                         | Accepted                    |
 
+## 6. For Codex: screen and claim-flow questions
+
+This document is the database half of the IF-05 design pass. Codex adds the screen and claim-flow half, here or in a linked document, before the build is approved. The database answers the app can rely on are fixed by D-045 and section 4.
+
+1. **Tier preview before a claim.** Where does a Guardian see "you get the certified price for Bella" versus the standard price? The database will offer a read-only preview (offer, pet → tier and reason) so the app never decides the tier itself.
+2. **Choosing the pet.** For Guardians with several pets, how is the pet picked on claim? Certified-only offers need a pet. Should pets without certification be shown but disabled, with a "Get Bella verified" link to the adoption evidence flow?
+3. **Not certified yet.** What does a `certified_only` offer show to a Guardian with no certified pet, or to a signed-out visitor? How do we invite them to verify without implying a promise?
+4. **Certified badge.** Where the "Certified Shelter Pet" badge appears (Passport, pet card, offer card), and its wording. It must not imply verification of other Passport fields (product requirement).
+5. **Transfer pause (E8).** How to explain the 30-day pause to a new primary Guardian, with the date it ends.
+6. **Compassionate transition (E7).** Tone and placement for a family in the transition year: People-side offers stay available at the certified price, Pets-side offers do not. Nothing should feel like a sales prompt.
+7. **Revocation (E6).** What the Guardian sees after a revocation (open claims stay valid; new claims get the standard price), and where they can contest it.
+8. **Business view (E9).** At redemption the business sees only "Certified Shelter Pet: yes" and the tier. Confirm that the redemption screen shows the applied tier and value clearly enough to honour it at the counter.
+9. **Administrator queue (E2).** The review screen for shelter confirmations from unknown contacts, next to the existing adoption-evidence queue, including "approve this shelter contact for the future".
+10. **Accessibility.** Tier and certification states must be conveyed in text, not colour alone, at phone, tablet and desktop widths.
+
 ## 6. Build plan after approval (not authorized by this document)
 
 1. **Database (Claude):** the certification helper, the evidence columns, the claim update, the approved-contact list (E2), the co-Guardian cap and the transfer pause, with pgTAP. On a held branch after R3's claim packet.
