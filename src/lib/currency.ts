@@ -11,9 +11,12 @@ export function formatMoneyMinor(amountMinor: number, currencyCode = "USD") {
     throw new TypeError("Money must be supplied as integer minor units.");
   }
   if (currencyCode === "USD") return usd.format(amountMinor / 100);
-  return new Intl.NumberFormat("en-US", {
+  const formatter = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: currencyCode,
     currencySign: "accounting",
-  }).format(amountMinor / 100);
+    currencyDisplay: "code",
+  });
+  const { maximumFractionDigits = 2 } = formatter.resolvedOptions();
+  return formatter.format(amountMinor / 10 ** maximumFractionDigits);
 }

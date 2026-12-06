@@ -61,7 +61,11 @@ export async function blockEverythingElse(page: Page) {
   );
 }
 
-export async function mockBackend(page: Page, handler: Handler) {
+export async function mockBackend(
+  page: Page,
+  handler: Handler,
+  { mockPasswordSignIn = false } = {},
+) {
   const user = {
     id: userId,
     aud: "authenticated",
@@ -80,10 +84,12 @@ export async function mockBackend(page: Page, handler: Handler) {
     user,
   };
   const storageKey = `sb-${new URL(MOCK_ORIGIN).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript(
-    ([key, value]) => window.localStorage.setItem(key, value),
-    [storageKey, JSON.stringify(session)],
-  );
+  if (!mockPasswordSignIn) {
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [storageKey, JSON.stringify(session)],
+    );
+  }
   await page.context().route(`${MOCK_ORIGIN}/**`, async (route) => {
     const method = route.request().method();
     const path = new URL(route.request().url()).pathname;
@@ -97,6 +103,15 @@ export async function mockBackend(page: Page, handler: Handler) {
         },
       });
     if (await handler(route, path, method)) return;
+    if (
+      mockPasswordSignIn &&
+      method === "POST" &&
+      path === "/auth/v1/token" &&
+      new URL(route.request().url()).searchParams.get("grant_type") ===
+        "password"
+    ) {
+      return json(route, session);
+    }
     if (method === "GET" && path === "/auth/v1/user") return json(route, user);
     if (method === "GET" && path === "/rest/v1/user_roles") {
       const query = new URL(route.request().url()).searchParams;

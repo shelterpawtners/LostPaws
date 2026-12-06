@@ -1,18 +1,25 @@
 -- N1 M2 candidate (#253): Pet and Guardian integrity prerequisites.
 -- Every legitimate path is exercised next to the refused direct client write.
 -- Synthetic data only; everything is rolled back.
+-- DB-1 B (#253) superseded three packet-boundary checks here on purpose:
+-- direct client pet inserts are now revoked (onboarding creates pets), the
+-- active-Guardian predicate is used by policies (so clients may execute it),
+-- and life status now exists on pets. One open primary per pet is enforced, so
+-- the administrator fixture uses its own pet.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 set local role postgres;
 -- Demo Pet A (30..01) belongs to Guardian A (10..01) as active primary.
 -- A legacy row with a blank name, written by the server, must not block edits.
 insert into public.pets(id, created_by, name, species, is_demo)
 values ('6a000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000001', 'Legacy', 'dog', false);
+insert into public.pets(id, created_by, name, species, is_demo)
+values ('6a000000-0000-4000-8000-000000000003', '10000000-0000-0000-0000-000000000005', 'Admin fixture', 'dog', false);
 insert into public.guardianships(pet_id, guardian_id, relationship, status) values
   ('6a000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000001', 'primary', 'active'),
-  ('6a000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000005', 'primary', 'active');
+  ('6a000000-0000-4000-8000-000000000003', '10000000-0000-0000-0000-000000000005', 'primary', 'active');
 alter table public.pets disable trigger pets_n1_system_fields;
 update public.pets set name = '' where id = '6a000000-0000-4000-8000-000000000001';
 alter table public.pets enable trigger pets_n1_system_fields;
@@ -52,17 +59,19 @@ select throws_ok($$update public.pets set primary_photo_path = 'x/y.jpg' where i
   '42501', 'Provenance, adoption confirmation, demo, onboarding and photo fields are set by the server', 'the primary photo is set only by the media RPCs');
 select throws_ok($$update public.pets set photo_path = 'x/y.jpg' where id = '30000000-0000-0000-0000-000000000001'$$,
   '42501', 'Provenance, adoption confirmation, demo, onboarding and photo fields are set by the server', 'the legacy photo path is server-owned');
-select lives_ok($$insert into public.pets(id, created_by, name, species) values ('6a000000-0000-4000-8000-000000000002',
+select throws_ok($$insert into public.pets(id, created_by, name, species) values ('6a000000-0000-4000-8000-000000000002',
     '10000000-0000-0000-0000-000000000001', 'New pet', 'cat')$$,
-  'a plain client pet insert still works');
+  '42501', null, 'a direct client pet insert is refused (DB-1 B: onboarding creates pets)');
 select throws_ok($$insert into public.pets(created_by, name, species, adopted_self_reported) values
     ('10000000-0000-0000-0000-000000000001', 'Claimed', 'cat', true)$$,
-  '42501', 'Adoption, demo, onboarding and photo fields are set by the server', 'a client insert cannot self-report adoption outside the request RPC');
+  '42501', null, 'a client insert cannot self-report adoption outside the request RPC');
 select throws_ok($$insert into public.pets(created_by, name, species, is_demo) values
     ('10000000-0000-0000-0000-000000000001', 'Demo', 'cat', true)$$,
-  '42501', 'Adoption, demo, onboarding and photo fields are set by the server', 'a client insert cannot choose demo state');
+  '42501', null, 'a client insert cannot choose demo state');
+set local role postgres;
 select throws_ok($$insert into public.pets(created_by, name, species) values ('10000000-0000-0000-0000-000000000001', '', 'cat')$$,
-  '23514', null, 'a new pet needs a name');
+  '23514', 'Pet name is required', 'a new pet needs a name, even from a server-side writer');
+set local role authenticated;
 
 -- Guardian onboarding RPC keeps working -----------------------------------------------------
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
@@ -142,10 +151,10 @@ select ok((select shelter_confirmed_at is not null from public.pets where id = '
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
 select lives_ok($$update public.pets set shelter_confirmed_at = coalesce(shelter_confirmed_at, now())
-  where id = '6a000000-0000-4000-8000-000000000001'$$,
+  where id = '6a000000-0000-4000-8000-000000000003'$$,
   'a platform administrator is not constrained by the guard (administrator-reviewed path)');
 set local role postgres;
-select ok((select shelter_confirmed_at is not null from public.pets where id = '6a000000-0000-4000-8000-000000000001'),
+select ok((select shelter_confirmed_at is not null from public.pets where id = '6a000000-0000-4000-8000-000000000003'),
   'the administrator''s change was actually stored');
 
 -- Shared active-Guardian predicate -------------------------------------------------------------------
@@ -153,19 +162,22 @@ select is(private.is_active_guardian('30000000-0000-0000-0000-000000000001', '10
   'an active primary Guardian is recognized');
 select is(private.is_active_guardian('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002'), false,
   'another person is not the Guardian');
-update public.guardianships set ended_at = now()
+select throws_ok($$update public.guardianships set ended_at = now()
+  where pet_id = '6a000000-0000-4000-8000-000000000001' and guardian_id = '10000000-0000-0000-0000-000000000001'$$,
+  '23514', null, 'DB-1 B: a guardianship cannot be ended by date while its status still says active');
+update public.guardianships set ended_at = now(), status = 'ended'
 where pet_id = '6a000000-0000-4000-8000-000000000001' and guardian_id = '10000000-0000-0000-0000-000000000001';
 select is(private.is_active_guardian('6a000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000001'), false,
-  'an ended guardianship is not active, even if its status still says active');
+  'an ended guardianship is not active');
 select is(private.is_active_guardian('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', array['co_guardian']), false,
   'the relationship filter is respected');
-select ok(not has_function_privilege('authenticated', 'private.is_active_guardian(uuid,uuid,text[])', 'EXECUTE')
+select ok(not has_function_privilege('anon', 'private.is_active_guardian(uuid,uuid,text[])', 'EXECUTE')
       and not has_function_privilege('anon', 'private.n1_guard_pet_system_fields()', 'EXECUTE')
       and not has_function_privilege('authenticated', 'private.n1_guard_adoption_request_state()', 'EXECUTE'),
-  'clients cannot call the new private functions');
+  'anonymous callers cannot execute the predicate and clients cannot call the guard functions');
 select is((select count(*)::integer from information_schema.columns where table_schema = 'public' and table_name = 'pets'
-           and column_name ~ '(death|deceased|life_status|transition)'), 0,
-  'no life-status or transition column is added (compassionate transition stays with the lifecycle packet)');
+           and column_name ~ '(death|deceased|transition)'), 0,
+  'DB-1 B keeps death facts and the compassionate transition off pets (separate tables); only life_status is on pets');
 
 select * from finish();
 rollback;

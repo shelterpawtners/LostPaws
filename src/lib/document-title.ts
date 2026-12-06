@@ -33,6 +33,10 @@ const exactTitles: Record<string, string> = {
   "/support": "Help and support",
   "/events": "Events",
   "/dashboard": "My dashboard",
+  "/business/catalog": "Business catalog",
+  "/partner/offers/structured": "Structured offer builder",
+  "/administration": "Administration",
+  "/guardianship/invite": "Guardianship invitation",
 };
 
 export function titleForPath(pathname: string, learnTitle?: string): string {

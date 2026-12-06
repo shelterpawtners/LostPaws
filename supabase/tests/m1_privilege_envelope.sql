@@ -43,7 +43,11 @@ select is((select count(*)::integer from m1_functions), 18, 'all 18 M1 functions
 select is((select count(*)::integer from m1_functions where nspname <> 'private'), 0, 'M1 adds no public RPC (no writer, no activation)');
 select ok((select bool_and(exists(select 1 from unnest(proconfig) c where c = 'search_path=""')) from m1_functions),
   'every M1 function pins an empty search_path');
-select is((select count(*)::integer from m1_functions where prosecdef), 0, 'no M1 function runs as definer');
+-- Exactly one exception (20261205194000, #311): the deferred benefit-tier trigger
+-- runs at commit with the caller's rights, so it must be definer to call the
+-- private tier rule. It remains non-executable by every client role (below).
+select is((select array_agg(proname::text) from m1_functions where prosecdef), array['m1_check_benefit_tiers'],
+  'only the deferred tier-check trigger runs as definer');
 select ok((select bool_and(not has_function_privilege(r, oid, 'EXECUTE'))
   from m1_functions cross join unnest(array['anon','authenticated','service_role']) r),
   'no client role can execute M1 functions');

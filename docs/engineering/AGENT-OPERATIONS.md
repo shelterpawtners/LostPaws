@@ -47,6 +47,32 @@ Act on authorized reversible work. Prefer one Issue, one implementation owner an
   stays in the PR. Drive is for restricted security evidence and release
   packages only.
 
+## Owner decisions while the owner is away
+
+When the owner is away during an approved block, agents keep working and log
+every question and every decision made on the owner's behalf in the owner
+decisions queue, [#355](https://github.com/shelterpawtners/LostPaws/issues/355)
+([D-044](../DECISIONS.md)).
+
+- **ASSUMED:** a reversible choice inside the approved scope (naming, copy,
+  defaults, internal design, test approach, order of work). Pick the
+  recommended option, keep going, and log it.
+- **PARKED:** a risky choice (money, legal, privacy, security or permissions
+  policy, production, deleting data, paid services, anything outside the
+  approved scope). Do not decide; set that item aside, log it and move to the
+  next approved item.
+- **Entry format:** one comment per item, numbered per agent (`CLAUDE-1`,
+  `CODEX-1`, ...), using the template in the #355 body: status, work item,
+  PR or commit, where, question, options, what was done, how to change it and
+  the risk if wrong.
+- **Easy undo:** keep each assumption in one place (one migration section, one
+  constant or one copy string) and name that place in the entry. Assumptions
+  live only on `integration` or in an open PR, never in production.
+- **Comments only:** never edit the #355 body. At the end of a block each agent
+  posts one summary listing its entries, PRs, what finished and what is left.
+- **Owner review:** on return the owner answers each entry with Keep, Change to
+  B or a note; the agent applies the change and replies on that entry.
+
 ## Decision boundaries
 
 ### GREEN — decide and continue

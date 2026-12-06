@@ -425,6 +425,32 @@
 .marketListingBody {
   overflow-wrap: anywhere;
 }
+.marketBenefitTiers {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 3px 0;
+}
+.marketBenefitTiers > div {
+  padding: 8px;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  background: var(--market-tint);
+  overflow-wrap: anywhere;
+}
+.marketBenefitTiers dt {
+  font-size: 13px;
+  color: var(--market-muted);
+}
+.marketBenefitTiers dd {
+  margin: 3px 0 0;
+  font-weight: 800;
+}
+.marketOfferTerms {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .marketClaimSteps {
   padding-inline-start: 1.35rem;
   margin: 6px 0;

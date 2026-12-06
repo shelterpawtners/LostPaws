@@ -1,0 +1,258 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+import type { Database } from "../supabase/types/database";
+
+const backend = "http://127.0.0.1:56521";
+const app = "http://127.0.0.1:5365";
+const publicKey = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
+const fixtureKey = process.env.STRUCTURED_OFFER_LOCAL_FIXTURE_KEY;
+const enabled =
+  process.env.STRUCTURED_OFFER_LOCAL_URL === backend &&
+  !!publicKey &&
+  !!fixtureKey;
+
+function client(key: string) {
+  if (!enabled) throw new Error("The disposable stack is required.");
+  return createClient<Database>(backend, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+test("owner resumes a real draft, acknowledges terms and publishes an offer", async ({
+  page,
+}, info) => {
+  test.skip(
+    !enabled || info.project.use.baseURL !== app,
+    "Run only with the disposable structured-offer configuration.",
+  );
+  const admin = client(fixtureKey!);
+  const owner = client(publicKey!);
+  const visitor = client(publicKey!);
+  const suffix = randomUUID().slice(0, 8);
+  const email = `offer-${suffix}@example.invalid`;
+  const password = `LocalOffer${randomUUID()}!`;
+  const business = `Fern Pet Care ${suffix}`;
+  const title = `Nail trim offer ${suffix}`;
+  const createdUser = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  expect(createdUser.error).toBeNull();
+  const signIn = await owner.auth.signInWithPassword({ email, password });
+  expect(signIn.error).toBeNull();
+  const organizationForm = {
+    name: business,
+    relationship: "independent",
+    additionalLocations: [],
+  };
+  const onboarding = await owner
+    .from("organization_onboarding_drafts")
+    .insert({
+      created_by: signIn.data.user!.id,
+      partner_kind: "petbiz",
+      form_data: organizationForm,
+      status: "editing",
+    })
+    .select("id")
+    .single();
+  expect(onboarding.error).toBeNull();
+  const organization = await owner.rpc("create_partner_organization", {
+    p_partner_kind: "petbiz",
+    p_form: organizationForm,
+    p_draft_id: onboarding.data!.id,
+  });
+  expect(organization.error).toBeNull();
+  const orgId = organization.data!;
+  const activation = await owner.rpc("set_organization_market_side", {
+    p_organization_id: orgId,
+    p_market_side: "pets",
+    p_action: "activate",
+  });
+  expect(activation.error).toBeNull();
+  const group = await owner
+    .rpc("create_catalog_item_group", {
+      p_organization_id: orgId,
+      p_market_side: "pets",
+      p_name: "Grooming",
+    })
+    .single();
+  expect(group.error).toBeNull();
+  const item = await owner
+    .rpc("create_catalog_item", {
+      p_organization_id: orgId,
+      p_market_side: "pets",
+      p_display_name: "Nail trim",
+      p_item_group_id: group.data!.group_id,
+    })
+    .single();
+  expect(item.error).toBeNull();
+
+  await page.context().route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return origin === app || origin === backend
+      ? route.continue()
+      : route.abort("blockedbyclient");
+  });
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/partner/offers");
+  await page
+    .getByRole("link", { name: "Open structured offer builder" })
+    .click();
+  await page.getByRole("button", { name: "Create structured offer" }).click();
+  await page
+    .getByRole("combobox", { name: "Market side" })
+    .selectOption("pets");
+  await page
+    .getByRole("combobox", { name: "Offer scope" })
+    .selectOption("group");
+  await page
+    .getByRole("combobox", { name: "Catalog group" })
+    .selectOption(group.data!.group_id);
+  await page
+    .getByRole("combobox", { name: "Reward form" })
+    .selectOption("doubled");
+  await page
+    .getByRole("combobox", { name: "Benefit type" })
+    .selectOption("buy_x_get_y");
+  await page.getByLabel("Standard reward quantity").fill("1");
+  await page.getByLabel("Purchase quantity").fill("3");
+  await page.getByLabel("Claims per Guardian (optional)").fill("2");
+  await page.getByLabel("Claims per pet (optional)").fill("1");
+  await page.getByLabel("Total claims available (optional)").fill("12");
+  await page
+    .getByRole("combobox", { name: "Reward item", exact: true })
+    .selectOption(item.data!.item_id);
+  await page.getByLabel("Offer title").fill(title);
+  await page.getByLabel("Summary", { exact: true }).fill("A grooming reward.");
+  await page.getByLabel("Merchant terms").fill("Appointment required.");
+  await page
+    .getByLabel("Redemption instructions")
+    .fill("Show this offer at checkout.");
+  await page.getByRole("button", { name: "Save and preview" }).click();
+  const preview = page.getByRole("region", { name: "Offer preview" });
+  await expect(
+    preview.getByText("Buy 3, get 1 free (Nail trim)"),
+  ).toBeVisible();
+  await expect(
+    preview.getByText("Buy 3, get 2 free (Nail trim)"),
+  ).toBeVisible();
+  await expect(
+    preview.getByRole("region", { name: "Claim limits" }),
+  ).toContainText("Total claims available 12");
+
+  const bindings = await owner
+    .from("offer_market_sides")
+    .select("offer_id")
+    .eq("organization_id", orgId)
+    .single();
+  expect(bindings.error).toBeNull();
+  const draft = await owner
+    .from("offer_versions")
+    .select("id,draft_revision")
+    .eq("offer_id", bindings.data!.offer_id)
+    .eq("status", "draft")
+    .single();
+  expect(draft.error).toBeNull();
+  const earlyPublish = await owner.rpc("publish_structured_offer", {
+    p_offer_version_id: draft.data!.id,
+    p_expected_revision: draft.data!.draft_revision,
+  });
+  expect(earlyPublish.error).toMatchObject({
+    code: "23514",
+    details: expect.stringContaining("merchant_terms_not_acknowledged"),
+  });
+
+  await page.reload();
+  await page.getByRole("button", { name: `Edit draft ${title}` }).click();
+  await expect(page.getByLabel("Offer title")).toHaveValue(title);
+  await expect(page.getByLabel("Purchase quantity")).toHaveValue("3");
+  await expect(page.getByLabel("Claims per Guardian (optional)")).toHaveValue(
+    "2",
+  );
+  await expect(page.getByLabel("Claims per pet (optional)")).toHaveValue("1");
+  await expect(
+    page.getByLabel("Total claims available (optional)"),
+  ).toHaveValue("12");
+  await page.getByLabel("Claims per pet (optional)").clear();
+  await expect(
+    page.getByRole("combobox", { name: "Catalog group" }),
+  ).toHaveValue(group.data!.group_id);
+  await expect(
+    page.getByRole("combobox", { name: "Reward item", exact: true }),
+  ).toHaveValue(item.data!.item_id);
+  await page
+    .getByLabel("Merchant terms")
+    .fill("Book a grooming appointment before checkout.");
+  await page.getByRole("button", { name: "Save and preview" }).click();
+  await expect(
+    preview.getByText("Book a grooming appointment before checkout."),
+  ).toBeVisible();
+  await preview
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await preview.getByRole("button", { name: "Publish offer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offer published" }),
+  ).toBeVisible();
+
+  const listed = await visitor.rpc("public_structured_offers", {
+    p_organization_id: orgId,
+    p_market_side: "pets",
+  });
+  expect(listed.error).toBeNull();
+  expect(listed.data).toEqual([
+    expect.objectContaining({
+      title,
+      terms: "Book a grooming appointment before checkout.",
+      scope_group_name: "Grooming",
+      reward_form: "doubled",
+      per_guardian_limit: 2,
+      per_pet_limit: null,
+      availability_limit: 12,
+      standard_benefit: expect.objectContaining({
+        buy_quantity: 3,
+        reward_quantity: 1,
+      }),
+      certified_benefit: expect.objectContaining({
+        buy_quantity: 3,
+        reward_quantity: 2,
+      }),
+    }),
+  ]);
+  const legacy = await visitor.rpc("public_active_offers", {
+    p_organization_id: orgId,
+  });
+  expect(legacy.error).toBeNull();
+  expect(
+    legacy.data?.some((offer) => offer.offer_id === bindings.data!.offer_id),
+  ).toBe(false);
+  await page.getByRole("button", { name: "Back to structured offers" }).click();
+  await page.getByRole("button", { name: `View offer ${title}` }).click();
+  await expect(
+    preview.getByText("Buy 3, get 2 free (Nail trim)"),
+  ).toBeVisible();
+  await expect(
+    preview.getByRole("button", { name: "Publish offer" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to partner offers" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create a new offer" }),
+  ).toBeVisible();
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+  await page.goto("/marketplace?channel=pet");
+  const offerLink = page.getByRole("link", { name: title, exact: true });
+  const card = page.getByRole("article").filter({ has: offerLink });
+  await expect(card).toContainText("Buy 3, get 1 free (Nail trim)");
+  await expect(card).toContainText("Buy 3, get 2 free (Nail trim)");
+  await offerLink.click();
+  const limits = page.getByRole("region", { name: "Claim limits" });
+  await expect(limits).toContainText("Claims per Guardian 2");
+  await expect(limits).toContainText("Total claims available 12");
+  await expect(limits.getByText("Claims per pet")).toHaveCount(0);
+});

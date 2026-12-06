@@ -16,6 +16,79 @@ const sharedId = "f5fa0000-0000-4000-8000-000000000003";
 const programId = "f5fa0000-0000-4000-8000-000000000004";
 const eventId = "f5fa0000-0000-4000-8000-000000000005";
 const demoId = "f5fa0000-0000-4000-8000-000000000006";
+const structuredPetId = "f5fa0000-0000-4000-8000-000000000020";
+const structuredPeopleId = "f5fa0000-0000-4000-8000-000000000021";
+const structuredAllId = "f5fa0000-0000-4000-8000-000000000022";
+const structuredTitle = "Weekend wash savings";
+const structuredTerms = "Available at participating locations on weekends.";
+const structuredRows = [
+  {
+    offer_id: structuredPetId,
+    offer_version_id: structuredPetId,
+    business_name: "Juniper Wash Co.",
+    market_side: "pets",
+    title: structuredTitle,
+    summary: "Savings on selected grooming services",
+    terms: structuredTerms,
+    redemption_instructions: "Show eligibility at the counter.",
+    applicability: ["all_organization_locations"],
+    starts_at: "2026-01-01T12:00:00Z",
+    ends_at: "2098-12-01T12:00:00Z",
+    published_at: "2026-01-01T12:00:00Z",
+    scope_kind: "group",
+    scope_group_name: "Weekend grooming",
+    scope_item_names: [],
+    reward_form: "greater_value",
+    standard_benefit: {
+      kind: "amount_off",
+      amount_minor: 525,
+      currency_code: "USD",
+    },
+    certified_benefit: {
+      kind: "amount_off",
+      amount_minor: 1075,
+      currency_code: "USD",
+    },
+  },
+  {
+    offer_id: structuredPeopleId,
+    offer_version_id: structuredPeopleId,
+    business_name: "Festival Gear",
+    market_side: "people",
+    title: "Festival earplugs",
+    summary: "Earplugs at the festival booth",
+    terms: "One per customer while supplies last.",
+    applicability: ["national"],
+    published_at: "2026-02-01T12:00:00Z",
+    scope_kind: "items",
+    scope_group_name: null,
+    scope_item_names: ["Reusable earplugs", "Travel case"],
+    reward_form: "certified_only",
+    standard_benefit: null,
+    certified_benefit: {
+      kind: "free_item",
+      reward_quantity: 1,
+      free_item_label: "Travel case",
+    },
+  },
+  {
+    offer_id: structuredAllId,
+    offer_version_id: structuredAllId,
+    business_name: "Festival Gear",
+    market_side: "people",
+    title: "Festival Gear discount",
+    summary: "Savings across the range",
+    terms: "At checkout.",
+    applicability: ["online"],
+    published_at: "2026-03-01T12:00:00Z",
+    scope_kind: "all",
+    scope_group_name: null,
+    scope_item_names: [],
+    reward_form: "greater_value",
+    standard_benefit: { kind: "percent_off", percent_bps: 1000 },
+    certified_benefit: { kind: "percent_off", percent_bps: 1500 },
+  },
+];
 const imagePath = "synthetic/offer-cover.png";
 const code = "J1-SYNTHETIC-ONLY";
 const benefit = "20% off a self-service pet wash";
@@ -104,6 +177,8 @@ type Options = {
   oauth?: "success" | "cancel" | "expired" | "recovery" | "back";
   sessionDelay?: Promise<void>;
   claimDelay?: Promise<void>;
+  structured?: boolean;
+  structuredFailure?: boolean;
 };
 
 async function install(page: Page, options: Options = {}) {
@@ -112,6 +187,10 @@ async function install(page: Page, options: Options = {}) {
   let logins = 0;
   let authorizations = 0;
   const requests: Record<string, unknown>[] = [];
+  const structuredRequests: {
+    args: Record<string, unknown>;
+    offerFilter: string | null;
+  }[] = [];
   await page.context().route(MOCK_ORIGIN + "/**", async (route: Route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -124,6 +203,28 @@ async function install(page: Page, options: Options = {}) {
           "access-control-allow-methods": "*",
         },
       });
+    }
+    if (path.endsWith("/rpc/public_structured_offers")) {
+      const args = req.postDataJSON();
+      const offerFilter = new URL(req.url()).searchParams.get("offer_id");
+      structuredRequests.push({ args, offerFilter });
+      if (options.structuredFailure)
+        return json(
+          route,
+          { message: "Fixture server unavailable", code: "57014" },
+          503,
+        );
+      return json(
+        route,
+        options.structured
+          ? structuredRows.filter(
+              (row) =>
+                (!args.p_market_side ||
+                  row.market_side === args.p_market_side) &&
+                (!offerFilter || offerFilter === `eq.${row.offer_id}`),
+            )
+          : [],
+      );
     }
     if (path.endsWith("/rpc/public_active_offers")) {
       const args = req.postDataJSON();
@@ -269,6 +370,7 @@ async function install(page: Page, options: Options = {}) {
   });
   return {
     requests,
+    structuredRequests,
     reads: () => reads,
     claims: () => claims,
     logins: () => logins,
@@ -289,6 +391,135 @@ test.beforeEach(async ({ page, baseURL }) => {
   await blockEverythingElse(page);
 });
 test.afterEach(() => expect(blocked, "unexpected requests").toEqual([]));
+
+for (const width of [390, 768, 1280]) {
+  test(`published structured offers can be read by keyboard at ${width}px`, async ({
+    page,
+  }, info) => {
+    const mock = await install(page, { structured: true, empty: true });
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/marketplace?channel=pet");
+
+    const browse = page.locator(".marketBrowse");
+    const card = browse.getByRole("article", { name: "" });
+    const link = card.getByRole("link", { name: structuredTitle });
+    await expect(card).toContainText("Juniper Wash Co.");
+    await expect(card.getByText("Pets", { exact: true })).toBeVisible();
+    await expect(card).toContainText("Weekend grooming");
+    await expect(card).toContainText(structuredTerms);
+    await expect(card.locator("time")).toHaveCount(2);
+    await expect(card).toContainText("Claiming is coming");
+    await expect(card.getByText("$5.25 off")).toBeVisible();
+    await expect(card.getByText("$10.75 off")).toBeVisible();
+    const [standard, certified] = await card
+      .locator("dl > div")
+      .evaluateAll((tiers) =>
+        tiers.map((tier) => ({
+          x: tier.getBoundingClientRect().x,
+          y: tier.getBoundingClientRect().y,
+        })),
+      );
+    expect(standard.y).toBe(certified.y);
+    expect(standard.x).toBeLessThan(certified.x);
+    expect(mock.structuredRequests.at(-1)?.args).toEqual({
+      p_organization_id: null,
+      p_market_side: "pets",
+    });
+    expect(
+      await page.evaluate(
+        () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ),
+    ).toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).include(".marketBrowse").analyze())
+        .violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`structured-cards-${width}.png`),
+      fullPage: true,
+      animations: "disabled",
+    });
+
+    await browse.getByRole("button", { name: "Filters and sort" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`/offers/structured/${structuredPetId}`);
+    const detail = page.locator(".marketDetail");
+    await expect(
+      detail.getByRole("heading", { name: structuredTitle }),
+    ).toBeVisible();
+    await expect(detail).toContainText("verified shelter adoption");
+    await expect(detail).toContainText(structuredTerms);
+    await expect(
+      detail.getByRole("button", { name: /claim|code/i }),
+    ).toHaveCount(0);
+    expect(mock.structuredRequests.at(-1)?.offerFilter).toBe(
+      `eq.${structuredPetId}`,
+    );
+    expect(mock.claims()).toBe(0);
+    expect(
+      (await new AxeBuilder({ page }).include(".marketDetail").analyze())
+        .violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`structured-detail-${width}.png`),
+      fullPage: true,
+      animations: "disabled",
+    });
+  });
+}
+
+test("published offers use the People audience, search, newest sort and recoverable error state", async ({
+  page,
+}) => {
+  const options = { structured: true, structuredFailure: true, empty: true };
+  const mock = await install(page, options);
+  await page.goto("/marketplace?channel=rave");
+  await expect(page.getByRole("alert")).toContainText(
+    "We couldn’t load current offers",
+  );
+  options.structuredFailure = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+
+  const list = page.getByRole("region", { name: "Partner offers" });
+  const exclusive = list
+    .getByRole("article")
+    .filter({ hasText: "Festival earplugs" });
+  await expect(exclusive).toContainText("Certified shelter pets only");
+  await expect(exclusive).toContainText("Reusable earplugs, Travel case");
+  await expect(exclusive).toContainText("Get 1 free item (Travel case)");
+  await expect(exclusive).not.toContainText("Standard benefit");
+  await expect(list).toContainText("all products and services");
+  await expect(list.getByText(structuredTitle)).toHaveCount(0);
+  expect(mock.structuredRequests.at(-1)?.args.p_market_side).toBe("people");
+
+  await page.getByRole("button", { name: "Filters and sort" }).click();
+  await page.getByLabel("Sort by").selectOption("newest");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(list.getByRole("heading", { level: 3 })).toHaveText([
+    "Festival Gear discount",
+    "Festival earplugs",
+  ]);
+  await page
+    .getByRole("searchbox", { name: "Search current offers" })
+    .fill("travel case");
+  await expect(list.getByRole("heading", { level: 3 })).toHaveText([
+    "Festival earplugs",
+  ]);
+  await page
+    .getByRole("searchbox", { name: "Search current offers" })
+    .fill("no current match");
+  await expect(
+    page.getByRole("heading", { name: "No current offers match that search." }),
+  ).toBeVisible();
+
+  await page.goto(`/offers/structured/${demoId}`);
+  await expect(
+    page.getByRole("heading", { name: "Offer unavailable" }),
+  ).toBeVisible();
+});
 
 test("ACC-U2-01..04: offer-first phone hierarchy, category labels, and distinct public programs", async ({
   page,
@@ -678,7 +909,9 @@ for (const width of [390, 768, 1280]) {
     await page.goto("/marketplace?channel=rave");
     await expect(page.getByRole("radio", { name: "All offers" })).toBeVisible();
     await expect(
-      page.getByText(/For People currently shows RAVE Shelter listings/),
+      page.getByText(
+        /For People includes People offers, RAVE Shelter listings/,
+      ),
     ).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "About Marketplace listings" }),

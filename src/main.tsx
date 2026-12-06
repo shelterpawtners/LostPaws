@@ -46,9 +46,9 @@ import {
 import { oauthReturnUrl } from "./lib/auth-oauth";
 import {
   oauthCallbackAccessToken,
-  rememberOAuthOfferReturn,
+  rememberOAuthReturn,
   signInReturnPath,
-  takeOAuthOfferReturn,
+  takeOAuthReturn,
 } from "./lib/sign-in-return";
 import {
   adminSupabase,
@@ -72,6 +72,10 @@ import "./site-header.css";
 import { PartnerDirectory } from "./components/PartnerDirectory";
 import { selectedOrgStorageKey } from "./lib/organization-selection";
 import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
+import { BusinessCatalog } from "./components/BusinessCatalog";
+import { businessCatalogPath } from "./lib/business-catalog";
+import { StructuredOffers } from "./components/StructuredOffers";
+import { structuredOfferPath } from "./lib/structured-offer";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
 import { OfferManager } from "./components/OfferManager";
 import { OfferMarketplace } from "./components/OfferMarketplace";
@@ -94,6 +98,12 @@ import { RedemptionFlow } from "./components/RedemptionFlow";
 import { GuardianProfileLite } from "./components/GuardianProfileLite";
 import { AccountSectionNav } from "./components/AccountSectionNav";
 import { GuardianPetPassport } from "./components/GuardianPetPassport";
+import { GuardianshipInvitation } from "./components/passport-lifecycle/GuardianshipInvitation";
+import { AdminPetReviews } from "./components/passport-lifecycle/AdminPetReviews";
+import {
+  invitationPath,
+  invitationToken,
+} from "./lib/guardianship-invitation-link";
 import { SupportPage } from "./components/SupportPage";
 import { EventsPage } from "./components/events/EventsPage";
 import { EventDetailPage } from "./components/events/EventDetailPage";
@@ -234,7 +244,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = persistedClient.auth.onAuthStateChange(
       (event, session) => {
         if (event === "PASSWORD_RECOVERY" && session) {
-          takeOAuthOfferReturn();
+          takeOAuthReturn();
           window.sessionStorage.setItem(
             recoverySessionStorageKey,
             session.user.id,
@@ -565,7 +575,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
-    takeOAuthOfferReturn();
+    takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -585,7 +595,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
-    takeOAuthOfferReturn();
+    takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
@@ -1838,13 +1848,12 @@ function Login() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
-  const next = signInReturnPath(
-    new URLSearchParams(useLocation().search).get("next"),
-  );
+  const { search, hash } = useLocation();
+  const next = signInReturnPath(new URLSearchParams(search).get("next"), hash);
   useEffect(() => {
-    takeOAuthOfferReturn();
+    takeOAuthReturn();
     function clearRestoredIntent(event: PageTransitionEvent) {
-      if (event.persisted) takeOAuthOfferReturn();
+      if (event.persisted) takeOAuthReturn();
     }
     window.addEventListener("pageshow", clearRestoredIntent);
     return () => window.removeEventListener("pageshow", clearRestoredIntent);
@@ -1855,7 +1864,7 @@ function Login() {
   }
   async function login(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    takeOAuthOfferReturn();
+    takeOAuthReturn();
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
     const f = new FormData(e.currentTarget),
@@ -1869,7 +1878,7 @@ function Login() {
   async function google() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
-    rememberOAuthOfferReturn(next);
+    rememberOAuthReturn(next);
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -1877,14 +1886,14 @@ function Login() {
       },
     });
     if (error) {
-      takeOAuthOfferReturn();
+      takeOAuthReturn();
       fail(error.message);
     }
   }
   async function facebook() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
-    rememberOAuthOfferReturn(next);
+    rememberOAuthReturn(next);
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
@@ -1892,7 +1901,7 @@ function Login() {
       },
     });
     if (error) {
-      takeOAuthOfferReturn();
+      takeOAuthReturn();
       fail("Facebook sign-in couldn't start. Please try again.");
     }
   }
@@ -2195,6 +2204,7 @@ function GuardianAccountMenu({
 }
 function Dashboard() {
   const { session } = useAuth();
+  const { state } = useLocation();
   const {
     roles,
     activeRole,
@@ -2364,6 +2374,15 @@ function Dashboard() {
               )}
               {kind === "guardian" && <GuardianProfileLite session={session} />}
               <div className="nextCards">
+                {roles.includes("platform_admin") && (
+                  <Link className="next" to="/administration">
+                    <div>
+                      <b>Administration</b>
+                      <p>Review pending pet records and evidence.</p>
+                    </div>
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                )}
                 {kind === "guardian" ? (
                   !petsLoading &&
                   pets.length === 0 && (
@@ -2458,10 +2477,38 @@ function Dashboard() {
             </>
           )}
           <p role="status" aria-live="polite" aria-atomic="true">
-            {status || roleError}
+            {status ||
+              roleError ||
+              (state?.leftGuardianship === true
+                ? "You left the guardianship."
+                : "")}
           </p>
         </div>
       </section>
+    </Page>
+  );
+}
+function GuardianshipInvitationRoute() {
+  const { session, loading, signingOut } = useAuth();
+  const { hash } = useLocation();
+  return (
+    <Page>
+      <GuardianshipInvitation
+        key={session?.user.id ?? "anonymous"}
+        token={invitationToken(hash)}
+        signedIn={!!session}
+        loading={loading || signingOut}
+      />
+    </Page>
+  );
+}
+function AdministrationRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      {session && (
+        <AdminPetReviews key={session.user.id} userId={session.user.id} />
+      )}
     </Page>
   );
 }
@@ -2470,7 +2517,11 @@ function GuardianPetDetail() {
   const { petId } = useParams();
   return (
     <Page>
-      <GuardianPetPassport session={session} petId={petId || ""} />
+      <GuardianPetPassport
+        key={String(session?.user.id) + ":" + petId}
+        session={session}
+        petId={petId || ""}
+      />
     </Page>
   );
 }
@@ -2482,11 +2533,31 @@ function PartnerProfileRoute() {
     </Page>
   );
 }
+function BusinessCatalogRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      {session && (
+        <BusinessCatalog key={session.user.id} userId={session.user.id} />
+      )}
+    </Page>
+  );
+}
 function PartnerOffersRoute() {
   const { session } = useAuth();
   return (
     <Page>
       <OfferManager session={session} />
+    </Page>
+  );
+}
+function StructuredOffersRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      {session && (
+        <StructuredOffers key={session.user.id} userId={session.user.id} />
+      )}
     </Page>
   );
 }
@@ -2513,14 +2584,14 @@ function HomeAfterSignIn() {
       !adminSupabase
     ) {
       initialOAuthToken = null;
-      takeOAuthOfferReturn();
+      takeOAuthReturn();
       return;
     }
     let current = true;
     void adminSupabase.auth.initialize().then(({ error }) => {
       if (!current) return;
       initialOAuthToken = null;
-      const next = takeOAuthOfferReturn();
+      const next = takeOAuthReturn();
       if (!error && next) navigate(next, { replace: true });
     });
     return () => {
@@ -2599,6 +2670,18 @@ function App() {
         <Route path="/sign-up" element={<Navigate to="/register" replace />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route
+          path={invitationPath}
+          element={<GuardianshipInvitationRoute />}
+        />
+        <Route
+          path="/administration"
+          element={
+            <Protected>
+              <AdministrationRoute />
+            </Protected>
+          }
+        />
         <Route
           path="/verify/adoption/:token"
           element={
@@ -2715,10 +2798,22 @@ function App() {
         />
         <Route path="/offers/:offerId" element={<OfferDetailRoute />} />
         <Route
+          path="/offers/structured/:structuredOfferId"
+          element={<OfferDetailRoute />}
+        />
+        <Route
           path="/partner/offers"
           element={
             <Protected>
               <PartnerOffersRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path={structuredOfferPath}
+          element={
+            <Protected>
+              <StructuredOffersRoute />
             </Protected>
           }
         />
@@ -2747,6 +2842,14 @@ function App() {
           element={
             <Protected>
               <PartnerProfileRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path={businessCatalogPath}
+          element={
+            <Protected>
+              <BusinessCatalogRoute />
             </Protected>
           }
         />
@@ -2798,11 +2901,6 @@ function App() {
             "/transfers",
             "Transfers",
             "Prepare secure, expiring shelter transfer flows.",
-          ],
-          [
-            "/administration",
-            "Administration",
-            "Restricted platform oversight foundation.",
           ],
         ].map(([path, title, copy]) => (
           <Route

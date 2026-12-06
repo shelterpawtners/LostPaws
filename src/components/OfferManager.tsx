@@ -8,6 +8,7 @@ import {
   type OfferTerms,
 } from "../lib/offers";
 import { isSafeHttpsUrl } from "../lib/offer-media";
+import { structuredOfferPath } from "../lib/structured-offer";
 import {
   resolveDefaultOrgId,
   selectedOrgStorageKey,
@@ -33,6 +34,7 @@ type Offer = {
   offer_versions: any[];
 };
 type EventOption = { id: string; title: string; starts_at: string | null };
+type OfferWithBinding = Offer & { offer_market_sides?: { offer_id: string }[] };
 type ProfileState =
   "draft" | "published" | "unpublished" | "suspended" | "removed";
 
@@ -283,7 +285,7 @@ export function OfferManager({ session }: { session: Session | null }) {
       db
         .from("offers")
         .select(
-          "id,title,status,current_version_id,event_id,destination_url,product_label,cta_label,image_urls,image_path,channel,offer_versions:offer_versions!offer_versions_offer_id_fkey(*)",
+          "id,title,status,current_version_id,event_id,destination_url,product_label,cta_label,image_urls,image_path,channel,offer_versions:offer_versions!offer_versions_offer_id_fkey(*),offer_market_sides(offer_id)",
         )
         .eq("organization_id", org)
         .order("created_at", { ascending: false }),
@@ -305,7 +307,11 @@ export function OfferManager({ session }: { session: Session | null }) {
         );
       } else {
         setLoadError("");
-        setOffers((offerResult.data || []) as any);
+        setOffers(
+          ((offerResult.data ?? []) as unknown as OfferWithBinding[]).filter(
+            (offer) => !offer.offer_market_sides?.length,
+          ),
+        );
       }
       setProfileState(
         (profileResult.data?.publication_status as ProfileState | undefined) ||
@@ -596,6 +602,11 @@ export function OfferManager({ session }: { session: Session | null }) {
         {selected
           ? "Saved edits create a new draft version. Save & publish again when you are ready to make it live."
           : "Add the few details Guardians need, then publish. Everything else is optional."}
+      </p>
+      <p>
+        <Link className="textButton" to={structuredOfferPath}>
+          Open structured offer builder
+        </Link>
       </p>
       <div
         className="notice offerProfileBanner"

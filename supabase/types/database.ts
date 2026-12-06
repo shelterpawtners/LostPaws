@@ -9,6 +9,115 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      adoption_evidence_reviews: {
+        Row: {
+          adoption_record_id: string | null
+          claimed_adoption_date: string | null
+          created_at: string
+          evidence_kind: string
+          evidence_path: string | null
+          guardian_note: string | null
+          id: string
+          is_demo: boolean
+          pet_id: string
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          shelter_name: string
+          shelter_organization_id: string | null
+          submitted_by: string | null
+          submitter_guardianship_id: string | null
+          updated_at: string
+          verified_adoption_date: string | null
+        }
+        Insert: {
+          adoption_record_id?: string | null
+          claimed_adoption_date?: string | null
+          created_at?: string
+          evidence_kind: string
+          evidence_path?: string | null
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shelter_name: string
+          shelter_organization_id?: string | null
+          submitted_by?: string | null
+          submitter_guardianship_id?: string | null
+          updated_at?: string
+          verified_adoption_date?: string | null
+        }
+        Update: {
+          adoption_record_id?: string | null
+          claimed_adoption_date?: string | null
+          created_at?: string
+          evidence_kind?: string
+          evidence_path?: string | null
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shelter_name?: string
+          shelter_organization_id?: string | null
+          submitted_by?: string | null
+          submitter_guardianship_id?: string | null
+          updated_at?: string
+          verified_adoption_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adoption_evidence_reviews_adoption_record_id_fkey"
+            columns: ["adoption_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_adoption_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_shelter_organization_id_fkey"
+            columns: ["shelter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adoption_evidence_reviews_submitter_guardianship_id_fkey"
+            columns: ["submitter_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       adoption_verification_requests: {
         Row: {
           approximate_adoption_date: string | null
@@ -1098,32 +1207,144 @@ export type Database = {
         }
         Relationships: []
       }
+      guardianship_invitations: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          invitation_kind: string
+          invited_by: string | null
+          inviter_guardianship_id: string
+          is_demo: boolean
+          pet_id: string
+          responded_at: string | null
+          responded_by: string | null
+          resulting_guardianship_id: string | null
+          status: string
+          status_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          invitation_kind: string
+          invited_by?: string | null
+          inviter_guardianship_id: string
+          is_demo?: boolean
+          pet_id: string
+          responded_at?: string | null
+          responded_by?: string | null
+          resulting_guardianship_id?: string | null
+          status?: string
+          status_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invitation_kind?: string
+          invited_by?: string | null
+          inviter_guardianship_id?: string
+          is_demo?: boolean
+          pet_id?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          resulting_guardianship_id?: string | null
+          status?: string
+          status_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guardianship_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_inviter_guardianship_id_fkey"
+            columns: ["inviter_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianship_invitations_resulting_guardianship_id_fkey"
+            columns: ["resulting_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guardianships: {
         Row: {
+          end_reason: string | null
           ended_at: string | null
+          ended_by: string | null
           guardian_id: string
+          id: string
+          invitation_id: string | null
           pet_id: string
           relationship: string
+          start_reason: string
           started_at: string
+          started_by: string | null
           status: string
         }
         Insert: {
+          end_reason?: string | null
           ended_at?: string | null
+          ended_by?: string | null
           guardian_id: string
+          id?: string
+          invitation_id?: string | null
           pet_id: string
           relationship?: string
+          start_reason?: string
           started_at?: string
+          started_by?: string | null
           status?: string
         }
         Update: {
+          end_reason?: string | null
           ended_at?: string | null
+          ended_by?: string | null
           guardian_id?: string
+          id?: string
+          invitation_id?: string | null
           pet_id?: string
           relationship?: string
+          start_reason?: string
           started_at?: string
+          started_by?: string | null
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guardianships_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guardianships_guardian_id_fkey"
             columns: ["guardian_id"]
@@ -1132,10 +1353,197 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "guardianships_invitation_fk"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "guardianship_invitations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "guardianships_pet_id_fkey"
             columns: ["pet_id"]
             isOneToOne: false
             referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardianships_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_import_batches: {
+        Row: {
+          completed_at: string | null
+          connection_id: string
+          created_at: string
+          created_by: string | null
+          error_summary: string | null
+          id: string
+          is_demo: boolean
+          mapping_version_id: string | null
+          records_created: number
+          records_received: number
+          records_rejected: number
+          started_at: string | null
+          status: string
+        }
+        Insert: {
+          completed_at?: string | null
+          connection_id: string
+          created_at?: string
+          created_by?: string | null
+          error_summary?: string | null
+          id?: string
+          is_demo?: boolean
+          mapping_version_id?: string | null
+          records_created?: number
+          records_received?: number
+          records_rejected?: number
+          started_at?: string | null
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          connection_id?: string
+          created_at?: string
+          created_by?: string | null
+          error_summary?: string | null
+          id?: string
+          is_demo?: boolean
+          mapping_version_id?: string | null
+          records_created?: number
+          records_received?: number
+          records_rejected?: number
+          started_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_import_batches_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "health_source_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_import_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_import_batches_mapping_version_id_fkey"
+            columns: ["mapping_version_id"]
+            isOneToOne: false
+            referencedRelation: "health_mapping_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_mapping_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          mapping: Json
+          source_system_id: string
+          status: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mapping?: Json
+          source_system_id: string
+          status?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mapping?: Json
+          source_system_id?: string
+          status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_mapping_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_mapping_versions_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_source_connections: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          display_name: string
+          id: string
+          is_demo: boolean
+          organization_id: string | null
+          source_system_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          display_name: string
+          id?: string
+          is_demo?: boolean
+          organization_id?: string | null
+          source_system_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          display_name?: string
+          id?: string
+          is_demo?: boolean
+          organization_id?: string | null
+          source_system_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_source_connections_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_source_connections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_source_connections_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
             referencedColumns: ["id"]
           },
         ]
@@ -1641,30 +2049,36 @@ export type Database = {
       offer_market_sides: {
         Row: {
           bound_by: string
+          client_request_id: string | null
           created_at: string
           is_demo: boolean
           legacy_channel: Database["public"]["Enums"]["market_channel"]
           market_side: string
           offer_id: string
           organization_id: string
+          request_hash: string | null
         }
         Insert: {
           bound_by: string
+          client_request_id?: string | null
           created_at?: string
           is_demo?: boolean
           legacy_channel: Database["public"]["Enums"]["market_channel"]
           market_side: string
           offer_id: string
           organization_id: string
+          request_hash?: string | null
         }
         Update: {
           bound_by?: string
+          client_request_id?: string | null
           created_at?: string
           is_demo?: boolean
           legacy_channel?: Database["public"]["Enums"]["market_channel"]
           market_side?: string
           offer_id?: string
           organization_id?: string
+          request_hash?: string | null
         }
         Relationships: [
           {
@@ -2126,6 +2540,7 @@ export type Database = {
           created_by: string
           details: string | null
           disclosure: string | null
+          draft_revision: number
           eligibility_kind: string
           ends_at: string | null
           id: string
@@ -2149,6 +2564,7 @@ export type Database = {
           created_by: string
           details?: string | null
           disclosure?: string | null
+          draft_revision?: number
           eligibility_kind?: string
           ends_at?: string | null
           id?: string
@@ -2172,6 +2588,7 @@ export type Database = {
           created_by?: string
           details?: string | null
           disclosure?: string | null
+          draft_revision?: number
           eligibility_kind?: string
           ends_at?: string | null
           id?: string
@@ -3636,6 +4053,808 @@ export type Database = {
           },
         ]
       }
+      pet_adoption_record_sources: {
+        Row: {
+          adoption_evidence_review_id: string | null
+          adoption_record_id: string
+          adoption_verification_request_id: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          provenance_code: string
+          reported_adoption_date: string | null
+          shelter_name: string | null
+          verification_path: string
+          verified_at: string
+          verified_by: string | null
+        }
+        Insert: {
+          adoption_evidence_review_id?: string | null
+          adoption_record_id: string
+          adoption_verification_request_id?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          provenance_code: string
+          reported_adoption_date?: string | null
+          shelter_name?: string | null
+          verification_path: string
+          verified_at: string
+          verified_by?: string | null
+        }
+        Update: {
+          adoption_evidence_review_id?: string | null
+          adoption_record_id?: string
+          adoption_verification_request_id?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          provenance_code?: string
+          reported_adoption_date?: string | null
+          shelter_name?: string | null
+          verification_path?: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_adoption_record_sources_adoption_evidence_review_id_fkey"
+            columns: ["adoption_evidence_review_id"]
+            isOneToOne: true
+            referencedRelation: "adoption_evidence_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_adoption_record_id_fkey"
+            columns: ["adoption_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_adoption_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_adoption_verification_request__fkey"
+            columns: ["adoption_verification_request_id"]
+            isOneToOne: true
+            referencedRelation: "adoption_verification_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_adoption_record_sources_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_adoption_records: {
+        Row: {
+          adoption_date: string | null
+          created_at: string
+          date_conflict: boolean
+          date_provenance_code: string | null
+          first_verification_path: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          record_status: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          shelter_name: string
+          shelter_organization_id: string | null
+          updated_at: string
+          verified_at: string
+        }
+        Insert: {
+          adoption_date?: string | null
+          created_at?: string
+          date_conflict?: boolean
+          date_provenance_code?: string | null
+          first_verification_path: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          record_status?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          shelter_name: string
+          shelter_organization_id?: string | null
+          updated_at?: string
+          verified_at: string
+        }
+        Update: {
+          adoption_date?: string | null
+          created_at?: string
+          date_conflict?: boolean
+          date_provenance_code?: string | null
+          first_verification_path?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          record_status?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          shelter_name?: string
+          shelter_organization_id?: string | null
+          updated_at?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_adoption_records_date_provenance_code_fkey"
+            columns: ["date_provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_adoption_records_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_records_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_adoption_records_shelter_organization_id_fkey"
+            columns: ["shelter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_allergies: {
+        Row: {
+          allergen: string
+          author_kind: string
+          author_profile_id: string | null
+          created_at: string
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          noted_on: string | null
+          pet_id: string
+          provenance_code: string
+          reaction: string | null
+          record_status: string
+          severity: string
+          source_kind: string
+          source_system_id: string | null
+          updated_at: string
+          verification_status: string
+        }
+        Insert: {
+          allergen: string
+          author_kind: string
+          author_profile_id?: string | null
+          created_at?: string
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          noted_on?: string | null
+          pet_id: string
+          provenance_code: string
+          reaction?: string | null
+          record_status?: string
+          severity?: string
+          source_kind: string
+          source_system_id?: string | null
+          updated_at?: string
+          verification_status?: string
+        }
+        Update: {
+          allergen?: string
+          author_kind?: string
+          author_profile_id?: string | null
+          created_at?: string
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          noted_on?: string | null
+          pet_id?: string
+          provenance_code?: string
+          reaction?: string | null
+          record_status?: string
+          severity?: string
+          source_kind?: string
+          source_system_id?: string | null
+          updated_at?: string
+          verification_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_allergies_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_allergies_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_allergies_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_allergies_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_allergies_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_care_records: {
+        Row: {
+          author_kind: string
+          author_profile_id: string | null
+          care_kind: string
+          created_at: string
+          description: string | null
+          encounter_id: string | null
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          next_due_on: string | null
+          performed_on: string
+          pet_id: string
+          provenance_code: string
+          record_status: string
+          source_kind: string
+          source_system_id: string | null
+          updated_at: string
+          verification_status: string
+        }
+        Insert: {
+          author_kind: string
+          author_profile_id?: string | null
+          care_kind: string
+          created_at?: string
+          description?: string | null
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          next_due_on?: string | null
+          performed_on: string
+          pet_id: string
+          provenance_code: string
+          record_status?: string
+          source_kind: string
+          source_system_id?: string | null
+          updated_at?: string
+          verification_status?: string
+        }
+        Update: {
+          author_kind?: string
+          author_profile_id?: string | null
+          care_kind?: string
+          created_at?: string
+          description?: string | null
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          next_due_on?: string | null
+          performed_on?: string
+          pet_id?: string
+          provenance_code?: string
+          record_status?: string
+          source_kind?: string
+          source_system_id?: string | null
+          updated_at?: string
+          verification_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_care_records_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_care_records_encounter_id_pet_id_fkey"
+            columns: ["encounter_id", "pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_clinical_encounters"
+            referencedColumns: ["id", "pet_id"]
+          },
+          {
+            foreignKeyName: "pet_care_records_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_care_records_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_care_records_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_care_records_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_clinical_encounters: {
+        Row: {
+          author_kind: string
+          author_profile_id: string | null
+          created_at: string
+          encounter_kind: string
+          encounter_on: string
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          pet_id: string
+          practitioner_id: string | null
+          provenance_code: string
+          reason: string | null
+          record_status: string
+          source_kind: string
+          source_system_id: string | null
+          summary: string | null
+          updated_at: string
+          verification_status: string
+          veterinary_organization_id: string | null
+        }
+        Insert: {
+          author_kind: string
+          author_profile_id?: string | null
+          created_at?: string
+          encounter_kind?: string
+          encounter_on: string
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          pet_id: string
+          practitioner_id?: string | null
+          provenance_code: string
+          reason?: string | null
+          record_status?: string
+          source_kind: string
+          source_system_id?: string | null
+          summary?: string | null
+          updated_at?: string
+          verification_status?: string
+          veterinary_organization_id?: string | null
+        }
+        Update: {
+          author_kind?: string
+          author_profile_id?: string | null
+          created_at?: string
+          encounter_kind?: string
+          encounter_on?: string
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          pet_id?: string
+          practitioner_id?: string | null
+          provenance_code?: string
+          reason?: string | null
+          record_status?: string
+          source_kind?: string
+          source_system_id?: string | null
+          summary?: string | null
+          updated_at?: string
+          verification_status?: string
+          veterinary_organization_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_clinical_encounters_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_practitioner_id_fkey"
+            columns: ["practitioner_id"]
+            isOneToOne: false
+            referencedRelation: "veterinary_practitioners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_veterinary_organization_id_fkey"
+            columns: ["veterinary_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_compassionate_transitions: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string
+          death_record_id: string
+          ends_on: string
+          guardian_id: string | null
+          guardianship_id: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          start_basis: string
+          starts_on: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          death_record_id: string
+          ends_on: string
+          guardian_id?: string | null
+          guardianship_id: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          start_basis?: string
+          starts_on: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          death_record_id?: string
+          ends_on?: string
+          guardian_id?: string | null
+          guardianship_id?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          start_basis?: string
+          starts_on?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_compassionate_transitions_death_record_id_fkey"
+            columns: ["death_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_death_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_compassionate_transitions_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_compassionate_transitions_guardianship_id_fkey"
+            columns: ["guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_compassionate_transitions_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_conditions: {
+        Row: {
+          author_kind: string
+          author_profile_id: string | null
+          clinical_status: string
+          condition_code: string | null
+          condition_name: string
+          created_at: string
+          encounter_id: string | null
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          onset_on: string | null
+          pet_id: string
+          provenance_code: string
+          record_status: string
+          resolved_on: string | null
+          source_kind: string
+          source_system_id: string | null
+          updated_at: string
+          verification_status: string
+        }
+        Insert: {
+          author_kind: string
+          author_profile_id?: string | null
+          clinical_status?: string
+          condition_code?: string | null
+          condition_name: string
+          created_at?: string
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          onset_on?: string | null
+          pet_id: string
+          provenance_code: string
+          record_status?: string
+          resolved_on?: string | null
+          source_kind: string
+          source_system_id?: string | null
+          updated_at?: string
+          verification_status?: string
+        }
+        Update: {
+          author_kind?: string
+          author_profile_id?: string | null
+          clinical_status?: string
+          condition_code?: string | null
+          condition_name?: string
+          created_at?: string
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          onset_on?: string | null
+          pet_id?: string
+          provenance_code?: string
+          record_status?: string
+          resolved_on?: string | null
+          source_kind?: string
+          source_system_id?: string | null
+          updated_at?: string
+          verification_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_conditions_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_conditions_encounter_id_pet_id_fkey"
+            columns: ["encounter_id", "pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_clinical_encounters"
+            referencedColumns: ["id", "pet_id"]
+          },
+          {
+            foreignKeyName: "pet_conditions_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_conditions_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_conditions_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_conditions_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_death_records: {
+        Row: {
+          created_at: string
+          death_date: string
+          guardian_note: string | null
+          id: string
+          is_demo: boolean
+          pet_id: string
+          provenance_code: string
+          reported_at: string
+          reported_by: string | null
+          reporter_guardianship_id: string | null
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          updated_at: string
+          verified_at: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          death_date: string
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          provenance_code?: string
+          reported_at?: string
+          reported_by?: string | null
+          reporter_guardianship_id?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          verified_at?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          death_date?: string
+          guardian_note?: string | null
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          provenance_code?: string
+          reported_at?: string
+          reported_by?: string | null
+          reporter_guardianship_id?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          verified_at?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_death_records_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_death_records_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_reporter_guardianship_id_fkey"
+            columns: ["reporter_guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_death_records_withdrawn_by_fkey"
+            columns: ["withdrawn_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_external_identifiers: {
         Row: {
           external_identifier: string
@@ -3674,6 +4893,182 @@ export type Database = {
           },
           {
             foreignKeyName: "pet_external_identifiers_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_guardian_events: {
+        Row: {
+          actor_id: string | null
+          actor_role: string
+          event_type: string
+          from_value: string | null
+          guardianship_id: string | null
+          id: string
+          is_demo: boolean
+          occurred_at: string
+          pet_id: string
+          reason: string | null
+          related_id: string | null
+          to_value: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_role: string
+          event_type: string
+          from_value?: string | null
+          guardianship_id?: string | null
+          id?: string
+          is_demo?: boolean
+          occurred_at?: string
+          pet_id: string
+          reason?: string | null
+          related_id?: string | null
+          to_value?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_role?: string
+          event_type?: string
+          from_value?: string | null
+          guardianship_id?: string | null
+          id?: string
+          is_demo?: boolean
+          occurred_at?: string
+          pet_id?: string
+          reason?: string | null
+          related_id?: string | null
+          to_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_guardian_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_guardian_events_guardianship_id_fkey"
+            columns: ["guardianship_id"]
+            isOneToOne: false
+            referencedRelation: "guardianships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_guardian_events_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_health_documents: {
+        Row: {
+          author_kind: string
+          author_profile_id: string | null
+          created_at: string
+          document_kind: string
+          document_on: string | null
+          encounter_id: string | null
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          pet_id: string
+          provenance_code: string
+          record_status: string
+          source_kind: string
+          source_system_id: string | null
+          storage_path: string | null
+          title: string
+          updated_at: string
+          verification_status: string
+        }
+        Insert: {
+          author_kind: string
+          author_profile_id?: string | null
+          created_at?: string
+          document_kind: string
+          document_on?: string | null
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          pet_id: string
+          provenance_code: string
+          record_status?: string
+          source_kind: string
+          source_system_id?: string | null
+          storage_path?: string | null
+          title: string
+          updated_at?: string
+          verification_status?: string
+        }
+        Update: {
+          author_kind?: string
+          author_profile_id?: string | null
+          created_at?: string
+          document_kind?: string
+          document_on?: string | null
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          pet_id?: string
+          provenance_code?: string
+          record_status?: string
+          source_kind?: string
+          source_system_id?: string | null
+          storage_path?: string | null
+          title?: string
+          updated_at?: string
+          verification_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_health_documents_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_health_documents_encounter_id_pet_id_fkey"
+            columns: ["encounter_id", "pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_clinical_encounters"
+            referencedColumns: ["id", "pet_id"]
+          },
+          {
+            foreignKeyName: "pet_health_documents_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_health_documents_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_health_documents_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_health_documents_source_system_id_fkey"
             columns: ["source_system_id"]
             isOneToOne: false
             referencedRelation: "source_systems"
@@ -3843,6 +5238,115 @@ export type Database = {
           },
         ]
       }
+      pet_measurements: {
+        Row: {
+          author_kind: string
+          author_profile_id: string | null
+          created_at: string
+          encounter_id: string | null
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          measured_at: string
+          measurement_kind: string
+          pet_id: string
+          provenance_code: string
+          record_status: string
+          source_kind: string
+          source_system_id: string | null
+          unit: string
+          updated_at: string
+          value_numeric: number
+          verification_status: string
+        }
+        Insert: {
+          author_kind: string
+          author_profile_id?: string | null
+          created_at?: string
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          measured_at: string
+          measurement_kind: string
+          pet_id: string
+          provenance_code: string
+          record_status?: string
+          source_kind: string
+          source_system_id?: string | null
+          unit: string
+          updated_at?: string
+          value_numeric: number
+          verification_status?: string
+        }
+        Update: {
+          author_kind?: string
+          author_profile_id?: string | null
+          created_at?: string
+          encounter_id?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          measured_at?: string
+          measurement_kind?: string
+          pet_id?: string
+          provenance_code?: string
+          record_status?: string
+          source_kind?: string
+          source_system_id?: string | null
+          unit?: string
+          updated_at?: string
+          value_numeric?: number
+          verification_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_measurements_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_measurements_encounter_id_pet_id_fkey"
+            columns: ["encounter_id", "pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_clinical_encounters"
+            referencedColumns: ["id", "pet_id"]
+          },
+          {
+            foreignKeyName: "pet_measurements_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_measurements_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_measurements_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_measurements_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_media: {
         Row: {
           alt_text: string | null
@@ -3957,6 +5461,273 @@ export type Database = {
           },
         ]
       }
+      pet_medications: {
+        Row: {
+          author_kind: string
+          author_profile_id: string | null
+          created_at: string
+          dose_text: string | null
+          encounter_id: string | null
+          ends_on: string | null
+          external_record_id: string | null
+          frequency_text: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          medication_name: string
+          pet_id: string
+          practitioner_id: string | null
+          provenance_code: string
+          record_status: string
+          route: string | null
+          source_kind: string
+          source_system_id: string | null
+          starts_on: string | null
+          updated_at: string
+          verification_status: string
+          veterinary_organization_id: string | null
+        }
+        Insert: {
+          author_kind: string
+          author_profile_id?: string | null
+          created_at?: string
+          dose_text?: string | null
+          encounter_id?: string | null
+          ends_on?: string | null
+          external_record_id?: string | null
+          frequency_text?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          medication_name: string
+          pet_id: string
+          practitioner_id?: string | null
+          provenance_code: string
+          record_status?: string
+          route?: string | null
+          source_kind: string
+          source_system_id?: string | null
+          starts_on?: string | null
+          updated_at?: string
+          verification_status?: string
+          veterinary_organization_id?: string | null
+        }
+        Update: {
+          author_kind?: string
+          author_profile_id?: string | null
+          created_at?: string
+          dose_text?: string | null
+          encounter_id?: string | null
+          ends_on?: string | null
+          external_record_id?: string | null
+          frequency_text?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          medication_name?: string
+          pet_id?: string
+          practitioner_id?: string | null
+          provenance_code?: string
+          record_status?: string
+          route?: string | null
+          source_kind?: string
+          source_system_id?: string | null
+          starts_on?: string | null
+          updated_at?: string
+          verification_status?: string
+          veterinary_organization_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_medications_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_medications_encounter_id_pet_id_fkey"
+            columns: ["encounter_id", "pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_clinical_encounters"
+            referencedColumns: ["id", "pet_id"]
+          },
+          {
+            foreignKeyName: "pet_medications_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_medications_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_medications_practitioner_id_fkey"
+            columns: ["practitioner_id"]
+            isOneToOne: false
+            referencedRelation: "veterinary_practitioners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_medications_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_medications_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_medications_veterinary_organization_id_fkey"
+            columns: ["veterinary_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_vaccinations: {
+        Row: {
+          administered_on: string
+          author_kind: string
+          author_profile_id: string | null
+          created_at: string
+          encounter_id: string | null
+          expires_on: string | null
+          external_record_id: string | null
+          id: string
+          import_batch_id: string | null
+          is_demo: boolean
+          lot_number: string | null
+          pet_id: string
+          practitioner_id: string | null
+          provenance_code: string
+          record_status: string
+          source_kind: string
+          source_system_id: string | null
+          updated_at: string
+          vaccine_code: string | null
+          vaccine_name: string
+          verification_status: string
+          veterinary_organization_id: string | null
+        }
+        Insert: {
+          administered_on: string
+          author_kind: string
+          author_profile_id?: string | null
+          created_at?: string
+          encounter_id?: string | null
+          expires_on?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          lot_number?: string | null
+          pet_id: string
+          practitioner_id?: string | null
+          provenance_code: string
+          record_status?: string
+          source_kind: string
+          source_system_id?: string | null
+          updated_at?: string
+          vaccine_code?: string | null
+          vaccine_name: string
+          verification_status?: string
+          veterinary_organization_id?: string | null
+        }
+        Update: {
+          administered_on?: string
+          author_kind?: string
+          author_profile_id?: string | null
+          created_at?: string
+          encounter_id?: string | null
+          expires_on?: string | null
+          external_record_id?: string | null
+          id?: string
+          import_batch_id?: string | null
+          is_demo?: boolean
+          lot_number?: string | null
+          pet_id?: string
+          practitioner_id?: string | null
+          provenance_code?: string
+          record_status?: string
+          source_kind?: string
+          source_system_id?: string | null
+          updated_at?: string
+          vaccine_code?: string | null
+          vaccine_name?: string
+          verification_status?: string
+          veterinary_organization_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_vaccinations_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_encounter_id_pet_id_fkey"
+            columns: ["encounter_id", "pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_clinical_encounters"
+            referencedColumns: ["id", "pet_id"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "health_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_practitioner_id_fkey"
+            columns: ["practitioner_id"]
+            isOneToOne: false
+            referencedRelation: "veterinary_practitioners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_vaccinations_veterinary_organization_id_fkey"
+            columns: ["veterinary_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pets: {
         Row: {
           adopted_self_reported: boolean | null
@@ -3966,15 +5737,21 @@ export type Database = {
           breed: string | null
           created_at: string
           created_by: string
+          guardianship_revision: number
           id: string
           is_demo: boolean
+          life_status: string
+          life_status_changed_at: string | null
           name: string
           onboarding_submission_id: string | null
           photo_path: string | null
           primary_photo_path: string | null
+          record_status: string
+          record_status_changed_at: string | null
           sex: string | null
           shelter_confirmed_at: string | null
           species: string
+          status_revision: number
           updated_at: string
           weight_minor: number | null
           weight_unit: string | null
@@ -3987,15 +5764,21 @@ export type Database = {
           breed?: string | null
           created_at?: string
           created_by: string
+          guardianship_revision?: number
           id?: string
           is_demo?: boolean
+          life_status?: string
+          life_status_changed_at?: string | null
           name: string
           onboarding_submission_id?: string | null
           photo_path?: string | null
           primary_photo_path?: string | null
+          record_status?: string
+          record_status_changed_at?: string | null
           sex?: string | null
           shelter_confirmed_at?: string | null
           species: string
+          status_revision?: number
           updated_at?: string
           weight_minor?: number | null
           weight_unit?: string | null
@@ -4008,15 +5791,21 @@ export type Database = {
           breed?: string | null
           created_at?: string
           created_by?: string
+          guardianship_revision?: number
           id?: string
           is_demo?: boolean
+          life_status?: string
+          life_status_changed_at?: string | null
           name?: string
           onboarding_submission_id?: string | null
           photo_path?: string | null
           primary_photo_path?: string | null
+          record_status?: string
+          record_status_changed_at?: string | null
           sex?: string | null
           shelter_confirmed_at?: string | null
           species?: string
+          status_revision?: number
           updated_at?: string
           weight_minor?: number | null
           weight_unit?: string | null
@@ -4757,11 +6546,81 @@ export type Database = {
           },
         ]
       }
+      veterinary_practitioners: {
+        Row: {
+          created_at: string
+          credential: string | null
+          display_name: string
+          id: string
+          is_demo: boolean
+          license_region: string | null
+          organization_id: string
+          profile_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          credential?: string | null
+          display_name: string
+          id?: string
+          is_demo?: boolean
+          license_region?: string | null
+          organization_id: string
+          profile_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          credential?: string | null
+          display_name?: string
+          id?: string
+          is_demo?: boolean
+          license_region?: string | null
+          organization_id?: string
+          profile_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "veterinary_practitioners_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "veterinary_practitioners_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      accept_guardianship_invitation: {
+        Args: { p_token: string }
+        Returns: {
+          guardianship_id: string
+          pet_id: string
+          relationship: string
+          result: string
+        }[]
+      }
+      acknowledge_structured_offer_terms: {
+        Args: { p_expected_revision: number; p_offer_version_id: string }
+        Returns: {
+          acknowledged_at: string
+          draft_revision: number
+        }[]
+      }
       adoption_verification_by_token: {
         Args: { p_token: string }
         Returns: {
@@ -4856,6 +6715,14 @@ export type Database = {
           group_revision: number
         }[]
       }
+      create_guardianship_invitation: {
+        Args: { p_invitation_kind: string; p_pet_id: string }
+        Returns: {
+          expires_at: string
+          invitation_id: string
+          invitation_token: string
+        }[]
+      }
       create_partner_contribution_commitment: {
         Args: { p_organization_id: string; p_terms: Json }
         Returns: string
@@ -4906,7 +6773,33 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_structured_offer: {
+        Args: {
+          p_draft?: Json
+          p_market_side: string
+          p_organization_id: string
+          p_request_id?: string
+        }
+        Returns: {
+          changed: boolean
+          draft_revision: number
+          offer_id: string
+          offer_version_id: string
+          version_number: number
+        }[]
+      }
+      decline_guardianship_invitation: {
+        Args: { p_token: string }
+        Returns: string
+      }
       duplicate_partner_offer: { Args: { p_offer_id: string }; Returns: string }
+      end_guardianship: {
+        Args: { p_guardianship_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          guardianship_status: string
+        }[]
+      }
       event_attendance_count: { Args: { p_event_id: string }; Returns: number }
       event_participant_organizations: {
         Args: { p_event_id: string }
@@ -4934,6 +6827,15 @@ export type Database = {
           pet_id: string
           pet_name: string
           redeemed_at: string
+        }[]
+      }
+      guardianship_invitation_by_token: {
+        Args: { p_token: string }
+        Returns: {
+          expires_at: string
+          invitation_kind: string
+          pet_name: string
+          pet_species: string
         }[]
       }
       issue_adoption_verification_token: {
@@ -4969,6 +6871,14 @@ export type Database = {
       partner_participation_state: {
         Args: { p_organization_id: string }
         Returns: string
+      }
+      preview_structured_offer: {
+        Args: { p_offer_version_id: string }
+        Returns: {
+          issues: string[]
+          offer: Json
+          ready: boolean
+        }[]
       }
       public_active_offers: {
         Args: {
@@ -5048,9 +6958,47 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: Json
       }
-      publish_partner_profile: {
-        Args: { p_organization_id: string }
-        Returns: undefined
+      public_structured_offers: {
+        Args: { p_market_side?: string; p_organization_id?: string }
+        Returns: {
+          applicability: string[]
+          availability_limit: number
+          business_name: string
+          certified_benefit: Json
+          destination_url: string
+          details: string
+          disclosure: string
+          ends_at: string
+          image_path: string
+          market_side: string
+          offer_id: string
+          offer_version_id: string
+          organization_id: string
+          per_guardian_limit: number
+          per_pet_limit: number
+          published_at: string
+          redemption_instructions: string
+          reward_form: string
+          scope_group_name: string
+          scope_item_names: string[]
+          scope_kind: string
+          standard_benefit: Json
+          starts_at: string
+          summary: string
+          terms: string
+          title: string
+          version_number: number
+        }[]
+      }
+      publish_structured_offer: {
+        Args: { p_expected_revision: number; p_offer_version_id: string }
+        Returns: {
+          offer_id: string
+          offer_version_id: string
+          published_at: string
+          version_number: number
+          version_status: string
+        }[]
       }
       record_adoption_verification_delivery: {
         Args: { p_delivered: boolean; p_request_id: string }
@@ -5074,6 +7022,16 @@ export type Database = {
       reorder_pet_media: {
         Args: { p_media_ids: string[]; p_pet_id: string }
         Returns: undefined
+      }
+      report_pet_death: {
+        Args: { p_death_date: string; p_note?: string; p_pet_id: string }
+        Returns: {
+          changed: boolean
+          death_record_id: string
+          life_status: string
+          review_status: string
+          status_revision: number
+        }[]
       }
       request_adoption_verification: {
         Args: {
@@ -5103,6 +7061,20 @@ export type Database = {
         Args: { p_reason: string; p_redemption_id: string }
         Returns: undefined
       }
+      review_adoption_evidence: {
+        Args: {
+          p_adoption_date?: string
+          p_decision: string
+          p_evidence_review_id: string
+          p_note?: string
+          p_shelter_organization_id?: string
+        }
+        Returns: {
+          adoption_record_id: string
+          changed: boolean
+          review_status: string
+        }[]
+      }
       review_partner_contribution_evidence: {
         Args: { p_action: string; p_evidence_id: string; p_reason: string }
         Returns: number
@@ -5111,9 +7083,37 @@ export type Database = {
         Args: { p_organization_id: string; p_reason: string; p_state: string }
         Returns: number
       }
+      review_pet_death_report: {
+        Args: {
+          p_death_date?: string
+          p_death_record_id: string
+          p_decision: string
+          p_note?: string
+        }
+        Returns: {
+          changed: boolean
+          life_status: string
+          review_status: string
+          status_revision: number
+        }[]
+      }
       revise_partner_offer: {
         Args: { p_offer_id: string; p_terms: Json }
         Returns: string
+      }
+      revoke_guardianship_invitation: {
+        Args: { p_invitation_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          invitation_status: string
+        }[]
+      }
+      revoke_pet_adoption_record: {
+        Args: { p_adoption_record_id: string; p_reason: string }
+        Returns: {
+          changed: boolean
+          record_status: string
+        }[]
       }
       save_guardian_onboarding_pet: {
         Args: {
@@ -5140,6 +7140,17 @@ export type Database = {
         Returns: {
           profile_updated_at: string
           publication_status: string
+        }[]
+      }
+      save_structured_offer_draft: {
+        Args: {
+          p_draft: Json
+          p_expected_revision: number
+          p_offer_version_id: string
+        }
+        Returns: {
+          draft_revision: number
+          issues: string[]
         }[]
       }
       set_catalog_item_group_status: {
@@ -5190,7 +7201,51 @@ export type Database = {
         Args: { p_action: string; p_offer_id: string }
         Returns: string
       }
+      set_pet_record_status: {
+        Args: {
+          p_action: string
+          p_expected_revision?: number
+          p_pet_id: string
+          p_reason?: string
+        }
+        Returns: {
+          changed: boolean
+          record_status: string
+          status_revision: number
+        }[]
+      }
       set_primary_pet_media: { Args: { p_media_id: string }; Returns: string }
+      set_structured_offer_status: {
+        Args: { p_action: string; p_offer_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          offer_status: string
+        }[]
+      }
+      start_structured_offer_revision: {
+        Args: { p_offer_id: string }
+        Returns: {
+          changed: boolean
+          draft_revision: number
+          offer_version_id: string
+          version_number: number
+        }[]
+      }
+      submit_adoption_evidence: {
+        Args: {
+          p_claimed_adoption_date?: string
+          p_evidence_kind: string
+          p_evidence_path?: string
+          p_note?: string
+          p_pet_id: string
+          p_shelter_name: string
+        }
+        Returns: {
+          changed: boolean
+          evidence_review_id: string
+          review_status: string
+        }[]
+      }
       submit_partner_contribution_evidence: {
         Args: { p_evidence: Json; p_organization_id: string }
         Returns: string
@@ -5246,6 +7301,15 @@ export type Database = {
           expires_at: string
           offer_title: string
           status: string
+        }[]
+      }
+      withdraw_pet_death_report: {
+        Args: { p_death_record_id: string; p_reason?: string }
+        Returns: {
+          changed: boolean
+          life_status: string
+          review_status: string
+          status_revision: number
         }[]
       }
     }
