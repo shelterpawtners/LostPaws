@@ -118,7 +118,7 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
       .click();
 
     const row = managedOfferRow(page, offerTitle);
-    await row.getByRole("button", { name: "Start revision" }).click();
+    await row.getByRole("button", { name: "Edit offer" }).click();
     const side = page.getByRole("region", { name: "Market side and catalog" });
     await expect(side).toContainText("Market side People");
     await expect(

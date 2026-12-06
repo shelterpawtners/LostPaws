@@ -36,7 +36,9 @@ export async function publishStructuredOffer(page: Page, scheduled = false) {
   await preview
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await preview.getByRole("button", { name: "Publish offer" }).click();
+  await preview
+    .getByRole("button", { name: /Publish (offer|changes)/ })
+    .click();
   await expect(
     page.getByRole("heading", {
       name: scheduled ? "Offer scheduled" : "Offer published",

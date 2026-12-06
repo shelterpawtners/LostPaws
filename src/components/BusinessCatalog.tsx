@@ -412,65 +412,6 @@ function OrganizationCatalog({
               />
             )}
             <div className="catalogColumns">
-              <section className="panel" aria-labelledby="catalog-groups-title">
-                <h3 id="catalog-groups-title">Groups</h3>
-                {canAdd && (
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={controlsLocked}
-                    onClick={(event) =>
-                      openEditor({ type: "group" }, event.currentTarget)
-                    }
-                  >
-                    Add group
-                  </button>
-                )}
-                {groups.length === 0 && <p>No groups on this side.</p>}
-                <ul className="catalogRecords">
-                  {groups.map((group) => (
-                    <li key={group.id}>
-                      <h4>{group.name}</h4>
-                      <p>
-                        <span className="catalogStatus">{group.status}</span> ·
-                        Position {group.sort_order}
-                      </p>
-                      {canEditCatalog && group.status === "active" && (
-                        <div className="catalogActions">
-                          <button
-                            type="button"
-                            className="btn"
-                            disabled={controlsLocked}
-                            aria-label={`Edit group ${group.name}`}
-                            onClick={(event) =>
-                              openEditor(
-                                { type: "group", record: group },
-                                event.currentTarget,
-                              )
-                            }
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btn"
-                            disabled={controlsLocked}
-                            aria-label={`Retire group ${group.name}`}
-                            onClick={(event) =>
-                              openEditor(
-                                { type: "retireGroup", record: group },
-                                event.currentTarget,
-                              )
-                            }
-                          >
-                            Retire
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
               <section className="panel" aria-labelledby="catalog-items-title">
                 <h3 id="catalog-items-title">Items</h3>
                 {canAdd && (
@@ -662,6 +603,68 @@ function OrganizationCatalog({
                   );
                 })}
               </section>
+              <details className="panel" open={groups.length > 0}>
+                <summary>Organize items (optional)</summary>
+                <section aria-labelledby="catalog-groups-title">
+                  <h3 id="catalog-groups-title">Groups</h3>
+                  {canAdd && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={controlsLocked}
+                      onClick={(event) =>
+                        openEditor({ type: "group" }, event.currentTarget)
+                      }
+                    >
+                      Add group
+                    </button>
+                  )}
+                  {groups.length === 0 && <p>No groups on this side.</p>}
+                  <ul className="catalogRecords">
+                    {groups.map((group) => (
+                      <li key={group.id}>
+                        <h4>{group.name}</h4>
+                        <p>
+                          <span className="catalogStatus">{group.status}</span>{" "}
+                          · Position {group.sort_order}
+                        </p>
+                        {canEditCatalog && group.status === "active" && (
+                          <div className="catalogActions">
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={controlsLocked}
+                              aria-label={`Edit group ${group.name}`}
+                              onClick={(event) =>
+                                openEditor(
+                                  { type: "group", record: group },
+                                  event.currentTarget,
+                                )
+                              }
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={controlsLocked}
+                              aria-label={`Retire group ${group.name}`}
+                              onClick={(event) =>
+                                openEditor(
+                                  { type: "retireGroup", record: group },
+                                  event.currentTarget,
+                                )
+                              }
+                            >
+                              Retire
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </details>
             </div>
           </section>
         </>

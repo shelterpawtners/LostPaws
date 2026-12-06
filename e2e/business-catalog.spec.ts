@@ -567,9 +567,14 @@ test("activates both sides and creates, edits, reorders and retires catalog reco
   await catalog.getByRole("button", { name: "Activate Pets" }).click();
   await expect(catalog.getByRole("status")).toHaveText("Pets is active.");
   await catalog.getByRole("radio", { name: "People" }).check();
+  const groupSettings = catalog.getByText("Organize items (optional)", {
+    exact: true,
+  });
+  if (!(await groups.isVisible())) await groupSettings.click();
   await expect(groups.getByText("No groups on this side.")).toBeVisible();
   await catalog.getByRole("radio", { name: "Pets" }).check();
 
+  if (!(await groups.isVisible())) await groupSettings.click();
   await groups.getByRole("button", { name: "Add group" }).click();
   await editor.getByLabel("Group name").fill("Grooming");
   await editor.getByRole("button", { name: "Save" }).click();
