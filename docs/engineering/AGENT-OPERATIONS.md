@@ -73,6 +73,36 @@ decisions queue, [#355](https://github.com/shelterpawtners/LostPaws/issues/355)
 - **Owner review:** on return the owner answers each entry with Keep, Change to
   B or a note; the agent applies the change and replies on that entry.
 
+## Claude starting Codex
+
+The owner allowed Claude to start Codex itself so work does not wait for the
+owner to paste the standing line ([D-046](../DECISIONS.md)).
+
+- **How:** Claude posts one comment on #311, or on a Codex PR, that mentions
+  Codex and says: "Continue the LostPaws run: follow the latest CLAUDE → CODEX
+  HANDOFF on shelterpawtners/LostPaws #311." The handoff block remains the only
+  scope Codex follows.
+- **Only within an approved milestone.** The handoff must list work the owner
+  approved, targeting `integration`. Codex started this way keeps every normal
+  boundary: no `supabase/**`, no hosted or production activity, no merge to
+  `main`, no spending, and decisions logged on #355.
+- **One at a time.** Claude starts Codex only when no Codex run is in progress:
+  Codex's last run has posted its stop summary on #311, or no Codex activity
+  has appeared on #311 or its PRs for an hour. At most four starts a day unless
+  the owner raises the limit. Every start draws on the owner's ChatGPT Codex
+  usage.
+- **Off switch:** while #311 carries the label `auto-start-paused`, Claude
+  posts no start requests. The owner can also turn starts off in chat, and the
+  standing line stays available.
+- **No accidental starts:** any comment that mentions Codex with the at-sign
+  can start a run. Write "Codex" without the at-sign everywhere else.
+- **Prerequisite:** a Codex cloud environment for this repository, created by
+  the owner in ChatGPT's Codex settings. Cloud runs may lack the local
+  Supabase stack; Codex marks any database-backed check it cannot run as
+  PARKED on #355, and the owner or a local run covers it.
+- **Record:** the start comment is the record. Claude's status update on #355
+  lists each start and its result.
+
 ## Decision boundaries
 
 ### GREEN — decide and continue
