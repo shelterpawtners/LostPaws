@@ -18,7 +18,24 @@ status.
 
 ## Active work and remaining acceptance
 
-Reconciled 2026-12-02 against `main` at `1354f785e1f76b18f58e356221d478155d0608e4`. Verify newer `main` and Issue records before relying on this snapshot.
+### Snapshot 2026-12-06
+
+Verify newer `main`, `integration` and Issue records before relying on this snapshot.
+
+- **Production (`main` `99c6e53`):** R1 and R2 are live. The R2 app is tagged `r2` (`252a91b`). The demo rebaseline ran on production.
+- **R3 milestone on `integration`:** approved by the founder as one milestone ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7452057816)). `integration` deploys nowhere.
+  - R3a (structured offers, claim, item order and event link, plus the app) is merged at `eff5a27`.
+  - R3b, which removes the legacy offer path, is [#394](https://github.com/shelterpawtners/LostPaws/pull/394): held green until Codex's CODEX-23 app PR is ready beside it.
+- **IF-05 certified eligibility:** the founder approved the build on `integration` ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7455497681)), following D-045 and `docs/data/CERTIFIED-ELIGIBILITY-IF-05.md`. Claude builds the database contract; Codex builds the screens from a later handoff.
+- **Working mode:** founder direction on 2026-12-06 is to build for speed.
+  - The full release rehearsal, the production dry run and hosted acceptance run just before each production release.
+  - CI, Database QA and Dependency Review stay required on every PR to `integration`.
+  - Claude starts Codex runs under [D-046](DECISIONS.md) through the latest `CLAUDE → CODEX HANDOFF` on #311. The off switch is the label `codex-autostart-off`.
+- **Founder-gated:** the R3a and R3b production go/no-go, the signed-in R2 phone check, hosted acceptance and Google sign-in, Supabase Pro before any customer data, any production data cleanup, and the verified-savings and money gates.
+
+### Earlier snapshot (2026-12-02)
+
+Reconciled 2026-12-02 against `main` at `1354f785e1f76b18f58e356221d478155d0608e4`. Superseded where the 2026-12-06 snapshot differs.
 
 The release gate is closed: `release-state.yaml` is `STATUS: BLOCKED`, `OWNER_DECISION_REQUIRED: YES`, `SAFE_TO_CONTINUE: NO`, with no accepted code or deployed SHA. The state is not authorization, and PR-triggered Hosted QA and Persona QA skip. Resume only on an explicit owner authorization recorded on a GitHub Issue, one bounded packet at a time.
 
