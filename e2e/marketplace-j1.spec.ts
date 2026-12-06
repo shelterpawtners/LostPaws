@@ -813,7 +813,9 @@ test("event links filter structured offers and a converted offer keeps its old U
     expect.objectContaining({ p_event_id: eventId }),
   );
   await page.getByRole("link", { name: /See all in Marketplace/ }).click();
-  await expect(page).toHaveURL(/\/marketplace$/);
+  await expect(page).toHaveURL(
+    new RegExp("/marketplace[?]event=" + eventId + "$"),
+  );
   const card = page.getByRole("article").filter({ hasText: benefit });
   await expect(card.locator(".marketOfferPhoto")).toHaveAttribute(
     "src",
