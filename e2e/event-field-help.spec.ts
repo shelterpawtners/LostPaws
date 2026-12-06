@@ -26,6 +26,7 @@ for (const width of [390, 768, 1280]) {
     await page.goto("/events");
     await page.getByRole("button", { name: "Add an event" }).click();
     const form = page.locator(".evForm");
+    await expect(form.locator(".evCheckbox")).toHaveCSS("display", "flex");
     const help = form.getByRole("button", { name: "Help with event audience" });
     const explanation = form.getByText(/Choose Pet for pet-centered events/);
     await expect(explanation).toBeHidden();
