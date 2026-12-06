@@ -44,10 +44,12 @@ export function PetMediaGallery({
   session,
   petId,
   canEdit,
+  onPrimaryPhoto,
 }: {
   session: Session | null;
   petId: string;
   canEdit: boolean;
+  onPrimaryPhoto: (url: string) => void;
 }) {
   const [media, setMedia] = useState<DisplayMedia[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,6 +100,10 @@ export function PetMediaGallery({
     void loadMedia();
   }, [loadMedia]);
 
+  useEffect(() => {
+    onPrimaryPhoto(media.find((item) => item.is_primary)?.displayUrl ?? "");
+  }, [media, onPrimaryPhoto]);
+
   const nextSortOrder = useMemo(
     () =>
       media.length ? Math.max(...media.map((item) => item.sort_order)) + 10 : 0,
@@ -110,13 +116,13 @@ export function PetMediaGallery({
     const selected = Array.from(files);
     if (remainingPhotoSlots === 0) {
       setStatus(
-        "This Passport already has 5 photos. Remove one before adding another.",
+        "This PawsPort already has 5 photos. Remove one before adding another.",
       );
       return;
     }
     if (selected.length > remainingPhotoSlots) {
       setStatus(
-        `You can add ${remainingPhotoSlots} more photo${remainingPhotoSlots === 1 ? "" : "s"}. A Pet Passport can keep up to 5 active photos. No files were uploaded.`,
+        `You can add ${remainingPhotoSlots} more photo${remainingPhotoSlots === 1 ? "" : "s"}. A Pet PawsPort can keep up to 5 active photos. No files were uploaded.`,
       );
       return;
     }
@@ -241,7 +247,7 @@ export function PetMediaGallery({
         .remove([archived.storage_path]);
       if (storageError) {
         storageWarning =
-          " The photo is off the Passport, but its stored file could not be cleaned up yet.";
+          " The photo is off the PawsPort, but its stored file could not be cleaned up yet.";
       }
     }
     setStatus(`Photo removed.${storageWarning}`);
@@ -256,9 +262,9 @@ export function PetMediaGallery({
       <div className="petMediaHeader">
         <div>
           <span className="eyebrow">Pet photos</span>
-          <h2 id="pet-photos-heading">Passport gallery</h2>
+          <h2 id="pet-photos-heading">PawsPort gallery</h2>
           <p>
-            Keep up to 5 recognizable photos with this Passport. Photos are
+            Keep up to 5 recognizable photos with this PawsPort. Photos are
             private by default and can later carry source information from
             approved imports.
           </p>
@@ -362,7 +368,7 @@ export function PetMediaGallery({
             <b>Add the photos people recognize fastest.</b>
             <p>
               Start with a clear face or full-body photo. You can keep up to 5
-              and choose the primary Passport image.
+              and choose the primary PawsPort image.
             </p>
           </div>
         </div>

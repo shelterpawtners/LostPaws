@@ -39,13 +39,13 @@ export function HomePage({
             <span className="u1PassportIcon">
               <ShieldCheck aria-hidden="true" />
             </span>
-            <h2 id="u1-passport-title">Digital Pet Passport</h2>
+            <h2 id="u1-passport-title">PawsPort</h2>
             <p>
               Start a private record of your pet’s identity and adoption story.
               Core features are free for Pet Guardians.
             </p>
             <Link className="u1TextLink" to="/passport">
-              Learn about the Passport <ArrowRight aria-hidden="true" />
+              Learn about the PawsPort <ArrowRight aria-hidden="true" />
             </Link>
           </aside>
         </div>

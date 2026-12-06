@@ -14,7 +14,7 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// Issue #327 Passport and isolation cases. The structured builder covers
+// Issue #327 PawsPort and isolation cases. The structured builder covers
 // offer submission and retry in structured-offer.spec.ts.
 
 const petId = "30000000-0000-4000-8000-000000000327";
@@ -32,7 +32,7 @@ test.describe("Issue #327 form submit guards", () => {
     expect(blocked, "unexpected requests were attempted").toEqual([]);
   });
 
-  test("Passport microchip save clears the form and reports success", async ({
+  test("PawsPort microchip save clears the form and reports success", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -80,9 +80,9 @@ test.describe("Issue #327 form submit guards", () => {
     await page.locator("details", { has: number }).locator("summary").click();
     await number.fill("985000000000327");
     await issuer.fill("Mock Issuer");
-    await page.getByRole("button", { name: "Save microchip number" }).click();
+    await page.getByRole("button", { name: "Save PawsPort" }).click();
 
-    await expect(page.getByText("Microchip number saved.")).toBeVisible();
+    await expect(page.getByText("PawsPort saved.")).toBeVisible();
     await expect(number).toHaveValue("");
     await expect(issuer).toHaveValue("");
     expect(errors).toEqual([]);

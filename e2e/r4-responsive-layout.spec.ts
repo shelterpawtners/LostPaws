@@ -42,10 +42,18 @@ const fixtures: Record<string, unknown[]> = {
   user_roles: [{ role_code: "guardian" }],
 };
 
-async function installFixtures(page: Page) {
+async function installFixtures(page: Page, saves: unknown[] = []) {
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
+    if (method === "POST" && name === "save_partner_profile") {
+      saves.push(route.request().postDataJSON());
+      await json(route, {
+        profile_updated_at: "2026-12-06T12:00:00Z",
+        publication_status: "draft",
+      });
+      return true;
+    }
     if (method === "POST" && name === "public_structured_offers") {
       await json(route, [
         {
@@ -236,3 +244,51 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     expect(blocked).toEqual([]);
   });
 }
+
+test("guided profile saves edited hours and gates publication on required details", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  const saves: unknown[] = [];
+  await page.setViewportSize({ width: 390, height: 900 });
+  await installFixtures(page, saves);
+  await page.goto("/business");
+  const publish = page.getByRole("button", {
+    name: "Publish profile",
+    exact: true,
+  });
+  await expect(publish).toBeDisabled();
+  await expect(page.getByText("Required to publish")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Business hours", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Business hours" }),
+  ).toBeFocused();
+  const monday = page.getByRole("group", { name: "Monday", exact: true });
+  await expect(
+    monday.getByRole("checkbox", { name: "Closed" }),
+  ).not.toBeChecked();
+  await expect(monday.getByLabel("Monday opening time")).toHaveValue("09:00");
+  await monday.getByLabel("Monday opening time").fill("08:00");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByTestId("partner-profile-save-status")).toContainText(
+    "Saved as a private draft.",
+  );
+  expect(saves).toHaveLength(1);
+  expect(saves[0]).toMatchObject({
+    p_profile: {
+      hours: expect.arrayContaining([
+        expect.objectContaining({ opens_at: "08:00", is_closed: false }),
+      ]),
+    },
+  });
+  await page
+    .getByRole("button", { name: "Required details", exact: true })
+    .click();
+  await page.getByLabel("How customers are served").selectOption("online");
+  await page.getByLabel("Public email").fill("contact@example.invalid");
+  await expect(publish).toBeEnabled();
+  expect(blocked).toEqual([]);
+});

@@ -29,6 +29,7 @@ const emptyReads = new Set(
     "offers",
     "organization_partner_profiles",
     "pet_allergies",
+    "pet_adoption_records",
     "pet_identifiers",
     "pet_media",
     "profiles",
@@ -123,6 +124,8 @@ export async function mockBackend(
       )
         return json(route, []);
     }
+    if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
+      return json(route, []);
     if (method === "GET" && emptyReads.has(path)) return json(route, []);
     blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
     return route.abort("blockedbyclient");
