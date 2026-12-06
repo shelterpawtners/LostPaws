@@ -87,6 +87,13 @@
   border-top: 1px solid var(--control-border);
 }
 
+/* Keep totals clear of the shared floating Back to top button. */
+@media (max-width: 1200px) {
+  .adoptionScenario dl {
+    padding-inline-end: 2rem;
+  }
+}
+
 @media (min-width: 768px) {
   .adoptionSavingsFields {
     grid-template-columns: repeat(2, minmax(0, 1fr));

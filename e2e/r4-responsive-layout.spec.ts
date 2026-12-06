@@ -359,8 +359,15 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     const results = page.getByRole("region", {
       name: "Illustrative potential savings",
     });
-    await expect(results.getByText("$10.00", { exact: true })).toBeVisible();
+    const amount = results.getByText("$10.00", { exact: true });
+    await expect(amount).toBeVisible();
     expect(await layoutIssues(page)).toEqual([]);
+    await page.evaluate(() => window.scrollTo(0, 640));
+    const backToTop = page.getByRole("button", { name: "Back to top" });
+    await expect(backToTop).toBeVisible();
+    const amountBox = await amount.boundingBox();
+    const floatingBox = await backToTop.boundingBox();
+    expect(amountBox!.x + amountBox!.width).toBeLessThanOrEqual(floatingBox!.x);
     if (width === 390 || width === 1280) {
       await info.attach(`calculator-${width}.png`, {
         body: await page.screenshot({ animations: "disabled" }),
