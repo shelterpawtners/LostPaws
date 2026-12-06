@@ -35,6 +35,7 @@ S structures · O secure operations · A app connected · I integrated end to en
 | Certified eligibility (IF-05)         | ●   | ●   | ○   | ○   | ○   | `integration` only; B5 screens next            |
 | Short redemption code (D5)            | ●   | ●   | ○   | ○   | ○   | `integration` only; D5 screens next            |
 | Offer end choice (D6)                 | ●   | ●   | ○   | ○   | ○   | `integration` only; D6 screens next            |
+| Offer history and as-claimed (D7)     | ●   | ●   | ○   | ○   | ○   | `integration` only; read-only                  |
 | Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                   |
 | Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
 | Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
@@ -167,7 +168,7 @@ Listed only when the version is the offer's current published version, it has st
 
 **Claim result (new columns).** `offer_version_id`, `offer_ends_at` (the claimed version's end, null when open-ended), `offer_open_ended` (D6), `pet_id`, `pet_name` and `pet_photo_path` (storage path in the `pet-photos` bucket; null when no pet, no photo, or the caller is no longer the pet's active Guardian). `expires_at` stays the claim's own expiry.
 
-**`offer_claim_details(p_claim_id uuid)`** → `(claim_id, status, claimed_at, expires_at, offer_id, offer_version_id, offer_title, business_name, redemption_instructions, offer_ends_at, offer_open_ended, tier_applied, benefit, pet_id, pet_name, pet_photo_path)`. Signed in; the claim's own Guardian only (anyone else, including the business, gets no row). No code. Pet fields follow the same rule as the claim result.
+**Claim details:** the claim-details read is `offer_claim_details` (D7, below).
 
 **Business redemption: validate, then confirm.**
 
@@ -197,6 +198,25 @@ Listed only when the version is the offer's current published version, it has st
 - `start_structured_offer_revision` copies the choice (an open-ended offer's revision stays open-ended).
 - Existing published versions without an end date were set open-ended once (#355 CLAUDE-19).
 - `public_structured_offers` and the preview `offer` add `open_ended` (last column).
+
+## D7: offer change history and claims as claimed
+
+**D7 (#403):** on `integration`; production only with founder approval. Migration `20261206130200_d7_offer_history_and_as_claimed`. Read-only: editing already exists (`start_structured_offer_revision` on active or paused offers, #355 CLAUDE-22; the live version stays up until the change is published; published terms never change).
+
+**Business (the offer's own business: owner, administrator, publisher or member; anyone else `42501` `Offer not found or not authorized`).**
+
+| RPC                                          | Returns                                                                                                                                     | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structured_offer_history(p_offer_id)`       | `(offer_version_id, version_number, status, is_current, created_at, created_by_kind, created_by_name, published_at, changed_fields, terms)` | Every version, newest first, drafts included. `changed_fields`: text array of the `terms` keys that differ from the previous version (null for version 1). `terms`: jsonb with `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `applicability`, `starts_at`, `ends_at`, `open_ended`, `scope_kind`, `scope_group_name`, `scope_item_names`, `reward_form`, `standard_benefit`, `certified_benefit`, `per_guardian_limit`, `per_pet_limit`, `availability_limit`, `event_id` (same shapes as the public columns) |
+| `structured_offer_change_events(p_offer_id)` | `(occurred_at, action, actor_kind, actor_name, offer_version_id, details)`                                                                  | The offer's audit trail, newest first. `action`: `structured_offer.create`, `.save_draft`, `.acknowledge_terms`, `.publish`, `.start_revision`, status changes, `offer.legacy_retired` and older `offer.*` rows. `details`: jsonb with only `version_number`, `from_version_id`, `status`, `fields` (keys sent in a save), `open_ended`, `draft_revision`, `reason`, `tier` when present                                                                                                                                                                            |
+
+`created_by_kind` / `actor_kind`: `member` (a person who is or was a member of the business; `*_name` is their profile name, or null if blank), `platform` (ShelterPawtners staff; no name) or `system`.
+
+**Guardian: `offer_claim_details(p_claim_id uuid = null)`** → `(claim_id, status, claimed_at, expires_at, offer_id, offer_version_id, version_number, offer_published_at, offer_title, offer_summary, offer_details, offer_terms, offer_disclosure, business_name, redemption_instructions, applicability, offer_starts_at, offer_ends_at, offer_open_ended, scope_kind, scope_group_name, scope_item_names, claimed_item_name, tier_applied, benefit, pet_id, pet_name, pet_photo_path)`
+
+- Signed in; only the claim's own Guardian gets rows (anyone else, including the business, gets none). `p_claim_id` null lists all the caller's claims, newest first.
+- "As claimed" (#355 CLAUDE-23): the offer fields come from the claimed version, which can never change; `tier_applied`, `benefit` and `claimed_item_name` come from the claim-time evidence. Later edits to the offer do not change it. No image is stored; render it from these fields.
+- Current, not frozen: `business_name`, `pet_name` and `pet_photo_path` (pet fields null unless the caller is still the pet's active Guardian). No redemption code (only its digest is stored).
 
 ## Claim-time evidence
 

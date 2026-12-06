@@ -17,9 +17,9 @@
 --   * confirm_redemption only confirms a code the same user validated in the
 --     last 30 minutes (validate is the counted entry point); anything else
 --     reads as an invalid code.
---   * The claim result and the new offer_claim_details read add what the
---     claim-details screen shows: pet name and photo, the offer's end date
---     and its No expiration choice (D6).
+--   * The claim result adds what the claim-details screen shows: pet name and
+--     photo, the offer's end date and its No expiration choice (D6). The
+--     claim-details read itself is D7's offer_claim_details.
 
 -------------------------------------------------------------------------------
 -- 1. Code helpers
@@ -438,28 +438,3 @@ begin
 end $$;
 revoke all on function public.claim_structured_offer(uuid, uuid, uuid, uuid, text) from public, anon;
 grant execute on function public.claim_structured_offer(uuid, uuid, uuid, uuid, text) to authenticated;
-
--- The caller's own claim, for the claim-details screen. Empty when the claim
--- is not the caller's. The code itself is never stored, so it is not returned.
-create function public.offer_claim_details(p_claim_id uuid)
-returns table(claim_id uuid, status text, claimed_at timestamptz, expires_at timestamptz,
-              offer_id uuid, offer_version_id uuid, offer_title text, business_name text,
-              redemption_instructions text, offer_ends_at timestamptz, offer_open_ended boolean,
-              tier_applied text, benefit jsonb, pet_id uuid, pet_name text, pet_photo_path text)
-language sql stable security definer set search_path = '' as $$
-  select c.id, c.status, c.claimed_at, c.expires_at,
-         c.offer_id, c.offer_version_id, v.title, g.public_name,
-         v.redemption_instructions, v.ends_at, v.open_ended,
-         e.tier_applied,
-         case when e.tier_applied is not null then private.db1a_benefit_json(e.offer_version_id, e.tier_applied) end,
-         c.pet_id, pp.pet_name, pp.pet_photo_path
-  from public.offer_claims c
-  join public.offers o on o.id = c.offer_id
-  join public.offer_versions v on v.id = c.offer_version_id
-  join public.organizations g on g.id = o.organization_id
-  left join public.offer_claim_evidence_snapshots e on e.claim_id = c.id
-  left join lateral private.d5_claim_pet(c.pet_id, (select auth.uid())) pp on true
-  where c.id = p_claim_id and c.guardian_id = (select auth.uid())
-$$;
-revoke all on function public.offer_claim_details(uuid) from public, anon;
-grant execute on function public.offer_claim_details(uuid) to authenticated;
