@@ -158,13 +158,14 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004
 select is((select count(*)::integer from public.pet_death_records), 0, 'a former co-Guardian no longer reads the pet''s death record');
 select is((select count(*)::integer from public.pet_compassionate_transitions), 1, 'a former co-Guardian still reads their own transition row');
 
--- Data only: nothing outside the slice B writers reads the transition table ------------------------------
+-- Only the slice B writers and the IF-05 certification check read the transition table ------------------
 set local role postgres;
 select is((select count(*)::integer from pg_proc p
            where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
              and p.prosrc ilike '%pet_compassionate_transitions%'
-             and p.proname not in ('report_pet_death', 'db1b_cancel_transitions', 'db1b_move_transitions')), 0,
-  'no other function reads the transition (no eligibility, claim or reward effect)');
+             and p.proname not in ('report_pet_death', 'db1b_cancel_transitions', 'db1b_move_transitions',
+                                   'if05_certification', 'if05_guard_claim_evidence_basis')), 0,
+  'no other function reads the transition (its only effect is IF-05 certified claims)');
 select is((select count(*)::integer from pg_policies
            where tablename <> 'pet_compassionate_transitions' and (qual ilike '%compassionate%' or with_check ilike '%compassionate%')), 0,
   'no access policy depends on the transition');
