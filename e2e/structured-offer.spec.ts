@@ -463,7 +463,7 @@ async function startOffer(page: Page, { side = "pets", scope = "group" } = {}) {
   await page.getByLabel("Offer title").fill("Grooming special");
   await page.getByLabel("Summary", { exact: true }).fill("Save on a service.");
   await page
-    .getByLabel("Merchant terms", { exact: true })
+    .getByRole("textbox", { name: "Merchant terms" })
     .fill("Once per visit. Appointment required.");
   if (side === "pets")
     await page

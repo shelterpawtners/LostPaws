@@ -104,7 +104,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
   async function openOfferManager(page: Page) {
     await page.goto("/partner/offers");
     await page
-      .getByLabel("Business", { exact: true })
+      .getByRole("combobox", { name: "Business" })
       .selectOption(partnerOrganizationId);
   }
 

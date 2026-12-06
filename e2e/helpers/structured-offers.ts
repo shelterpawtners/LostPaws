@@ -6,7 +6,7 @@ export async function fillStructuredOffer(
   { side, title, terms }: { side: MarketSide; title: string; terms: string },
 ) {
   await page.getByRole("button", { name: "Create structured offer" }).click();
-  await page.getByLabel("Market side", { exact: true }).selectOption(side);
+  await page.getByRole("combobox", { name: "Market side" }).selectOption(side);
   await page.getByLabel("Offer scope").selectOption("all");
   await page.getByLabel("Reward form").selectOption("greater_value");
   await page.getByLabel("Benefit type").selectOption("percent_off");
@@ -16,7 +16,7 @@ export async function fillStructuredOffer(
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A test-only business offer.");
-  await page.getByLabel("Merchant terms", { exact: true }).fill(terms);
+  await page.getByRole("textbox", { name: "Merchant terms" }).fill(terms);
   if (side === "pets") {
     await page
       .getByLabel("Redemption instructions", { exact: true })

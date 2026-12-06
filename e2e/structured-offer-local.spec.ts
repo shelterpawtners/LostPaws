@@ -149,7 +149,9 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A grooming reward.");
-  await page.getByLabel("Merchant terms").fill("Appointment required.");
+  await page
+    .getByRole("textbox", { name: "Merchant terms" })
+    .fill("Appointment required.");
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
@@ -207,7 +209,7 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     page.getByRole("combobox", { name: "Reward item", exact: true }),
   ).toHaveValue(item.data!.item_id);
   await page
-    .getByLabel("Merchant terms")
+    .getByRole("textbox", { name: "Merchant terms" })
     .fill("Book a grooming appointment before checkout.");
   await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(

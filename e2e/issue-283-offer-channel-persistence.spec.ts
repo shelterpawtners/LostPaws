@@ -104,7 +104,7 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
 
     await page.goto("/partner/offers");
     await page
-      .getByLabel("Business", { exact: true })
+      .getByRole("combobox", { name: "Business" })
       .selectOption(organizationId);
     await fillStructuredOffer(page, {
       side: "people",
@@ -129,7 +129,7 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
     const eventId = await event.inputValue();
     expect(eventId).toBeTruthy();
     await page
-      .getByLabel("Merchant terms", { exact: true })
+      .getByRole("textbox", { name: "Merchant terms" })
       .fill("Revised terms for the event.");
     await saveStructuredOffer(page);
 
@@ -143,7 +143,7 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
     await expect(side).toContainText("Market side People");
     await expect(event).toHaveValue(eventId);
     await expect(
-      page.getByLabel("Merchant terms", { exact: true }),
+      page.getByRole("textbox", { name: "Merchant terms" }),
     ).toHaveValue("Revised terms for the event.");
     await expect(await saveStructuredOffer(page)).toContainText(eventTitle);
     await publishStructuredOffer(page);
