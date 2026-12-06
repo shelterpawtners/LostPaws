@@ -1,6 +1,6 @@
 # Certified eligibility at claim time (IF-05): design proposal
 
-Status: **proposal for founder decision** (#253, #325 approval of 2026-12-06: "certified eligibility (IF-05) design proposal, as a document with options for the founder and no database changes"). Nothing here is built. The structured claim (#366) applies the standard tier only until the founder approves this design and a separate build.
+Status: **design decided (D-045, founder, 2026-12-06); not built.** Proposal approved on #325: "certified eligibility (IF-05) design proposal, as a document with options for the founder and no database changes". The founder's answers are in section 5. Building it needs a separate approval. The structured claim (#366) applies the standard tier only until the founder approves this design and a separate build.
 
 ## 1. The question
 
@@ -79,6 +79,8 @@ The best tier applies automatically. The Guardian never picks a lower one by mis
 
 **Recommended: B.** The Guardian is notified, and may claim again at the standard tier. Redeemed history is never rewritten.
 
+**Founder decision: A.** Open certified claims stay valid; only new claims are affected.
+
 ### E7. Death and the compassionate transition
 
 The one-year transition exists to avoid cutting off a grieving family overnight (D-042 5).
@@ -120,24 +122,24 @@ Inside `claim_structured_offer`, after the existing offer checks (lock order: of
 4. Write the claim and its evidence, adding `eligibility_basis`, `adoption_record_id` and `transition_id` to `offer_claim_evidence_snapshots` (new columns, set only by the claim operation and guarded like the rest of M1).
 5. The tests force deferred constraints as the signed-in caller and include one real local API claim (#369 lesson).
 
-Revocation (E6) gains one step: cancel the pet's open certified claims, then audit.
+Revocation (E6, founder decision A) does not touch open claims: from then on, new claims for that pet apply the standard tier.
 
-## 5. Recommended defaults for the founder
+## 5. Recommended defaults and founder decisions (D-045)
 
-| #   | Decision                 | Recommended                                                                              |
-| --- | ------------------------ | ---------------------------------------------------------------------------------------- |
-| E1  | Sources                  | Canonical record, shelter or administrator path                                          |
-| E2  | Unknown shelter contacts | Administrator review before they certify                                                 |
-| E3  | Expiry                   | None; revocation handles errors                                                          |
-| E4  | Who claims               | Any active Guardian of the pet                                                           |
-| E5  | Naming the pet           | Required for the certified tier; best tier applies automatically                         |
-| E6  | Revocation               | Cancel open certified claims; keep redeemed history                                      |
-| E7  | Compassionate transition | People-side certified access for one year                                                |
-| E8  | Limits                   | Per-pet counting across Guardians; at most 4 co-Guardians; 30-day pause after a transfer |
-| E9  | Privacy                  | Business sees only "certified: yes" and the tier                                         |
+| #   | Decision                 | Recommended                                                                              | Founder (2026-12-06)        |
+| --- | ------------------------ | ---------------------------------------------------------------------------------------- | --------------------------- |
+| E1  | Sources                  | Canonical record, shelter or administrator path                                          | Accepted                    |
+| E2  | Unknown shelter contacts | Administrator review before they certify                                                 | Accepted                    |
+| E3  | Expiry                   | None; revocation handles errors                                                          | Accepted                    |
+| E4  | Who claims               | Any active Guardian of the pet                                                           | Accepted                    |
+| E5  | Naming the pet           | Required for the certified tier; best tier applies automatically                         | Accepted                    |
+| E6  | Revocation               | Cancel open certified claims; keep redeemed history                                      | **Leave open claims valid** |
+| E7  | Compassionate transition | People-side certified access for one year                                                | Accepted                    |
+| E8  | Limits                   | Per-pet counting across Guardians; at most 4 co-Guardians; 30-day pause after a transfer | Accepted                    |
+| E9  | Privacy                  | Business sees only "certified: yes" and the tier                                         | Accepted                    |
 
 ## 6. Build plan after approval (not authorized by this document)
 
-1. **Database (Claude):** the certification helper, the evidence columns, the claim update, the revocation step, the approved-contact list (E2), the co-Guardian cap and the transfer pause, with pgTAP. On a held branch after R3's claim packet.
-2. **App (Codex):** a certified badge and tier preview on the offer, pet choice on claim, the revocation notice, and the administrator review queue for E2.
+1. **Database (Claude):** the certification helper, the evidence columns, the claim update, the approved-contact list (E2), the co-Guardian cap and the transfer pause, with pgTAP. On a held branch after R3's claim packet.
+2. **App (Codex):** a certified badge and tier preview on the offer, pet choice on claim, and the administrator review queue for E2.
 3. **Release:** after R3. Supabase Pro (backups) before real Guardian adoption evidence is collected at scale.
