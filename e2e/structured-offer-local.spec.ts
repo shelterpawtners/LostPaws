@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
+import {
+  managedOfferRow,
+  publishStructuredOffer,
+  saveStructuredOffer,
+} from "./helpers/structured-offers";
 
 const backend = "http://127.0.0.1:56821";
 const app = "http://127.0.0.1:5366";
@@ -19,7 +24,7 @@ function client(key: string) {
   });
 }
 
-test("owner resumes a real draft, acknowledges terms and publishes an offer", async ({
+test("R4 real backend: publish, certified claim, edit history and redemption", async ({
   page,
   browser,
 }, info) => {
@@ -27,6 +32,7 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     !enabled || info.project.use.baseURL !== app,
     "Run only with the disposable structured-offer configuration.",
   );
+  test.slow();
   const admin = client(fixtureKey!);
   const owner = client(publicKey!);
   const visitor = client(publicKey!);
@@ -35,6 +41,37 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   const password = `LocalOffer${randomUUID()}!`;
   const business = `Fern Pet Care ${suffix}`;
   const title = `Nail trim offer ${suffix}`;
+  const originalTerms = "Book a grooming appointment before checkout.";
+  const revisedTerms = "Book a grooming appointment at least a day ahead.";
+  const petName = `Certified dog ${suffix}`;
+  const guardianId = "10000000-0000-0000-0000-000000000001";
+  const petId = randomUUID();
+  const { error: petError } = await admin.from("pets").insert({
+    id: petId,
+    created_by: guardianId,
+    name: petName,
+    species: "dog",
+    is_demo: false,
+  });
+  expect(petError).toBeNull();
+  const { error: guardianshipError } = await admin
+    .from("guardianships")
+    .insert({
+      pet_id: petId,
+      guardian_id: guardianId,
+      relationship: "primary",
+      status: "active",
+    });
+  expect(guardianshipError).toBeNull();
+  const { error: verificationError } = await admin
+    .from("pet_adoption_records")
+    .insert({
+      pet_id: petId,
+      shelter_name: "Disposable fixture shelter",
+      first_verification_path: "administrator_evidence_review",
+      verified_at: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+  expect(verificationError).toBeNull();
   const createdUser = await admin.auth.admin.createUser({
     email,
     password,
@@ -155,7 +192,6 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
-  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText(`Event: ${eventTitle}`)).toBeVisible();
@@ -182,11 +218,15 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   });
   expect(earlyPublish.error).toMatchObject({
     code: "23514",
-    details: expect.stringContaining("merchant_terms_not_acknowledged"),
+    details: expect.stringContaining("end_choice_missing"),
   });
 
+  await expect(
+    preview.getByRole("button", { name: "Publish offer" }),
+  ).toBeDisabled();
   await page.reload();
   await page.getByRole("button", { name: `Edit draft ${title}` }).click();
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await expect(eventPicker).toHaveValue(eventId);
   await eventPicker.selectOption({ label: "No event" });
   await page.getByRole("button", { name: "Save and preview" }).click();
@@ -211,11 +251,9 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   ).toHaveValue(item.data!.item_id);
   await page
     .getByRole("textbox", { name: "Merchant terms" })
-    .fill("Book a grooming appointment before checkout.");
+    .fill(originalTerms);
   await page.getByRole("button", { name: "Save and preview" }).click();
-  await expect(
-    preview.getByText("Book a grooming appointment before checkout."),
-  ).toBeVisible();
+  await expect(preview.getByText(originalTerms)).toBeVisible();
   await preview
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
@@ -234,7 +272,8 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     expect.objectContaining({
       title,
       event_title: eventTitle,
-      terms: "Book a grooming appointment before checkout.",
+      terms: originalTerms,
+      open_ended: true,
       scope_group_name: "Grooming",
       reward_form: "doubled",
       per_guardian_limit: 2,
@@ -310,17 +349,62 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
     await expect(guardian).toHaveURL(app + offerPath);
-    await guardian.getByRole("button", { name: "Get my code" }).click();
+    const claimPanel = guardian.getByRole("region", {
+      name: "Claim this offer",
+    });
+    await claimPanel.getByRole("radio", { name: petName }).check();
+    await expect(
+      claimPanel.getByText(`${petName} · Certified benefit`, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      claimPanel.getByText("Buy 3, get 2 free (Nail trim)", { exact: true }),
+    ).toBeVisible();
+    await claimPanel.getByRole("button", { name: "Get my code" }).click();
     await expect(
       guardian.getByRole("heading", { name: "Your private code" }),
     ).toBeFocused();
     const privateCode = guardian.locator(".marketCode code");
-    await expect(privateCode).not.toBeEmpty();
+    await expect(privateCode).toHaveText(
+      /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/,
+    );
+    const code = await privateCode.innerText();
+
+    await page.goto("/partner/offers");
+    const offer = managedOfferRow(page, title);
+    await offer
+      .getByRole("button", { name: "Edit offer", exact: true })
+      .click();
+    await page
+      .getByRole("textbox", { name: "Merchant terms" })
+      .fill(revisedTerms);
+    await saveStructuredOffer(page);
+    await publishStructuredOffer(page);
+    await page
+      .getByRole("button", { name: "Back to structured offers" })
+      .click();
+    await offer.getByText("Offer change history", { exact: true }).click();
+    const version = offer.getByRole("listitem").filter({
+      has: page.getByText("Version 2", { exact: true }),
+    });
+    await expect(version).toContainText("Changed: Merchant terms");
+    await expect(version.locator("time").first()).toHaveAttribute(
+      "datetime",
+      /\\d{4}-\\d{2}-\\d{2}/,
+    );
+
+    await guardian.goto(offerPath);
+    await expect(
+      guardian.getByText(revisedTerms, { exact: true }),
+    ).toBeVisible();
+    await guardian.goto("/pets/" + petId);
+    const card = guardian.getByRole("article").filter({ hasText: title });
+    await card.getByText("As claimed", { exact: true }).click();
+    await expect(card.getByText(originalTerms, { exact: true })).toBeVisible();
+    await expect(card.getByText(revisedTerms, { exact: true })).toHaveCount(0);
+    await expect(card.getByText("Certified", { exact: true })).toBeVisible();
 
     await page.goto("/redeem");
-    await page
-      .getByLabel("Manual redemption code")
-      .fill(await privateCode.innerText());
+    await page.getByLabel("Manual redemption code").fill(code);
     const confirm = page.getByRole("button", { name: "Confirm utilization" });
     await expect(confirm).toHaveCount(0);
     await page.getByRole("button", { name: "Validate code" }).click();

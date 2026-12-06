@@ -150,10 +150,7 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
         ) : (
           <form className="detail" onSubmit={save}>
             <div className="guardianProfileIdentity">
-              <div
-                className="guardianProfileAvatar"
-                aria-label="Guardian profile photo"
-              >
+              <div className="guardianProfileAvatar">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
