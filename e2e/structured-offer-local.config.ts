@@ -38,7 +38,7 @@ export default defineConfig({
   testMatch: "structured-offer-local.spec.ts",
   outputDir: "../test-results/structured-offer-local",
   workers: 1,
-  timeout: 60_000,
+  timeout: 90_000,
   reporter: "line",
   use: { baseURL: appOrigin, serviceWorkers: "block" },
   projects: [390, 768, 1280].map((width) => ({

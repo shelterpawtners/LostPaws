@@ -16,7 +16,7 @@ import {
 } from "../../lib/events";
 import { LoadingState } from "../LoadingState";
 import { MediaUpload } from "../MediaUpload";
-import { mediaPublicUrl } from "../OfferCard";
+import { mediaPublicUrl } from "../../lib/offer-media";
 import "./Events.css";
 
 type ManageableOrg = { organization_id: string; public_name: string };

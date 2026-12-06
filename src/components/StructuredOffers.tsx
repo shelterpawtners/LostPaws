@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   businessCatalogPath,
@@ -7,18 +7,27 @@ import {
   loadCatalogOrganizations,
   marketSideNames,
   marketSides,
+  type MarketSide,
 } from "../lib/business-catalog";
 import {
   resolveDefaultOrgId,
   selectedOrgStorageKey,
 } from "../lib/organization-selection";
 import {
-  loadStructuredOffers,
-  readStructuredDraft,
+  readStructuredVersion,
   runStructuredOfferOperation,
   type ExistingOfferDraft,
 } from "../lib/structured-offer-data";
-import type { DraftPreview } from "../lib/structured-offer";
+import {
+  offerOperationFailure,
+  type DraftPreview,
+} from "../lib/structured-offer";
+import {
+  canConvertOffer,
+  loadManagedOffers,
+  type ManagedOffer,
+} from "../lib/managed-offers";
+import { BusinessOfferActions } from "./BusinessOfferActions";
 import { StructuredOfferForm } from "./StructuredOfferForm";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 import "./structured-offer.css";
@@ -64,8 +73,8 @@ export function StructuredOffers({ userId }: { userId: string }) {
       className="section shell formPage structuredOfferPage"
       aria-labelledby="structured-offer-title"
     >
-      <Link className="structuredOfferLink" to="/partner/offers">
-        Back to partner offers
+      <Link className="structuredOfferLink" to="/business">
+        Back to business profile
       </Link>
       <h1 id="structured-offer-title">Structured offer builder</h1>
       <p>
@@ -127,6 +136,14 @@ export function StructuredOffers({ userId }: { userId: string }) {
   );
 }
 
+type EditorSelection =
+  | { kind: "new" }
+  | {
+      kind: "edit" | "view" | "duplicate";
+      versionId: string;
+      side: MarketSide;
+    };
+
 function BusinessOffers({
   organizationId,
   canWrite,
@@ -138,22 +155,32 @@ function BusinessOffers({
 }) {
   const [workspace, setWorkspace] = useState<{
     catalog: Awaited<ReturnType<typeof loadBusinessCatalog>>;
-    offers: Awaited<ReturnType<typeof loadStructuredOffers>>;
+    offers: ManagedOffer[];
   }>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [selection, setSelection] = useState<string>();
-  const [publishedSelection, setPublishedSelection] = useState(false);
+  const [selection, setSelection] = useState<EditorSelection>();
   const [existing, setExisting] = useState<ExistingOfferDraft>();
   const [memberPreview, setMemberPreview] = useState<DraftPreview>();
   const [openFailed, setOpenFailed] = useState(false);
   const [openAttempt, setOpenAttempt] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const pendingAction = useRef(false);
+
+  function refresh() {
+    // A converted or revised offer can have a different current version.
+    setWorkspace(undefined);
+    setLoadFailed(false);
+    setAttempt((count) => count + 1);
+  }
 
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
       loadBusinessCatalog(organizationId),
-      loadStructuredOffers(organizationId),
+      loadManagedOffers(organizationId),
     ]).then(
       ([catalog, offers]) => {
         if (!cancelled) {
@@ -171,17 +198,22 @@ function BusinessOffers({
   }, [attempt, organizationId]);
 
   useEffect(() => {
-    if (!selection || selection === "new") return;
+    if (!selection || selection.kind === "new") return;
     let cancelled = false;
     const request =
-      canWrite && !publishedSelection
-        ? readStructuredDraft(organizationId, selection).then((draft) => {
-            if (!cancelled) setExisting(draft);
-          })
-        : runStructuredOfferOperation("preview_structured_offer", {
-            p_offer_version_id: selection,
+      selection.kind === "view"
+        ? runStructuredOfferOperation("preview_structured_offer", {
+            p_offer_version_id: selection.versionId,
           }).then((preview) => {
             if (!cancelled) setMemberPreview(preview);
+          })
+        : readStructuredVersion(
+            organizationId,
+            selection.versionId,
+            selection.side,
+            selection.kind === "edit",
+          ).then((version) => {
+            if (!cancelled) setExisting(version);
           });
     void request.catch(() => {
       if (!cancelled) setOpenFailed(true);
@@ -189,35 +221,44 @@ function BusinessOffers({
     return () => {
       cancelled = true;
     };
-  }, [canWrite, openAttempt, organizationId, publishedSelection, selection]);
+  }, [openAttempt, organizationId, selection]);
 
-  function select(versionId?: string, published = false) {
+  function select(next?: EditorSelection) {
     setExisting(undefined);
     setMemberPreview(undefined);
     setOpenFailed(false);
-    setSelection(versionId);
-    setPublishedSelection(published);
-    onEditorChange(!!versionId);
-    if (!versionId) setAttempt((count) => count + 1);
+    setActionError("");
+    setSelection(next);
+    onEditorChange(!!next);
+    if (!next) refresh();
   }
 
-  function reloadDraft(versionId: string, published = false) {
-    select(versionId, published);
+  function reload(next: EditorSelection) {
+    select(next);
     setOpenAttempt((count) => count + 1);
+  }
+
+  async function perform(work: () => Promise<void>) {
+    if (!canWrite || pendingAction.current) return;
+    pendingAction.current = true;
+    setActionBusy(true);
+    setActionError("");
+    setNotice("");
+    try {
+      await work();
+    } catch (error) {
+      setActionError(offerOperationFailure(error).message);
+    } finally {
+      pendingAction.current = false;
+      setActionBusy(false);
+    }
   }
 
   if (!workspace)
     return loadFailed ? (
       <div className="notice" role="alert">
         <p>We couldn’t load the catalog and structured offers.</p>
-        <button
-          type="button"
-          className="btn quiet"
-          onClick={() => {
-            setLoadFailed(false);
-            setAttempt(attempt + 1);
-          }}
-        >
+        <button type="button" className="btn quiet" onClick={refresh}>
           Try again
         </button>
       </div>
@@ -230,7 +271,10 @@ function BusinessOffers({
       (record) => record.market_side === side && record.status === "active",
     ),
   );
-  if (!selection)
+  if (!selection) {
+    const rows = workspace.offers.filter(
+      (offer) => offer.side || (canWrite && canConvertOffer(offer)),
+    );
     return (
       <section
         className="panel structuredOfferPanel"
@@ -238,7 +282,12 @@ function BusinessOffers({
       >
         <h2 id="structured-drafts-title">Structured offers</h2>
         {canWrite && activeSides.length > 0 && (
-          <button type="button" className="btn" onClick={() => select("new")}>
+          <button
+            type="button"
+            className="btn"
+            disabled={actionBusy}
+            onClick={() => select({ kind: "new" })}
+          >
             Create structured offer
           </button>
         )}
@@ -251,39 +300,79 @@ function BusinessOffers({
           </p>
         )}
         {!canWrite && <p>Your role can preview saved offers.</p>}
-        {workspace.offers.length ? (
-          <ul className="structuredOfferDrafts">
-            {workspace.offers.map((offer) => (
-              <li key={offer.id}>
-                <button
-                  type="button"
-                  className="btn quiet"
-                  onClick={() => select(offer.id, offer.status !== "draft")}
-                >
-                  {offer.status !== "draft"
-                    ? "View offer"
-                    : canWrite
-                      ? "Edit draft"
-                      : "Preview draft"}{" "}
-                  {offer.title || "Untitled offer"}
-                </button>
-                <span className="structuredOfferVersion">
-                  {marketSideNames[offer.side]} · {offer.status} · Version{" "}
-                  {offer.version_number}
-                </span>
-              </li>
+        {notice && <p role="status">{notice}</p>}
+        {actionError && <p role="alert">{actionError}</p>}
+        {rows.length ? (
+          <ul className="managedOfferList">
+            {rows.map((offer) => (
+              <BusinessOfferActions
+                key={offer.id}
+                offer={offer}
+                organizationId={organizationId}
+                activeSides={activeSides}
+                canWrite={canWrite}
+                busy={actionBusy}
+                open={(kind, versionId, side) =>
+                  select({ kind, versionId, side })
+                }
+                revise={(side) =>
+                  void perform(async () => {
+                    const draft = await runStructuredOfferOperation(
+                      "start_structured_offer_revision",
+                      { p_offer_id: offer.id },
+                    );
+                    select({
+                      kind: "edit",
+                      versionId: draft.offer_version_id,
+                      side,
+                    });
+                  })
+                }
+                changeStatus={(action) =>
+                  void perform(async () => {
+                    const result = await runStructuredOfferOperation(
+                      "set_structured_offer_status",
+                      { p_offer_id: offer.id, p_action: action },
+                    );
+                    const labels = {
+                      active: "resumed",
+                      suspended: "paused",
+                      expired: "ended",
+                    };
+                    setNotice("Offer " + labels[result.offer_status] + ".");
+                    refresh();
+                  })
+                }
+                convert={(side) =>
+                  void perform(async () => {
+                    const draft = await runStructuredOfferOperation(
+                      "convert_legacy_offer",
+                      { p_offer_id: offer.id, p_market_side: side },
+                    );
+                    select({
+                      kind: "edit",
+                      versionId: draft.offer_version_id,
+                      side,
+                    });
+                  })
+                }
+              />
             ))}
           </ul>
         ) : (
           <p>No structured offers yet.</p>
         )}
         {loadFailed && (
-          <p role="alert">
-            We couldn’t refresh your offers. Reopen the builder to try again.
-          </p>
+          <div role="alert">
+            <p>We couldn’t refresh your offers.</p>
+            <button type="button" className="btn quiet" onClick={refresh}>
+              Try again
+            </button>
+          </div>
         )}
       </section>
     );
+  }
 
   return (
     <>
@@ -299,25 +388,36 @@ function BusinessOffers({
           <button
             type="button"
             className="btn quiet"
-            onClick={() => reloadDraft(selection, publishedSelection)}
+            onClick={() => reload(selection)}
           >
             Try again
           </button>
         </div>
       )}
-      {!openFailed && selection !== "new" && !existing && !memberPreview && (
-        <p role="status">Loading saved offer…</p>
-      )}
-      {canWrite && (selection === "new" || existing) && (
+      {!openFailed &&
+        selection.kind !== "new" &&
+        !existing &&
+        !memberPreview && <p role="status">Loading saved offer…</p>}
+      {canWrite && (selection.kind === "new" || existing) && (
         <StructuredOfferForm
-          key={`${selection}:${openAttempt}`}
+          key={openAttempt}
           organizationId={organizationId}
           catalog={workspace.catalog}
           sides={activeSides}
-          initial={existing}
+          initial={selection.kind === "edit" ? existing : undefined}
+          template={
+            selection.kind === "duplicate" && existing
+              ? {
+                  side: existing.side,
+                  data: { ...existing.data, starts_at: null, ends_at: null },
+                }
+              : undefined
+          }
           run={runStructuredOfferOperation}
-          reloadDraft={reloadDraft}
-          finish={() => reloadDraft("new")}
+          reloadDraft={(versionId, side) =>
+            reload({ kind: "edit", versionId, side })
+          }
+          finish={() => select()}
         />
       )}
       {memberPreview && (
@@ -326,10 +426,7 @@ function BusinessOffers({
           aria-labelledby="structured-readonly-title"
         >
           <h2 id="structured-readonly-title">Offer preview</h2>
-          <StructuredOfferPreview
-            preview={memberPreview}
-            showIssues={!publishedSelection}
-          />
+          <StructuredOfferPreview preview={memberPreview} showIssues={false} />
         </section>
       )}
     </>

@@ -14,20 +14,10 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// Issue #327: two client-side form defects. Both depend only on response
-// timing, so every backend call is intercepted and held or answered here --
-// nothing reaches a database. Runs only under e2e/intercepted.config.ts, which
-// starts its own app server pointed at the mock backend.
+// Issue #327 Passport and isolation cases. The structured builder covers
+// offer submission and retry in structured-offer.spec.ts.
 
-const orgId = "10000000-0000-4000-8000-000000000327";
-const offerId = "20000000-0000-4000-8000-000000000327";
 const petId = "30000000-0000-4000-8000-000000000327";
-
-function gate() {
-  let open!: () => void;
-  const opened = new Promise<void>((resolve) => (open = resolve));
-  return { open, opened };
-}
 
 test.describe("Issue #327 form submit guards", () => {
   test.beforeEach(requireInterceptedConfig);
@@ -40,98 +30,6 @@ test.describe("Issue #327 form submit guards", () => {
 
   test.afterEach(() => {
     expect(blocked, "unexpected requests were attempted").toEqual([]);
-  });
-
-  for (const [first, second] of [
-    ["Save & publish", "Save & publish"],
-    ["Save draft", "Save & publish"],
-  ]) {
-    test(`Quick Offer creates once for ${first} then ${second}`, async ({
-      page,
-    }) => {
-      const create = gate();
-      const publish = gate();
-      let creates = 0;
-      let publishes = 0;
-      await mockBackend(page, async (route, path) => {
-        if (path.endsWith("/organization_memberships")) {
-          await json(route, [
-            { organizations: { id: orgId, public_name: "Mock Vendor" } },
-          ]);
-        } else if (path.endsWith("/rpc/create_partner_offer")) {
-          creates += 1;
-          await create.opened;
-          await json(route, offerId);
-        } else if (path.endsWith("/rpc/set_partner_offer_state")) {
-          publishes += 1;
-          await publish.opened;
-          await json(route, "published");
-        } else return false;
-        return true;
-      });
-
-      await page.goto("/partner/offers");
-      await page.getByLabel("Title").fill("Mock offer");
-      await page.getByLabel("Deal / description").fill("Ten percent off.");
-
-      // Two clicks in one task: no re-render can disable the buttons between
-      // them, which is the double-tap case.
-      await page.evaluate(
-        (labels) => {
-          const buttons = [...document.querySelectorAll("button")];
-          for (const label of labels)
-            buttons.find((b) => b.textContent === label)!.click();
-        },
-        [first, second],
-      );
-
-      const saveAndPublish = page.getByRole("button", {
-        name: "Save & publish",
-      });
-      const saveDraft = page.getByRole("button", { name: "Save draft" });
-      await expect(saveAndPublish).toBeDisabled();
-      await expect(saveDraft).toBeDisabled();
-      create.open();
-
-      if (first === "Save & publish") {
-        // The guard must still hold between create and publish.
-        await expect.poll(() => publishes).toBe(1);
-        await expect(saveAndPublish).toBeDisabled();
-        await expect(
-          page.getByRole("button", { name: "New offer" }),
-        ).toBeDisabled();
-      }
-      publish.open();
-
-      await expect(saveAndPublish).toBeEnabled();
-      await expect(saveDraft).toBeEnabled();
-      expect(creates).toBe(1);
-      expect(publishes).toBe(first === "Save & publish" ? 1 : 0);
-    });
-  }
-
-  test("Quick Offer can be retried after a failed create", async ({ page }) => {
-    let creates = 0;
-    await mockBackend(page, async (route, path) => {
-      if (path.endsWith("/organization_memberships")) {
-        await json(route, [
-          { organizations: { id: orgId, public_name: "Mock Vendor" } },
-        ]);
-      } else if (path.endsWith("/rpc/create_partner_offer")) {
-        creates += 1;
-        await json(route, { message: "Mock create failure" }, 400);
-      } else return false;
-      return true;
-    });
-
-    await page.goto("/partner/offers");
-    await page.getByLabel("Title").fill("Mock offer");
-    const saveDraft = page.getByRole("button", { name: "Save draft" });
-    await saveDraft.click();
-    await expect(page.getByRole("status")).toContainText("Mock create failure");
-    await expect(saveDraft).toBeEnabled();
-    await saveDraft.click();
-    await expect.poll(() => creates).toBe(2);
   });
 
   test("Passport microchip save clears the form and reports success", async ({

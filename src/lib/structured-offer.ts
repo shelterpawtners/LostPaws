@@ -2,7 +2,7 @@ import type { MarketSide } from "./business-catalog";
 import { benefitDescription as describeBenefit } from "./offer-benefits";
 import type { ClaimLimits } from "./offer-claim-limits";
 
-export const structuredOfferPath = "/partner/offers/structured";
+export const structuredOfferPath = "/partner/offers";
 
 export const rewardForms = {
   greater_value: "Greater value for Certified Shelter Pets",
@@ -167,6 +167,22 @@ export type StructuredOfferOperations = {
   publish_structured_offer: {
     args: { p_offer_version_id: string; p_expected_revision: number };
     result: PublishedOffer;
+  };
+  start_structured_offer_revision: {
+    args: { p_offer_id: string };
+    result: DraftRevision & { version_number: number; changed: boolean };
+  };
+  set_structured_offer_status: {
+    args: { p_offer_id: string; p_action: "pause" | "resume" | "end" };
+    result: {
+      offer_status: "active" | "suspended" | "expired";
+      changed: boolean;
+    };
+  };
+  // Held conversion contract from #370.
+  convert_legacy_offer: {
+    args: { p_offer_id: string; p_market_side: MarketSide };
+    result: DraftRevision & { offer_id: string; version_number: number };
   };
 };
 export type RunOfferOperation = <N extends keyof StructuredOfferOperations>(

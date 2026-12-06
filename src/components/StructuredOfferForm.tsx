@@ -43,6 +43,7 @@ export function StructuredOfferForm({
   catalog,
   sides,
   initial,
+  template,
   run,
   reloadDraft,
   finish,
@@ -51,21 +52,23 @@ export function StructuredOfferForm({
   catalog: BusinessCatalog;
   sides: MarketSide[];
   initial?: ExistingOfferDraft;
+  template?: Pick<ExistingOfferDraft, "side" | "data">;
   run: RunOfferOperation;
-  reloadDraft: (versionId: string) => void;
+  reloadDraft: (versionId: string, side: MarketSide) => void;
   finish: () => void;
 }) {
+  const initialData = initial?.data ?? template?.data;
   const [side, setSide] = useState<MarketSide | "">(
-    initial?.side ?? (sides.length === 1 ? sides[0] : ""),
+    initial?.side ?? template?.side ?? (sides.length === 1 ? sides[0] : ""),
   );
   const [scope, setScope] = useState<StructuredScope["kind"] | "">(
-    initial?.data.scope?.kind ?? "",
+    initialData?.scope?.kind ?? "",
   );
   const [reward, setReward] = useState<RewardForm | "">(
-    initial?.data.reward_form ?? "",
+    initialData?.reward_form ?? "",
   );
   const [kind, setKind] = useState<OfferKind | "">(
-    initial?.data.benefits?.certified?.kind ?? "",
+    initialData?.benefits?.certified?.kind ?? "",
   );
   const [draft, setDraft] = useState<DraftRevision | undefined>(initial);
   const [preview, setPreview] = useState<DraftPreview>();
@@ -76,9 +79,9 @@ export function StructuredOfferForm({
     useState<ReturnType<typeof offerOperationFailure>>();
   const [published, setPublished] = useState<PublishedOffer>();
   const [rewardPick, setRewardPick] = useState(
-    initial?.data.benefits?.certified &&
-      "free_item_id" in initial.data.benefits.certified
-      ? (initial.data.benefits.certified.free_item_id ?? "")
+    initialData?.benefits?.certified &&
+      "free_item_id" in initialData.benefits.certified
+      ? (initialData.benefits.certified.free_item_id ?? "")
       : "",
   );
   const request = useRef<{ fingerprint: string; id: string }>(null);
@@ -86,7 +89,6 @@ export function StructuredOfferForm({
   const previewTitle = useRef<HTMLHeadingElement>(null);
   const responseTitle = useRef<HTMLHeadingElement>(null);
   const failure = useRef<HTMLDivElement>(null);
-  const initialData = initial?.data;
   const initialScope = initialData?.scope;
   const groups = sortCatalogGroups(
     catalog.groups.filter(
@@ -575,11 +577,11 @@ export function StructuredOfferForm({
               ))}
             </ul>
           )}
-          {error.stale && draft && (
+          {error.stale && draft && side && (
             <button
               type="button"
               className="btn quiet"
-              onClick={() => reloadDraft(draft.offer_version_id)}
+              onClick={() => reloadDraft(draft.offer_version_id, side)}
             >
               Reload saved draft
             </button>
