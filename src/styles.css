@@ -242,9 +242,9 @@ nav > a:not(.btn):hover {
   box-shadow: 0 10px 26px #5c36be38;
 }
 .btn.quiet {
-  background: #f0ecfb;
+  background: #eae3fa;
   color: var(--navy);
-  border: 1px solid #cfc4ed;
+  border: 1px solid #a899d1;
   box-shadow: 0 4px 12px #3d2a7a14;
 }
 .btn.quiet:hover {
@@ -255,17 +255,28 @@ nav > a:not(.btn):hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin-left: 0.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 1px solid currentColor;
   border-radius: 50%;
   color: var(--purple);
+  background: #f0ecfb;
   cursor: help;
   font-size: 0.72rem;
   font-weight: 800;
   line-height: 1;
   vertical-align: text-bottom;
+}
+.fieldHelpPanel {
+  margin-top: 0.35rem;
+}
+.fieldHelpPanel p {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #f0ecfb;
+  color: var(--navy);
 }
 .btn.google {
   background: #4285f4;
@@ -905,7 +916,7 @@ select:focus {
 .formStatus:empty {
   display: none;
 }
-.formStatusError {
+.formStatusError:not(:empty) {
   display: flex;
   align-items: flex-start;
   gap: 10px;
