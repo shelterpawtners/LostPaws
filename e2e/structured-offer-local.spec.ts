@@ -3,8 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 
-const backend = "http://127.0.0.1:56521";
-const app = "http://127.0.0.1:5365";
+const backend = "http://127.0.0.1:56821";
+const app = "http://127.0.0.1:5366";
 const publicKey = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
 const fixtureKey = process.env.STRUCTURED_OFFER_LOCAL_FIXTURE_KEY;
 const enabled =
@@ -21,6 +21,7 @@ function client(key: string) {
 
 test("owner resumes a real draft, acknowledges terms and publishes an offer", async ({
   page,
+  browser,
 }, info) => {
   test.skip(
     !enabled || info.project.use.baseURL !== app,
@@ -89,6 +90,27 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .single();
   expect(item.error).toBeNull();
 
+  // Exercise conversion and fresh creation in separate runs on the same
+  // disposable stack while the legacy fixture is still available.
+  const convertFixture = process.env.R3_HELD_CONVERSION_FIXTURE === "1";
+  if (convertFixture) {
+    const legacy = await owner.rpc("create_partner_offer", {
+      p_organization_id: orgId,
+      p_terms: {
+        title,
+        summary: "A grooming reward.",
+        terms: "Appointment required.",
+        redemption_instructions: "Ask at checkout.",
+      },
+    });
+    expect(legacy.error).toBeNull();
+    const live = await owner.rpc("set_partner_offer_state", {
+      p_offer_id: legacy.data!,
+      p_action: "publish",
+    });
+    expect(live.error).toBeNull();
+  }
+
   await page.context().route("**/*", (route) => {
     const origin = new URL(route.request().url()).origin;
     return origin === app || origin === backend
@@ -100,14 +122,24 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.goto("/partner/offers");
-  await page
-    .getByRole("link", { name: "Open structured offer builder" })
-    .click();
-  await page.getByRole("button", { name: "Create structured offer" }).click();
-  await page
-    .getByRole("combobox", { name: "Market side" })
-    .selectOption("pets");
+  await page.goto("/partner/offers", { waitUntil: "domcontentloaded" });
+  if (convertFixture) {
+    await page
+      .getByText(`Move ${title} to the new offer format`, { exact: true })
+      .click();
+    await page
+      .getByRole("combobox", { name: `Market side for ${title}` })
+      .selectOption("pets");
+    await page
+      .getByRole("button", { name: "Move to the new offer format" })
+      .click();
+    await expect(page.getByLabel("Offer title")).toHaveValue(title);
+  } else {
+    await page.getByRole("button", { name: "Create structured offer" }).click();
+    await page
+      .getByRole("combobox", { name: "Market side" })
+      .selectOption("pets");
+  }
   await page
     .getByRole("combobox", { name: "Offer scope" })
     .selectOption("group");
@@ -129,7 +161,9 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .getByRole("combobox", { name: "Reward item", exact: true })
     .selectOption(item.data!.item_id);
   await page.getByLabel("Offer title").fill(title);
-  await page.getByLabel("Summary", { exact: true }).fill("A grooming reward.");
+  await page
+    .getByRole("textbox", { name: "Summary", exact: true })
+    .fill("A grooming reward.");
   await page.getByLabel("Merchant terms").fill("Appointment required.");
   await page
     .getByLabel("Redemption instructions")
@@ -146,16 +180,10 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     preview.getByRole("region", { name: "Claim limits" }),
   ).toContainText("Total claims available 12");
 
-  const bindings = await owner
-    .from("offer_market_sides")
-    .select("offer_id")
-    .eq("organization_id", orgId)
-    .single();
-  expect(bindings.error).toBeNull();
   const draft = await owner
     .from("offer_versions")
     .select("id,draft_revision")
-    .eq("offer_id", bindings.data!.offer_id)
+    .eq("title", title)
     .eq("status", "draft")
     .single();
   expect(draft.error).toBeNull();
@@ -225,13 +253,6 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
       }),
     }),
   ]);
-  const legacy = await visitor.rpc("public_active_offers", {
-    p_organization_id: orgId,
-  });
-  expect(legacy.error).toBeNull();
-  expect(
-    legacy.data?.some((offer) => offer.offer_id === bindings.data!.offer_id),
-  ).toBe(false);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
   await page.getByRole("button", { name: `View offer ${title}` }).click();
   await expect(
@@ -240,11 +261,11 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await expect(
     preview.getByRole("button", { name: "Publish offer" }),
   ).toHaveCount(0);
-  await page.getByRole("link", { name: "Back to partner offers" }).click();
+  await page.goto("/partner/offers/structured");
+  await expect(page).toHaveURL(/\/partner\/offers$/);
   await expect(
-    page.getByRole("heading", { name: "Create a new offer" }),
+    page.getByRole("button", { name: `View offer ${title}` }),
   ).toBeVisible();
-  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   await page.goto("/marketplace?channel=pet");
   const offerLink = page.getByRole("link", { name: title, exact: true });
   const card = page.getByRole("article").filter({ has: offerLink });
@@ -255,4 +276,54 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
   await expect(limits).toContainText("Claims per Guardian 2");
   await expect(limits).toContainText("Total claims available 12");
   await expect(limits.getByText("Claims per pet")).toHaveCount(0);
+  const offerPath = new URL(page.url()).pathname;
+  const guardianContext = await browser.newContext({
+    baseURL: app,
+    viewport: info.project.use.viewport,
+    serviceWorkers: "block",
+  });
+  try {
+    await guardianContext.route("**/*", (route) => {
+      const origin = new URL(route.request().url()).origin;
+      return origin === app || origin === backend
+        ? route.continue()
+        : route.abort("blockedbyclient");
+    });
+    const guardian = await guardianContext.newPage();
+    await guardian.goto("/login?next=" + encodeURIComponent(offerPath));
+    await guardian
+      .getByLabel("Email address")
+      .fill("guardian-a@example.invalid");
+    await guardian
+      .getByLabel("Password", { exact: true })
+      .fill("Demo-only-Guardian-A!");
+    await guardian
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
+    await expect(guardian).toHaveURL(app + offerPath);
+    await guardian.getByRole("button", { name: "Get my code" }).click();
+    await expect(
+      guardian.getByRole("heading", { name: "Your private code" }),
+    ).toBeFocused();
+    const privateCode = guardian.locator(".marketCode code");
+    await expect(privateCode).not.toBeEmpty();
+
+    await page.goto("/redeem");
+    await page
+      .getByLabel("Manual redemption code")
+      .fill(await privateCode.innerText());
+    const confirm = page.getByRole("button", { name: "Confirm utilization" });
+    await expect(confirm).toHaveCount(0);
+    await page.getByRole("button", { name: "Validate code" }).click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Valid claim");
+    page.once("dialog", (dialog) => dialog.accept());
+    await confirm.click();
+    await expect(page.getByRole("status")).toContainText(
+      "Utilization confirmed.",
+    );
+    await expect(confirm).toHaveCount(0);
+  } finally {
+    await guardianContext.close();
+  }
 });

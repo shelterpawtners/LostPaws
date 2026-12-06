@@ -1,6 +1,6 @@
-import type { Database, Tables } from "../../supabase/types/database";
+import type { Tables } from "../../supabase/types/database";
 import { supabase } from "./supabase";
-import { marketSides, type MarketSide } from "./business-catalog";
+import { type MarketSide } from "./business-catalog";
 import {
   applicabilityNames,
   rewardForms,
@@ -11,8 +11,7 @@ import {
   type StructuredOfferOperations,
 } from "./structured-offer";
 
-type GeneratedFunctions = Database["public"]["Functions"];
-type OperationName = keyof StructuredOfferOperations & keyof GeneratedFunctions;
+type OperationName = keyof StructuredOfferOperations;
 export const runStructuredOfferOperation: RunOfferOperation = async <
   N extends OperationName,
 >(
@@ -27,11 +26,6 @@ export const runStructuredOfferOperation: RunOfferOperation = async <
   return data[0] as StructuredOfferOperations[N]["result"];
 };
 
-type OfferListRow = Pick<
-  Tables<"offer_versions">,
-  "id" | "offer_id" | "title" | "version_number" | "status"
->;
-type Binding = Pick<Tables<"offer_market_sides">, "offer_id" | "market_side">;
 export type ExistingOfferDraft = DraftRevision & {
   side: MarketSide;
   data: StructuredDraft;
@@ -40,36 +34,6 @@ export type ExistingOfferDraft = DraftRevision & {
 function getClient() {
   if (!supabase) throw new Error("Offer connection unavailable");
   return supabase;
-}
-
-export async function loadStructuredOffers(organizationId: string) {
-  const client = getClient();
-  const sides = await client
-    .from("offer_market_sides")
-    .select("offer_id,market_side")
-    .eq("organization_id", organizationId);
-  if (sides.error) throw sides.error;
-  const bindings: Binding[] = sides.data;
-  if (!bindings.length) return [];
-  const { data, error } = await client
-    .from("offer_versions")
-    .select("id,offer_id,title,version_number,status")
-    .in(
-      "offer_id",
-      bindings.map(({ offer_id }) => offer_id),
-    )
-    .in("status", ["draft", "scheduled", "published", "paused"])
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  const sidesByOffer = new Map(
-    bindings.map(({ offer_id, market_side }) => [offer_id, market_side]),
-  );
-  return (data as OfferListRow[]).flatMap((row) => {
-    const side = marketSides.find(
-      (candidate) => candidate === sidesByOffer.get(row.offer_id),
-    );
-    return side ? [{ ...row, side }] : [];
-  });
 }
 
 type BenefitRow = Pick<
@@ -127,9 +91,11 @@ function draftBenefit(row: BenefitRow | undefined): StructuredBenefit | null {
   }
 }
 
-export async function readStructuredDraft(
+export async function readStructuredVersion(
   organizationId: string,
   versionId: string,
+  side: MarketSide,
+  requireDraft = true,
 ): Promise<ExistingOfferDraft> {
   const client = getClient();
   // Read the revision before the parts so a concurrent edit cannot authorize
@@ -142,59 +108,41 @@ export async function readStructuredDraft(
     .eq("id", versionId)
     .maybeSingle();
   if (version.error) throw version.error;
-  if (!version.data || version.data.status !== "draft")
+  if (!version.data || (requireDraft && version.data.status !== "draft"))
     throw new Error("Offer draft unavailable");
 
-  const [binding, scope, scopeItems, policy, benefits, locations] =
-    await Promise.all([
-      client
-        .from("offer_market_sides")
-        .select("market_side")
-        .eq("offer_id", version.data.offer_id)
-        .eq("organization_id", organizationId)
-        .maybeSingle(),
-      client
-        .from("offer_version_scopes")
-        .select("scope_kind,item_group_id")
-        .eq("offer_version_id", versionId)
-        .eq("organization_id", organizationId)
-        .maybeSingle(),
-      client
-        .from("offer_version_scope_items")
-        .select("item_id")
-        .eq("offer_version_id", versionId)
-        .eq("organization_id", organizationId),
-      client
-        .from("offer_version_benefit_policies")
-        .select("reward_form")
-        .eq("offer_version_id", versionId)
-        .eq("organization_id", organizationId)
-        .maybeSingle(),
-      client
-        .from("offer_version_benefits")
-        .select(
-          "tier,benefit_kind,percent_bps,amount_minor,currency_code,buy_quantity,reward_quantity,get_discount_bps,free_item_id,free_item_label",
-        )
-        .eq("offer_version_id", versionId)
-        .eq("organization_id", organizationId),
-      client
-        .from("offer_locations")
-        .select("applicability")
-        .eq("offer_version_id", versionId),
-    ]);
-  for (const result of [
-    binding,
-    scope,
-    scopeItems,
-    policy,
-    benefits,
-    locations,
-  ])
+  const [scope, scopeItems, policy, benefits, locations] = await Promise.all([
+    client
+      .from("offer_version_scopes")
+      .select("scope_kind,item_group_id")
+      .eq("offer_version_id", versionId)
+      .eq("organization_id", organizationId)
+      .maybeSingle(),
+    client
+      .from("offer_version_scope_items")
+      .select("item_id")
+      .eq("offer_version_id", versionId)
+      .eq("organization_id", organizationId),
+    client
+      .from("offer_version_benefit_policies")
+      .select("reward_form")
+      .eq("offer_version_id", versionId)
+      .eq("organization_id", organizationId)
+      .maybeSingle(),
+    client
+      .from("offer_version_benefits")
+      .select(
+        "tier,benefit_kind,percent_bps,amount_minor,currency_code,buy_quantity,reward_quantity,get_discount_bps,free_item_id,free_item_label",
+      )
+      .eq("offer_version_id", versionId)
+      .eq("organization_id", organizationId),
+    client
+      .from("offer_locations")
+      .select("applicability")
+      .eq("offer_version_id", versionId),
+  ]);
+  for (const result of [scope, scopeItems, policy, benefits, locations])
     if (result.error) throw result.error;
-  const side = marketSides.find(
-    (candidate) => candidate === binding.data?.market_side,
-  );
-  if (!side) throw new Error("Offer market side unavailable");
   const row = version.data;
   const data: StructuredDraft = {
     title: row.title,

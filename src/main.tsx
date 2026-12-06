@@ -77,7 +77,6 @@ import { businessCatalogPath } from "./lib/business-catalog";
 import { StructuredOffers } from "./components/StructuredOffers";
 import { structuredOfferPath } from "./lib/structured-offer";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
-import { OfferManager } from "./components/OfferManager";
 import { OfferMarketplace } from "./components/OfferMarketplace";
 import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
@@ -2024,6 +2023,9 @@ function ResetPassword() {
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
   const { session, loading, recoverySession } = useAuth();
+  useEffect(() => {
+    takeOAuthReturn();
+  }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!db) {
@@ -2543,14 +2545,6 @@ function BusinessCatalogRoute() {
     </Page>
   );
 }
-function PartnerOffersRoute() {
-  const { session } = useAuth();
-  return (
-    <Page>
-      <OfferManager session={session} />
-    </Page>
-  );
-}
 function StructuredOffersRoute() {
   const { session } = useAuth();
   return (
@@ -2802,20 +2796,16 @@ function App() {
           element={<OfferDetailRoute />}
         />
         <Route
-          path="/partner/offers"
-          element={
-            <Protected>
-              <PartnerOffersRoute />
-            </Protected>
-          }
-        />
-        <Route
           path={structuredOfferPath}
           element={
             <Protected>
               <StructuredOffersRoute />
             </Protected>
           }
+        />
+        <Route
+          path="/partner/offers/structured"
+          element={<Navigate to={structuredOfferPath} replace />}
         />
         <Route
           path="/redeem"
