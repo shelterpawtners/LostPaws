@@ -2,7 +2,7 @@ name: GitHub Pages MVP Acceptance
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration]
     paths:
       - ".github/workflows/github-pages-mvp-acceptance.yml"
       - ".github/workflows/github-pages-staging.yml"
