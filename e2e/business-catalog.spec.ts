@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type {
   CatalogGroup,
   CatalogItem,
+  CatalogReorderArgs,
   CatalogRpcArgs,
   OrganizationMarketSide,
 } from "../src/lib/business-catalog";
@@ -26,6 +27,33 @@ const groupId = "12000000-0000-4000-8000-000000000311";
 const createdGroupId = "13000000-0000-4000-8000-000000000311";
 const itemId = "14000000-0000-4000-8000-000000000311";
 const categoryId = "15000000-0000-4000-8000-000000000311";
+const orderedItems = {
+  draft: "14000000-0000-4000-8000-000000000312",
+  active: "14000000-0000-4000-8000-000000000313",
+  retired: "14000000-0000-4000-8000-000000000314",
+  ungroupedFirst: "14000000-0000-4000-8000-000000000315",
+  ungroupedSecond: "14000000-0000-4000-8000-000000000316",
+};
+
+function savedItem(
+  id: string,
+  name: string,
+  sort_order: number,
+  status: CatalogItem["status"],
+  group: string | null,
+): CatalogItem {
+  return {
+    id,
+    display_name: name,
+    sort_order,
+    status,
+    item_group_id: group,
+    market_side: "pets",
+    kind: "product",
+    revision: 7,
+    taxonomy_category_id: null,
+  };
+}
 
 async function installCatalog(
   page: Page,
@@ -34,11 +62,16 @@ async function installCatalog(
     active = false,
     refuseEdit = false,
     refuseActivation = false,
+    orderFixture = false,
+    paused = false,
+    staleOrder = false,
+    refuseOrder = false,
   } = {},
 ) {
-  const sides: OrganizationMarketSide[] = active
-    ? [{ market_side: "pets", status: "active" }]
-    : [];
+  const sides: OrganizationMarketSide[] =
+    active || paused
+      ? [{ market_side: "pets", status: paused ? "paused" : "active" }]
+      : [];
   const groups: CatalogGroup[] = [
     {
       id: groupId,
@@ -50,7 +83,34 @@ async function installCatalog(
       taxonomy_category_id: categoryId,
     },
   ];
-  const items: CatalogItem[] = [];
+  const items: CatalogItem[] = orderFixture
+    ? [
+        savedItem(orderedItems.draft, "Zebra leash", 0, "draft", groupId),
+        savedItem(orderedItems.active, "Amber harness", 1, "active", groupId),
+        savedItem(
+          orderedItems.retired,
+          "Archived collar",
+          2,
+          "retired",
+          groupId,
+        ),
+        savedItem(
+          orderedItems.ungroupedFirst,
+          "Snack pouch",
+          0,
+          "active",
+          null,
+        ),
+        savedItem(
+          orderedItems.ungroupedSecond,
+          "Travel bowl",
+          1,
+          "draft",
+          null,
+        ),
+      ]
+    : [];
+  const orderRequests: CatalogReorderArgs[] = [];
   await mockBackend(page, async (route, path, method) => {
     const resource = path.split("/").at(-1);
     if (method === "GET") {
@@ -99,6 +159,54 @@ async function installCatalog(
         await json(route, [
           { result_status: "active", result_revision: 1, changed: true },
         ]);
+        return true;
+      }
+      case "reorder_catalog_items": {
+        const request: CatalogReorderArgs = args;
+        orderRequests.push(request);
+        const list = items.filter(
+          (item) => item.item_group_id === request.p_item_group_id,
+        );
+        expect(request.p_organization_id).toBe(business.id);
+        expect(request.p_market_side).toBe("pets");
+        expect([...request.p_item_ids].sort()).toEqual(
+          list
+            .filter((item) => item.status !== "retired")
+            .map((item) => item.id)
+            .sort(),
+        );
+        if (refuseOrder) {
+          await json(
+            route,
+            { code: "42501", message: "Internal scope details" },
+            403,
+          );
+          return true;
+        }
+        if (staleOrder) {
+          staleOrder = false;
+          items.push(
+            savedItem(
+              "14000000-0000-4000-8000-000000000317",
+              "New teammate item",
+              3,
+              "draft",
+              groupId,
+            ),
+          );
+          await json(route, { code: "40001", message: "List changed" }, 400);
+          return true;
+        }
+        const retired = list
+          .filter((item) => item.status === "retired")
+          .map(({ id }) => id);
+        const ids = [...request.p_item_ids, ...retired];
+        const rows = ids.map((id, sort_order) => {
+          const item = items.find((entry) => entry.id === id)!;
+          item.sort_order = sort_order;
+          return { item_id: id, sort_order };
+        });
+        await json(route, rows);
         return true;
       }
       case "create_catalog_item_group": {
@@ -196,6 +304,7 @@ async function installCatalog(
           id: itemId,
           display_name: fields.p_display_name,
           kind: "service",
+          sort_order: 0,
           market_side: "pets",
           item_group_id: createdGroupId,
           status: "draft",
@@ -257,12 +366,161 @@ async function installCatalog(
         return false;
     }
   });
+  return { orderRequests, items };
 }
 
 test.beforeEach(async ({ page }) => {
   requireInterceptedConfig();
   resetBlocked();
   await blockEverythingElse(page);
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`orders active and draft items by keyboard at ${width}px`, async ({
+    page,
+  }, info) => {
+    const fixture = await installCatalog(page, {
+      orderFixture: true,
+      paused: true,
+      role: "publisher",
+    });
+    await page.setViewportSize({ width, height: 950 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(catalogPath);
+    const catalog = page.getByRole("region", { name: "Business catalog" });
+    const grouped = catalog.getByRole("list", { name: "Walking items" });
+    const ungrouped = catalog.getByRole("list", { name: "Ungrouped items" });
+    await expect(grouped.getByRole("heading")).toHaveText([
+      "Zebra leash",
+      "Amber harness",
+      "Archived collar",
+    ]);
+    await expect(ungrouped.getByRole("heading")).toHaveText([
+      "Snack pouch",
+      "Travel bowl",
+    ]);
+    await expect(
+      grouped.getByRole("button", { name: "Move Zebra leash up" }),
+    ).toBeDisabled();
+    await expect(
+      grouped.getByRole("button", { name: "Move Archived collar up" }),
+    ).toHaveCount(0);
+    await grouped
+      .getByRole("button", { name: "Move Amber harness up" })
+      .press("Enter");
+    await expect(catalog.getByRole("status")).toHaveText("Item order saved.");
+    await expect(grouped.getByRole("heading")).toHaveText([
+      "Amber harness",
+      "Zebra leash",
+      "Archived collar",
+    ]);
+    await expect(
+      grouped.getByRole("heading", { name: "Amber harness" }),
+    ).toBeFocused();
+    await ungrouped
+      .getByRole("button", { name: "Move Snack pouch down" })
+      .press("Enter");
+    await expect(ungrouped.getByRole("heading")).toHaveText([
+      "Travel bowl",
+      "Snack pouch",
+    ]);
+    expect(fixture.orderRequests).toEqual([
+      {
+        p_organization_id: business.id,
+        p_market_side: "pets",
+        p_item_group_id: groupId,
+        p_item_ids: [orderedItems.active, orderedItems.draft],
+      },
+      {
+        p_organization_id: business.id,
+        p_market_side: "pets",
+        p_item_group_id: null,
+        p_item_ids: [orderedItems.ungroupedSecond, orderedItems.ungroupedFirst],
+      },
+    ]);
+    expect(fixture.items.every(({ revision }) => revision === 7)).toBe(true);
+    expect(
+      await catalog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ),
+    ).toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).include(".businessCatalog").analyze())
+        .violations,
+    ).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`catalog-item-order-${width}.png`),
+      fullPage: true,
+      animations: "disabled",
+    });
+  });
+}
+
+test("reloads a stale item list before resending the new complete order", async ({
+  page,
+}) => {
+  const fixture = await installCatalog(page, {
+    active: true,
+    orderFixture: true,
+    staleOrder: true,
+  });
+  await page.goto(catalogPath);
+  const move = page.getByRole("button", { name: "Move Amber harness up" });
+  await move.click();
+  await expect(page.getByRole("alert")).toContainText("This item list changed");
+  await expect(move).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Reload catalog", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "New teammate item" }),
+  ).toBeVisible();
+  await move.click();
+  await expect(page.getByRole("status")).toHaveText("Item order saved.");
+  expect(fixture.orderRequests.at(-1)?.p_item_ids).toEqual([
+    orderedItems.active,
+    orderedItems.draft,
+    "14000000-0000-4000-8000-000000000317",
+  ]);
+});
+
+test("shows a safe reorder refusal and keeps the stored order", async ({
+  page,
+}) => {
+  await installCatalog(page, {
+    active: true,
+    orderFixture: true,
+    refuseOrder: true,
+  });
+  await page.goto(catalogPath);
+  await page.getByRole("button", { name: "Move Amber harness up" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "You don’t have permission",
+  );
+  await expect(page.getByRole("alert")).not.toContainText(
+    "Internal scope details",
+  );
+  await expect(
+    page.getByRole("list", { name: "Walking items" }).getByRole("heading"),
+  ).toHaveText(["Zebra leash", "Amber harness", "Archived collar"]);
+});
+
+test("members can read saved order without reorder controls", async ({
+  page,
+}) => {
+  await installCatalog(page, {
+    active: true,
+    orderFixture: true,
+    role: "member",
+  });
+  await page.goto(catalogPath);
+  await expect(
+    page.getByRole("list", { name: "Walking items" }).getByRole("heading"),
+  ).toHaveText(["Zebra leash", "Amber harness", "Archived collar"]);
+  await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
 });
 
 test.afterEach(() => {
