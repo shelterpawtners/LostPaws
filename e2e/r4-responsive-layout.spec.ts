@@ -1,4 +1,5 @@
-﻿import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
 import {
   blocked,
   blockEverythingElse,
@@ -42,10 +43,29 @@ const fixtures: Record<string, unknown[]> = {
   user_roles: [{ role_code: "guardian" }],
 };
 
-async function installFixtures(page: Page, saves: unknown[] = []) {
+async function installFixtures(
+  page: Page,
+  saves: unknown[] = [],
+  administrator = false,
+) {
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
+    if (method === "POST" && name === "validate_redemption_code") {
+      await json(route, [
+        {
+          claim_id: "fixture-code",
+          offer_title: offerTitle,
+          business_name: organization.public_name,
+          status: "claimed",
+          expires_at: "2098-06-30T23:30:00Z",
+          tier_applied: "certified",
+          certified_shelter_pet: true,
+          benefit: { kind: "percent_off", percent_bps: 2000 },
+        },
+      ]);
+      return true;
+    }
     if (method === "POST" && name === "save_partner_profile") {
       saves.push(route.request().postDataJSON());
       await json(route, {
@@ -105,9 +125,21 @@ async function installFixtures(page: Page, saves: unknown[] = []) {
     if (method !== "GET" || !path.startsWith("/rest/v1/")) return false;
     const query = new URL(route.request().url()).searchParams;
     const values =
-      name === "user_roles" && query.has("role_code")
-        ? []
-        : (fixtures[name] ?? []);
+      name === "user_roles" && administrator
+        ? [{ role_code: "platform_admin" }]
+        : name === "shelter_confirmation_reviews" && administrator
+          ? [
+              {
+                id: "50000000-0000-4000-8000-000000000403",
+                shelter_name: "Fixture shelter",
+                shelter_email:
+                  "verification-team-west-region-of-the-synthetic-fixture@example.invalid",
+                responded_at: "2026-12-06T12:00:00Z",
+              },
+            ]
+          : name === "user_roles" && query.has("role_code")
+            ? []
+            : (fixtures[name] ?? []);
     const acceptsObject = route
       .request()
       .headers()
@@ -305,3 +337,51 @@ test("guided profile saves edited hours and gates publication on required detail
   await expect(publish).toBeEnabled();
   expect(blocked).toEqual([]);
 });
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test("Secondary R4 workflows fit at " + width + "px", async ({ page }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installFixtures(page, [], true);
+
+    await page.goto("/redeem");
+    const code = page.getByRole("textbox", { name: "Manual redemption code" });
+    await code.fill("K7QF-9M2X");
+    await code.press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Confirm utilization" }),
+    ).toBeVisible();
+    expect.soft(await layoutIssues(page), "redemption").toEqual([]);
+
+    await page.goto("/administration");
+    const review = page.getByRole("region", {
+      name: "Shelter confirmations needing review",
+    });
+    await expect(
+      review.getByRole("button", { name: "Approve adoption verification" }),
+    ).toBeVisible();
+    expect.soft(await layoutIssues(page), "administration").toEqual([]);
+    if (width === 360 || width === 1280) {
+      const audit = await new AxeBuilder({ page })
+        .include('section[aria-labelledby="shelter-confirmation-queue"]')
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect.soft(audit.violations).toEqual([]);
+    }
+
+    await page.goto("/business/catalog");
+    await page.getByRole("button", { name: "Add item" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Add item" })).toBeFocused();
+    expect.soft(await layoutIssues(page), "business catalog").toEqual([]);
+
+    await page.goto("/events");
+    await page.getByRole("button", { name: "Add an event" }).press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Save event" }),
+    ).toBeVisible();
+    expect.soft(await layoutIssues(page), "event editor").toEqual([]);
+    expect(blocked).toEqual([]);
+  });
+}
