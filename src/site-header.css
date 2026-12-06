@@ -39,3 +39,14 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
     border-color: #40516b;
   }
 }
+
+/* Small desktops (1024–1279px): the bar carries the Directory link and the
+   signed-in items on one row, so tighten link spacing there only. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  header.siteHeader nav#primary-navigation {
+    gap: 8px;
+  }
+  header.siteHeader nav#primary-navigation > a:not(.btn) {
+    padding-inline: 6px;
+  }
+}
