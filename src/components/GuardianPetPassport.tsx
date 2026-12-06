@@ -671,6 +671,21 @@ export function GuardianPetPassport({
                   </details>
                 )}
               </fieldset>
+              {canEdit && (
+                <div className="pawsPortSave">
+                  <ActionButton
+                    variant="save"
+                    type="submit"
+                    form="pawsport-form"
+                    disabled={saving}
+                  >
+                    {saving ? "Saving…" : "Save PawsPort"}
+                  </ActionButton>
+                  <p role="status" aria-live="polite" aria-atomic="true">
+                    {status}
+                  </p>
+                </div>
+              )}
               <PetMediaGallery
                 session={session}
                 petId={pet.id}
@@ -730,22 +745,6 @@ export function GuardianPetPassport({
             <PawsPortClaims petId={pet.id} petName={pet.name} />
             <p>Verified savings will appear here when available.</p>
           </section>
-
-          {canEdit && (
-            <div className="pawsPortSave">
-              <ActionButton
-                variant="save"
-                type="submit"
-                form="pawsport-form"
-                disabled={saving}
-              >
-                {saving ? "Saving…" : "Save PawsPort"}
-              </ActionButton>
-              <p role="status" aria-live="polite" aria-atomic="true">
-                {status}
-              </p>
-            </div>
-          )}
         </>
       ) : (
         <div className="panel">
