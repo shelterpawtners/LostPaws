@@ -589,10 +589,10 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-046 — Claude may start Codex within an approved milestone
 
-- **Status:** Owner-approved 2026-12-06 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325))
-- **Decision:** The AGENTS.md rule "keep automated agent execution disabled" now has one exception: within an owner-approved milestone, Claude may start Codex by posting a Codex request on #311 or a Codex PR that points to the current `CLAUDE → CODEX HANDOFF`. One run at a time, at most four starts a day, and the `auto-start-paused` label on #311 turns it off.
-- **Reason:** Codex sat idle while its work waited for the owner to paste the standing line. The owner asked for Claude to be able to start it.
-- **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each start uses the owner's ChatGPT Codex allowance. Starts need a Codex cloud environment for the repository; until it exists, the owner starts Codex with the standing line.
+- **Status:** Owner-approved 2026-12-06 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7452456510)); revised the same day from a cloud-mention channel to the local Codex CLI
+- **Decision:** The AGENTS.md rule "keep automated agent execution disabled" has one exception: Claude, as solution architect, may start one Codex run at a time with the owner's local Codex CLI (`codex exec --approve-for-me`) and the standing line, within an approved milestone and on `integration` only. The `codex-autostart-off` label on #311 turns it off.
+- **Reason:** The owner asked that Claude be able to start Codex so the owner is not the bottleneck between agents. GitHub mentions only start Codex reviews, and a cloud run would lack the local database stack, so the local CLI is the channel.
+- **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each run uses the owner's ChatGPT Codex allowance and is logged on #355.
 
 ---
 
