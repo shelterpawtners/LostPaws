@@ -2577,6 +2577,7 @@ export type Database = {
           event_id: string | null
           id: string
           offer_id: string
+          open_ended: boolean
           per_pet_limit: number | null
           per_user_limit: number | null
           published_at: string | null
@@ -2602,6 +2603,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           offer_id: string
+          open_ended?: boolean
           per_pet_limit?: number | null
           per_user_limit?: number | null
           published_at?: string | null
@@ -2627,6 +2629,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           offer_id?: string
+          open_ended?: boolean
           per_pet_limit?: number | null
           per_user_limit?: number | null
           published_at?: string | null
@@ -6811,6 +6814,12 @@ export type Database = {
           benefit: Json
           claim_id: string
           expires_at: string
+          offer_ends_at: string
+          offer_open_ended: boolean
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
           redeem_code: string
           tier_applied: string
         }[]
@@ -7008,6 +7017,27 @@ export type Database = {
           responder_token: string
         }[]
       }
+      offer_claim_details: {
+        Args: { p_claim_id: string }
+        Returns: {
+          benefit: Json
+          business_name: string
+          claim_id: string
+          claimed_at: string
+          expires_at: string
+          offer_ends_at: string
+          offer_id: string
+          offer_open_ended: boolean
+          offer_title: string
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
+          redemption_instructions: string
+          status: string
+          tier_applied: string
+        }[]
+      }
       partner_impact_summary: {
         Args: { p_organization_id: string }
         Returns: Json
@@ -7120,6 +7150,7 @@ export type Database = {
           market_side: string
           offer_id: string
           offer_version_id: string
+          open_ended: boolean
           organization_id: string
           per_guardian_limit: number
           per_pet_limit: number

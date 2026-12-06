@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -23,7 +23,8 @@ grant all on t_ids, t_codes to authenticated;
 create function pg_temp.publish(p_k text, p_draft jsonb) returns void language plpgsql as $$
 declare v uuid; r integer;
 begin
-  select offer_version_id, draft_revision into v, r from public.create_structured_offer('2d100000-0000-4000-8000-000000000001', 'pets', p_draft);
+  select offer_version_id, draft_revision into v, r from public.create_structured_offer('2d100000-0000-4000-8000-000000000001', 'pets',
+    case when p_draft ? 'ends_at' then p_draft else p_draft || '{"open_ended":true}' end);
   insert into t_ids values (p_k, (select offer_id from public.offer_versions where id = v));
   perform public.acknowledge_structured_offer_terms(v, r);
   perform public.publish_structured_offer(v, r + 1);
@@ -53,7 +54,7 @@ select ok(has_function_privilege('authenticated', 'public.claim_structured_offer
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 insert into t_codes select 'group', redeem_code from public.claim_structured_offer((select v from t_ids where k = 'group'),
   '30000000-0000-0000-0000-000000000001', '2f100000-0000-4000-8000-000000000001');
-select is((select count(*)::integer from t_codes where code ~ '^[0-9a-f]{64}$'), 1, 'a claim returns a one-time code');
+select is((select count(*)::integer from t_codes where code ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$'), 1, 'a claim returns a one-time short code (D5)');
 select results_eq($$select tier_applied, benefit->>'kind', benefit->>'percent_bps' from public.claim_structured_offer((select v from t_ids where k = 'group'))$$,
   $$values ('standard'::text, 'percent_off'::text, '1000'::text)$$, 'without a pet the standard tier applies');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'group'), null, '2f100000-0000-4000-8000-000000000002')$$,
@@ -87,6 +88,7 @@ select ok(not has_table_privilege('authenticated', 'public.offer_claim_evidence_
 -- Redemption through the existing business flow
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+select is((select count(*)::integer from public.validate_redemption_code((select code from t_codes where k = 'group'))), 1, 'the business validates the code');
 select lives_ok($$select public.confirm_redemption((select code from t_codes where k = 'group'))$$, 'the business redeems a structured claim');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select throws_ok($$select public.confirm_redemption((select code from t_codes where k = 'items1'))$$,

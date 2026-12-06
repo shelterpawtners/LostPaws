@@ -100,7 +100,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 insert into t154 select offer_version_id, draft_revision from public.create_structured_offer(
   '20000000-0000-0000-0000-000000000001', 'pets',
-  jsonb_build_object(
+  jsonb_build_object('open_ended', true,
     'title','Issue 154 QA Event Offer','summary','Booth-only discount.',
     'terms','Show this at the booth.','redemption_instructions','Show at booth.',
     'event_id','41000000-0000-0000-0000-000000000001',

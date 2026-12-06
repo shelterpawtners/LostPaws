@@ -18,7 +18,7 @@ on conflict (organization_id, market_side) do nothing;
 create temp table t(k text primary key, offer_id uuid, version_id uuid, rev integer, code text, claim_id uuid, redemption_id uuid);
 grant all on t to authenticated;
 create function pg_temp.draft(p_title text, p_extra jsonb default '{}') returns jsonb language sql as $f$
-  select jsonb_build_object('title', p_title, 'summary', 'A clear test offer.', 'details', 'For local testing only.',
+  select jsonb_build_object('title', p_title, 'open_ended', true, 'summary', 'A clear test offer.', 'details', 'For local testing only.',
     'terms', 'Appointment required.', 'redemption_instructions', 'Show the private code at checkout.',
     'disclosure', 'Partner-published offer.', 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
@@ -80,9 +80,12 @@ select throws_ok($$select * from public.claim_structured_offer((select offer_id 
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000006',true);
 select is((select count(*) from public.validate_redemption_code((select code from t where k='one')))::bigint,0::bigint,'cross-Partner code validation reveals nothing');
-select throws_ok(format($$select public.confirm_redemption('%s',null)$$,(select code from t where k='one')),'42501',null,'cross-Partner redemption is denied');
+-- D5: a code of another business reads exactly like a wrong code.
+select throws_ok(format($$select public.confirm_redemption('%s',null)$$,(select code from t where k='one')),'P0001','Code is invalid, expired, or already used','cross-Partner redemption is denied');
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+-- D5: the business validates a code before confirming it.
+select count(*) from t, public.validate_redemption_code(t.code) where t.k='one';
 update t set redemption_id=public.confirm_redemption(code,null) where k='one';
 select is((select status from public.offer_claims where id=(select claim_id from t where k='one')),'utilized','confirmation marks the claim utilized');
 select throws_ok(format($$select public.confirm_redemption('%s',null)$$,(select code from t where k='one')),'P0001',null,'opaque code replay is rejected');

@@ -49,7 +49,7 @@ insert into public.organization_market_sides(organization_id, market_side, statu
 create function pg_temp.publish_offer(p_org uuid, p_title text, p_extra jsonb default '{}') returns uuid language plpgsql as $f$
 declare v uuid; r integer;
 begin
-  select offer_version_id, draft_revision into v, r from public.create_structured_offer(p_org, 'pets', jsonb_build_object(
+  select offer_version_id, draft_revision into v, r from public.create_structured_offer(p_org, 'pets', jsonb_build_object('open_ended', true, 
     'title', p_title, 'summary', 'QA offer', 'terms', 'QA terms', 'redemption_instructions', 'Show the private code.',
     'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
@@ -77,6 +77,8 @@ with c as (select * from public.claim_structured_offer((select second_offer from
 update cp5_ids set second_code=c.redeem_code from c;
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+-- D5: the business validates a code before confirming it.
+select count(*) from cp5_ids, public.validate_redemption_code(cp5_ids.first_code);
 update cp5_ids set first_redemption=public.confirm_redemption(
   first_code,
   null,
@@ -91,6 +93,7 @@ select is((select reference_value_source from public.redemptions where id=(selec
 select is((select partner_customer_attestation from public.redemptions where id=(select first_redemption from cp5_ids)),'new_to_business','Partner customer attestation is stored separately');
 select is((select shelterpawtners_relationship from public.redemptions where id=(select first_redemption from cp5_ids)),'first_known','first non-demo confirmed Partner relationship is first-known');
 
+select count(*) from cp5_ids, public.validate_redemption_code(cp5_ids.second_code);
 update cp5_ids set second_redemption=public.confirm_redemption(
   second_code,
   null,
