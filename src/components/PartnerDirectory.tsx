@@ -1,116 +1,391 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
-import { supabase as db } from "../lib/supabase";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ArrowDown,
+  ArrowUp,
+  LayoutGrid,
+  List,
+  Search,
+  Table2,
+} from "lucide-react";
+import {
+  businessModelLabel,
+  businessModelLabels,
+  directoryViewFromParam,
+  loadDirectory,
+  partnerPlace,
+  type DirectoryFilters,
+  type DirectoryPartner,
+  type DirectoryView,
+} from "../lib/partner-directory";
+import "./partner-directory.css";
 
-type Partner = {
-  organization_id: string;
-  business_name: string;
-  description: string;
-  city: string | null;
-  state: string | null;
-  business_model: string;
-  participation_state: string;
+const viewChoices: {
+  value: DirectoryView;
+  label: string;
+  icon: typeof LayoutGrid;
+}[] = [
+  { value: "tiles", label: "Tiles", icon: LayoutGrid },
+  { value: "list", label: "List", icon: List },
+  { value: "table", label: "Table", icon: Table2 },
+];
+
+// Every row of public_partner_directory is a business with a published
+// profile. Phase B adds vets, shelters and rescues as separate types.
+const partnerType = "Business";
+
+type SortKey = "name" | "type" | "place" | "mode" | "status";
+const sortValue: Record<SortKey, (row: DirectoryPartner) => string> = {
+  name: (row) => row.business_name,
+  type: () => partnerType,
+  place: (row) => partnerPlace(row),
+  mode: (row) => businessModelLabel(row.business_model),
+  status: (row) => row.participation_state,
+};
+const columns: { key: SortKey; label: string }[] = [
+  { key: "name", label: "Name" },
+  { key: "type", label: "Type" },
+  { key: "place", label: "City, state" },
+  { key: "mode", label: "How they serve" },
+  { key: "status", label: "Status" },
+];
+
+const emptyFilters: DirectoryFilters = {
+  category: "",
+  city: "",
+  state: "",
+  mode: "",
+  species: "",
 };
 
-export function PartnerDirectory() {
-  const [items, setItems] = useState<Partner[]>([]);
-  const [category, setCategory] = useState("");
-  const [city, setCity] = useState("");
-  const [state, setState] = useState("");
-  const [mode, setMode] = useState("");
-  const [species, setSpecies] = useState("");
-  useEffect(() => {
-    if (!db) return;
-    db.rpc("public_partner_directory", {
-      p_category: category || null,
-      p_city: city || null,
-      p_state: state || null,
-      p_mode: mode || null,
-      p_species: species || null,
-    }).then(({ data }) => setItems((data || []) as Partner[]));
-  }, [category, city, state, mode, species]);
+function profilePath(partner: DirectoryPartner) {
+  return `/partners/${partner.organization_id}`;
+}
+
+function initials(name: string) {
   return (
-    <section className="section shell">
-      <span className="eyebrow">Partner directory</span>
-      <h1>Find businesses supporting pets and people.</h1>
-      <p className="lead">
-        Browse local, online, national, and RAVE community Partners. A listing
-        is not an endorsement or verification.
-      </p>
-      <div className="filters">
-        <label>
-          Category{" "}
-          <input
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            placeholder="Grooming"
-          />
-        </label>
-        <label>
-          City{" "}
-          <input
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="Detroit"
-          />
-        </label>
-        <label>
-          State{" "}
-          <input
-            value={state}
-            onChange={(e) => setState(e.target.value)}
-            placeholder="MI"
-          />
-        </label>
-        <label>
-          Species{" "}
-          <input
-            value={species}
-            onChange={(e) => setSpecies(e.target.value)}
-            placeholder="dog"
-          />
-        </label>
-        <label>
-          Business model{" "}
-          <select value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="">All</option>
-            <option value="physical">Physical location</option>
-            <option value="online">Online</option>
-            <option value="mobile">Mobile</option>
-            <option value="service_area">Service area</option>
-            <option value="national">National</option>
-          </select>
-        </label>
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase())
+      .join("") || "?"
+  );
+}
+
+function PartnerMeta({ partner }: { partner: DirectoryPartner }) {
+  const place = partnerPlace(partner);
+  return (
+    <p className="dirMeta">
+      {place && <span>{place}</span>}
+      <span>{businessModelLabel(partner.business_model)}</span>
+    </p>
+  );
+}
+
+function Tiles({ items }: { items: DirectoryPartner[] }) {
+  return (
+    <ul className="dirTiles">
+      {items.map((partner) => (
+        <li key={partner.organization_id} className="dirTile">
+          <span className="dirMonogram" aria-hidden="true">
+            {initials(partner.business_name)}
+          </span>
+          <div className="dirTileBody">
+            <span className="dirChip">{partner.participation_state}</span>
+            <h2>
+              <Link className="dirStretch" to={profilePath(partner)}>
+                {partner.business_name}
+              </Link>
+            </h2>
+            {partner.description && <p>{partner.description}</p>}
+            <PartnerMeta partner={partner} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Rows({ items }: { items: DirectoryPartner[] }) {
+  return (
+    <ul className="dirList">
+      {items.map((partner) => (
+        <li key={partner.organization_id} className="dirRow">
+          <h2>
+            <Link className="dirStretch" to={profilePath(partner)}>
+              {partner.business_name}
+            </Link>
+          </h2>
+          <PartnerMeta partner={partner} />
+          <span className="dirChip">{partner.participation_state}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Table({ items }: { items: DirectoryPartner[] }) {
+  const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({
+    key: "name",
+    ascending: true,
+  });
+  const rows = useMemo(() => {
+    const value = sortValue[sort.key];
+    return [...items].sort(
+      (a, b) =>
+        (sort.ascending ? 1 : -1) *
+        value(a).localeCompare(value(b), undefined, { sensitivity: "base" }),
+    );
+  }, [items, sort]);
+  return (
+    <div
+      className="dirTableWrap"
+      role="region"
+      aria-label="Directory table"
+      tabIndex={0}
+    >
+      <table className="dirTable">
+        <caption className="srOnly">
+          Businesses with a published profile. Select a column heading to sort.
+        </caption>
+        <thead>
+          <tr>
+            {columns.map(({ key, label }) => {
+              const active = sort.key === key;
+              const Arrow = sort.ascending ? ArrowUp : ArrowDown;
+              return (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={
+                    active
+                      ? sort.ascending
+                        ? "ascending"
+                        : "descending"
+                      : undefined
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSort({
+                        key,
+                        ascending: active ? !sort.ascending : true,
+                      })
+                    }
+                  >
+                    {label}
+                    {active && <Arrow aria-hidden="true" />}
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((partner) => (
+            <tr key={partner.organization_id}>
+              <th scope="row">
+                <Link to={profilePath(partner)}>{partner.business_name}</Link>
+              </th>
+              <td>{partnerType}</td>
+              <td>{partnerPlace(partner)}</td>
+              <td>{businessModelLabel(partner.business_model)}</td>
+              <td>{partner.participation_state}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function PartnerDirectory() {
+  const [params, setParams] = useSearchParams();
+  const view = directoryViewFromParam(params.get("view"));
+  const query = params.get("q") ?? "";
+  const [filters, setFilters] = useState(emptyFilters);
+  const [result, setResult] = useState<{
+    items: DirectoryPartner[];
+    failed: boolean;
+  }>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void loadDirectory(filters).then(({ data, failed }) => {
+        if (active) setResult({ items: data, failed });
+      });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [filters, attempt]);
+
+  const setParam = (name: string, value: string, fallback = "") => {
+    const next = new URLSearchParams(params);
+    if (value && value !== fallback) next.set(name, value);
+    else next.delete(name);
+    setParams(next, { replace: true });
+  };
+  const setFilter = (name: keyof DirectoryFilters, value: string) =>
+    setFilters((current) => ({ ...current, [name]: value }));
+
+  const activeFilters = Object.values(filters).filter((value) =>
+    value.trim(),
+  ).length;
+  const needle = query.trim().toLowerCase();
+  const visible = (result?.items ?? []).filter(
+    (partner) =>
+      !needle || partner.business_name.toLowerCase().includes(needle),
+  );
+
+  return (
+    <section className="section shell dirPage">
+      <div className="dirHead">
+        <span className="eyebrow">Directory</span>
+        <h1>Find businesses that support adopted pets.</h1>
+        <p className="lead">
+          Every business here published its own profile. A listing is not an
+          endorsement or a verification.
+        </p>
       </div>
-      <div className="cards">
-        {items.map((item) => (
-          <Link
-            className="card"
-            key={item.organization_id}
-            to={`/partners/${item.organization_id}`}
-          >
-            <Search />
-            <h2>{item.business_name}</h2>
-            <p>{item.description}</p>
-            <small>
-              {item.city && item.state ? `${item.city}, ${item.state} · ` : ""}
-              {item.business_model.replaceAll("_", " ")} ·{" "}
-              {item.participation_state}
-            </small>
-          </Link>
-        ))}
+
+      <div className="dirToolbar">
+        <label className="dirSearch">
+          <Search aria-hidden="true" />
+          <span className="srOnly">Search by business name</span>
+          <input
+            type="search"
+            value={query}
+            placeholder="Search by name"
+            onChange={(event) => setParam("q", event.target.value)}
+          />
+        </label>
+        <div className="dirViews" role="group" aria-label="Directory view">
+          {viewChoices.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => setParam("view", value, "tiles")}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-      {!items.length && (
-        <div className="panel">
-          <p>No published Partners match these filters yet.</p>
-          {(city || state) && (
-            <p>
-              Our current focus is Metro Detroit and the state of Michigan.
-              Clear City and State to search every location.
-            </p>
+
+      <details className="dirFilters" open={activeFilters > 0 || undefined}>
+        <summary>
+          Filters{activeFilters > 0 ? ` (${activeFilters} active)` : ""}
+        </summary>
+        <div className="dirFilterFields">
+          <label>
+            Category
+            <input
+              value={filters.category}
+              onChange={(event) => setFilter("category", event.target.value)}
+              placeholder="Grooming"
+            />
+          </label>
+          <label>
+            City
+            <input
+              value={filters.city}
+              onChange={(event) => setFilter("city", event.target.value)}
+              placeholder="Royal Oak"
+              autoComplete="address-level2"
+            />
+          </label>
+          <label>
+            State
+            <input
+              value={filters.state}
+              onChange={(event) => setFilter("state", event.target.value)}
+              placeholder="MI"
+              autoComplete="address-level1"
+            />
+          </label>
+          <label>
+            Species served
+            <input
+              value={filters.species}
+              onChange={(event) => setFilter("species", event.target.value)}
+              placeholder="dog"
+            />
+          </label>
+          <label>
+            How they serve
+            <select
+              value={filters.mode}
+              onChange={(event) => setFilter("mode", event.target.value)}
+            >
+              <option value="">All</option>
+              {Object.entries(businessModelLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {activeFilters > 0 && (
+            <button
+              type="button"
+              className="u1Button u1ButtonSecondary"
+              onClick={() => setFilters(emptyFilters)}
+            >
+              Clear filters
+            </button>
           )}
         </div>
+      </details>
+
+      {!result ? (
+        <p className="dirCount" role="status">
+          Loading the directory…
+        </p>
+      ) : result.failed ? (
+        <div className="panel" role="alert">
+          <p>The directory could not load. Check your connection and retry.</p>
+          <button
+            type="button"
+            className="u1Button u1ButtonSecondary"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="dirCount" role="status">
+            {visible.length} {visible.length === 1 ? "business" : "businesses"}
+          </p>
+          {visible.length === 0 ? (
+            <div className="panel">
+              <p>
+                No published businesses match{" "}
+                {needle ? "that name" : "these filters"} yet.
+              </p>
+              {(filters.city || filters.state) && (
+                <p>
+                  Our current focus is Metro Detroit and Michigan. Clear City
+                  and State to search every location.
+                </p>
+              )}
+            </div>
+          ) : view === "table" ? (
+            <Table items={visible} />
+          ) : view === "list" ? (
+            <Rows items={visible} />
+          ) : (
+            <Tiles items={visible} />
+          )}
+        </>
       )}
     </section>
   );
