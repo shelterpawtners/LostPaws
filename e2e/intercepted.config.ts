@@ -21,6 +21,7 @@ export default defineConfig({
     "issue-310-a11y-passport.spec.ts",
     "db1b-passport-lifecycle.spec.ts",
     "business-catalog.spec.ts",
+    "structured-offer.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

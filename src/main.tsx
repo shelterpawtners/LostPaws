@@ -74,6 +74,8 @@ import { selectedOrgStorageKey } from "./lib/organization-selection";
 import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
 import { BusinessCatalog } from "./components/BusinessCatalog";
 import { businessCatalogPath } from "./lib/business-catalog";
+import { StructuredOffers } from "./components/StructuredOffers";
+import { structuredOfferPath } from "./lib/structured-offer";
 import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
 import { OfferManager } from "./components/OfferManager";
 import { OfferMarketplace } from "./components/OfferMarketplace";
@@ -2549,6 +2551,16 @@ function PartnerOffersRoute() {
     </Page>
   );
 }
+function StructuredOffersRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      {session && (
+        <StructuredOffers key={session.user.id} userId={session.user.id} />
+      )}
+    </Page>
+  );
+}
 function DocumentTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -2794,6 +2806,14 @@ function App() {
           element={
             <Protected>
               <PartnerOffersRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path={structuredOfferPath}
+          element={
+            <Protected>
+              <StructuredOffersRoute />
             </Protected>
           }
         />

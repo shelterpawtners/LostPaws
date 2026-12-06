@@ -1,0 +1,169 @@
+.structuredOfferPage {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: 6rem;
+}
+
+.structuredOfferPage h1,
+.structuredOfferPage h2,
+.structuredOfferPage h3,
+.structuredOfferPage h4,
+.structuredOfferPage p {
+  margin: 0;
+}
+
+.structuredOfferPage h2,
+.structuredOfferPage h3 {
+  overflow-wrap: anywhere;
+}
+
+.structuredOfferPage .btn {
+  justify-self: start;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.structuredOfferPage :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.structuredOfferLink {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.structuredOfferFields,
+.structuredOfferChoice {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.structuredOfferFields {
+  gap: 1rem;
+}
+
+.structuredOfferChoice legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.structuredOfferPanel {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.structuredOfferPanel > label,
+.structuredOfferColumns > label,
+.structuredOfferPage > label {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.structuredOfferPanel input,
+.structuredOfferPanel textarea,
+.structuredOfferPanel select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.structuredOfferPage .structuredOfferCheck {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  margin: 0;
+}
+
+.structuredOfferCheck input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+}
+
+.structuredOfferColumns,
+.structuredOfferFacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.structuredOfferFacts {
+  margin: 0;
+}
+
+.structuredOfferFacts dt {
+  font-weight: 800;
+}
+
+.structuredOfferFacts dd {
+  margin: 0.25rem 0 0;
+}
+
+.structuredOfferTier {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.structuredOfferTier p:first-of-type {
+  margin: 0.25rem 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.structuredOfferDrafts {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.structuredOfferDrafts li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.structuredOfferText,
+.structuredOfferContext {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.structuredOfferVersion {
+  text-transform: capitalize;
+}
+
+.structuredOfferPage [tabindex="-1"] {
+  scroll-margin-top: 6rem;
+}
+
+@media (min-width: 48rem) {
+  .structuredOfferColumns,
+  .structuredOfferFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .structuredOfferPage *,
+  .structuredOfferPage *::before,
+  .structuredOfferPage *::after {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
