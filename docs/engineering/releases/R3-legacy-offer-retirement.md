@@ -36,6 +36,11 @@ One offer path. Every offer is a structured offer with a fixed side (Pets or Peo
 
 Same as R1 and R2: a fresh read-only schema dump, a local rehearsal, a dry run listing exactly the R3 files, a manual backup, database first only where the running app is unaffected. Because R3 removes commands the R2 app uses, **the app switch (Codex) ships before or together with the removals**: removals apply only after the new app is live.
 
+## Progress
+
+- Step 1 (held branch `claude/r3-legacy-conversion`): `convert_legacy_offer` lets a business turn its own legacy offer into a structured draft in place, keeping the offer id, image, claims and history. The business sets the standard and certified benefits itself, because a legacy offer recorded one value for everyone and the certified tier is a pricing decision. Public programs and ended offers do not convert (#355 CLAUDE-14). Offers nobody converts are ended when the legacy path is removed (step 4).
+- Step 3 (held draft PR #366): `claim_structured_offer`, standard tier only.
+
 ## Founder decisions needed
 
 - What happens to legacy offers that survive the rebaseline: convert, or end.
