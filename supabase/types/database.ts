@@ -2546,6 +2546,7 @@ export type Database = {
           draft_revision: number
           eligibility_kind: string
           ends_at: string | null
+          event_id: string | null
           id: string
           offer_id: string
           per_pet_limit: number | null
@@ -2570,6 +2571,7 @@ export type Database = {
           draft_revision?: number
           eligibility_kind?: string
           ends_at?: string | null
+          event_id?: string | null
           id?: string
           offer_id: string
           per_pet_limit?: number | null
@@ -2594,6 +2596,7 @@ export type Database = {
           draft_revision?: number
           eligibility_kind?: string
           ends_at?: string | null
+          event_id?: string | null
           id?: string
           offer_id?: string
           per_pet_limit?: number | null
@@ -2614,6 +2617,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_versions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
           {
@@ -6981,7 +6991,11 @@ export type Database = {
         Returns: Json
       }
       public_structured_offers: {
-        Args: { p_market_side?: string; p_organization_id?: string }
+        Args: {
+          p_event_id?: string
+          p_market_side?: string
+          p_organization_id?: string
+        }
         Returns: {
           applicability: string[]
           availability_limit: number
@@ -6991,6 +7005,8 @@ export type Database = {
           details: string
           disclosure: string
           ends_at: string
+          event_id: string
+          event_title: string
           image_path: string
           market_side: string
           offer_id: string
