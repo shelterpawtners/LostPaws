@@ -657,6 +657,14 @@ for (const width of [390, 768, 1280]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await install(page);
     await startOffer(page, { side: "people", scope: "all" });
+    const help = page.getByRole("button", { name: "Help with merchant terms" });
+    await help.focus();
+    await page.keyboard.press("Enter");
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/Explain who can use the offer/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+    await expect(help).toBeFocused();
     await page
       .getByRole("combobox", { name: "Reward form" })
       .selectOption("doubled");

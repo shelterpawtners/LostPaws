@@ -32,6 +32,7 @@ import {
 } from "../lib/structured-offer-form";
 import { claimLimitFields } from "../lib/offer-claim-limits";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
+import { FieldHelp } from "./FieldHelp";
 
 export type ExistingOfferDraft = DraftRevision & {
   side: MarketSide;
@@ -464,15 +465,21 @@ export function StructuredOfferForm({
                 defaultValue={initialData?.details ?? ""}
               />
             </label>
-            <label>
-              Merchant terms
-              <textarea
-                name="terms"
-                required
-                rows={3}
-                defaultValue={initialData?.terms ?? ""}
-              />
-            </label>
+            <div>
+              <label>
+                Merchant terms
+                <textarea
+                  name="terms"
+                  required
+                  rows={3}
+                  defaultValue={initialData?.terms ?? ""}
+                />
+              </label>
+              <FieldHelp field="merchant terms">
+                Explain who can use the offer and any purchase, appointment or
+                location requirements.
+              </FieldHelp>
+            </div>
             <label>
               Redemption instructions{side === "pets" ? "" : " (optional)"}
               <textarea
