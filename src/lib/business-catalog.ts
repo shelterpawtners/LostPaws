@@ -27,9 +27,10 @@ export type CatalogItem = Pick<
   | "item_group_id"
   | "kind"
   | "revision"
+  | "sort_order"
   | "status"
   | "taxonomy_category_id"
-> & { sort_order: number };
+>;
 export type OrganizationMarketSide = Pick<
   Tables<"organization_market_sides">,
   "market_side" | "status"
@@ -190,18 +191,12 @@ export function moveCatalogItem(
   return reordered;
 }
 
-// #372 contract until catalog item order is in the generated types.
-export type CatalogReorderArgs = {
-  p_organization_id: string;
-  p_market_side: MarketSide;
-  p_item_group_id: string | null;
-  p_item_ids: string[];
-};
-export type CatalogReorderRow = { item_id: string; sort_order: number };
+type CatalogReorder = Functions["reorder_catalog_items"];
+export type CatalogReorderArgs = NullableCatalogArgs<CatalogReorder["Args"]>;
 
 export async function reorderCatalogItems(
   args: CatalogReorderArgs,
-): Promise<CatalogReorderRow[]> {
+): Promise<CatalogReorder["Returns"]> {
   if (!supabase) throw new Error("Catalog connection unavailable");
   const result = await supabase.rpc("reorder_catalog_items", args);
   if (result.error) throw result.error;
