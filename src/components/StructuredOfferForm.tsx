@@ -670,7 +670,7 @@ export function StructuredOfferForm({
           <StructuredOfferPreview preview={preview} />
           {canPublish && (
             <>
-              <label className="structuredOfferCheck">
+              <label className="structuredOfferCheck structuredOfferTermsCheck">
                 <input
                   type="checkbox"
                   checked={checkedTerms}

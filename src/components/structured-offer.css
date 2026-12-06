@@ -153,6 +153,13 @@
   scroll-margin-top: 6rem;
 }
 
+@media (width < 48rem) {
+  .structuredOfferTermsCheck {
+    /* Keep the full confirmation clear of the floating Back to top button. */
+    max-inline-size: calc(100% - 2.5rem);
+  }
+}
+
 @media (min-width: 48rem) {
   .structuredOfferColumns,
   .structuredOfferFacts {

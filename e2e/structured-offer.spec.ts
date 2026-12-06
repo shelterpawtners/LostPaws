@@ -668,6 +668,21 @@ for (const width of [390, 768, 1280]) {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(audit.violations).toEqual([]);
+    if (width === 390) {
+      const confirmation = preview.locator("label", {
+        has: page.getByRole("checkbox", {
+          name: /I confirm the merchant terms/,
+        }),
+      });
+      await confirmation.scrollIntoViewIfNeeded();
+      const backToTop = page.getByRole("button", { name: "Back to top" });
+      await expect(backToTop).toBeVisible();
+      const [labelBox, buttonBox] = await Promise.all([
+        confirmation.boundingBox(),
+        backToTop.boundingBox(),
+      ]);
+      expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(buttonBox!.x);
+    }
     await preview.screenshot({
       path: info.outputPath(`offer-preview-${width}.png`),
     });
