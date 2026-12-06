@@ -37,6 +37,8 @@ const exactTitles: Record<string, string> = {
   "/directory": "Partner directory",
   "/support": "Help and support",
   "/events": "Events",
+  "/royal-oak": "Royal Oak Locals",
+  "/royal-oak/animal-shelter": "Royal Oak Animal Shelter",
   "/dashboard": "My dashboard",
   "/business/catalog": "Business catalog",
   "/partner/offers": "Structured offer builder",

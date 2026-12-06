@@ -818,3 +818,46 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     expect(blocked).toEqual([]);
   });
 }
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Royal Oak resources fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/royal-oak");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Locals",
+    );
+    const main = page.getByRole("main");
+    expect(await layoutIssues(page)).toEqual([]);
+    await expect(
+      main.getByRole("link", { name: "City volunteer opportunities" }),
+    ).toHaveAttribute("href", "https://romi.gov/702/Volunteer");
+    const shelter = main.getByRole("link", {
+      name: "Explore Royal Oak Animal Shelter",
+    });
+    await shelter.focus();
+    await page.keyboard.press("Enter");
+    await expect(main).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Animal Shelter",
+    );
+    await expect(
+      main.getByRole("link", { name: "Official city shelter page" }),
+    ).toHaveAttribute("href", "https://romi.gov/362/Animal-Shelter");
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`royal-oak-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
