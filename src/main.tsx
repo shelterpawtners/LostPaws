@@ -89,6 +89,7 @@ import {
   mobileNavigationRole,
 } from "./components/MobileRoleNavigation";
 import "./components/u1-shell.css";
+import "./desktop-layout.css";
 import { LearnHub } from "./components/learn/LearnHub";
 import { LearnArticlePage } from "./components/learn/LearnArticlePage";
 import { FaqPage } from "./components/learn/FaqPage";
@@ -2294,7 +2295,7 @@ function Dashboard() {
           </div>
         </div>
       </section>
-      <section className="section shell">
+      <section className="section shell dashboardWorkspace">
         {!rolePending && !roleError && (
           <div className="dashboardRoleNav">
             <AccountSectionNav
