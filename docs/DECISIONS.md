@@ -587,6 +587,13 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** It ties adoption rewards to verified adoption, supports rehomed shelter pets and grieving families, and limits sharing and fraud.
 - **Consequence:** [Certified eligibility design](data/CERTIFIED-ELIGIBILITY-IF-05.md) is the specification. The build (database and app) needs a separate approval and comes after R3.
 
+### D-046 — Claude may start Codex within an approved milestone
+
+- **Status:** Owner-approved 2026-12-06 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7452456510)); revised the same day from a cloud-mention channel to the local Codex CLI
+- **Decision:** The AGENTS.md rule "keep automated agent execution disabled" has one exception: Claude, as solution architect, may start one Codex run at a time with the owner's local Codex CLI (`codex exec --approve-for-me`) and the standing line, within an approved milestone and on `integration` only. The `codex-autostart-off` label on #311 turns it off.
+- **Reason:** The owner asked that Claude be able to start Codex so the owner is not the bottleneck between agents. GitHub mentions only start Codex reviews, and a cloud run would lack the local database stack, so the local CLI is the channel.
+- **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each run uses the owner's ChatGPT Codex allowance and is logged on #355.
+
 ---
 
 ## Autonomous agent decisions (AD-)
