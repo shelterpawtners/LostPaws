@@ -101,7 +101,7 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     await signIn(page);
     await page.goto("/events");
     await page.getByRole("button", { name: /Add an event/ }).click();
-    await page.getByLabel("Who is it for?").selectOption("rave");
+    await page.getByLabel("Who is it for?").selectOption("human");
     await page.getByLabel("Title").fill(eventTitle);
     await page
       .getByLabel("Summary")
