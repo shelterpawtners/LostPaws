@@ -66,6 +66,7 @@ async function installCatalog(
     paused = false,
     staleOrder = false,
     refuseOrder = false,
+    incompleteOrder = false,
   } = {},
 ) {
   const sides: OrganizationMarketSide[] =
@@ -181,6 +182,12 @@ async function installCatalog(
             { code: "42501", message: "Internal scope details" },
             403,
           );
+          return true;
+        }
+        if (incompleteOrder) {
+          await json(route, [
+            { item_id: request.p_item_ids[0], sort_order: 0 },
+          ]);
           return true;
         }
         if (staleOrder) {
@@ -521,6 +528,24 @@ test("members can read saved order without reorder controls", async ({
     page.getByRole("list", { name: "Walking items" }).getByRole("heading"),
   ).toHaveText(["Zebra leash", "Amber harness", "Archived collar"]);
   await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
+});
+
+test("keeps the displayed catalog order when the server returns an incomplete reorder", async ({
+  page,
+}) => {
+  await installCatalog(page, {
+    active: true,
+    orderFixture: true,
+    incompleteOrder: true,
+  });
+  await page.goto(catalogPath);
+  await page.getByRole("button", { name: "Move Amber harness up" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "We couldn’t confirm the change.",
+  );
+  await expect(
+    page.getByRole("list", { name: "Walking items" }).getByRole("heading"),
+  ).toHaveText(["Zebra leash", "Amber harness", "Archived collar"]);
 });
 
 test.afterEach(() => {
