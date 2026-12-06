@@ -347,16 +347,21 @@ async function install(page: Page, options: Options = {}) {
       path === "/rest/v1/participant_roles"
     )
       return json(route, []);
-    if (path === "/rest/v1/events")
-      return json(route, {
+    if (path === "/rest/v1/events") {
+      const event = {
         id: eventId,
         organization_id: null,
         title: "Sample event",
-        status: "published",
+        status: "active",
         summary: "Fixture",
-        audience: "all",
+        audience: "pet",
+        category: "Adoption Event",
         starts_at: "2098-01-01T00:00:00Z",
-      });
+        published_at: "2026-01-01T00:00:00Z",
+      };
+      const query = new URL(req.url()).searchParams;
+      return json(route, query.has("id") ? event : [event]);
+    }
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))
@@ -700,6 +705,61 @@ for (const [backend, expected] of [
       page.getByRole("button", { name: "Get my code" }),
     ).toBeEnabled();
   });
+}
+
+for (const width of [390, 768, 1280]) {
+  test(
+    "event list and linked offers work by keyboard at " + width + "px",
+    async ({ page }, info) => {
+      await install(page, { eventOffer: true });
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/events");
+
+      const event = page.getByRole("link", {
+        name: "Sample event",
+        exact: true,
+      });
+      await expect(event).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Sample event" }),
+      ).toBeVisible();
+      const events = page.locator(".evPage");
+      expect(
+        await events.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      expect(
+        (await new AxeBuilder({ page }).include(".evPage").analyze())
+          .violations,
+      ).toEqual([]);
+      await event.press("Enter");
+
+      await expect(
+        page.getByRole("heading", { name: "Sample event", level: 1 }),
+      ).toBeVisible();
+      const offers = page.getByRole("region", {
+        name: "Offers for this event",
+      });
+      const link = offers.getByRole("link", { name: benefit });
+      await expect(link).toBeVisible();
+      await expect(page.getByRole("main")).toContainText("Pet event");
+      expect(
+        await events.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      expect(
+        (await new AxeBuilder({ page }).include(".evPage").analyze())
+          .violations,
+      ).toEqual([]);
+      await page.screenshot({
+        path: info.outputPath("event-detail-" + width + ".png"),
+        fullPage: true,
+      });
+      await link.press("Enter");
+      await expect(
+        page.getByRole("heading", { name: benefit, level: 1 }),
+      ).toBeVisible();
+    },
+  );
 }
 
 test("event links filter structured offers and a converted offer keeps its old URL", async ({
