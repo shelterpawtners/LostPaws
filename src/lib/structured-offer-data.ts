@@ -103,7 +103,7 @@ export async function readStructuredVersion(
   const version = await client
     .from("offer_versions")
     .select(
-      "id,offer_id,draft_revision,status,title,summary,details,terms,redemption_instructions,disclosure,starts_at,ends_at,source_url,event_id,per_user_limit,per_pet_limit,availability_limit",
+      "id,offer_id,draft_revision,status,title,summary,details,terms,redemption_instructions,disclosure,starts_at,ends_at,open_ended,source_url,event_id,per_user_limit,per_pet_limit,availability_limit",
     )
     .eq("id", versionId)
     .maybeSingle();
@@ -153,6 +153,7 @@ export async function readStructuredVersion(
     disclosure: row.disclosure,
     starts_at: row.starts_at,
     ends_at: row.ends_at,
+    open_ended: row.open_ended,
     destination_url: row.source_url,
     event_id: row.event_id,
     per_guardian_limit: row.per_user_limit,

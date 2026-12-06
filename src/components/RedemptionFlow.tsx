@@ -1,13 +1,20 @@
 import { ActionButton } from "./ActionButton";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import type { Database } from "../../supabase/types/database";
 import { supabase as db } from "../lib/supabase";
+
+type ValidatedClaim =
+  Database["public"]["Functions"]["validate_redemption_code"]["Returns"][number];
 
 export function RedemptionFlow() {
   const params = useParams(),
-    navigate = useNavigate(),
     [code, setCode] = useState(params.code || ""),
-    [claim, setClaim] = useState<any>(null),
+    [claim, setClaim] = useState<ValidatedClaim | null>(null),
+    [busy, setBusy] = useState(false),
+    [rateLimited, setRateLimited] = useState(false),
+    inFlight = useRef(false),
+    validatedCode = useRef(""),
     [status, setStatus] = useState(""),
     [scanning, setScanning] = useState(false),
     [referenceAmountMinor, setReferenceAmountMinor] = useState(""),
@@ -24,27 +31,64 @@ export function RedemptionFlow() {
     stream.current = null;
     setScanning(false);
   }
+  function clearValidation() {
+    validatedCode.current = "";
+    setClaim(null);
+  }
+
+  function showRateLimit(message: string) {
+    clearValidation();
+    setStatus(message);
+    setRateLimited(true);
+  }
+
   async function validate(value = code) {
-    if (!db || !value) return;
-    const { data, error } = await db.rpc("validate_redemption_code", {
-      p_code: value.trim(),
-    });
-    if (error || !data?.length) {
-      setClaim(null);
-      return setStatus(
-        error?.message ||
-          "Code is invalid, expired, used, or belongs to another Partner.",
-      );
+    if (!db || !value.trim() || inFlight.current || rateLimited) return;
+    clearValidation();
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      const { data, error } = await db.rpc("validate_redemption_code", {
+        p_code: value.trim(),
+      });
+      if (error?.hint === "too_many_attempts") {
+        showRateLimit(error.message);
+      } else if (error) {
+        setStatus("We could not validate the code. Please try again.");
+      } else if (!data?.[0]) {
+        setStatus("Check the code and try again.");
+      } else {
+        validatedCode.current = value.trim();
+        setClaim(data[0]);
+        setStatus("Valid claim. Confirm only after the offer was used.");
+      }
+    } finally {
+      setBusy(false);
+      inFlight.current = false;
     }
-    setClaim(data[0]);
-    setStatus("Valid claim. Confirm only after the offer was used.");
   }
   useEffect(() => {
-    if (params.code) void validate(params.code);
+    if (params.code) {
+      setCode(params.code);
+      void validate(params.code);
+    }
     return stopCamera;
   }, [params.code]);
+
+  useEffect(() => {
+    if (!rateLimited) return;
+    const timer = window.setTimeout(() => setRateLimited(false), 120_000);
+    return () => window.clearTimeout(timer);
+  }, [rateLimited]);
   async function confirm() {
-    if (!db || !claim) return;
+    if (
+      !db ||
+      !claim ||
+      !validatedCode.current ||
+      inFlight.current ||
+      rateLimited
+    )
+      return;
     if (
       !window.confirm(
         "Confirm this redemption? This marks the code as used and cannot be undone.",
@@ -64,16 +108,32 @@ export function RedemptionFlow() {
     if (customerAttestation)
       attribution.partner_customer_attestation = customerAttestation;
 
-    const { data, error } = await db.rpc("confirm_redemption", {
-      p_code: code.trim(),
-      p_location_id: null,
-      p_attribution: attribution,
-    });
-    if (error) return setStatus(error.message);
-    setClaim(null);
-    setStatus(
-      `Utilization confirmed. Record ${data}. Captured amounts are candidate savings context, not a verified savings total.`,
-    );
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      const { data, error } = await db.rpc("confirm_redemption", {
+        p_code: validatedCode.current,
+        p_location_id: null,
+        p_attribution: attribution,
+      });
+      if (error?.hint === "too_many_attempts") {
+        showRateLimit(error.message);
+      } else if (error?.hint === "code_invalid") {
+        clearValidation();
+        setStatus("Validate the code again before confirming utilization.");
+      } else if (error) {
+        setStatus(error.message);
+      } else {
+        clearValidation();
+        setCode("");
+        setStatus(
+          `Utilization confirmed. Record ${data}. Captured amounts are candidate savings context, not a verified savings total.`,
+        );
+      }
+    } finally {
+      setBusy(false);
+      inFlight.current = false;
+    }
   }
   async function scan() {
     if (!navigator.mediaDevices || !("BarcodeDetector" in window))
@@ -106,7 +166,6 @@ export function RedemptionFlow() {
           }
           setCode(value);
           stopCamera();
-          navigate(`/redeem/${value}`, { replace: true });
           await validate(value);
           return;
         }
@@ -129,7 +188,11 @@ export function RedemptionFlow() {
         Scan/open → validate → confirm. No customer search or re-entry.
       </p>
       <div className="panel">
-        <button className="btn quiet" onClick={scan}>
+        <button
+          className="btn quiet"
+          onClick={scan}
+          disabled={scanning || busy || rateLimited}
+        >
           Scan QR with camera
         </button>
         {scanning && (
@@ -146,23 +209,40 @@ export function RedemptionFlow() {
             </button>
           </div>
         )}
-        <label>
-          Manual redemption code
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
-        <button
-          className="btn quiet"
-          onClick={() => {
-            navigate(`/redeem/${code.trim()}`, { replace: true });
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
             void validate();
           }}
         >
-          Validate code
-        </button>
+          <label>
+            Manual redemption code
+            <input
+              value={code}
+              disabled={busy || rateLimited}
+              onChange={(event) => {
+                setCode(event.target.value);
+                clearValidation();
+                setStatus("");
+              }}
+              aria-describedby="redemption-code-help"
+              autoCapitalize="characters"
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </label>
+          <p id="redemption-code-help">
+            Enter the code shown by the Guardian. Hyphens and spaces are
+            optional.
+          </p>
+          <button
+            className="btn quiet"
+            type="submit"
+            disabled={!code.trim() || busy || rateLimited}
+          >
+            Validate code
+          </button>
+        </form>
         {claim && (
           <div className="card">
             <h2>{claim.offer_title}</h2>
@@ -258,7 +338,12 @@ export function RedemptionFlow() {
                 </select>
               </label>
             </fieldset>
-            <ActionButton variant="publish" className="btn" onClick={confirm}>
+            <ActionButton
+              variant="publish"
+              className="btn"
+              onClick={confirm}
+              disabled={busy || rateLimited}
+            >
               Confirm utilization
             </ActionButton>
           </div>

@@ -67,6 +67,9 @@ export function StructuredOfferForm({
   finish: () => void;
 }) {
   const initialData = initial?.data ?? template?.data;
+  const [endChoice, setEndChoice] = useState(
+    initialData?.ends_at ? "date" : initialData?.open_ended ? "open" : "",
+  );
   const [eventId, setEventId] = useState(initialData?.event_id ?? "");
   const [events, setEvents] = useState<{ id: string; title: string }[]>([]);
   const [eventRead, setEventRead] = useState<"loading" | "ready" | "failed">(
@@ -164,7 +167,7 @@ export function StructuredOfferForm({
 
   useEffect(() => {
     if (editor.current) setFormValues(new FormData(editor.current));
-  }, [side, scope, reward, kind, rewardPick]);
+  }, [side, scope, reward, kind, rewardPick, endChoice]);
 
   const missing = [
     !side && "Select a market side.",
@@ -182,20 +185,6 @@ export function StructuredOfferForm({
       !formValues?.getAll("itemIds").length &&
       "Choose at least one active catalog item.",
     (!reward || !kind) && "Choose a reward form and benefit type.",
-    reward &&
-      kind &&
-      formValues &&
-      "error" in
-        makeStructuredDraft({
-          form: formValues,
-          side: side || "people",
-          scopeKind: scope,
-          rewardForm: reward,
-          benefitKind: kind,
-          initial: initialData,
-          partial: true,
-        }) &&
-      "Check the benefit and optional details for invalid values.",
   ].filter((item): item is string => Boolean(item));
 
   if (!missing.length && side && formValues) {
@@ -592,6 +581,41 @@ export function StructuredOfferForm({
                 aria-labelledby="structured-terms-title"
               >
                 <h2 id="structured-terms-title">Offer details and terms</h2>
+                <fieldset className="structuredOfferChoice">
+                  <legend>Offer expiration</legend>
+                  <label className="structuredOfferCheck">
+                    <input
+                      type="radio"
+                      name="endChoice"
+                      value="date"
+                      checked={endChoice === "date"}
+                      onChange={() => setEndChoice("date")}
+                    />
+                    Set an end date
+                  </label>
+                  <label className="structuredOfferCheck">
+                    <input
+                      type="radio"
+                      name="endChoice"
+                      value="open"
+                      checked={endChoice === "open"}
+                      onChange={() => setEndChoice("open")}
+                    />
+                    No expiration
+                  </label>
+                  <label hidden={endChoice !== "date"}>
+                    End date and time
+                    <input
+                      name="end"
+                      type="datetime-local"
+                      defaultValue={localOfferDate(initialData?.ends_at)}
+                    />
+                  </label>
+                  <FieldHelp field="offer expiration">
+                    End dates use your device's time zone. Choose No expiration
+                    for an offer without a scheduled end.
+                  </FieldHelp>
+                </fieldset>
                 <label>
                   Offer title
                   <input
@@ -748,20 +772,10 @@ export function StructuredOfferForm({
                       defaultValue={localOfferDate(initialData?.starts_at)}
                     />
                   </label>
-                  <label>
-                    Ends (optional)
-                    <input
-                      name="end"
-                      type="datetime-local"
-                      defaultValue={localOfferDate(initialData?.ends_at)}
-                    />
-                  </label>
                 </div>
                 <p>
-                  Dates use this device’s time zone (
-                  {Intl.DateTimeFormat().resolvedOptions().timeZone}). Leave the
-                  start blank to start when published, or the end blank for no
-                  set end date.
+                  Start dates use your device's time zone. Leave the start blank
+                  to begin when published.
                 </p>
               </section>
             </div>

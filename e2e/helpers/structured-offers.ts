@@ -8,6 +8,7 @@ export async function fillStructuredOffer(
   await page.getByRole("button", { name: "Create structured offer" }).click();
   await page.getByRole("combobox", { name: "Market side" }).selectOption(side);
   await page.getByLabel("Offer scope").selectOption("all");
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByLabel("Reward form").selectOption("greater_value");
   await page.getByLabel("Benefit type").selectOption("percent_off");
   await page.getByLabel("Standard discount (%)").fill("10");

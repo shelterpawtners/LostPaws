@@ -389,7 +389,12 @@ function BusinessOffers({
             selection.kind === "duplicate" && existing
               ? {
                   side: existing.side,
-                  data: { ...existing.data, starts_at: null, ends_at: null },
+                  data: {
+                    ...existing.data,
+                    starts_at: null,
+                    ends_at: null,
+                    open_ended: false,
+                  },
                 }
               : undefined
           }

@@ -24,6 +24,7 @@ export default defineConfig({
     "business-catalog.spec.ts",
     "structured-offer.spec.ts",
     "event-field-help.spec.ts",
+    "redemption-entry.spec.ts",
     "r4-responsive-layout.spec.ts",
   ],
   outputDir: "../test-results",

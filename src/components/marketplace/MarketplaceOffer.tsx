@@ -61,7 +61,7 @@ function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
               Ends <time dateTime={offer.ends_at}>{date(offer.ends_at)}</time>
             </>
           ) : (
-            "No end date listed"
+            "No expiration"
           )}
         </span>
       </div>
@@ -125,7 +125,21 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const code = useRef<HTMLElement>(null);
   const [message, setMessage] = useState("");
+  const [photo, setPhoto] = useState("");
   useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (!supabase || !claim.pet_photo_path) return;
+    let current = true;
+    void supabase.storage
+      .from("pet-photos")
+      .createSignedUrl(claim.pet_photo_path, 300)
+      .then(({ data, error }) => {
+        if (current && !error) setPhoto(data?.signedUrl ?? "");
+      });
+    return () => {
+      current = false;
+    };
+  }, [claim.pet_photo_path]);
 
   async function copy() {
     try {
@@ -147,6 +161,30 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
         Your private code
       </h2>
       <p>This code is shown once. Copy it before leaving this page.</p>
+
+      <div className="marketClaimDetails">
+        {photo && <img src={photo} alt="" onError={() => setPhoto("")} />}
+        <div>
+          {claim.pet_name && (
+            <p>
+              Pet: <strong>{claim.pet_name}</strong>
+            </p>
+          )}
+          {claim.offer_ends_at ? (
+            <p>
+              Offer ends{" "}
+              <time dateTime={claim.offer_ends_at}>
+                {new Date(claim.offer_ends_at).toLocaleDateString(undefined, {
+                  dateStyle: "medium",
+                })}
+              </time>
+              .
+            </p>
+          ) : (
+            claim.offer_open_ended && <p>Offer has no expiration.</p>
+          )}
+        </div>
+      </div>
       <p>The code contains no name, email, or pet information.</p>
       <div className="marketCodeRow">
         <code ref={code}>{claim.redeem_code}</code>

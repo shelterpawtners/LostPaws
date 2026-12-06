@@ -51,6 +51,7 @@ export async function publishOfferFixture(
       p_request_id: randomUUID(),
       p_draft: {
         title,
+        open_ended: true,
         summary: "Structured offer fixture for browser QA.",
         terms: "Offer test terms.",
         redemption_instructions: "Show the private code.",
