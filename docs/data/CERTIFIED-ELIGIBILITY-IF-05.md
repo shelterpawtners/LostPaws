@@ -155,7 +155,55 @@ This document is the database half of the IF-05 design pass. Codex adds the scre
 9. **Administrator queue (E2).** The review screen for shelter confirmations from unknown contacts, next to the existing adoption-evidence queue, including "approve this shelter contact for the future".
 10. **Accessibility.** Tier and certification states must be conveyed in text, not colour alone, at phone, tablet and desktop widths.
 
-## 6. Build plan after approval (not authorized by this document)
+## 7. App design for the screen and claim-flow questions
+
+These screens use the [D-045 decisions](../DECISIONS.md#d-045--certified-eligibility-at-claim-time-if-05-design). The public offer defines its benefits and terms. Only an authenticated server preview evaluates the selected pet for this offer, and the claim operation applies the tier and writes claim evidence.
+
+### 1. Preview the tier on the offer detail
+
+Place the signed-in claim panel after the offer's dates and terms. Show the selected pet, applied tier, and concrete benefit together immediately above the claim button. For example: **Bella · Certified benefit · 20% off** or **Standard benefit · 10% off**. Keep the offer's two published benefits labeled for comparison. Use the same benefit formatter for published, previewed, and claimed values.
+
+Reload the preview when the offer version, selected pet, or session changes. While it loads, clear the previous result and disable claiming. On error, keep the choice and show a retry. A business change to the offer or a change in eligibility can occur after preview. The build needs a server contract to refuse a claim when the applied tier, benefit, or offer terms differ from the accepted preview. On that refusal, refresh the preview and ask the Guardian to review the new result before submitting again. The receipt always shows the tier and value recorded on the successful claim.
+
+### 2. Let the Guardian pick the pet
+
+Use one labeled, keyboard-accessible radio group in the claim panel. Start with no pet selected. On offers with a standard tier, include **Claim without a pet** when the offer's other rules allow it, and let a Guardian pick an eligible active pet even if the preview applies the standard tier. On certified-only offers, require a pet and show available pets first. List unavailable pets with the plain reason and any relevant action in a separate text list within the picker so the explanation and link remain reachable. A deceased pet appears only on People-side offers during a server-confirmed transition for this Guardian. Other pet choices come from the signed-in Guardian's active relationships. The app uses the server result for each choice's availability on this offer.
+
+For unverified adoption, link the primary Guardian to **Adoption evidence** in that pet's private Passport. For pending evidence, show **Review pending** and link to its status. For co-Guardians, explain that the primary Guardian can submit evidence. Transfer pauses and other reasons have their own copy and do not point to evidence submission.
+
+### 3. Explain certified-only eligibility before sign-in
+
+Public cards and detail show **Certified shelter pets only**, the value, and the offer terms. Signed-out detail offers **Sign in to check eligibility**, returning to the same public offer after sign-in without putting a pet ID or eligibility information in the return URL. When none of the Guardian's pets can claim, explain why and show the applicable Passport action. When the Guardian has no pet, link to the existing Passport start flow. Use copy such as **Adoption verification can make your pet eligible for certified offers. Each offer has its own terms and availability.** Keep the offer view usable when no claim action is available.
+
+### 4. Label adoption verification on the pet
+
+Use **Certified Shelter Pet** next to the pet's identity on the private Passport and private Guardian pet card when the server confirms canonical adoption verification. Pair the badge with **Shelter adoption verified** in the Passport, near Adoption evidence, so the scope is clear. A separate claim message explains any offer-specific restrictions, including the transfer pause. Public offer cards label the **Certified benefit** or **Certified shelter pets only** and contain no pet verification status.
+
+### 5. Give a date for the transfer pause
+
+In the new primary Guardian's private claim preview, show **Bella’s certified benefit is on hold until {{date}} after a guardianship transfer.** Display the server-supplied end date in the Guardian's locale. Show and permit the standard benefit when that offer has one and the server allows it. A certified-only offer remains unavailable until the preview confirms eligibility. The Passport can still show that the adoption was verified.
+
+### 6. Keep the transition message quiet
+
+Show a short note in the Guardian's private Passport lifecycle section and inline in the claim panel after they choose the pet. Use **Household access continues through {{date}}. You can still use Bella’s certified benefit on eligible People offers.** On Pets offers, explain the scope in the unavailable state only when it helps the Guardian understand an existing selection or deep link. Use the server's transition dates and eligibility decision for the current Guardian. Omit promotional treatment, automatic Marketplace navigation, and countdowns.
+
+### 7. Explain revocation and keep existing claims visible
+
+In the private Passport adoption section, replace the badge with **Adoption verification removed** once the server reports revocation. Explain that open claims still apply under their original terms. The current offer preview shows the standard tier when available or the certified-only refusal. Existing claim details continue to show the tier, value, and expiry captured when the claim was made. Provide **Contact Adoption Support** through the existing Support page for a private review request. The primary Guardian can submit new evidence through the existing Passport flow when allowed. The support link carries no adoption data or document attachments.
+
+### 8. Show the recorded value at the counter
+
+In the authorized redemption screen, place the recorded benefit value and its item or scope next to the redemption status, before the confirmation control. Show **Certified Shelter Pet: yes** and **Applied tier: Certified** for a certified claim, or **Applied tier: Standard** for a standard claim. Use the claim snapshot so a later change to the offer or pet does not change what the business honors. Keep pet and adoption identity, the verification source, dates, documents, and transition or transfer information out of the business eligibility payload and screen.
+
+### 9. Review unknown shelter contacts in Administration
+
+Add a **Shelter confirmations needing review** queue next to **Pending adoption evidence**, using the same administrator access and review patterns. Show the submitted shelter/contact and the confirmation needed for the review. Allow the administrator to verify this adoption or decline it with a reason. When verifying, show a separate, unchecked **Approve this shelter contact for future confirmations** control with the exact organization or contact scope to be trusted. Explain its effect and require explicit confirmation before that approval. The server authorizes and audits both decisions, and the screen acknowledges each saved outcome. The build requires an approved contact-management contract before that option can be enabled.
+
+### 10. Verify accessibility and responsive behavior
+
+Keep the pet choice, preview, and action in that order at 390, 768, and 1280 px. Stack benefit tiles on narrow screens when needed and preserve their labels and reading order. Use text for tiers, verification, unavailability, and the difference between preview and recorded claim. Announce preview changes politely, put refusal text beside the affected control, and keep focus on the selection for background updates. Move focus to the result heading after a final claim and offer keyboard access to retry, verify, and return actions. Verify keyboard operation, visible focus, wrapping and zoom, scoped axe, and reduced motion at all three widths. Exercise signed-out return, multi-pet selection, stale or refused preview, claim refusal, and completed redemption with intercepted tests. Verify signed-in preview-to-claim and admin authorization against a disposable local replay before a future release.
+
+## 8. Build plan after approval (not authorized by this document)
 
 1. **Database (Claude):** the certification helper, the evidence columns, the claim update, the approved-contact list (E2), the co-Guardian cap and the transfer pause, with pgTAP. On a held branch after R3's claim packet.
 2. **App (Codex):** a certified badge and tier preview on the offer, pet choice on claim, and the administrator review queue for E2.
