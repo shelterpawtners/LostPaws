@@ -210,7 +210,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     const card = page.locator(".offerCard", { hasText: offerTitle });
     await expect(card).toBeVisible();
     await card.getByRole("heading").getByRole("link").click();
-    await expect(page).toHaveURL(/\/offers\/[0-9a-f-]+$/i);
+    await expect(page).toHaveURL(/\/offers\/structured\/[0-9a-f-]+$/i);
     const offerUrl = page.url();
     await page.getByRole("button", { name: "Get my code" }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
