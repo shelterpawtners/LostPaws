@@ -1,5 +1,4 @@
 export type AccountType = "guardian" | "shelter" | "petbiz" | "rave_vendor";
-export type MarketChannel = "pet" | "rave" | "shared";
 export const accountRegistrationPath = (type: AccountType) =>
   `/register?type=${type}`;
 export const legacyRegistrationTarget =

@@ -77,18 +77,16 @@ async function install(
     refusePublish = false,
     staleSave = false,
     role = "owner",
-    legacy = false,
-    refuseConversion = false,
     refuseListOnce = false,
+    endedLegacyRow = false,
     refuseCreateOnce = false,
     createDelay,
   }: {
     refusePublish?: boolean;
     staleSave?: boolean;
     role?: string;
-    legacy?: boolean;
-    refuseConversion?: boolean;
     refuseListOnce?: boolean;
+    endedLegacyRow?: boolean;
     refuseCreateOnce?: boolean;
     createDelay?: Promise<void>;
   } = {},
@@ -101,7 +99,6 @@ async function install(
   let status = "draft";
   let offerStatus: ManagedOffer["status"] = "draft";
   let imagePath: string | null = null;
-  let hasLegacy = legacy;
   const requests: string[] = [];
   const requestIds: string[] = [];
   await mockBackend(page, async (route, url, method) => {
@@ -155,47 +152,43 @@ async function install(
             );
             return true;
           }
-          if (
-            hasLegacy &&
-            !query.get("select")?.includes("offer_market_sides(")
-          ) {
-            await json(
-              route,
-              {
-                code: "42703",
-                message: "column offers.market_side does not exist",
-              },
-              400,
-            );
-            return true;
-          }
           const current: Omit<ManagedOffer, "side"> = {
             id: offerId,
-            title: draft.title ?? "Legacy grooming special",
-            status: hasLegacy ? "active" : offerStatus,
-            classification: "partner_published",
+            title: draft.title ?? "Untitled offer",
+            status: offerStatus,
             image_path: imagePath,
             current_version_id: versionId,
             versions: [
               {
                 id: versionId,
-                title: draft.title ?? "Legacy grooming special",
+                title: draft.title ?? "Untitled offer",
                 version_number: 1,
-                status: hasLegacy
-                  ? "published"
-                  : (status as ManagedOffer["versions"][number]["status"]),
+                status: status as ManagedOffer["versions"][number]["status"],
                 ends_at: null,
               },
             ],
           };
-          await json(
-            route,
-            hasLegacy
-              ? [{ ...current, offer_market_sides: null }]
-              : revision
-                ? [{ ...current, market_side: side }]
-                : [],
-          );
+          expect(query.get("select")).toContain(",market_side,");
+          const rows = revision
+            ? [
+                {
+                  ...current,
+                  market_side: side,
+                  scopes: draft.scope ? [draft.scope] : [],
+                },
+              ]
+            : [];
+          if (endedLegacyRow) {
+            rows.push({
+              ...current,
+              id: "17000000-0000-4000-8000-000000000312",
+              title: "Retired seasonal offer",
+              status: "expired",
+              market_side: "pets",
+              scopes: [],
+            });
+          }
+          await json(route, rows);
           return true;
         }
         case "offer_versions":
@@ -303,39 +296,6 @@ async function install(
             version_number: 1,
             draft_revision: revision,
             changed: true,
-          },
-        ]);
-        return true;
-      }
-      case "convert_legacy_offer": {
-        const request: StructuredOfferOperations["convert_legacy_offer"]["args"] =
-          args;
-        expect(request.p_offer_id).toBe(offerId);
-        if (refuseConversion) {
-          await json(
-            route,
-            { code: "42501", message: "Offer not found or not authorized" },
-            403,
-          );
-          return true;
-        }
-        hasLegacy = false;
-        side = request.p_market_side;
-        draft = {
-          title: "Legacy grooming special",
-          summary: "Existing offer text",
-          terms: "Existing appointment terms",
-          scope: { kind: "all" },
-          applicability: "online",
-        };
-        revision = 1;
-        offerStatus = "suspended";
-        await json(route, [
-          {
-            offer_id: offerId,
-            offer_version_id: versionId,
-            version_number: 1,
-            draft_revision: revision,
           },
         ]);
         return true;
@@ -725,87 +685,6 @@ for (const width of [390, 768, 1280]) {
   });
 }
 
-for (const width of [390, 768, 1280]) {
-  test(`opens a converted business offer as a draft at ${width}px`, async ({
-    page,
-  }, info) => {
-    await page.setViewportSize({ width, height: 950 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const fixture = await install(page, { legacy: true });
-    await page.goto(path);
-    const move = page.locator("summary").filter({
-      hasText: "Move Legacy grooming special to the new offer format",
-    });
-    await move.press("Enter");
-    const sides = page.getByRole("combobox", {
-      name: "Market side for Legacy grooming special",
-    });
-    await expect(sides).toBeVisible();
-    await sides.selectOption("people");
-    await page
-      .getByRole("button", { name: "Move to the new offer format" })
-      .press("Enter");
-    await expect(page.getByLabel("Offer title")).toHaveValue(
-      "Legacy grooming special",
-    );
-    await expect(
-      page.getByRole("textbox", { name: "Merchant terms", exact: true }),
-    ).toHaveValue("Existing appointment terms");
-    await expect(
-      page.getByRole("region", { name: "Market side and catalog" }),
-    ).toContainText("Market side People");
-    await expect(
-      page.getByRole("combobox", { name: "Market side", exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("combobox", { name: "Offer scope" }),
-    ).toHaveValue("all");
-    expect(fixture.requests).toEqual(["convert_legacy_offer"]);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(width);
-    expect(
-      (await new AxeBuilder({ page }).include(".structuredOfferPage").analyze())
-        .violations,
-    ).toEqual([]);
-    await expect(page.locator(".structuredOfferPage button").first()).toHaveCSS(
-      "transition-duration",
-      "0s",
-    );
-    await page.screenshot({
-      path: info.outputPath(`r3-converted-draft-${width}.png`),
-      fullPage: true,
-      animations: "disabled",
-    });
-  });
-}
-
-test("shows a refused conversion and leaves the legacy offer available to retry", async ({
-  page,
-}) => {
-  const fixture = await install(page, { legacy: true, refuseConversion: true });
-  await page.goto(path);
-  await page
-    .getByText("Move Legacy grooming special to the new offer format", {
-      exact: true,
-    })
-    .click();
-  await page
-    .getByRole("combobox", { name: "Market side for Legacy grooming special" })
-    .selectOption("pets");
-  await page
-    .getByRole("button", { name: "Move to the new offer format" })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "your role can’t make this change",
-  );
-  await expect(page.getByLabel("Offer title")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Move to the new offer format" }),
-  ).toBeEnabled();
-  expect(fixture.requests).toEqual(["convert_legacy_offer"]);
-});
-
 test("manages cover media, a separate duplicate, pause, resume, and a live revision", async ({
   page,
 }) => {
@@ -872,6 +751,15 @@ test("requires a separate confirmation to end an offer", async ({ page }) => {
   await expect(
     page.getByRole("status").filter({ hasText: "Offer ended." }),
   ).toBeVisible();
+});
+
+test("keeps retired rows out of structured management", async ({ page }) => {
+  await install(page, { endedLegacyRow: true });
+  await page.goto(path);
+  await expect(page.getByText("No structured offers yet.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Retired seasonal offer" }),
+  ).toHaveCount(0);
 });
 
 test("retries a refused offer list", async ({ page }) => {

@@ -1,15 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  businessCatalogPath,
-  marketSideNames,
-  type MarketSide,
-} from "../lib/business-catalog";
-import {
-  canConvertOffer,
-  currentOfferVersion,
-  type ManagedOffer,
-} from "../lib/managed-offers";
+import { marketSideNames, type MarketSide } from "../lib/business-catalog";
+import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
 import { MediaUpload } from "./MediaUpload";
 
@@ -22,7 +13,6 @@ export function BusinessOfferActions({
   open,
   revise,
   changeStatus,
-  convert,
 }: {
   offer: ManagedOffer;
   organizationId: string;
@@ -36,9 +26,7 @@ export function BusinessOfferActions({
   ) => void;
   revise: (side: MarketSide) => void;
   changeStatus: (action: "pause" | "resume" | "end") => void;
-  convert: (side: MarketSide) => void;
 }) {
-  const [marketSide, setMarketSide] = useState<MarketSide | "">("");
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [image, setImage] = useState(offer.image_path ?? "");
   const current = currentOfferVersion(offer);
@@ -46,57 +34,6 @@ export function BusinessOfferActions({
   const side = offer.side;
   const title =
     current?.title || draft?.title || offer.title || "Untitled offer";
-
-  if (!side) {
-    if (!canWrite || !canConvertOffer(offer)) return null;
-    return (
-      <li className="panel structuredOfferPanel">
-        <h3>{title}</h3>
-        <details>
-          <summary>Move {title} to the new offer format</summary>
-          <p>
-            Keep this offer’s link, cover photo and claim history. A live offer
-            pauses until you publish its structured replacement.
-          </p>
-          {activeSides.length ? (
-            <form
-              className="structuredOfferPanel"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (marketSide && activeSides.includes(marketSide))
-                  convert(marketSide);
-              }}
-            >
-              <label>
-                Market side for {title}
-                <select
-                  required
-                  value={marketSide}
-                  onChange={(event) =>
-                    setMarketSide(event.target.value as MarketSide | "")
-                  }
-                >
-                  <option value="">Choose a market side</option>
-                  {activeSides.map((activeSide) => (
-                    <option key={activeSide} value={activeSide}>
-                      {marketSideNames[activeSide]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button className="btn" disabled={busy || !marketSide}>
-                Move to the new offer format
-              </button>
-            </form>
-          ) : (
-            <Link to={businessCatalogPath}>
-              Activate a market side to move this offer
-            </Link>
-          )}
-        </details>
-      </li>
-    );
-  }
 
   const ended = offer.status === "expired";
   const published = current && current.status !== "draft";

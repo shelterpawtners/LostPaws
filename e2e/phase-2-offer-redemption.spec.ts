@@ -1,15 +1,22 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import type { Database } from "../supabase/types/database";
 import {
-  offerCard,
-  clickOfferOverflowAction,
-  openOfferDetailGroups,
-  openYourOffers,
-  pickOffer,
-} from "./helpers/offers";
+  fillStructuredOffer,
+  managedOfferRow,
+  publicOfferCard,
+  publishStructuredOffer,
+  saveStructuredOffer,
+} from "./helpers/structured-offers";
+
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const offerTitle = `Playwright welcome offer ${runSuffix}`;
+const destination =
+  "https://www.etsy.com/listing/123456789/playwright-demo-item";
+const offerTerms = "Demo only. One claim per guardian.";
 const journeyOfferTitle = `Playwright persistence check ${runSuffix}`;
+const vendorEmail = "structured-redemption-" + runSuffix + "@example.invalid";
+const vendorPassword = "StructuredOffer-TestOnly9!";
 const partnerOrganizationName = `Playwright real Partner ${runSuffix}`;
 
 test.describe.serial("Phase 2 offer and redemption journey", () => {
@@ -30,10 +37,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     expect(supabaseUrl).toBeTruthy();
     expect(supabaseKey).toBeTruthy();
 
-    const partnerDb = createClient(supabaseUrl!, supabaseKey!);
-    const signInResult = await partnerDb.auth.signInWithPassword({
-      email: "partner-admin@example.invalid",
-      password: "Demo-only-Partner!",
+    const partnerDb = createClient<Database>(supabaseUrl!, supabaseKey!);
+    const signInResult = await partnerDb.auth.signUp({
+      email: vendorEmail,
+      password: vendorPassword,
     });
     expect(signInResult.error).toBeNull();
     const userId = signInResult.data.user?.id;
@@ -73,7 +80,13 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       });
     expect(organizationError).toBeNull();
     expect(organizationId).toBeTruthy();
-    partnerOrganizationId = organizationId as string;
+    partnerOrganizationId = organizationId!;
+    const activated = await partnerDb.rpc("set_organization_market_side", {
+      p_organization_id: partnerOrganizationId,
+      p_market_side: "pets",
+      p_action: "activate",
+    });
+    expect(activated.error).toBeNull();
 
     const { data: createdOrganization, error: createdOrganizationError } =
       await partnerDb
@@ -88,264 +101,106 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     });
   });
 
-  test("Partner creates, previews, and publishes an offer", async ({
+  async function openOfferManager(page: Page) {
+    await page.goto("/partner/offers");
+    await page
+      .getByLabel("Business", { exact: true })
+      .selectOption(partnerOrganizationId);
+  }
+
+  test("Partner creates a structured offer, validates its link and publishes it", async ({
     page,
   }) => {
-    await signIn(page, "partner-admin@example.invalid", "Demo-only-Partner!");
-    await page.goto("/business");
-    const organization = page.getByLabel("Organization");
-    await expect(organization).toContainText(partnerOrganizationName, {
-      timeout: 15_000,
+    await signIn(page, vendorEmail, vendorPassword);
+    await openOfferManager(page);
+    await fillStructuredOffer(page, {
+      side: "pets",
+      title: offerTitle,
+      terms: offerTerms,
     });
-    await organization.selectOption(partnerOrganizationId);
-    await expect(page.getByTestId("partner-profile-save-status")).toHaveText(
-      /^(draft|published|unpublished)$/i,
-      { timeout: 15_000 },
+    await page.getByLabel("Claims per Guardian (optional)").fill("1");
+    const link = page.getByLabel("Destination link (optional)");
+    await link.fill("http://insecure.example.com/listing");
+    await page.getByRole("button", { name: "Save and preview" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Enter a destination link beginning with https://.",
     );
-    await page
-      .getByLabel("Public description")
-      .fill(
-        "A focused Playwright Partner profile for the marketplace golden path.",
-      );
-    await page.getByLabel("Public email").fill("partner@example.invalid");
-    await page.getByLabel("How customers are served").selectOption("online");
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByTestId("partner-profile-save-status")).toContainText(
-      "Saved as a private draft",
-    );
-    await page.reload();
-    await expect(organization).toHaveValue(partnerOrganizationId);
-    await expect(page.getByLabel("Public description")).toHaveValue(
-      "A focused Playwright Partner profile for the marketplace golden path.",
-    );
-    await expect(page.getByLabel("Public email")).toHaveValue(
-      "partner@example.invalid",
-    );
-    await page
-      .getByRole("button", { name: "Publish profile", exact: true })
-      .click();
-    await expect(page.getByTestId("partner-profile-save-status")).toContainText(
-      "Published.",
-    );
-
-    await page.goto("/partner/offers");
-    const offerOrganization = page
-      .locator(".offerTopBar")
-      .getByRole("combobox")
-      .first();
-    await expect(offerOrganization).toContainText(partnerOrganizationName, {
-      timeout: 15_000,
-    });
-    await offerOrganization.selectOption(partnerOrganizationId);
-    await expect(page.getByTestId("marketplace-profile-state")).toContainText(
-      "Marketplace profile: published",
-    );
-    await page.getByLabel("Title").fill(offerTitle);
-    await page
-      .getByLabel("Deal / description")
-      .fill("A test-only Partner offer with clear terms.");
-    await openOfferDetailGroups(page, [
-      "Dates & limits",
-      "Event & link",
-      "Terms & redemption",
-      "Extra images",
-    ]);
-    await page
-      .getByLabel("Terms and conditions")
-      .fill("Demo only. One claim per guardian.");
-    await page
-      .getByLabel("How customers use it")
-      .fill("Show the private code at checkout.");
-    await page.getByLabel("Per-user limit").fill("1");
-
-    // Issue #155: a non-https product link is rejected client-side before
-    // ever reaching the RPC.
-    await page
-      .getByLabel("Product / store link")
-      .fill("http://insecure.example.com/listing");
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Product/store link must be a valid https:// URL",
-    );
-
-    await page
-      .getByLabel("Product / store link")
-      .fill("https://www.etsy.com/listing/123456789/playwright-demo-item");
-    await page
-      .getByLabel("Product label override")
-      .fill("Playwright Demo Enamel Pin");
-    await page
-      .getByLabel("Call-to-action button text")
-      .fill("Shop the Etsy listing");
-    await page
-      .getByLabel("Product images")
-      .fill(
-        "https://images.example.invalid/pin-front.jpg\nhttps://images.example.invalid/pin-back.jpg",
-      );
-
-    await page.getByRole("button", { name: "More actions" }).click();
-    await page.getByRole("button", { name: "Preview" }).click();
-    await expect(page.getByText("Preview · all pets")).toBeVisible();
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
-    await page.getByRole("button", { name: "Save & publish" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
-    await expect(
-      page.getByRole("link", { name: "View in Marketplace" }),
-    ).toBeVisible();
+    await link.fill(destination);
+    const preview = await saveStructuredOffer(page);
+    await expect(preview).toContainText(offerTerms);
+    await expect(preview).toContainText("10% off");
+    await publishStructuredOffer(page);
+    await page.goto("/marketplace?channel=pet");
+    await expect(publicOfferCard(page, offerTitle)).toContainText("Pets");
   });
 
-  test("Issue #250: vendor offer survives reload, publishes clearly, appears live in Marketplace, and stays editable", async ({
+  test("Issue #250: draft and cover survive reload, and pause or resume changes public visibility", async ({
     page,
   }) => {
-    await signIn(page, "partner-admin@example.invalid", "Demo-only-Partner!");
-    await page.goto("/partner/offers");
-    const offerOrganization = page
-      .locator(".offerTopBar")
-      .getByRole("combobox")
-      .first();
-    await expect(offerOrganization).toContainText(partnerOrganizationName, {
-      timeout: 15_000,
+    await signIn(page, vendorEmail, vendorPassword);
+    await openOfferManager(page);
+    await fillStructuredOffer(page, {
+      side: "pets",
+      title: journeyOfferTitle,
+      terms: "Persistence regression terms.",
     });
-    await offerOrganization.selectOption(partnerOrganizationId);
-
-    await page.getByLabel("Title").fill(journeyOfferTitle);
+    await saveStructuredOffer(page);
     await page
-      .getByLabel("Deal / description")
-      .fill("Persistence regression check.");
-    await openOfferDetailGroups(page, [
-      "Event & link",
-      "Terms & redemption",
-      "Extra images",
-    ]);
-    await page.getByLabel("Terms and conditions").fill("Demo only.");
-    await page
-      .getByLabel("How customers use it")
-      .fill("Show the code at checkout.");
-    await page
-      .getByLabel("Product images")
-      .fill("https://images.example.invalid/journey-check.jpg");
-    await openOfferDetailGroups(page, ["Event & link"]);
-    const eventSelect = page.getByLabel(
-      "Feature this offer at an event (optional)",
-    );
-    const eventOption = eventSelect
-      .locator("option")
-      .filter({ hasText: "Demo Saturday Adoption Day" });
-    const hasSeededEvent = (await eventOption.count()) > 0;
-    let selectedEventId = "";
-    if (hasSeededEvent) {
-      selectedEventId = (await eventOption.getAttribute("value")) || "";
-      await eventSelect.selectOption(selectedEventId);
-    }
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
-
-    // The draft must appear immediately, selected, without depending on a
-    // second round-trip succeeding.
-    await openYourOffers(page);
-    await expect(offerCard(page, journeyOfferTitle)).toHaveCount(1);
-    await expect(offerCard(page, journeyOfferTitle)).toHaveClass(/isSelected/);
-
-    // Reload: the draft, its image URL, and its event attachment must all
-    // still be there and still editable -- not just the title.
+      .getByRole("button", { name: "Back to structured offers" })
+      .click();
+    const row = managedOfferRow(page, journeyOfferTitle);
+    const cover = row.getByText("Cover photo for " + journeyOfferTitle, {
+      exact: true,
+    });
+    await cover.click();
+    await row.locator('input[type="file"]').setInputFiles({
+      name: "cover.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBj0AAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
+    await expect(row.getByText("Photo uploaded and attached.")).toBeVisible();
     await page.reload();
-    await offerOrganization.selectOption(partnerOrganizationId);
-    await openYourOffers(page);
-    await expect(offerCard(page, journeyOfferTitle)).toHaveCount(1);
-    await pickOffer(page, journeyOfferTitle);
-    await openOfferDetailGroups(page, ["Event & link", "Extra images"]);
-    await expect(page.getByLabel("Title")).toHaveValue(journeyOfferTitle);
-    await expect(page.getByLabel("Product images")).toHaveValue(
-      "https://images.example.invalid/journey-check.jpg",
+    await cover.click();
+    const image = row.locator(".mediaUploadPreview");
+    await expect(image).toHaveAttribute(
+      "src",
+      /event-offer-media\/.+\/cover\.png/,
     );
-    if (hasSeededEvent) {
-      await expect(
-        page.getByLabel("Feature this offer at an event (optional)"),
-      ).toHaveValue(selectedEventId);
-    }
-
-    // Edit the draft, then publish.
+    const savedImage = await image.getAttribute("src");
+    await row
+      .getByRole("button", { name: "Edit draft " + journeyOfferTitle })
+      .click();
+    await expect(page.getByLabel("Offer title")).toHaveValue(journeyOfferTitle);
     await page
-      .getByLabel("Deal / description")
+      .getByRole("textbox", { name: "Summary", exact: true })
       .fill("Persistence regression check, revised.");
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
-    await page.getByRole("button", { name: "Save & publish" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
-    const marketplaceLink = page.getByRole("link", {
-      name: "View in Marketplace",
-    });
-    await expect(marketplaceLink).toBeVisible();
-    const offerHref = await marketplaceLink.getAttribute("href");
-    expect(offerHref).toBeTruthy();
+    await saveStructuredOffer(page);
+    await publishStructuredOffer(page);
 
-    // The public Marketplace read path must show it live, immediately --
-    // no second manual step, no separate sync.
-    await page.goto("/marketplace");
+    await page.goto("/marketplace?channel=pet");
+    const card = publicOfferCard(page, journeyOfferTitle);
+    await expect(card).toContainText("Persistence regression check, revised.");
+    await expect(card.locator("img")).toHaveAttribute("src", savedImage!);
+
+    await openOfferManager(page);
+    await row.getByRole("button", { name: "Pause offer" }).click();
     await expect(
-      page.locator(".offerCard", { hasText: journeyOfferTitle }),
+      page.getByRole("status").filter({ hasText: "Offer paused." }),
     ).toBeVisible();
+    await page.goto("/marketplace?channel=pet");
+    await expect(publicOfferCard(page, offerTitle)).toBeVisible();
+    await expect(card).toHaveCount(0);
 
-    // The direct "View in Marketplace" link resolves to the live offer.
-    await page.goto(offerHref!);
-    await expect(page.getByText(journeyOfferTitle).first()).toBeVisible();
-
-    // Event linkage must actually affect the public read path, not just
-    // round-trip through the edit form: an event-scoped Marketplace view
-    // should surface this offer too.
-    if (hasSeededEvent) {
-      await page.goto(`/marketplace?event=${selectedEventId}`);
-      await expect(
-        page.locator(".offerCard", { hasText: journeyOfferTitle }),
-      ).toBeVisible();
-    }
-
-    // Returning to Offer Manager: still there, still editable/manageable.
-    await page.goto("/partner/offers");
-    await offerOrganization.selectOption(partnerOrganizationId);
-    await openYourOffers(page);
-    const publishedButton = offerCard(page, journeyOfferTitle);
-    await expect(publishedButton).toHaveCount(1);
-    await expect(publishedButton).toContainText("Published");
-    await pickOffer(page, journeyOfferTitle);
-    await expect(page.getByLabel("Title")).toHaveValue(journeyOfferTitle);
-
-    // Pause must actually remove it from the public Marketplace, and Resume
-    // must actually bring it back -- not just toggle a label. Pause is
-    // guarded by a window.confirm(), which Playwright auto-dismisses unless
-    // told otherwise.
-    page.once("dialog", (dialog) => dialog.accept());
-    await clickOfferOverflowAction(page, "Pause");
-    await expect(page.getByRole("status")).toContainText("pause complete");
-    await expect(publishedButton).toContainText("Paused");
-    await page.goto("/marketplace");
+    await openOfferManager(page);
+    await row.getByRole("button", { name: "Resume offer" }).click();
     await expect(
-      page.locator(".offerCard", { hasText: journeyOfferTitle }),
-    ).toHaveCount(0);
-
-    await page.goto("/partner/offers");
-    await offerOrganization.selectOption(partnerOrganizationId);
-    await pickOffer(page, journeyOfferTitle);
-    await clickOfferOverflowAction(page, "Resume");
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
-    await expect(publishedButton).toContainText("Published");
-    await page.goto("/marketplace");
-    await expect(
-      page.locator(".offerCard", { hasText: journeyOfferTitle }),
+      page.getByRole("status").filter({ hasText: "Offer resumed." }),
     ).toBeVisible();
+    await page.goto("/marketplace?channel=pet");
+    await expect(card).toBeVisible();
   });
 
   test("Guardian sees current terms, claims the exact offer, and sees Pending activity", async ({
@@ -366,46 +221,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(offerUrl);
     await page.reload();
-    await expect(
-      page.getByText("Demo only. One claim per guardian."),
-    ).toBeVisible();
-
-    // Issue #155: the vendor's product link, label, CTA text, and gallery
-    // images all render on the public offer detail page.
-    await expect(page.getByText("Playwright Demo Enamel Pin")).toBeVisible();
-    const shopLink = page.getByRole("link", {
-      name: "Shop the Etsy listing",
-    });
-    await expect(shopLink).toHaveAttribute(
-      "href",
-      "https://www.etsy.com/listing/123456789/playwright-demo-item",
-    );
-    await expect(shopLink).toHaveAttribute("target", "_blank");
-    await expect(
-      page.getByText(/Purchases are handled by the provider/),
-    ).toBeVisible();
-    await page.route("https://images.example.invalid/pin-*.jpg", (route) =>
-      route.fulfill({
-        contentType: "image/png",
-        body: Buffer.from(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aBj0AAAAASUVORK5CYII=",
-          "base64",
-        ),
-      }),
-    );
-    await page.reload();
-    const galleryImages = page.locator(
-      ".marketDetailHead .marketOfferPhoto, .marketGallery img",
-    );
-    await expect(galleryImages).toHaveCount(2);
-    await expect(galleryImages.nth(0)).toHaveAttribute(
-      "src",
-      "https://images.example.invalid/pin-front.jpg",
-    );
-    await expect(galleryImages.nth(1)).toHaveAttribute(
-      "src",
-      "https://images.example.invalid/pin-back.jpg",
-    );
+    await expect(page.getByText(offerTerms)).toBeVisible();
+    const provider = page.getByRole("link", { name: "Visit provider website" });
+    await expect(provider).toHaveAttribute("href", destination);
+    await expect(provider).toHaveAttribute("target", "_blank");
 
     await page.getByRole("button", { name: "Get my code" }).click();
     const result = page.getByRole("region", { name: "Your private code" });
@@ -436,7 +255,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
   test("Partner captures candidate savings context, confirms once, replay fails safely, and Guardian sees Redeemed", async ({
     page,
   }) => {
-    await signIn(page, "partner-admin@example.invalid", "Demo-only-Partner!");
+    await signIn(page, vendorEmail, vendorPassword);
     await page.goto(`/redeem/${redeemCode}`);
     await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
     await expect(page.getByText("Valid claim")).toBeVisible();
@@ -466,10 +285,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     const supabaseKey = process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY;
     expect(supabaseUrl).toBeTruthy();
     expect(supabaseKey).toBeTruthy();
-    const partnerDb = createClient(supabaseUrl!, supabaseKey!);
+    const partnerDb = createClient<Database>(supabaseUrl!, supabaseKey!);
     const signInResult = await partnerDb.auth.signInWithPassword({
-      email: "partner-admin@example.invalid",
-      password: "Demo-only-Partner!",
+      email: vendorEmail,
+      password: vendorPassword,
     });
     expect(signInResult.error).toBeNull();
     const { data: captured, error: capturedError } = await partnerDb
@@ -511,7 +330,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await signIn(page, "partner-admin@example.invalid", "Demo-only-Partner!");
+    await signIn(page, vendorEmail, vendorPassword);
     await page.goto("/redeem");
     await page.getByRole("button", { name: "Scan QR with camera" }).click();
     await expect(page.getByLabel("Manual redemption code")).toBeVisible();
@@ -529,72 +348,30 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     expect(scanHeight).toBeGreaterThanOrEqual(44);
   });
 
-  test("attaching an event to an already-published offer clearly warns it is now unpublished, and republishing restores event visibility", async ({
+  test("scheduling and ending a structured offer never lists it early", async ({
     page,
   }) => {
-    // Reproduces the real report: a vendor attaches an event to a LIVE
-    // offer via edit, saves, and the association looks like it "failed"
-    // because revise_partner_offer points current_version_id at a fresh
-    // draft immediately -- the previously published version stops serving
-    // right away, with only a generic "Saved as a new draft version"
-    // message. The fix is making that consequence explicit; publishing is
-    // still a required separate step by design.
-    await signIn(page, "partner-admin@example.invalid", "Demo-only-Partner!");
-    await page.goto("/partner/offers");
-    const offerOrganization = page
-      .locator(".offerTopBar")
-      .getByRole("combobox")
-      .first();
-    await offerOrganization.selectOption(partnerOrganizationId);
+    await signIn(page, vendorEmail, vendorPassword);
+    await openOfferManager(page);
+    const title = "Scheduled structured offer " + runSuffix;
+    await fillStructuredOffer(page, {
+      side: "pets",
+      title,
+      terms: "Available on its scheduled date.",
+    });
+    await page.getByLabel("Starts (optional)").fill("2099-07-01T09:00");
+    await saveStructuredOffer(page);
+    await publishStructuredOffer(page, true);
 
-    const title = `Playwright event-attach check ${runSuffix}`;
-    await page.getByRole("button", { name: "New offer" }).click();
-    await page.getByLabel("Title").fill(title);
-    await page.getByLabel("Deal / description").fill("Event-attach check.");
-    await openOfferDetailGroups(page, ["Dates & limits", "Terms & redemption"]);
-    await page.getByLabel("Terms and conditions").fill("Terms.");
-    await page.getByLabel("How customers use it").fill("Redemption.");
-    await page.getByLabel("Per-user limit").fill("1");
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
-    await page.getByRole("button", { name: "Save & publish" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
+    await page.goto("/marketplace?channel=pet");
+    await expect(publicOfferCard(page, offerTitle)).toBeVisible();
+    await expect(publicOfferCard(page, title)).toHaveCount(0);
 
-    await openOfferDetailGroups(page, ["Event & link"]);
-    const eventSelect = page.getByLabel(
-      "Feature this offer at an event (optional)",
-    );
-    const eventOption = eventSelect.locator("option").nth(1);
-    const hasSeededEvent = (await eventSelect.locator("option").count()) > 1;
-    test.skip(
-      !hasSeededEvent,
-      "No seeded event available in this environment.",
-    );
-    const selectedEventId = (await eventOption.getAttribute("value")) || "";
-    await eventSelect.selectOption(selectedEventId);
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "This offer is now unpublished",
-    );
-
-    await page.goto(`/events/${selectedEventId}`);
-    await expect(page.locator(".offerCard", { hasText: title })).toHaveCount(0);
-
-    await page.goto("/partner/offers");
-    await offerOrganization.selectOption(partnerOrganizationId);
-    await pickOffer(page, title);
-    await openOfferDetailGroups(page, ["Event & link"]);
-    await expect(eventSelect).toHaveValue(selectedEventId);
-    await page.getByRole("button", { name: "Save & publish" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
-
-    await page.goto(`/events/${selectedEventId}`);
-    await expect(page.locator(".offerCard", { hasText: title })).toBeVisible();
+    await openOfferManager(page);
+    const row = managedOfferRow(page, title);
+    await expect(row).toContainText("scheduled");
+    await row.getByRole("button", { name: "End offer", exact: true }).click();
+    await row.getByRole("button", { name: "Confirm end offer" }).click();
+    await expect(row).toContainText("Ended");
   });
 });

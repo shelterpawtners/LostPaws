@@ -1,20 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import type { Database } from "../supabase/types/database";
 import {
-  openOfferDetailGroups,
-  openYourOffers,
-  pickOffer,
-} from "./helpers/offers";
+  fillStructuredOffer,
+  managedOfferRow,
+  publicOfferCard,
+  publishStructuredOffer,
+  saveStructuredOffer,
+} from "./helpers/structured-offers";
 
-// Issue #283 P1 recovery: the real hosted owner offer got stuck at
-// channel=pet with no event even after the vendor switched it to Human/RAVE
-// and attached the Lost Lands event, because revise_partner_offer silently
-// dropped the channel field on every edit. This regression exercises the
-// exact edit path that broke: an existing offer, revised (not just
-// created), switching channel and attaching an event.
-//
-// Uses a freshly signed-up vendor per run (not a shared seeded persona), same
-// isolation reasoning as issue-283-media-upload.spec.ts.
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const vendorEmail = `channel-persist-vendor-${runSuffix}@example.invalid`;
 const vendorPassword = "Audit-only-Password9!";
@@ -22,14 +16,17 @@ const orgName = `Playwright Channel Vendor ${runSuffix}`;
 const offerTitle = `Playwright channel persistence offer ${runSuffix}`;
 const eventTitle = `Playwright Lost Lands ${runSuffix}`;
 
-test.describe.serial("Issue #283 P1 offer channel + event persistence", () => {
+test.describe("Issue #283 marketplace side and event persistence", () => {
+  let organizationId: string;
+  let vendorDb: ReturnType<typeof createClient<Database>>;
+
   test.beforeAll(async () => {
     const supabaseUrl = process.env.PLAYWRIGHT_SUPABASE_URL;
     const supabaseKey = process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY;
     expect(supabaseUrl).toBeTruthy();
     expect(supabaseKey).toBeTruthy();
 
-    const vendorDb = createClient(supabaseUrl!, supabaseKey!);
+    vendorDb = createClient<Database>(supabaseUrl!, supabaseKey!);
     const signUpResult = await vendorDb.auth.signUp({
       email: vendorEmail,
       password: vendorPassword,
@@ -60,7 +57,7 @@ test.describe.serial("Issue #283 P1 offer channel + event persistence", () => {
     expect(draftError).toBeNull();
     expect(draft?.id).toBeTruthy();
 
-    const { data: organizationId, error: organizationError } =
+    const { data: createdOrganization, error: organizationError } =
       await vendorDb.rpc("create_partner_organization", {
         p_partner_kind: "petbiz",
         p_form: {
@@ -71,7 +68,14 @@ test.describe.serial("Issue #283 P1 offer channel + event persistence", () => {
         p_draft_id: draft!.id,
       });
     expect(organizationError).toBeNull();
-    expect(organizationId).toBeTruthy();
+    expect(createdOrganization).toBeTruthy();
+    organizationId = createdOrganization!;
+    const active = await vendorDb.rpc("set_organization_market_side", {
+      p_organization_id: organizationId,
+      p_market_side: "people",
+      p_action: "activate",
+    });
+    expect(active.error).toBeNull();
   });
 
   async function signIn(page: Page) {
@@ -82,99 +86,101 @@ test.describe.serial("Issue #283 P1 offer channel + event persistence", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   }
 
-  test("switching an existing offer to Human/RAVE and attaching an event persists both, and both surface publicly", async ({
+  test("a People revision keeps its side and adds an event when published", async ({
     page,
   }) => {
     await signIn(page);
-
-    // Create and publish the event first -- the offer form's event dropdown
-    // only lists already-published events.
     await page.goto("/events");
     await page.getByRole("button", { name: /Add an event/ }).click();
+    await page.getByLabel("Who is it for?").selectOption("human");
     await page.getByLabel("Title").fill(eventTitle);
     await page
       .getByLabel("Summary")
-      .fill("A regression check event for offer channel persistence.");
+      .fill("A regression check event for a structured offer.");
     await page.getByRole("button", { name: "Save event" }).click();
-    await expect(page.getByText(/Saved as a draft/)).toBeVisible();
-    const draftItem = page.locator(".evDrafts li", { hasText: eventTitle });
-    await expect(draftItem).toBeVisible();
-    await draftItem.getByRole("button", { name: "Publish" }).click();
+    const eventDraft = page.locator(".evDrafts li", { hasText: eventTitle });
+    await eventDraft.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText(/Published\. It now appears/)).toBeVisible();
 
-    // Create the offer as a plain Pet offer -- the real hosted bug only
-    // reproduces on a *revise* of an already-existing offer, not on create.
     await page.goto("/partner/offers");
+    await page
+      .getByLabel("Business", { exact: true })
+      .selectOption(organizationId);
+    await fillStructuredOffer(page, {
+      side: "people",
+      title: offerTitle,
+      terms: "Initial offer terms.",
+    });
+    await saveStructuredOffer(page);
+    await publishStructuredOffer(page);
+    await page
+      .getByRole("button", { name: "Back to structured offers" })
+      .click();
+
+    const row = managedOfferRow(page, offerTitle);
+    await row.getByRole("button", { name: "Start revision" }).click();
+    const side = page.getByRole("region", { name: "Market side and catalog" });
+    await expect(side).toContainText("Market side People");
     await expect(
-      page.getByRole("heading", { name: "Create a new offer" }),
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByLabel("Offer audience")).toHaveValue("pet");
-    await page.getByLabel("Title").fill(offerTitle);
+      side.getByRole("combobox", { name: "Market side", exact: true }),
+    ).toHaveCount(0);
+    const event = page.getByLabel("Event (optional)");
+    await event.selectOption({ label: eventTitle });
+    const eventId = await event.inputValue();
+    expect(eventId).toBeTruthy();
     await page
-      .getByLabel("Deal / description")
-      .fill("Starts as a Pet offer, then switches to Human/RAVE.");
-    await openOfferDetailGroups(page, ["Event & link", "Terms & redemption"]);
-    await page.getByLabel("Terms and conditions").fill("Demo only.");
-    await page
-      .getByLabel("How customers use it")
-      .fill("Show the private code at checkout.");
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
+      .getByLabel("Merchant terms", { exact: true })
+      .fill("Revised terms for the event.");
+    await saveStructuredOffer(page);
 
-    // Now revise it: switch to Human/RAVE and attach the event. This is the
-    // exact edit that silently lost the channel change before this fix.
-    await page.getByLabel("Offer audience").selectOption("rave");
-    await openOfferDetailGroups(page, ["Event & link"]);
-    await page
-      .getByLabel("Feature this offer at an event (optional)")
-      .selectOption({ label: eventTitle });
-    await expect(page.getByLabel("How customers use it")).toHaveCount(0);
-    await page.getByLabel("Offer audience").selectOption("pet");
-    await expect(page.getByLabel("How customers use it")).toHaveValue(
-      "Show the private code at checkout.",
-    );
-    await page.getByLabel("Offer audience").selectOption("rave");
-    await expect(page.getByLabel("How customers use it")).toHaveCount(0);
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Saved as a new draft version",
-    );
-
-    // Reload and re-select from the list -- confirm the channel and event
-    // attachment both came back from the database, not just local state.
-    await page.reload();
-    await openYourOffers(page);
-    await pickOffer(page, offerTitle);
-    await openOfferDetailGroups(page, ["Event & link"]);
-    await expect(page.getByLabel("Title")).toHaveValue(offerTitle);
-    await expect(page.getByLabel("Offer audience")).toHaveValue("rave");
-    await expect(
-      page.getByLabel("Feature this offer at an event (optional)"),
-    ).toHaveValue(/.+/);
-    const eventValue = await page
-      .getByLabel("Feature this offer at an event (optional)")
-      .inputValue();
-    expect(eventValue).not.toBe("");
-
-    await page.getByRole("button", { name: "Save & publish" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Published. Now visible in Marketplace.",
-    );
-
-    // Publicly visible under the RAVE channel filter (not just the
-    // unfiltered Marketplace, which every offer would pass regardless of
-    // the bug).
     await page.goto("/marketplace?channel=rave");
-    await expect(
-      page.locator(".offerCard", { hasText: offerTitle }),
-    ).toBeVisible();
+    const card = publicOfferCard(page, offerTitle);
+    await expect(card).toContainText("Initial offer terms.");
+    await expect(card.getByRole("link", { name: eventTitle })).toHaveCount(0);
 
-    // And on the attached event's own detail page.
-    await page.goto(`/marketplace?event=${eventValue}`);
+    await page.goto("/partner/offers");
+    await row.getByRole("button", { name: "Edit draft " + offerTitle }).click();
+    await expect(side).toContainText("Market side People");
+    await expect(event).toHaveValue(eventId);
     await expect(
-      page.locator(".offerCard", { hasText: offerTitle }),
+      page.getByLabel("Merchant terms", { exact: true }),
+    ).toHaveValue("Revised terms for the event.");
+    await expect(await saveStructuredOffer(page)).toContainText(eventTitle);
+    await publishStructuredOffer(page);
+
+    const listed = await vendorDb.rpc("public_structured_offers", {
+      p_market_side: "people",
+      p_organization_id: organizationId,
+      p_event_id: eventId,
+    });
+    expect(listed.error).toBeNull();
+    expect(listed.data).toEqual([
+      expect.objectContaining({
+        title: offerTitle,
+        market_side: "people",
+        version_number: 2,
+        event_id: eventId,
+      }),
+    ]);
+
+    await page.goto("/marketplace?channel=rave");
+    await expect(card).toContainText("People");
+    await expect(card).toContainText("Revised terms for the event.");
+    await expect(card.getByRole("link", { name: eventTitle })).toHaveAttribute(
+      "href",
+      "/events/" + eventId,
+    );
+    await page.goto("/events/" + eventId);
+    const eventOffers = page.getByRole("region", {
+      name: "Offers for this event",
+    });
+    await expect(
+      eventOffers.getByRole("link", { name: offerTitle, exact: true }),
     ).toBeVisible();
+    await page.goto("/marketplace?channel=pet");
+    await expect(
+      page.getByRole("heading", { name: /marketplace/i, level: 1 }),
+    ).toBeVisible();
+    await expect(card).toHaveCount(0);
   });
 });

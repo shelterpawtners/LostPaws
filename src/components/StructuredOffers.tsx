@@ -22,11 +22,7 @@ import {
   offerOperationFailure,
   type DraftPreview,
 } from "../lib/structured-offer";
-import {
-  canConvertOffer,
-  loadManagedOffers,
-  type ManagedOffer,
-} from "../lib/managed-offers";
+import { loadManagedOffers, type ManagedOffer } from "../lib/managed-offers";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 import { StructuredOfferForm } from "./StructuredOfferForm";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
@@ -170,7 +166,6 @@ function BusinessOffers({
   const pendingAction = useRef(false);
 
   function refresh() {
-    // A converted or revised offer can have a different current version.
     setWorkspace(undefined);
     setLoadFailed(false);
     setAttempt((count) => count + 1);
@@ -272,9 +267,7 @@ function BusinessOffers({
     ),
   );
   if (!selection) {
-    const rows = workspace.offers.filter(
-      (offer) => offer.side || (canWrite && canConvertOffer(offer)),
-    );
+    const rows = workspace.offers;
     return (
       <section
         className="panel structuredOfferPanel"
@@ -341,19 +334,6 @@ function BusinessOffers({
                     };
                     setNotice("Offer " + labels[result.offer_status] + ".");
                     refresh();
-                  })
-                }
-                convert={(side) =>
-                  void perform(async () => {
-                    const draft = await runStructuredOfferOperation(
-                      "convert_legacy_offer",
-                      { p_offer_id: offer.id, p_market_side: side },
-                    );
-                    select({
-                      kind: "edit",
-                      versionId: draft.offer_version_id,
-                      side,
-                    });
                   })
                 }
               />
