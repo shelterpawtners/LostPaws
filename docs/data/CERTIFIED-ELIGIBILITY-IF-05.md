@@ -122,6 +122,8 @@ Inside `claim_structured_offer`, after the existing offer checks (lock order: of
 4. Write the claim and its evidence, adding `eligibility_basis`, `adoption_record_id` and `transition_id` to `offer_claim_evidence_snapshots` (new columns, set only by the claim operation and guarded like the rest of M1).
 5. The tests force deferred constraints as the signed-in caller and include one real local API claim (#369 lesson).
 
+A read-only tier preview for the signed-in Guardian (offer and pet in; tier, benefit and a plain reason such as `certified`, `not_verified`, `transfer_pause` or `pet_required` out) uses the same helper, so the app shows exactly what a claim would apply.
+
 Revocation (E6, founder decision A) does not touch open claims: from then on, new claims for that pet apply the standard tier.
 
 ## 5. Recommended defaults and founder decisions (D-045)
