@@ -95,6 +95,7 @@ import { LearnHub } from "./components/learn/LearnHub";
 import { LearnArticlePage } from "./components/learn/LearnArticlePage";
 import { FaqPage } from "./components/learn/FaqPage";
 import { SavingsExplorer } from "./components/learn/SavingsExplorer";
+import { AdoptionSavingsCalculator } from "./components/AdoptionSavingsCalculator";
 import { HeroVendorProgram } from "./components/learn/HeroVendorProgram";
 import { RedemptionFlow } from "./components/RedemptionFlow";
 import { GuardianProfileLite } from "./components/GuardianProfileLite";
@@ -392,6 +393,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
           <Link to="/learn">Learn how it works</Link>
           <Link to="/faq">FAQ</Link>
           <Link to="/learn/savings-explorer">Savings explorer</Link>
+          <Link to="/learn/adoption-savings">Adoption savings calculator</Link>
           <Link to="/events">Events</Link>
         </div>
         <div>
@@ -2783,6 +2785,14 @@ function App() {
           element={
             <Page>
               <LearnHub />
+            </Page>
+          }
+        />
+        <Route
+          path="/learn/adoption-savings"
+          element={
+            <Page>
+              <AdoptionSavingsCalculator />
             </Page>
           }
         />

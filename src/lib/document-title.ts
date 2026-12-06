@@ -19,6 +19,7 @@ const exactTitles: Record<string, string> = {
   "/store": "Swag",
   "/learn": "Learn how it works",
   "/learn/savings-explorer": "Savings explorer",
+  "/learn/adoption-savings": "Adoption savings calculator",
   "/faq": "Frequently asked questions",
   "/hero-vendor": "RAVE Shelter Hero Vendor program",
   "/passport": "PawsPort",
