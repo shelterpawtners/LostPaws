@@ -73,16 +73,20 @@ export function BusinessOfferActions({
             View offer {current.title}
           </button>
         )}
-        {canWrite && published && !draft && !ended && canUseSide && (
-          <button
-            type="button"
-            className="btn quiet"
-            disabled={busy}
-            onClick={() => revise(side)}
-          >
-            Start revision
-          </button>
-        )}
+        {canWrite &&
+          published &&
+          !draft &&
+          (offer.status === "active" || offer.status === "suspended") &&
+          canUseSide && (
+            <button
+              type="button"
+              className="btn quiet"
+              disabled={busy}
+              onClick={() => revise(side)}
+            >
+              Edit offer
+            </button>
+          )}
         {canWrite && canUseSide && (draft || current) && (
           <button
             type="button"

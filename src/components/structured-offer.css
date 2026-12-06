@@ -176,3 +176,13 @@
     scroll-behavior: auto;
   }
 }
+.structuredOfferEditorFields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.structuredOfferEditorActions {
+  margin-block: 1rem;
+}
