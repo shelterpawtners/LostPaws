@@ -216,7 +216,7 @@ export function DealMomentEditor({
           </b>
           <p>
             Add one optional photo to this activity. It stays private to your
-            account and does not use a Pet Passport photo slot.
+            account and does not use a Pet PawsPort photo slot.
           </p>
         </div>
       </div>

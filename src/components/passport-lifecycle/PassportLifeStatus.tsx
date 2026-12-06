@@ -168,7 +168,7 @@ export function PassportLifeStatus({
         </details>
       )}
       {!report && !canReport && (
-        <p>{copyReview("No death report is on this Passport.")}</p>
+        <p>{copyReview("No death report is on this PawsPort.")}</p>
       )}
       <ActionFeedback action={action} reload={reload} reviewCopy />
     </section>

@@ -26,10 +26,10 @@ export type LearnArticle = {
 export const learnArticles: LearnArticle[] = [
   {
     slug: "passport",
-    title: "The Certified Shelter Pet Passport",
+    title: "The Shelter Certified PawsPort",
     audience: "Guardians",
     summary:
-      "What the Passport is, how a shelter adoption gets confirmed, and what it unlocks over your pet's life.",
+      "What the PawsPort is, how a shelter adoption gets confirmed, and what it unlocks over your pet's life.",
     steps: [
       {
         heading: "Create your pet's record",
@@ -45,7 +45,7 @@ export const learnArticles: LearnArticle[] = [
       },
     ],
     related: ["marketplace", "savings"],
-    cta: { label: "Start your pet's Passport", to: "/register?type=guardian" },
+    cta: { label: "Start your pet's PawsPort", to: "/register?type=guardian" },
     lastUpdated: "2026-09-12",
   },
   {
@@ -109,7 +109,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Confirm adoptions when adopters ask",
-        body: "A confirmation request arrives as a secure, single-purpose link. It opens only that request, never the adopter's account or private Passport.",
+        body: "A confirmation request arrives as a secure, single-purpose link. It opens only that request, never the adopter's account or private PawsPort.",
       },
       {
         heading: "Help adoption history travel with the pet",
@@ -304,7 +304,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Do I have to adopt from a shelter to use ShelterPawtners?",
     answer:
-      "No. Any pet can have a Passport. Some participating offers may require a shelter-confirmed adoption for eligibility, and each offer states its own terms.",
+      "No. Any pet can have a PawsPort. Some participating offers may require a shelter-confirmed adoption for eligibility, and each offer states its own terms.",
     audience: "Guardians",
   },
   {
@@ -320,9 +320,9 @@ export const faqEntries: FaqEntry[] = [
     audience: "Guardians",
   },
   {
-    question: "Is my Passport information public?",
+    question: "Is my PawsPort information public?",
     answer:
-      "No. Passport data is private by default. Following an organization or connecting with someone never grants them access to private Passport information.",
+      "No. PawsPort data is private by default. Following an organization or connecting with someone never grants them access to private PawsPort information.",
     audience: "Guardians",
   },
   {

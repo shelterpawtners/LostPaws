@@ -362,7 +362,7 @@ test("invitation survives password sign-in, previews and accepts a transfer", as
   await expect(
     page.getByRole("heading", { name: "Invitation accepted." }),
   ).toBeFocused();
-  await page.getByRole("link", { name: "Open Passport" }).click();
+  await page.getByRole("link", { name: "Open PawsPort" }).click();
   await expect(page).toHaveURL(APP_ORIGIN + petPath);
 });
 
@@ -428,7 +428,7 @@ test("invitation can be declined after a self-accept refusal, and an unavailable
   await expect(page.getByRole("heading", { name: pet.name })).toHaveCount(0);
 });
 
-test("co-Guardian acceptance and existing access both open the Passport", async ({
+test("co-Guardian acceptance and existing access both open the PawsPort", async ({
   page,
 }) => {
   const state = fixture({ role: "none" });
@@ -458,12 +458,12 @@ test("co-Guardian acceptance and existing access both open the Passport", async 
   });
   for (const outcome of [
     "Invitation accepted.",
-    "You already have access to this Passport.",
+    "You already have access to this PawsPort.",
   ]) {
     await page.goto(invitePath);
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(page.getByRole("heading", { name: outcome })).toBeFocused();
-    await page.getByRole("link", { name: "Open Passport" }).click();
+    await page.getByRole("link", { name: "Open PawsPort" }).click();
     await expect(page.getByRole("heading", { name: pet.name })).toBeVisible();
   }
 });

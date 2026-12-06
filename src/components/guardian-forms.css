@@ -206,3 +206,99 @@
 .gfAccordionBody > .notice {
   margin-top: 0;
 }
+.pawsPort {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.pawsPort > * {
+  min-width: 0;
+}
+
+.pawsPort :is(h1, h2, h3, p) {
+  overflow-wrap: anywhere;
+}
+
+.pawsPortCover {
+  background: #edf1e4;
+}
+
+.pawsPortCover[data-certified="true"] {
+  background: linear-gradient(120deg, #e9defb, #d9f1ee);
+  border-color: #a786cf;
+}
+
+.pawsPortBrand {
+  display: block;
+  width: min(11rem, 100%);
+  height: auto;
+  margin-bottom: 0.75rem;
+  filter: grayscale(1);
+}
+
+.pawsPortCover[data-certified="true"] .pawsPortBrand {
+  filter: none;
+}
+
+.pawsPortCover .passportLeadCopy p {
+  margin: 0.4rem 0;
+}
+
+.pawsPortCover .passportLeadCopy svg {
+  vertical-align: middle;
+}
+
+.pawsPortPhoto {
+  display: block;
+  width: min(12rem, 100%);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 1rem;
+}
+
+.pawsPortNavigation,
+.pawsPortOfferSections,
+.pawsPortSave {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pawsPortNavigation [role="navigation"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  color: var(--primary);
+}
+
+.pawsPortNavigation [role="navigation"] a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pawsPort :is(.pawsPortToday, .pawsPortOffers, .passportBasicsPanel) {
+  scroll-margin-top: 6rem;
+}
+
+.pawsPort form fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.pawsPortSave {
+  justify-items: start;
+  padding-bottom: 1rem;
+}
+
+.pawsPortSave p {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .pawsPortOfferSections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
