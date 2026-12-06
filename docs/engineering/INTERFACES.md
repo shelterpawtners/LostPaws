@@ -65,6 +65,12 @@ Tables `catalog_item_groups`, `catalog_items` and their immutable `*_revisions` 
 
 Owner, administrator or publisher may write; members read. The organization's side must be active to create, activate or restore.
 
+**Item order (merged after the R2 cut; not in R2):** `catalog_items.sort_order` (integer, 0 = first) orders one list: the items of one group, or the business's ungrouped items on one side. Read lists in `(sort_order, display_name, id)` order. A new item, or an item moved to another group, joins the end of its list. Order is presentation only: it never changes the item `revision`.
+
+| RPC                                                                                    | Returns                                              | Notes                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reorder_catalog_items(p_organization_id, p_market_side, p_item_group_id, p_item_ids)` | `(item_id, sort_order)` for the whole list, in order | `p_item_group_id` null = ungrouped items. `p_item_ids` lists every draft and active item of that list exactly once, in the new order (up to 1000); retired items keep their relative order after them. A list that changed since it was read: `40001` (reload and retry). Duplicate or empty entries: `22023`. Not a manager, or the business is not on that side: `42501`. Works while the side is paused |
+
 ## Business profile save
 
 **`save_partner_profile(p_organization_id uuid, p_profile jsonb, p_expected_updated_at timestamptz = null, p_publication text = null)`**
