@@ -15,6 +15,7 @@ function makeForm(values: Record<string, string> = {}) {
     terms: "Appointment required",
     redemption: "Show the offer",
     applicability: "online",
+    endChoice: "open",
     ...values,
   }))
     form.set(key, value);
@@ -224,12 +225,43 @@ describe("structured offer form", () => {
     });
   });
 
+  it("requires an explicit expiration choice before preview and writes the two choices separately", () => {
+    const values = { standardValue: "10", certifiedValue: "20" };
+    expect(
+      draft(
+        makeForm({ ...values, endChoice: "" }),
+        "greater_value",
+        "percent_off",
+      ),
+    ).toMatchObject({
+      error: "Choose an end date or No expiration.",
+    });
+    expect(
+      draft(makeForm(values), "greater_value", "percent_off"),
+    ).toMatchObject({
+      draft: { open_ended: true, ends_at: null },
+    });
+    expect(
+      draft(
+        makeForm({ ...values, endChoice: "date", end: "2040-01-01T12:00" }),
+        "greater_value",
+        "percent_off",
+      ),
+    ).toMatchObject({
+      draft: {
+        open_ended: false,
+        ends_at: new Date("2040-01-01T12:00").toISOString(),
+      },
+    });
+  });
+
   it("rejects backwards dates and an insecure destination link", () => {
     const values = { standardValue: "10", certifiedValue: "20" };
     expect(
       draft(
         makeForm({
           ...values,
+          endChoice: "date",
           start: "2040-01-02T12:00",
           end: "2040-01-01T12:00",
         }),

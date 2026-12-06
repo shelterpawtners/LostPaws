@@ -185,20 +185,6 @@ export function StructuredOfferForm({
       !formValues?.getAll("itemIds").length &&
       "Choose at least one active catalog item.",
     (!reward || !kind) && "Choose a reward form and benefit type.",
-    reward &&
-      kind &&
-      formValues &&
-      "error" in
-        makeStructuredDraft({
-          form: formValues,
-          side: side || "people",
-          scopeKind: scope,
-          rewardForm: reward,
-          benefitKind: kind,
-          initial: initialData,
-          partial: true,
-        }) &&
-      "Check the benefit and optional details for invalid values.",
   ].filter((item): item is string => Boolean(item));
 
   if (!missing.length && side && formValues) {
