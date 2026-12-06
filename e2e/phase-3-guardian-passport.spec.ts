@@ -28,7 +28,7 @@ async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-test.describe.serial("Phase 3 Guardian Passport foundation", () => {
+test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
   test("Guardian private profile-lite and avatar persist and reload", async ({
     page,
   }) => {
@@ -82,7 +82,7 @@ test.describe.serial("Phase 3 Guardian Passport foundation", () => {
     ).toBeVisible();
   });
 
-  test("primary Guardian edits and reloads Passport basics", async ({
+  test("primary Guardian edits and reloads PawsPort basics", async ({
     page,
   }) => {
     await signIn(page, guardianA.email, guardianA.password);
@@ -94,27 +94,27 @@ test.describe.serial("Phase 3 Guardian Passport foundation", () => {
     // split and this assertion had been failing ever since.
     const passportIntro = page.locator(".passportLead");
     const passportForm = page
-      .getByRole("heading", { name: "Passport basics" })
+      .getByRole("heading", { name: "PawsPort basics" })
       .locator("..");
     await expect(
       passportIntro.getByRole("heading", { name: "Demo Pet A" }),
     ).toBeVisible();
-    await expect(passportIntro.getByText("Private by default")).toBeVisible();
+    await expect(
+      passportIntro.getByText("Private to active Guardians"),
+    ).toBeVisible();
     await passportForm.getByLabel("Breed").fill("Phase 3 Labrador mix");
     await passportForm.getByLabel("Birth date").fill("2021-05-10");
     await passportForm
       .getByLabel("Spay/neuter status")
       .selectOption("neutered");
-    await passportForm
-      .getByRole("button", { name: "Save Passport basics" })
-      .click();
-    await expect(passportForm.getByRole("status")).toContainText(
-      "Passport basics saved",
-    );
+    await page.getByRole("button", { name: "Save PawsPort" }).click();
+    await expect(
+      page.locator(".pawsPortSave").getByRole("status"),
+    ).toContainText("PawsPort saved.");
 
     await page.reload();
     const reloadedPassportForm = page
-      .getByRole("heading", { name: "Passport basics" })
+      .getByRole("heading", { name: "PawsPort basics" })
       .locator("..");
     await expect(reloadedPassportForm.getByLabel("Breed")).toHaveValue(
       "Phase 3 Labrador mix",
@@ -130,7 +130,7 @@ test.describe.serial("Phase 3 Guardian Passport foundation", () => {
     await expect(page.getByText("Phase 3 Labrador mix")).toBeVisible();
   });
 
-  test("another Guardian cannot open or edit the pet Passport", async ({
+  test("another Guardian cannot open or edit the pet PawsPort", async ({
     page,
   }) => {
     await signIn(page, guardianA.email, guardianA.password);
@@ -142,7 +142,7 @@ test.describe.serial("Phase 3 Guardian Passport foundation", () => {
       page.getByRole("heading", { name: "Pet unavailable" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Save Passport basics" }),
+      page.getByRole("button", { name: "Save PawsPort" }),
     ).toHaveCount(0);
   });
 });

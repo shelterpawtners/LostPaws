@@ -16,11 +16,11 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-test("Guardian manages a five-photo Passport gallery", async ({ page }) => {
+test("Guardian manages a five-photo PawsPort gallery", async ({ page }) => {
   await signIn(page);
   await page.goto(`/pets/${petId}`);
   await expect(
-    page.getByRole("heading", { name: "Passport gallery" }),
+    page.getByRole("heading", { name: "PawsPort gallery" }),
   ).toBeVisible();
   await expect(page.locator(".petMediaPanel")).toBeVisible();
   await expect(page.locator(".passportBasicsPanel")).toBeVisible();
@@ -114,7 +114,7 @@ test("accumulates photos added one at a time on a phone viewport", async ({
   // which is what gates the upload input existing at all) before touching
   // the file input, rather than racing the page's own async ownership check.
   await expect(
-    page.getByRole("heading", { name: "Passport gallery" }),
+    page.getByRole("heading", { name: "PawsPort gallery" }),
   ).toBeVisible({ timeout: 30_000 });
 
   const fileInput = page.locator('input[type="file"]');

@@ -23,14 +23,14 @@ test.describe("Track 3 Learn, FAQ, Hero Vendor, and savings explorer", () => {
     ).toBeVisible();
 
     await page
-      .getByRole("link", { name: /The Certified Shelter Pet Passport/ })
+      .getByRole("link", { name: /The Shelter Certified PawsPort/ })
       .first()
       .click();
     await expect(page).toHaveURL(/\/learn\/passport$/);
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "The Certified Shelter Pet Passport",
+        name: "The Shelter Certified PawsPort",
       }),
     ).toBeVisible();
   });

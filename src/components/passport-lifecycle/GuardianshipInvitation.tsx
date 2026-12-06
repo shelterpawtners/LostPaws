@@ -93,7 +93,7 @@ function InvitationResponse({ token }: { token: string }) {
       setOutcome({
         message:
           reply.result === "already_guardian"
-            ? "You already have access to this Passport."
+            ? "You already have access to this PawsPort."
             : "Invitation accepted.",
         petId: reply.pet_id,
       });
@@ -111,7 +111,7 @@ function InvitationResponse({ token }: { token: string }) {
             className="btn"
             to={`/pets/${encodeURIComponent(outcome.petId)}`}
           >
-            Open Passport
+            Open PawsPort
           </Link>
         )}
       </>
@@ -144,7 +144,7 @@ function InvitationResponse({ token }: { token: string }) {
       <p>
         {data.invitation_kind === "primary_transfer"
           ? "If you accept, you will become the primary Guardian and the current primary Guardian will lose access."
-          : "If you accept, you will be able to view this pet’s Passport as a co-Guardian."}
+          : "If you accept, you will be able to view this pet’s PawsPort as a co-Guardian."}
       </p>
       <div className="lifecycleActions">
         <button
