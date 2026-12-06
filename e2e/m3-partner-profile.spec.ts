@@ -54,6 +54,24 @@ async function openProfile(page: Page) {
 }
 
 async function openDetails(page: Page, label: string) {
+  if (label === "Business hours") {
+    await page
+      .getByRole("button", { name: "Business hours", exact: true })
+      .click();
+    return;
+  }
+  if (
+    [
+      "More about your business",
+      "Categories",
+      "Social links",
+      "Private contacts",
+    ].includes(label)
+  ) {
+    await page
+      .getByRole("button", { name: "Optional details", exact: true })
+      .click();
+  }
   const details = page
     .locator("details")
     .filter({ has: page.getByText(label, { exact: true }) });
