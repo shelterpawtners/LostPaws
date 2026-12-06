@@ -91,6 +91,7 @@ export function GuardianPetPassport({
   const navigate = useNavigate();
   const [pets, setPets] = useState<PassportPet[]>([]);
   const [primaryPhoto, setPrimaryPhoto] = useState("");
+  const [showEmptyBasics, setShowEmptyBasics] = useState(false);
   const saveInFlight = useRef(false);
   const [relationship, setRelationship] = useState("");
   const [loading, setLoading] = useState(true);
@@ -181,17 +182,22 @@ export function GuardianPetPassport({
   }, [loadMicrochip]);
 
   const readCertification = useCallback(async () => {
-    if (!db || !petId || !session) return false;
+    if (!db || !petId || !session) return [];
     const { data, error } = await db
       .from("pet_adoption_records")
-      .select("id")
+      .select("id,record_status")
       .eq("pet_id", petId)
-      .eq("record_status", "verified")
-      .maybeSingle();
+      .in("record_status", ["verified", "revoked"]);
     if (error) throw error;
-    return Boolean(data);
+    return (data ?? []) as { id: string; record_status: string }[];
   }, [petId, session]);
-  const { data: certified } = useLifecycleRead(readCertification);
+  const { data: adoptionRecords } = useLifecycleRead(readCertification);
+  const certified = adoptionRecords?.some(
+    ({ record_status }) => record_status === "verified",
+  );
+  const certificationRemoved =
+    !certified &&
+    adoptionRecords?.some(({ record_status }) => record_status === "revoked");
 
   const canEdit = relationship === "primary";
   const hasBreed = Boolean(pet?.breed?.trim());
@@ -440,6 +446,16 @@ export function GuardianPetPassport({
                       ? "Guardian reported adopted"
                       : "Not reported as adopted"}
                 </p>
+                {certified && <p>Shelter adoption verified.</p>}
+                {certificationRemoved && (
+                  <p>
+                    Adoption verification removed. Open claims keep their
+                    original terms.{" "}
+                    <Link className="textButton" to="/support">
+                      Contact Adoption Support
+                    </Link>
+                  </p>
+                )}
                 <PassportAllergies key={pet.id} petId={pet.id} />
               </div>
             </form>
@@ -454,60 +470,76 @@ export function GuardianPetPassport({
                 )}
               </div>
               <fieldset className="gfFields" disabled={saving}>
-                {(hasBreed || canEdit) && (
-                  <label>
-                    Breed
-                    <input
-                      form="pawsport-form"
-                      value={form.breed}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          breed: event.target.value,
-                        }))
-                      }
-                      disabled={!canEdit}
-                    />
-                  </label>
-                )}
-                {(hasBirthDate || canEdit) && (
-                  <label>
-                    Birth date
-                    <input
-                      form="pawsport-form"
-                      type="date"
-                      value={form.birth_date}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          birth_date: event.target.value,
-                        }))
-                      }
-                      disabled={!canEdit}
-                    />
-                  </label>
-                )}
-                {(hasAlteredStatus || canEdit) && (
-                  <label>
-                    Spay/neuter status
-                    <select
-                      form="pawsport-form"
-                      value={form.altered_status}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          altered_status: event.target.value,
-                        }))
-                      }
-                      disabled={!canEdit}
+                {canEdit &&
+                  (!hasBreed || !hasBirthDate || !hasAlteredStatus) && (
+                    <button
+                      type="button"
+                      className="btn quiet"
+                      aria-expanded={showEmptyBasics}
+                      aria-controls="pawsport-optional-basics"
+                      onClick={() => setShowEmptyBasics((shown) => !shown)}
                     >
-                      <option value="unknown">Unknown</option>
-                      <option value="unaltered">Not spayed/neutered</option>
-                      <option value="spayed">Spayed</option>
-                      <option value="neutered">Neutered</option>
-                    </select>
-                  </label>
-                )}
+                      {showEmptyBasics
+                        ? "Hide optional basics"
+                        : "Add optional basics"}
+                    </button>
+                  )}
+                <div className="gfFields" id="pawsport-optional-basics">
+                  {(hasBreed || (canEdit && showEmptyBasics)) && (
+                    <label>
+                      Breed
+                      <input
+                        form="pawsport-form"
+                        value={form.breed}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            breed: event.target.value,
+                          }))
+                        }
+                        disabled={!canEdit}
+                      />
+                    </label>
+                  )}
+                  {(hasBirthDate || (canEdit && showEmptyBasics)) && (
+                    <label>
+                      Birth date
+                      <input
+                        form="pawsport-form"
+                        type="date"
+                        value={form.birth_date}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            birth_date: event.target.value,
+                          }))
+                        }
+                        disabled={!canEdit}
+                      />
+                    </label>
+                  )}
+                  {(hasAlteredStatus || (canEdit && showEmptyBasics)) && (
+                    <label>
+                      Spay/neuter status
+                      <select
+                        form="pawsport-form"
+                        value={form.altered_status}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            altered_status: event.target.value,
+                          }))
+                        }
+                        disabled={!canEdit}
+                      >
+                        <option value="unknown">Unknown</option>
+                        <option value="unaltered">Not spayed/neutered</option>
+                        <option value="spayed">Spayed</option>
+                        <option value="neutered">Neutered</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
                 {(canEdit || pet.weight_minor !== null) && (
                   <details className="gfAccordion">
                     <summary>

@@ -75,6 +75,19 @@ async function installFixtures(page: Page, saves: unknown[] = []) {
       ]);
       return true;
     }
+    if (method === "POST" && name === "preview_offer_claim") {
+      await json(route, [
+        {
+          pet_id: null,
+          offer_version_id: offerId,
+          claimable: true,
+          tier: "standard",
+          reason: "no_pet",
+          benefit: { kind: "percent_off", percent_bps: 1000 },
+        },
+      ]);
+      return true;
+    }
     if (method === "POST" && name === "claim_structured_offer") {
       await json(route, [
         { tier_applied: "standard", redeem_code: "1".repeat(64) },

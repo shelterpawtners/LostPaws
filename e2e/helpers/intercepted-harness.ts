@@ -33,6 +33,7 @@ const emptyReads = new Set(
     "pet_identifiers",
     "pet_media",
     "profiles",
+    "shelter_confirmation_reviews",
   ].map((table) => `/rest/v1/${table}`),
 );
 

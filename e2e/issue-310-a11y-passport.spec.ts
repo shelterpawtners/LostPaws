@@ -122,13 +122,17 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     await mockReads(page, { guardianships: [guardianship] });
     await page.goto(`/pets/${petId}`);
     await expect(page.getByText("Allergies: not recorded")).toBeVisible();
-    const breed = page.getByLabel("Breed", { exact: true });
-    await expect(
-      page
-        .getByRole("region", { name: "Complete this PawsPort" })
-        .getByLabel("Breed", { exact: true }),
-    ).toBeEditable();
-    await expect(breed).toHaveValue("");
+    const optional = page.getByRole("region", {
+      name: "Complete this PawsPort",
+    });
+    const breed = optional.getByLabel("Breed", { exact: true });
+    await expect(breed).toHaveCount(0);
+    await optional.getByRole("button", { name: "Add optional basics" }).click();
+    await expect(breed).toBeEditable();
+    await optional
+      .getByRole("button", { name: "Hide optional basics" })
+      .click();
+    await expect(breed).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Save PawsPort" }),
     ).toHaveCount(1);
@@ -162,11 +166,16 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
         path.endsWith("/pet_adoption_records") &&
         query.get("pet_id") === "eq." + petId
       ) {
-        await json(route, {
+        const record = {
           id: "40000000-0000-4000-8000-000000000311",
           adoption_date: null,
           shelter_name: null,
-        });
+          record_status: "verified",
+        };
+        await json(
+          route,
+          query.get("select") === "id,record_status" ? [record] : record,
+        );
       } else {
         await json(route, single ? null : []);
       }

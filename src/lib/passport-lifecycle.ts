@@ -95,7 +95,8 @@ export type LifecycleRpcName =
   | "withdraw_pet_death_report"
   | "review_pet_death_report"
   | "submit_adoption_evidence"
-  | "review_adoption_evidence";
+  | "review_adoption_evidence"
+  | "review_shelter_confirmation";
 export type LifecycleRpcArgs<Name extends LifecycleRpcName> =
   Functions[Name]["Args"];
 type LifecycleResult<Name extends LifecycleRpcName> =
