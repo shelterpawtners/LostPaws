@@ -1,3 +1,4 @@
+import { PawsPortClaims } from "./PawsPortClaims";
 import { ActionButton } from "./ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -726,20 +727,8 @@ export function GuardianPetPassport({
             aria-labelledby="pawsport-offers-heading"
           >
             <h2 id="pawsport-offers-heading">Offers and savings</h2>
-            <div className="pawsPortOfferSections">
-              <section>
-                <h3>Claimed offers</h3>
-                <p>Claim history will appear here when available.</p>
-              </section>
-              <section>
-                <h3>Redeemed offers</h3>
-                <p>Redemption history will appear here when available.</p>
-              </section>
-              <section>
-                <h3>Savings</h3>
-                <p>Verified savings will appear here when available.</p>
-              </section>
-            </div>
+            <PawsPortClaims petId={pet.id} petName={pet.name} />
+            <p>Verified savings will appear here when available.</p>
           </section>
 
           {canEdit && (

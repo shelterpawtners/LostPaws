@@ -272,7 +272,9 @@ test("guided profile saves edited hours and gates publication on required detail
     exact: true,
   });
   await expect(publish).toBeDisabled();
-  await expect(page.getByText("Required to publish")).toBeVisible();
+  await expect(
+    page.getByText("Required to publish", { exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Business hours", exact: true })
     .click();
