@@ -29,7 +29,7 @@ export type CatalogItem = Pick<
   | "revision"
   | "status"
   | "taxonomy_category_id"
->;
+> & { sort_order: number };
 export type OrganizationMarketSide = Pick<
   Tables<"organization_market_sides">,
   "market_side" | "status"
@@ -132,7 +132,7 @@ export async function loadBusinessCatalog(
     supabase
       .from("catalog_items")
       .select(
-        "id,market_side,display_name,item_group_id,kind,revision,status,taxonomy_category_id",
+        "id,market_side,display_name,item_group_id,kind,revision,status,taxonomy_category_id,sort_order",
       )
       .eq("organization_id", organizationId),
   ]);
@@ -163,11 +163,57 @@ export function sortCatalogGroups(groups: CatalogGroup[]) {
 export function sortCatalogItems(items: CatalogItem[]) {
   return [...items].sort(
     (a, b) =>
-      a.display_name.localeCompare(b.display_name) || a.id.localeCompare(b.id),
+      a.sort_order - b.sort_order ||
+      a.display_name.localeCompare(b.display_name) ||
+      a.id.localeCompare(b.id),
   );
 }
 
-export function catalogFailure(error: unknown) {
+export const catalogReorderLimit = 1000;
+
+export function moveCatalogItem(
+  ids: readonly string[],
+  id: string,
+  direction: -1 | 1,
+) {
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (
+    from < 0 ||
+    to < 0 ||
+    to >= ids.length ||
+    ids.length > catalogReorderLimit
+  )
+    return null;
+  const reordered = [...ids];
+  [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+  return reordered;
+}
+
+// #372 contract until catalog item order is in the generated types.
+export type CatalogReorderArgs = {
+  p_organization_id: string;
+  p_market_side: MarketSide;
+  p_item_group_id: string | null;
+  p_item_ids: string[];
+};
+export type CatalogReorderRow = { item_id: string; sort_order: number };
+
+export async function reorderCatalogItems(
+  args: CatalogReorderArgs,
+): Promise<CatalogReorderRow[]> {
+  if (!supabase) throw new Error("Catalog connection unavailable");
+  const result = await supabase.rpc("reorder_catalog_items", args);
+  if (result.error) throw result.error;
+  if (
+    !Array.isArray(result.data) ||
+    !args.p_item_ids.every((id, index) => result.data[index]?.item_id === id)
+  )
+    throw new Error("Incomplete catalog order");
+  return result.data;
+}
+
+export function catalogFailure(error: unknown, itemOrder = false) {
   const code =
     typeof error === "object" && error !== null && "code" in error
       ? error.code
@@ -176,8 +222,9 @@ export function catalogFailure(error: unknown) {
     case "40001":
       return {
         stale: true,
-        message:
-          "This record changed since you opened it. Reload the catalog to review the latest version.",
+        message: itemOrder
+          ? "This item list changed. Reload the catalog, then try moving the item again."
+          : "This record changed since you opened it. Reload the catalog to review the latest version.",
       };
     case "42501":
       return {

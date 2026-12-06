@@ -33,6 +33,7 @@ export async function newPrContext(browser, siteUrl, viewport) {
   });
   const refusals = [];
   let listingReads = 0;
+  let structuredReads = 0;
   await context.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -44,8 +45,9 @@ export async function newPrContext(browser, siteUrl, viewport) {
       return route.abort("blockedbyclient");
     }
     const offers = url.pathname === "/rest/v1/rpc/public_active_offers";
+    const structured = url.pathname === "/rest/v1/rpc/public_structured_offers";
     const events = url.pathname === "/rest/v1/events";
-    if (!offers && !events) {
+    if (!offers && !structured && !events) {
       refusals.push(url.pathname);
       return route.abort("blockedbyclient");
     }
@@ -58,6 +60,11 @@ export async function newPrContext(browser, siteUrl, viewport) {
       return route.fulfill({ status: 204, headers });
     if (events && request.method() === "GET")
       return route.fulfill({ json: [], headers });
+    // The structured-offer list (#367): no synthetic structured offers.
+    if (structured && request.method() === "POST") {
+      structuredReads++;
+      return route.fulfill({ json: [], headers });
+    }
     if (!offers || request.method() !== "POST") {
       refusals.push(request.method() + " " + url.pathname);
       return route.abort("blockedbyclient");
@@ -79,6 +86,10 @@ export async function newPrContext(browser, siteUrl, viewport) {
       if (!listingReads)
         throw new Error(
           "PR Marketplace did not use the expected isolated projection",
+        );
+      if (!structuredReads)
+        throw new Error(
+          "PR Marketplace did not read the structured-offer projection",
         );
     },
   };

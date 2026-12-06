@@ -12,7 +12,10 @@ type NullableFields =
   | "image_path"
   | "starts_at"
   | "ends_at"
-  | "scope_group_name";
+  | "scope_group_name"
+  | "per_guardian_limit"
+  | "per_pet_limit"
+  | "availability_limit";
 
 export type PublicStructuredOffer = Omit<
   PublicOfferRow,
