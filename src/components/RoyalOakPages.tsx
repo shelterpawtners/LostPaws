@@ -12,7 +12,7 @@ const officialLinks = {
 export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
   return (
     <article className="shell royalOakPage">
-      <header className="royalOakHero">
+      <div className="royalOakHero">
         <p className="eyebrow">
           <MapPin aria-hidden="true" /> Royal Oak, Michigan
         </p>
@@ -31,7 +31,7 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
             Explore Royal Oak Animal Shelter
           </Link>
         )}
-      </header>
+      </div>
       {shelter ? (
         <div className="royalOakGrid">
           <section aria-labelledby="ro-adopt">
