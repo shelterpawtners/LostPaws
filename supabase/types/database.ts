@@ -1659,21 +1659,18 @@ export type Database = {
           code: string
           created_at: string
           label: string
-          legacy_channel: Database["public"]["Enums"]["market_channel"]
           sort_order: number
         }
         Insert: {
           code: string
           created_at?: string
           label: string
-          legacy_channel: Database["public"]["Enums"]["market_channel"]
           sort_order: number
         }
         Update: {
           code?: string
           created_at?: string
           label?: string
-          legacy_channel?: Database["public"]["Enums"]["market_channel"]
           sort_order?: number
         }
         Relationships: []
@@ -1823,13 +1820,6 @@ export type Database = {
             referencedColumns: ["group_id", "revision"]
           },
           {
-            foreignKeyName: "offer_claim_evidence_snapshot_offer_id_organization_id_mar_fkey"
-            columns: ["offer_id", "organization_id", "market_side"]
-            isOneToOne: false
-            referencedRelation: "offer_market_sides"
-            referencedColumns: ["offer_id", "organization_id", "market_side"]
-          },
-          {
             foreignKeyName: "offer_claim_evidence_snapshot_offer_version_id_item_group__fkey"
             columns: ["offer_version_id", "item_group_id"]
             isOneToOne: false
@@ -1842,6 +1832,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "offer_version_scope_items"
             referencedColumns: ["offer_version_id", "item_id"]
+          },
+          {
+            foreignKeyName: "offer_claim_evidence_snapshots_offer_side_fkey"
+            columns: ["offer_id", "organization_id", "market_side"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id", "organization_id", "market_side"]
           },
           {
             foreignKeyName: "offer_claim_evidence_snapshots_offer_version_id_offer_id_fkey"
@@ -2049,71 +2046,6 @@ export type Database = {
           },
         ]
       }
-      offer_market_sides: {
-        Row: {
-          bound_by: string
-          client_request_id: string | null
-          created_at: string
-          is_demo: boolean
-          legacy_channel: Database["public"]["Enums"]["market_channel"]
-          market_side: string
-          offer_id: string
-          organization_id: string
-          request_hash: string | null
-        }
-        Insert: {
-          bound_by: string
-          client_request_id?: string | null
-          created_at?: string
-          is_demo?: boolean
-          legacy_channel: Database["public"]["Enums"]["market_channel"]
-          market_side: string
-          offer_id: string
-          organization_id: string
-          request_hash?: string | null
-        }
-        Update: {
-          bound_by?: string
-          client_request_id?: string | null
-          created_at?: string
-          is_demo?: boolean
-          legacy_channel?: Database["public"]["Enums"]["market_channel"]
-          market_side?: string
-          offer_id?: string
-          organization_id?: string
-          request_hash?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "offer_market_sides_bound_by_fkey"
-            columns: ["bound_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "offer_market_sides_market_side_legacy_channel_fkey"
-            columns: ["market_side", "legacy_channel"]
-            isOneToOne: false
-            referencedRelation: "market_sides"
-            referencedColumns: ["code", "legacy_channel"]
-          },
-          {
-            foreignKeyName: "offer_market_sides_offer_id_organization_id_legacy_channel_fkey"
-            columns: ["offer_id", "organization_id", "legacy_channel"]
-            isOneToOne: false
-            referencedRelation: "offers"
-            referencedColumns: ["id", "organization_id", "channel"]
-          },
-          {
-            foreignKeyName: "offer_market_sides_organization_id_market_side_fkey"
-            columns: ["organization_id", "market_side"]
-            isOneToOne: false
-            referencedRelation: "organization_market_sides"
-            referencedColumns: ["organization_id", "market_side"]
-          },
-        ]
-      }
       offer_version_benefit_policies: {
         Row: {
           created_at: string
@@ -2166,18 +2098,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "offer_version_benefit_policie_offer_id_organization_id_mar_fkey"
-            columns: ["offer_id", "organization_id", "market_side"]
-            isOneToOne: false
-            referencedRelation: "offer_market_sides"
-            referencedColumns: ["offer_id", "organization_id", "market_side"]
-          },
-          {
             foreignKeyName: "offer_version_benefit_policies_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_version_benefit_policies_offer_side_fkey"
+            columns: ["offer_id", "organization_id", "market_side"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id", "organization_id", "market_side"]
           },
           {
             foreignKeyName: "offer_version_benefit_policies_offer_version_id_offer_id_fkey"
@@ -2513,11 +2445,11 @@ export type Database = {
             referencedColumns: ["id", "organization_id", "market_side"]
           },
           {
-            foreignKeyName: "offer_version_scopes_offer_id_organization_id_market_side_fkey"
+            foreignKeyName: "offer_version_scopes_offer_side_fkey"
             columns: ["offer_id", "organization_id", "market_side"]
             isOneToOne: false
-            referencedRelation: "offer_market_sides"
-            referencedColumns: ["offer_id", "organization_id", "market_side"]
+            referencedRelation: "offers"
+            referencedColumns: ["id", "organization_id", "market_side"]
           },
           {
             foreignKeyName: "offer_version_scopes_offer_version_id_offer_id_fkey"
@@ -2638,8 +2570,8 @@ export type Database = {
       offers: {
         Row: {
           category: string
-          channel: Database["public"]["Enums"]["market_channel"]
           classification: string
+          client_request_id: string | null
           created_at: string
           created_by: string
           cta_label: string | null
@@ -2658,10 +2590,12 @@ export type Database = {
           image_urls: string[]
           is_demo: boolean
           last_verified_at: string | null
+          market_side: string
           organization_id: string | null
           product_label: string | null
           published_at: string | null
           redemption_instructions: string | null
+          request_hash: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["record_status"]
           summary: string
@@ -2671,8 +2605,8 @@ export type Database = {
         }
         Insert: {
           category: string
-          channel: Database["public"]["Enums"]["market_channel"]
           classification?: string
+          client_request_id?: string | null
           created_at?: string
           created_by: string
           cta_label?: string | null
@@ -2691,10 +2625,12 @@ export type Database = {
           image_urls?: string[]
           is_demo?: boolean
           last_verified_at?: string | null
+          market_side: string
           organization_id?: string | null
           product_label?: string | null
           published_at?: string | null
           redemption_instructions?: string | null
+          request_hash?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["record_status"]
           summary: string
@@ -2704,8 +2640,8 @@ export type Database = {
         }
         Update: {
           category?: string
-          channel?: Database["public"]["Enums"]["market_channel"]
           classification?: string
+          client_request_id?: string | null
           created_at?: string
           created_by?: string
           cta_label?: string | null
@@ -2724,10 +2660,12 @@ export type Database = {
           image_urls?: string[]
           is_demo?: boolean
           last_verified_at?: string | null
+          market_side?: string
           organization_id?: string | null
           product_label?: string | null
           published_at?: string | null
           redemption_instructions?: string | null
+          request_hash?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["record_status"]
           summary?: string
@@ -2763,6 +2701,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_market_side_fkey"
+            columns: ["market_side"]
+            isOneToOne: false
+            referencedRelation: "market_sides"
+            referencedColumns: ["code"]
           },
           {
             foreignKeyName: "offers_organization_id_fkey"
@@ -6652,14 +6597,6 @@ export type Database = {
           storage_path: string
         }[]
       }
-      claim_offer: {
-        Args: { p_offer_id: string; p_pet_id?: string }
-        Returns: {
-          claim_id: string
-          expires_at: string
-          redeem_code: string
-        }[]
-      }
       claim_structured_offer: {
         Args: { p_item_id?: string; p_offer_id: string; p_pet_id?: string }
         Returns: {
@@ -6705,15 +6642,6 @@ export type Database = {
         Args: { p_attribution?: Json; p_code: string; p_location_id?: string }
         Returns: string
       }
-      convert_legacy_offer: {
-        Args: { p_market_side: string; p_offer_id: string }
-        Returns: {
-          draft_revision: number
-          offer_id: string
-          offer_version_id: string
-          version_number: number
-        }[]
-      }
       create_catalog_item: {
         Args: {
           p_display_name: string
@@ -6756,10 +6684,6 @@ export type Database = {
         }[]
       }
       create_partner_contribution_commitment: {
-        Args: { p_organization_id: string; p_terms: Json }
-        Returns: string
-      }
-      create_partner_offer: {
         Args: { p_organization_id: string; p_terms: Json }
         Returns: string
       }
@@ -6824,7 +6748,6 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
-      duplicate_partner_offer: { Args: { p_offer_id: string }; Returns: string }
       end_guardianship: {
         Args: { p_guardianship_id: string; p_reason?: string }
         Returns: {
@@ -6910,42 +6833,6 @@ export type Database = {
           issues: string[]
           offer: Json
           ready: boolean
-        }[]
-      }
-      public_active_offers: {
-        Args: {
-          p_channel?: Database["public"]["Enums"]["market_channel"]
-          p_event_id?: string
-          p_organization_id?: string
-        }
-        Returns: {
-          applicability: string[]
-          business_name: string
-          category: string
-          channel: Database["public"]["Enums"]["market_channel"]
-          classification: string
-          cta_label: string
-          destination_url: string
-          details: string
-          disclosure: string
-          eligibility: string
-          eligibility_kind: string
-          ends_at: string
-          event_id: string
-          image_path: string
-          image_url: string
-          image_urls: string[]
-          last_verified_at: string
-          offer_id: string
-          organization_id: string
-          product_label: string
-          redemption_instructions: string
-          source_url: string
-          starts_at: string
-          summary: string
-          terms: string
-          title: string
-          version_id: string
         }[]
       }
       public_partner_directory: {
@@ -7147,10 +7034,6 @@ export type Database = {
           status_revision: number
         }[]
       }
-      revise_partner_offer: {
-        Args: { p_offer_id: string; p_terms: Json }
-        Returns: string
-      }
       revoke_guardianship_invitation: {
         Args: { p_invitation_id: string; p_reason?: string }
         Returns: {
@@ -7246,10 +7129,6 @@ export type Database = {
       set_partner_offer_image_path: {
         Args: { p_image_path: string; p_offer_id: string }
         Returns: undefined
-      }
-      set_partner_offer_state: {
-        Args: { p_action: string; p_offer_id: string }
-        Returns: string
       }
       set_pet_record_status: {
         Args: {
@@ -7364,7 +7243,6 @@ export type Database = {
       }
     }
     Enums: {
-      market_channel: "pet" | "rave" | "shared"
       organization_type: "shelter" | "rescue" | "pet_business" | "rave_vendor"
       participant_type:
         | "guardian"
@@ -7518,7 +7396,6 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      market_channel: ["pet", "rave", "shared"],
       organization_type: ["shelter", "rescue", "pet_business", "rave_vendor"],
       participant_type: [
         "guardian",

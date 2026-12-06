@@ -2,7 +2,7 @@
 -- scope. Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(81);
+select plan(72);
 
 set local role postgres;
 
@@ -40,80 +40,56 @@ insert into public.catalog_items(id, organization_id, market_side, item_group_id
 update public.catalog_items set status = 'retired', updated_by = '10000000-0000-0000-0000-000000000003'
 where id = '35000000-0000-4000-8000-000000000007';
 
-insert into public.offers(id, organization_id, created_by, channel, title, summary, category) values
-  ('33000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pet', 'Groom deal', 'Synthetic', 'General'),
-  ('33000000-0000-4000-8000-000000000002', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pet', 'Legacy deal', 'Synthetic', 'General'),
-  ('33000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'rave', 'People deal', 'Synthetic', 'General'),
-  ('33000000-0000-4000-8000-000000000004', '20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'pet', 'B deal', 'Synthetic', 'General'),
-  ('33000000-0000-4000-8000-000000000005', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'shared', 'Shared deal', 'Synthetic', 'General'),
-  ('33000000-0000-4000-8000-000000000006', '31000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pet', 'Live deal', 'Synthetic', 'General'),
-  ('33000000-0000-4000-8000-000000000007', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pet', 'Items deal', 'Synthetic', 'General');
+-- R3b: the side is a required column of the offer (offer_market_sides retired).
+insert into public.offers(id, organization_id, created_by, market_side, title, summary, category) values
+  ('33000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pets', 'Groom deal', 'Synthetic', 'General'),
+  ('33000000-0000-4000-8000-000000000002', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pets', 'Published deal', 'Synthetic', 'General'),
+  ('33000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'people', 'People deal', 'Synthetic', 'General'),
+  ('33000000-0000-4000-8000-000000000004', '20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'pets', 'B deal', 'Synthetic', 'General'),
+  ('33000000-0000-4000-8000-000000000007', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pets', 'Items deal', 'Synthetic', 'General');
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by, status, published_at) values
   ('34000000-0000-4000-8000-000000000001', '33000000-0000-4000-8000-000000000001', 1, 'Groom deal', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'draft', null),
-  ('34000000-0000-4000-8000-000000000002', '33000000-0000-4000-8000-000000000002', 1, 'Legacy deal', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'published', now()),
+  ('34000000-0000-4000-8000-000000000002', '33000000-0000-4000-8000-000000000002', 1, 'Published deal', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'draft', null),
   ('34000000-0000-4000-8000-000000000003', '33000000-0000-4000-8000-000000000001', 2, 'Groom deal v2', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'draft', null),
   ('34000000-0000-4000-8000-000000000004', '33000000-0000-4000-8000-000000000004', 1, 'B deal', 'Synthetic', '10000000-0000-0000-0000-000000000006', 'draft', null),
   ('34000000-0000-4000-8000-000000000005', '33000000-0000-4000-8000-000000000007', 1, 'Items deal', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'draft', null),
   ('34000000-0000-4000-8000-000000000006', '33000000-0000-4000-8000-000000000003', 1, 'People deal', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'draft', null),
   ('34000000-0000-4000-8000-000000000007', '33000000-0000-4000-8000-000000000001', 3, 'Groom deal v3', 'Synthetic', '10000000-0000-0000-0000-000000000003', 'draft', null);
 
--- O14: side binding ------------------------------------------------------------
-select lives_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000003')$$,
-  'a Pets offer binds to the Pets side');
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', 'pets', 'rave', '10000000-0000-0000-0000-000000000003')$$,
-  '23503', null, 'a People (rave) offer cannot bind to the Pets side');
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000003')$$,
-  '23503', null, 'the binding must state the offer''s real channel');
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000005', '20000000-0000-0000-0000-000000000001', 'pets', 'shared', '10000000-0000-0000-0000-000000000003')$$,
-  '23503', null, 'a shared-channel offer maps to no single side and cannot bind');
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000004', '20000000-0000-0000-0000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000003')$$,
-  '23503', null, 'an offer cannot bind under another tenant');
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000004', '20000000-0000-0000-0000-000000000003', 'people', 'rave', '10000000-0000-0000-0000-000000000006')$$,
-  '23514', null, 'an offer cannot bind to a side its organization has not joined');
-select lives_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by) values
-  ('33000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', 'people', 'rave', '10000000-0000-0000-0000-000000000003'),
-  ('33000000-0000-4000-8000-000000000004', '20000000-0000-0000-0000-000000000003', 'pets', 'pet', '10000000-0000-0000-0000-000000000006'),
-  ('33000000-0000-4000-8000-000000000007', '20000000-0000-0000-0000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000003')$$,
-  'other fixtures bind on their own tenant and side');
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', 'people', 'rave', '10000000-0000-0000-0000-000000000003')$$,
-  '23505', null, 'an offer has exactly one side binding');
-select throws_ok($$update public.offer_market_sides set market_side = 'people', legacy_channel = 'rave'
-  where offer_id = '33000000-0000-4000-8000-000000000001'$$,
-  'P0001', 'Record is append-only', 'a side is never changed on a bound draft offer');
-select throws_ok($$delete from public.offer_market_sides where offer_id = '33000000-0000-4000-8000-000000000001'$$,
-  'P0001', 'Record is append-only', 'a side binding is never removed');
-select throws_ok($$truncate public.offer_market_sides cascade$$,
-  'P0001', 'Record is append-only', 'side bindings cannot be truncated');
-select throws_ok($$update public.offers set channel = 'rave' where id = '33000000-0000-4000-8000-000000000001'$$,
-  '23503', null, 'a bound offer''s channel cannot change, even as a draft');
+-- Version 2 publishes through the lifecycle (new versions start as drafts).
+update public.offer_versions set status = 'published', published_at = now() where id = '34000000-0000-4000-8000-000000000002';
+
+-- O14: the offer's side (R3b: offers.market_side) --------------------------------
+select results_eq($$select id, market_side from public.offers where id in ('33000000-0000-4000-8000-000000000001', '33000000-0000-4000-8000-000000000003') order by id$$,
+  $$values ('33000000-0000-4000-8000-000000000001'::uuid, 'pets'::text), ('33000000-0000-4000-8000-000000000003', 'people')$$,
+  'each offer carries its own side');
+select throws_ok($$insert into public.offers(organization_id, created_by, market_side, title, summary, category)
+  values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'animals', 'x', 'y', 'General')$$,
+  '23514', null, 'an unknown side is refused (the foreign key backs the guard)');
+select throws_ok($$insert into public.offers(organization_id, created_by, market_side, title, summary, category)
+  values ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'people', 'x', 'y', 'General')$$,
+  '23514', null, 'an offer cannot take a side its organization has not joined');
+select throws_ok($$update public.offers set market_side = 'people' where id = '33000000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'a side is never changed, drafts included');
 select throws_ok($$update public.offers set organization_id = '20000000-0000-0000-0000-000000000003' where id = '33000000-0000-4000-8000-000000000001'$$,
-  '23503', null, 'a bound offer cannot move to another tenant');
-select lives_ok($$update public.offers set channel = 'rave' where id = '33000000-0000-4000-8000-000000000002'$$,
-  'an unbound existing offer keeps today''s behavior (channel still editable)');
+  '42501', null, 'an offer cannot move to another tenant');
 select lives_ok($$update public.offers set title = 'Groom deal renamed' where id = '33000000-0000-4000-8000-000000000001'$$,
-  'non-identity offer fields of a bound offer stay editable');
+  'non-identity offer fields stay editable');
 
 -- Side status and demo derivation
 update public.organization_market_sides set status = 'paused', status_changed_by = '10000000-0000-0000-0000-000000000006'
 where organization_id = '31000000-0000-4000-8000-000000000001' and market_side = 'pets';
-select throws_ok($$insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-  values ('33000000-0000-4000-8000-000000000006', '31000000-0000-4000-8000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000006')$$,
-  '23514', null, 'an offer cannot bind while its side is paused');
+select throws_ok($$insert into public.offers(id, organization_id, created_by, market_side, title, summary, category)
+  values ('33000000-0000-4000-8000-000000000006', '31000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pets', 'Live deal', 'Synthetic', 'General')$$,
+  '23514', null, 'an offer cannot be created while its side is paused');
 update public.organization_market_sides set status = 'active', status_changed_by = '10000000-0000-0000-0000-000000000006'
 where organization_id = '31000000-0000-4000-8000-000000000001' and market_side = 'pets';
-insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by, is_demo)
-values ('33000000-0000-4000-8000-000000000006', '31000000-0000-4000-8000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000006', true);
-select is((select is_demo from public.offer_market_sides where offer_id = '33000000-0000-4000-8000-000000000006'), false,
-  'demo state is derived by the server, not taken from the writer');
-select is((select is_demo from public.offer_market_sides where offer_id = '33000000-0000-4000-8000-000000000001'), true,
-  'an offer of a demo organization binds as demo');
+insert into public.offers(id, organization_id, created_by, market_side, title, summary, category)
+values ('33000000-0000-4000-8000-000000000006', '31000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pets', 'Live deal', 'Synthetic', 'General');
+select is((select is_demo from public.offers where id = '33000000-0000-4000-8000-000000000006'), false,
+  'an offer of a live organization on a live side is not demo');
+select is((select is_demo from public.offers where id = '33000000-0000-4000-8000-000000000001'), true,
+  'an offer of a demo organization is demo');
 
 -- O04: scope shapes and relationships ------------------------------------------
 select throws_ok($$insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, created_by, updated_by)
@@ -139,7 +115,7 @@ select throws_ok($$insert into public.offer_version_scopes(offer_version_id, off
   '23503', null, 'a scope cannot attach another offer''s version');
 select throws_ok($$insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, created_by, updated_by)
   values ('34000000-0000-4000-8000-000000000002', '33000000-0000-4000-8000-000000000002', '20000000-0000-0000-0000-000000000001', 'pets', 'all', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
-  '42501', null, 'an unbound published legacy version gets no scope (and is not migrated)');
+  '42501', null, 'a published version gets no scope');
 select lives_ok($$insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, item_group_id, item_group_revision, created_by, updated_by)
   values ('34000000-0000-4000-8000-000000000001', '33000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', 'pets', 'group', '32000000-0000-4000-8000-000000000001', 99, '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
   'one business-owned group scope on a draft version');
@@ -214,8 +190,8 @@ select throws_ok($$delete from public.offer_versions where id = '34000000-0000-4
   '42501', null, 'a published bound version cannot be deleted');
 select lives_ok($$update public.offer_versions set status = 'paused' where id = '34000000-0000-4000-8000-000000000005'$$,
   'the existing lifecycle (pause) still works on a bound version');
-select lives_ok($$update public.offer_versions set title = 'Legacy edit' where id = '34000000-0000-4000-8000-000000000002'$$,
-  'unbound existing versions are not affected by the new guard');
+select throws_ok($$update public.offer_versions set title = 'Late edit' where id = '34000000-0000-4000-8000-000000000002'$$,
+  '42501', null, 'R3b: every offer is bound, so no published version escapes the guard');
 select throws_ok($$update public.offer_versions set offer_id = '33000000-0000-4000-8000-000000000007' where id = '34000000-0000-4000-8000-000000000001'$$,
   '42501', null, 'a draft version of a bound offer cannot move to another offer');
 
@@ -303,7 +279,7 @@ select is((select count(*)::integer from public.offer_version_scopes where organ
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 select is((select count(*)::integer from public.offer_version_scopes where organization_id = '20000000-0000-0000-0000-000000000001')
         + (select count(*)::integer from public.offer_version_scope_items where organization_id = '20000000-0000-0000-0000-000000000001')
-        + (select count(*)::integer from public.offer_market_sides where organization_id = '20000000-0000-0000-0000-000000000001')
+        + (select count(*)::integer from public.offers where organization_id = '20000000-0000-0000-0000-000000000001')
         + (select count(*)::integer from public.offer_version_scope_group_confirmations where organization_id = '20000000-0000-0000-0000-000000000001'), 0,
   'another organization reads none of them');
 select throws_ok($$insert into public.offer_version_scopes(offer_version_id, offer_id, organization_id, market_side, scope_kind, created_by, updated_by)
@@ -313,7 +289,7 @@ select throws_ok($$select private.m1_scope_covers_item('34000000-0000-4000-8000-
   '42501', null, 'signed-in users cannot call the reference evaluation rule');
 reset role;
 set local role anon;
-select throws_ok($$select count(*) from public.offer_market_sides$$, '42501', null, 'anon cannot read side bindings');
+select throws_ok($$select count(*) from public.offers$$, '42501', null, 'anon cannot read offers or their sides directly');
 
 select * from finish();
 rollback;

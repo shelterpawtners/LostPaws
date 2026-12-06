@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(20);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -17,14 +17,6 @@ insert into public.events(id, organization_id, created_by, audience, category, t
   ('2e800000-0000-4000-8000-000000000002', '2d800000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'human', 'festival', 'Draft fest', 'S', 'draft', null, false),
   ('2e800000-0000-4000-8000-000000000003', '2d800000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'human', 'festival', 'Demo fest', 'S', 'active', now(), true),
   ('2e800000-0000-4000-8000-000000000004', '2d800000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'human', 'festival', 'Gone fest', 'S', 'active', now(), false);
--- A legacy offer linked to E1, for the conversion case.
-insert into public.offers(id, organization_id, created_by, channel, title, summary, category, classification, status, published_at, event_id)
-values ('2a800000-0000-4000-8000-000000000001', '2d800000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'rave',
-        'Festival deal', 'Old', 'General', 'partner_published', 'active', now(), '2e800000-0000-4000-8000-000000000001');
-insert into public.offer_versions(id, offer_id, version_number, title, summary, terms, status, published_at, created_by, redemption_instructions)
-values ('2b800000-0000-4000-8000-000000000001', '2a800000-0000-4000-8000-000000000001', 1, 'Festival deal', 'Old', 'Old terms', 'published', now(),
-        '10000000-0000-0000-0000-000000000006', 'Show the code');
-update public.offers set current_version_id = '2b800000-0000-4000-8000-000000000001' where id = '2a800000-0000-4000-8000-000000000001';
 create temp table t_ids(k text primary key, v uuid, o uuid);
 grant all on t_ids to authenticated, anon;
 
@@ -66,10 +58,7 @@ select is((select event_id from public.offer_versions where id = (select v from 
 select throws_ok($$update public.offer_versions set event_id = '2e800000-0000-4000-8000-000000000001' where id = (select v from t_ids where k = 'a')$$,
   '42501', null, 'a published version''s event is frozen');
 
--- Converting a legacy offer carries its legacy event.
-insert into t_ids(k, v) select 'c', offer_version_id from public.convert_legacy_offer('2a800000-0000-4000-8000-000000000001', 'people');
-select is((select event_id from public.offer_versions where id = (select v from t_ids where k = 'c')),
-  '2e800000-0000-4000-8000-000000000001'::uuid, 'a converted offer keeps its legacy event');
+-- (R3b retired legacy conversion, and with it the converted-offer event case.)
 
 select lives_ok($$set constraints all immediate$$, 'deferred checks pass for the signed-in business');
 

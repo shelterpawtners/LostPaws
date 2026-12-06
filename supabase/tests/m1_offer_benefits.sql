@@ -2,7 +2,7 @@
 -- benefits. Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(74);
+select plan(72);
 
 set local role postgres;
 -- Tier consistency normally runs at commit. Check it per statement here; the
@@ -22,20 +22,16 @@ insert into public.catalog_items(id, organization_id, market_side, kind, display
 update public.catalog_items set status = 'retired', updated_by = '10000000-0000-0000-0000-000000000003'
 where id = '45000000-0000-4000-8000-000000000002';
 
-insert into public.offers(id, organization_id, created_by, channel, title, summary, category) values
-  ('43000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pet', 'A deals', 'Synthetic', 'General'),
-  ('43000000-0000-4000-8000-000000000002', '20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'pet', 'B deals', 'Synthetic', 'General'),
-  ('43000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pet', 'Legacy', 'Synthetic', 'General');
-insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by) values
-  ('43000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000003'),
-  ('43000000-0000-4000-8000-000000000002', '20000000-0000-0000-0000-000000000003', 'pets', 'pet', '10000000-0000-0000-0000-000000000006');
+-- R3b: every offer carries its side; no unbound legacy offer exists any more.
+insert into public.offers(id, organization_id, created_by, market_side, title, summary, category) values
+  ('43000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'pets', 'A deals', 'Synthetic', 'General'),
+  ('43000000-0000-4000-8000-000000000002', '20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'pets', 'B deals', 'Synthetic', 'General');
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by)
 select ('44000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, '43000000-0000-4000-8000-000000000001', n,
        'A deal v' || n, 'Synthetic', '10000000-0000-0000-0000-000000000003'
 from generate_series(1, 14) n;
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by) values
-  ('44000000-0000-4000-8000-000000000090', '43000000-0000-4000-8000-000000000002', 1, 'B deal', 'Synthetic', '10000000-0000-0000-0000-000000000006'),
-  ('44000000-0000-4000-8000-000000000091', '43000000-0000-4000-8000-000000000003', 1, 'Legacy', 'Synthetic', '10000000-0000-0000-0000-000000000003');
+  ('44000000-0000-4000-8000-000000000090', '43000000-0000-4000-8000-000000000002', 1, 'B deal', 'Synthetic', '10000000-0000-0000-0000-000000000006');
 
 -- Versions: 01 doubled free item, 02 doubled buy-one, 03 certified-only, 04 greater
 -- value (percent), 05 greater value (amount), 06 freeze, 07 issues, 08 no policy,
@@ -59,9 +55,6 @@ select throws_ok($$insert into public.offer_version_benefit_policies(offer_versi
 select throws_ok($$insert into public.offer_version_benefit_policies(offer_version_id, offer_id, organization_id, market_side, reward_form, created_by, updated_by)
   values ('44000000-0000-4000-8000-000000000008', '43000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', 'people', 'doubled', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
   '23503', null, 'a policy uses the offer''s bound side');
-select throws_ok($$insert into public.offer_version_benefit_policies(offer_version_id, offer_id, organization_id, market_side, reward_form, created_by, updated_by)
-  values ('44000000-0000-4000-8000-000000000091', '43000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', 'pets', 'doubled', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
-  '23503', null, 'an unbound legacy offer gets no structured benefits');
 select throws_ok($$insert into public.offer_version_benefit_policies(offer_version_id, offer_id, organization_id, market_side, reward_form, merchant_terms_acknowledged_at, created_by, updated_by)
   values ('44000000-0000-4000-8000-000000000008', '43000000-0000-4000-8000-000000000001', '20000000-0000-0000-0000-000000000001', 'pets', 'doubled', now(), '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
   '23514', null, 'a terms acknowledgement names who acknowledged');
@@ -255,8 +248,6 @@ select is(private.m1_offer_version_structure_issues('44000000-0000-4000-8000-000
 select is(private.m1_offer_version_structure_issues('44000000-0000-4000-8000-000000000010'),
   array['scope_missing','certified_benefit_missing','standard_benefit_missing','merchant_terms_not_acknowledged'],
   'an empty doubled version lists every missing part');
-select is(private.m1_offer_version_structure_issues('44000000-0000-4000-8000-000000000091'), array['market_side_binding_missing'],
-  'an unbound legacy version is not a structured version');
 update public.catalog_items set status = 'retired', updated_by = '10000000-0000-0000-0000-000000000003'
 where id = '45000000-0000-4000-8000-000000000001';
 select is(private.m1_offer_version_structure_issues('44000000-0000-4000-8000-000000000007'), array['free_item_not_active'],

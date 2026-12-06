@@ -1,63 +1,31 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(6);
 
 -- Org A (20000000-...0001, owned by user 10000000-...0003) is a seeded demo
--- org; public_active_offers excludes is_demo orgs, so flip that flag for
--- this rolled-back transaction only, same pattern as issue_155's own test.
+-- org; the public list excludes demo orgs, so flip that flag for this
+-- rolled-back transaction only, same pattern as issue_155's own test.
+-- R3b: offers are structured and their side never changes, so the legacy
+-- Pet -> RAVE channel-switch checks were retired with offers.channel.
 update public.organizations set is_demo=false where id='20000000-0000-0000-0000-000000000001';
+insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by) values
+  ('20000000-0000-0000-0000-000000000001', 'people', 'active', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')
+on conflict (organization_id, market_side) do nothing;
+create temp table t283(version_id uuid, rev integer, offer_id uuid);
+grant all on t283 to authenticated, anon;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 
--- A real-world offer created as a Pet offer, matching the hosted vendor
--- offer that produced Issue #283's root-cause report.
-select public.create_partner_offer(
-  '20000000-0000-0000-0000-000000000001',
+-- A People-side offer, matching the hosted vendor offer behind Issue #283.
+insert into t283 select offer_version_id, draft_revision, offer_id from public.create_structured_offer(
+  '20000000-0000-0000-0000-000000000001', 'people',
   jsonb_build_object(
-    'title','Issue 283 QA Recovery Offer','summary','Starts as a Pet offer.',
-    'terms','Terms.','redemption_instructions','Show at checkout.',
-    'category','General','channel','pet'
+    'title','Issue 283 QA Recovery Offer','summary','A People offer.','terms','Terms.',
+    'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
+    'benefits', jsonb_build_object('standard', jsonb_build_object('kind','percent_off','percent_bps',1000),
+                                   'certified', jsonb_build_object('kind','percent_off','percent_bps',2000))
   )
-);
-select is(
-  (select channel from public.offers where title='Issue 283 QA Recovery Offer'),
-  'pet'::public.market_channel,
-  'sanity: the offer starts out on the Pet channel'
-);
-
--- Switching Pet -> Human/RAVE via a revise must persist the new channel.
--- Before this fix, revise_partner_offer silently dropped the channel field,
--- so an existing Pet offer could never be converted to RAVE.
-select public.revise_partner_offer(
-  (select id from public.offers where title='Issue 283 QA Recovery Offer'),
-  jsonb_build_object(
-    'title','Issue 283 QA Recovery Offer','summary','Now a Human/RAVE offer.',
-    'terms','Terms.','redemption_instructions','Show at checkout.',
-    'category','General','channel','rave'
-  )
-);
-select is(
-  (select channel from public.offers where title='Issue 283 QA Recovery Offer'),
-  'rave'::public.market_channel,
-  'revise_partner_offer persists a Pet -> RAVE channel change'
-);
-
--- A revise call that omits the channel key entirely (the same shape as
--- issue_155's pre-existing revise test) must not reset the channel back to
--- a default -- it should keep whatever channel the offer already has.
-select public.revise_partner_offer(
-  (select id from public.offers where title='Issue 283 QA Recovery Offer'),
-  jsonb_build_object(
-    'title','Issue 283 QA Recovery Offer','summary','Edited without touching channel.',
-    'terms','Terms.','redemption_instructions','Show at checkout.',
-    'category','General'
-  )
-);
-select is(
-  (select channel from public.offers where title='Issue 283 QA Recovery Offer'),
-  'rave'::public.market_channel,
-  'revise_partner_offer with no channel key preserves the existing channel'
 );
 
 -- set_partner_offer_image_path: a path matching this offer's own
@@ -122,18 +90,16 @@ select throws_ok(
   'an unsupported file extension is rejected'
 );
 
--- Publishing surfaces the new channel and image_path together through the
--- public read path, matching what the RAVE Marketplace/event surfaces query.
-select public.set_partner_offer_state(
-  (select id from public.offers where title='Issue 283 QA Recovery Offer'),
-  'publish'
-);
+-- Publishing surfaces the side and image_path together through the public
+-- read path, matching what the People Marketplace/event surfaces query.
+select public.acknowledge_structured_offer_terms((select version_id from t283), (select rev from t283));
+select public.publish_structured_offer((select version_id from t283), (select rev from t283) + 1);
 reset role;
 set local role anon;
 select is(
-  (select channel from public.public_active_offers(null,'rave'::public.market_channel,null) where title='Issue 283 QA Recovery Offer'),
-  'rave'::public.market_channel,
-  'anon sees the published offer under the RAVE channel filter with image_path attached'
+  (select image_path from public.public_structured_offers(null,'people',null) where title='Issue 283 QA Recovery Offer'),
+  '20000000-0000-0000-0000-000000000001/' || (select offer_id from t283)::text || '/cover.webp',
+  'anon sees the published offer under the People side filter with image_path attached'
 );
 
 select * from finish();

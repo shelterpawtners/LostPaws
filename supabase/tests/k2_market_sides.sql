@@ -2,7 +2,7 @@
 -- Synthetic data only; everything is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(45);
 
 set local role postgres;
 
@@ -19,14 +19,11 @@ insert into public.organization_memberships(organization_id, user_id, role, stat
   ('2b000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'owner', 'active'),
   ('2b000000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000006', 'owner', 'active');
 
--- Reference data and legacy compatibility
+-- Reference data (R3b retired the legacy channel mapping and its helpers)
 select results_eq(
-  $$select code, label, legacy_channel::text from public.market_sides order by sort_order$$,
-  $$values ('pets'::text, 'For Pets'::text, 'pet'::text), ('people', 'For People', 'rave')$$,
-  'two market sides map to the legacy pet and rave channels');
-select is(private.market_sides_for_channel('shared'), array['pets','people'], 'legacy shared channel maps to both sides');
-select is(private.market_sides_for_channel('pet'), array['pets'], 'legacy pet channel maps to pets');
-select is(private.market_sides_for_channel('rave'), array['people'], 'legacy rave channel maps to people');
+  $$select code, label from public.market_sides order by sort_order$$,
+  $$values ('pets'::text, 'For Pets'::text), ('people', 'For People')$$,
+  'two market sides: pets and people');
 select is((select count(*)::integer from public.organization_market_sides), 0, 'no existing organization is converted or backfilled');
 select throws_ok($$update public.market_sides set code = 'animals' where code = 'pets'$$, '42501', null, 'market side codes are immutable');
 select throws_ok($$delete from public.market_sides where code = 'people'$$, 'P0001', 'Record is append-only', 'market sides cannot be deleted');
