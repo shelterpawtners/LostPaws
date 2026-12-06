@@ -38,6 +38,7 @@ const group: CatalogGroup = {
 const item: CatalogItem = {
   id: "20000000-0000-4000-8000-000000000311",
   display_name: "Nail trim",
+  sort_order: 0,
   kind: "service",
   status: "active",
   revision: 1,

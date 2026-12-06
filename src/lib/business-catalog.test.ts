@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   catalogFailure,
   catalogPermissions,
+  moveCatalogItem,
   sortCatalogGroups,
   sortCatalogItems,
   type CatalogGroup,
@@ -52,10 +53,15 @@ describe("business catalog", () => {
     expect(groups[0].id).toBe("1");
   });
 
-  it("orders items deterministically when names match", () => {
-    const item = (id: string): CatalogItem => ({
+  it("orders items by saved position, then name and id", () => {
+    const item = (
+      id: string,
+      sort_order = 1,
+      display_name = "Grooming",
+    ): CatalogItem => ({
       id,
-      display_name: "Grooming",
+      display_name,
+      sort_order,
       market_side: "pets",
       item_group_id: null,
       kind: "service",
@@ -64,8 +70,33 @@ describe("business catalog", () => {
       taxonomy_category_id: null,
     });
     expect(
-      sortCatalogItems([item("b"), item("a")]).map(({ id }) => id),
-    ).toEqual(["a", "b"]);
+      sortCatalogItems([
+        item("b"),
+        item("a"),
+        item("first", 0, "Zoo"),
+        item("second", 1, "Bath"),
+      ]).map(({ id }) => id),
+    ).toEqual(["first", "second", "a", "b"]);
+  });
+
+  it("moves one item within the supplied list and preserves its input", () => {
+    const ids = ["one", "two", "three"];
+    expect(moveCatalogItem(ids, "two", -1)).toEqual(["two", "one", "three"]);
+    expect(moveCatalogItem(ids, "two", 1)).toEqual(["one", "three", "two"]);
+    expect(moveCatalogItem(ids, "one", -1)).toBeNull();
+    expect(moveCatalogItem(ids, "other", 1)).toBeNull();
+    expect(
+      moveCatalogItem(
+        Array.from({ length: 1001 }, (_, index) => String(index)),
+        "1",
+        1,
+      ),
+    ).toBeNull();
+    expect(ids).toEqual(["one", "two", "three"]);
+    expect(catalogFailure({ code: "40001" }, true)).toEqual({
+      stale: true,
+      message: expect.stringContaining("item list changed"),
+    });
   });
 
   it.each(["40001", "42501", "23503", "23514", "22023"])(
