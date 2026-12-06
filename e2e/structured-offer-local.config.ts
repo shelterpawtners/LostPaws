@@ -1,8 +1,8 @@
 import { readdirSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-const appOrigin = "http://127.0.0.1:5365";
-const backend = "http://127.0.0.1:56521";
+const appOrigin = "http://127.0.0.1:5366";
+const backend = "http://127.0.0.1:56821";
 const key = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
 if (
   process.env.STRUCTURED_OFFER_LOCAL_URL !== backend ||
@@ -46,7 +46,7 @@ export default defineConfig({
     use: { ...devices["Desktop Chrome"], viewport: { width, height: 950 } },
   })),
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 5365 --strictPort",
+    command: "npm run dev -- --host 127.0.0.1 --port 5366 --strictPort",
     cwd: "..",
     url: appOrigin,
     reuseExistingServer: false,

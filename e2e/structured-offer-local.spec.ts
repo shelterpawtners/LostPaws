@@ -3,8 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 
-const backend = "http://127.0.0.1:56521";
-const app = "http://127.0.0.1:5365";
+const backend = "http://127.0.0.1:56821";
+const app = "http://127.0.0.1:5366";
 const publicKey = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
 const fixtureKey = process.env.STRUCTURED_OFFER_LOCAL_FIXTURE_KEY;
 const enabled =
@@ -90,11 +90,9 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     .single();
   expect(item.error).toBeNull();
 
-  // The first held-contract lane prepares an existing live offer before the
-  // removal migration. The other lanes exercise native structured creation.
-  const convertFixture =
-    process.env.R3_HELD_CONVERSION_FIXTURE === "1" &&
-    info.project.use.viewport?.width === 390;
+  // Exercise conversion and fresh creation in separate runs on the same
+  // disposable stack while the legacy fixture is still available.
+  const convertFixture = process.env.R3_HELD_CONVERSION_FIXTURE === "1";
   if (convertFixture) {
     const legacy = await owner.rpc("create_partner_offer", {
       p_organization_id: orgId,
@@ -307,7 +305,24 @@ test("owner resumes a real draft, acknowledges terms and publishes an offer", as
     await expect(
       guardian.getByRole("heading", { name: "Your private code" }),
     ).toBeFocused();
-    await expect(guardian.locator(".marketCode code")).not.toBeEmpty();
+    const privateCode = guardian.locator(".marketCode code");
+    await expect(privateCode).not.toBeEmpty();
+
+    await page.goto("/redeem");
+    await page
+      .getByLabel("Manual redemption code")
+      .fill(await privateCode.innerText());
+    const confirm = page.getByRole("button", { name: "Confirm utilization" });
+    await expect(confirm).toHaveCount(0);
+    await page.getByRole("button", { name: "Validate code" }).click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Valid claim");
+    page.once("dialog", (dialog) => dialog.accept());
+    await confirm.click();
+    await expect(page.getByRole("status")).toContainText(
+      "Utilization confirmed.",
+    );
+    await expect(confirm).toHaveCount(0);
   } finally {
     await guardianContext.close();
   }
