@@ -208,7 +208,16 @@
 }
 .pawsPort {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+.pawsPort > * {
+  min-width: 0;
+}
+
+.pawsPort :is(h1, h2, h3, p) {
+  overflow-wrap: anywhere;
 }
 
 .pawsPortCover {
