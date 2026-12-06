@@ -6,14 +6,17 @@ const fixtureOrigin = "http://127.0.0.1:54399";
 const listingId = "b2000000-0000-4000-8000-000000000001";
 const publicOffer = {
   offer_id: listingId,
-  version_id: listingId,
+  offer_version_id: "b2000000-0000-4000-8000-000000000003",
+  version_number: 1,
   organization_id: "b2000000-0000-4000-8000-000000000002",
   business_name: "Sample Pet Care",
   title: "Sample grooming offer",
   summary: "20% off a grooming appointment",
-  classification: "partner_published",
-  category: "pet_services",
-  channel: "pet",
+  market_side: "pets",
+  scope_kind: "all",
+  reward_form: "doubled",
+  standard_benefit: { kind: "percent_off", percent_bps: 2000 },
+  certified_benefit: { kind: "percent_off", percent_bps: 4000 },
   applicability: ["all_organization_locations"],
   terms: "Synthetic fixture for the pull-request acceptance matrix.",
 };
@@ -32,7 +35,6 @@ export async function newPrContext(browser, siteUrl, viewport) {
     serviceWorkers: "block",
   });
   const refusals = [];
-  let listingReads = 0;
   let structuredReads = 0;
   await context.route("**/*", async (route) => {
     const request = route.request();
@@ -44,10 +46,9 @@ export async function newPrContext(browser, siteUrl, viewport) {
       }
       return route.abort("blockedbyclient");
     }
-    const offers = url.pathname === "/rest/v1/rpc/public_active_offers";
     const structured = url.pathname === "/rest/v1/rpc/public_structured_offers";
     const events = url.pathname === "/rest/v1/events";
-    if (!offers && !structured && !events) {
+    if (!structured && !events) {
       refusals.push(url.pathname);
       return route.abort("blockedbyclient");
     }
@@ -60,17 +61,21 @@ export async function newPrContext(browser, siteUrl, viewport) {
       return route.fulfill({ status: 204, headers });
     if (events && request.method() === "GET")
       return route.fulfill({ json: [], headers });
-    // The structured-offer list (#367): no synthetic structured offers.
     if (structured && request.method() === "POST") {
       structuredReads++;
-      return route.fulfill({ json: [], headers });
+      const {
+        p_market_side: side,
+        p_organization_id: organizationId,
+        p_event_id: eventId,
+      } = request.postDataJSON() ?? {};
+      const matches =
+        (!side || side === publicOffer.market_side) &&
+        (!organizationId || organizationId === publicOffer.organization_id) &&
+        !eventId;
+      return route.fulfill({ json: matches ? [publicOffer] : [], headers });
     }
-    if (!offers || request.method() !== "POST") {
-      refusals.push(request.method() + " " + url.pathname);
-      return route.abort("blockedbyclient");
-    }
-    listingReads++;
-    return route.fulfill({ json: [publicOffer], headers });
+    refusals.push(request.method() + " " + url.pathname);
+    return route.abort("blockedbyclient");
   });
   await context.routeWebSocket("**/*", (socket) => {
     refusals.push("WebSocket");
@@ -82,10 +87,6 @@ export async function newPrContext(browser, siteUrl, viewport) {
       if (refusals.length)
         throw new Error(
           "PR fixture refused unexpected requests: " + refusals.join(", "),
-        );
-      if (!listingReads)
-        throw new Error(
-          "PR Marketplace did not use the expected isolated projection",
         );
       if (!structuredReads)
         throw new Error(

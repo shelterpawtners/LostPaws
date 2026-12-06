@@ -1,8 +1,8 @@
 import { readdirSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-const appOrigin = "http://127.0.0.1:5365";
-const backend = "http://127.0.0.1:56521";
+const appOrigin = "http://127.0.0.1:5366";
+const backend = "http://127.0.0.1:56821";
 const key = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
 if (
   process.env.STRUCTURED_OFFER_LOCAL_URL !== backend ||
@@ -33,20 +33,42 @@ if (
   throw new Error("This smoke refuses local Vite environment files.");
 }
 
+// The regression specs also use this verified loopback backend.
+if (
+  (process.env.PLAYWRIGHT_SUPABASE_URL &&
+    process.env.PLAYWRIGHT_SUPABASE_URL !== backend) ||
+  (process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY &&
+    process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY !== key)
+) {
+  throw new Error("Unexpected regression backend override.");
+}
+process.env.PLAYWRIGHT_SUPABASE_URL = backend;
+process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY = key;
+
 export default defineConfig({
   testDir: ".",
-  testMatch: "structured-offer-local.spec.ts",
+  testMatch: [
+    "structured-offer-local.spec.ts",
+    "phase-2-offer-redemption.spec.ts",
+    "issue-283-offer-channel-persistence.spec.ts",
+  ],
   outputDir: "../test-results/structured-offer-local",
   workers: 1,
-  timeout: 60_000,
+  timeout: 90_000,
   reporter: "line",
-  use: { baseURL: appOrigin, serviceWorkers: "block" },
+  use: {
+    baseURL: appOrigin,
+    serviceWorkers: "block",
+    launchOptions: {
+      args: ["--host-resolver-rules=EXCLUDE 127.0.0.1, MAP * ~NOTFOUND"],
+    },
+  },
   projects: [390, 768, 1280].map((width) => ({
     name: `chromium-${width}`,
     use: { ...devices["Desktop Chrome"], viewport: { width, height: 950 } },
   })),
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 5365 --strictPort",
+    command: "npm run dev -- --host 127.0.0.1 --port 5366 --strictPort",
     cwd: "..",
     url: appOrigin,
     reuseExistingServer: false,

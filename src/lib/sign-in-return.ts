@@ -5,7 +5,7 @@ import {
 } from "./guardianship-invitation-link";
 
 const pendingReturnKey = "sp-pending-offer-sign-in";
-const offerPath = /^\/offers\/[A-Za-z0-9_-]+\/?$/;
+const offerPath = /^\/offers\/(?:structured\/)?[A-Za-z0-9_-]+\/?$/;
 
 export function signInReturnPath(next: string | null, hash = ""): string {
   if (next && offerPath.exec(next)?.[0] === next) return next;

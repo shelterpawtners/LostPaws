@@ -9,16 +9,6 @@ export function audienceFromChannelParam(
   return "all";
 }
 
-/**
- * The offers RPC uses null for the unfiltered audience. The URL can use
- * channel=all explicitly so history can restore that selection.
- */
-export function channelParamFromAudience(
-  audience: MarketplaceAudience,
-): "pet" | "rave" | null {
-  return audience === "all" ? null : audience;
-}
-
 export function readMarketplaceAudience(): MarketplaceAudience {
   try {
     return audienceFromChannelParam(

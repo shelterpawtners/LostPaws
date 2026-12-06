@@ -36,6 +36,12 @@ One offer path. Every offer is a structured offer with a fixed side (Pets or Peo
 
 Same as R1 and R2: a fresh read-only schema dump, a local rehearsal, a dry run listing exactly the R3 files, a manual backup, database first only where the running app is unaffected. Because R3 removes commands the R2 app uses, **the app switch (Codex) ships before or together with the removals**: removals apply only after the new app is live.
 
+## Progress
+
+- Step 1 (held branch `claude/r3-legacy-conversion`): `convert_legacy_offer` lets a business turn its own legacy offer into a structured draft in place, keeping the offer id, image, claims and history. The business sets the standard and certified benefits itself, because a legacy offer recorded one value for everyone and the certified tier is a pricing decision. Public programs and ended offers do not convert (#355 CLAUDE-14). Offers nobody converts are ended when the legacy path is removed (step 4).
+- Step 3 (held draft PR #366): `claim_structured_offer`, standard tier only.
+- R3b (steps 1, 2 and 4; branch `claude/r3b-removals`, PR to `integration`): unconverted legacy offers end with one audit row each; `offers.market_side` is required and the scope, benefit and evidence tables point at `offers`; `offer_market_sides`, `offers.channel`, the `shared` channel and the `market_channel` type are gone; the six legacy commands are removed. `convert_legacy_offer` is retired too, because no legacy offer remains to convert (#355 CLAUDE-15). Ended legacy offers take their side from their channel (`shared` maps to Pets). Only business offers can be live again.
+
 ## Founder decisions needed
 
 - What happens to legacy offers that survive the rebaseline: convert, or end.

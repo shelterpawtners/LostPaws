@@ -41,7 +41,7 @@ S structures · O secure operations · A app connected · I integrated end to en
 
 ## Business market sides
 
-Reference table `market_sides` (anyone may read): `code` is `pets` or `people`, mapped to the legacy `offers.channel` values `pet` and `rave`.
+Reference table `market_sides` (anyone may read): `code` is `pets` or `people`. (R3b retired the legacy `offers.channel`, its `shared` value and the `market_channel` type.)
 
 **`set_organization_market_side(p_organization_id uuid, p_market_side text, p_action text, p_reason text = null)`**
 → `(result_status text, result_revision int, changed bool)`
@@ -65,6 +65,12 @@ Tables `catalog_item_groups`, `catalog_items` and their immutable `*_revisions` 
 
 Owner, administrator or publisher may write; members read. The organization's side must be active to create, activate or restore.
 
+**Item order (merged after the R2 cut; not in R2):** `catalog_items.sort_order` (integer, 0 = first) orders one list: the items of one group, or the business's ungrouped items on one side. Read lists in `(sort_order, display_name, id)` order. A new item, or an item moved to another group, joins the end of its list. Order is presentation only: it never changes the item `revision`.
+
+| RPC                                                                                    | Returns                                              | Notes                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reorder_catalog_items(p_organization_id, p_market_side, p_item_group_id, p_item_ids)` | `(item_id, sort_order)` for the whole list, in order | `p_item_group_id` null = ungrouped items. `p_item_ids` lists every draft and active item of that list exactly once, in the new order (up to 1000); retired items keep their relative order after them. A list that changed since it was read: `40001` (reload and retry). Duplicate or empty entries: `22023`. Not a manager, or the business is not on that side: `42501`. Works while the side is paused |
+
 ## Business profile save
 
 **`save_partner_profile(p_organization_id uuid, p_profile jsonb, p_expected_updated_at timestamptz = null, p_publication text = null)`**
@@ -82,9 +88,9 @@ Owner, administrator or publisher may write; members read. The organization's si
 
 On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offer_builder`. Writers: owner, administrator or publisher of an active business. Preview: any member. Decisions behind it: #355 CLAUDE-1 to CLAUDE-5.
 
-**Tables** (members read; clients never write them directly): `offer_market_sides` (the offer's fixed side), `offer_version_scopes`, `offer_version_scope_items`, `offer_version_scope_group_confirmations`, `offer_version_benefit_policies`, `offer_version_benefits`. `offer_versions.draft_revision` is the draft's revision token.
+**Tables** (members read; clients never write them directly): `offer_version_scopes`, `offer_version_scope_items`, `offer_version_scope_group_confirmations`, `offer_version_benefit_policies`, `offer_version_benefits`. `offer_versions.draft_revision` is the draft's revision token.
 
-- **Side:** set once at creation, never changed. A structured offer is an offer with an `offer_market_sides` row; legacy offers have none. (After the demo rebaseline, `offers.market_side` becomes a required column and that table retires.)
+- **Side:** `offers.market_side` (`pets` or `people`, required), set once at creation and never changed; the business and the request key never change either (`42501`). A new offer's business must be active on its side (`23514`). Every offer is structured (R3b, migration `20261206100200`); `offer_market_sides` is gone.
 - **Scope:** `all`, `group` (one catalog group, covering its items that are active when evaluated) or `items` (one or more items).
 - **Benefits:** one `standard` and one `certified` row per version.
   - `benefit_kind` is `percent_off` (`percent_bps`, 1–10000), `amount_off` (`amount_minor` plus `currency_code`), `free_item` (`reward_quantity` plus a free item id or label) or `buy_x_get_y` (`buy_quantity`, `reward_quantity`, `get_discount_bps`).
@@ -120,23 +126,38 @@ A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor u
 | `publish_structured_offer(p_offer_version_id, p_expected_revision)`                              | `(offer_id, offer_version_id, version_number, version_status, published_at)` | `published`, or `scheduled` for a future start. Not ready: `23514`. The previous live version becomes `archived`                                                                                                                             |
 | `start_structured_offer_revision(p_offer_id)`                                                    | `(offer_version_id, version_number, draft_revision, changed)`                | Copies the live version's terms, scope and benefits (not the acknowledgement). One open draft per offer. The live version stays public until the copy is published. A retired or disconnected group scope, and retired items, are not copied |
 | `set_structured_offer_status(p_offer_id, p_action, p_reason = null)`                             | `(offer_status, changed)`                                                    | `pause` (live only), `resume` (paused only), `end` (final). Repeating the current state: `changed = false`                                                                                                                                   |
-| `public_structured_offers(p_organization_id = null, p_market_side = null)`                       | rows                                                                         | Anonymous and signed in                                                                                                                                                                                                                      |
+| `public_structured_offers(p_organization_id = null, p_market_side = null, p_event_id = null)`    | rows                                                                         | Anonymous and signed in                                                                                                                                                                                                                      |
+
+**Event link (R3):** the draft key `event_id` links the version to a published event (`null` clears it). Refused: an unknown or unpublished event (`23503` `Event not found or not published`), or a demo event on a live offer (`23514`). The link freezes with the published version, and revisions and `convert_legacy_offer` carry it over (a converted offer keeps its legacy event). If an event is ever removed, its links clear.
 
 **Issue codes** (returned in `issues`, and in the error `details` of a refused publish or acknowledgement, comma-separated): `title_missing`, `summary_missing`, `terms_missing`, `redemption_instructions_missing`, `offer_ended`, `market_side_not_active`, `scope_missing`, `scope_items_empty`, `scope_item_not_active`, `scope_group_retired`, `scope_group_reconnection_required`, `scope_group_has_no_active_items`, `benefit_policy_missing`, `certified_benefit_missing`, `standard_benefit_missing`, `free_item_not_active`, `merchant_terms_not_acknowledged`.
 
-**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `per_guardian_limit`, `per_pet_limit`, `availability_limit` (null = no limit), `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published.
+**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `per_guardian_limit`, `per_pet_limit`, `availability_limit` (null = no limit), `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published. `event_id` and `event_title` name the linked event (null when none; the title is the event's current title).
 
 Listed only when the version is the offer's current published version, it has started and not ended, the offer and the business are active, the side is active, and nothing is demo data.
 
-**Legacy compatibility (until the demo rebaseline):**
+**R3b: the legacy path is removed** (on `integration`; production only with founder approval). Migrations `20261206100000` to `20261206100200`.
 
-- Legacy offers keep `create_partner_offer`, `revise_partner_offer`, `set_partner_offer_state`, `duplicate_partner_offer`, `set_partner_offer_image_path`, `public_active_offers` and `claim_offer` unchanged.
-- On a structured offer, `revise_partner_offer`, `set_partner_offer_state` and `duplicate_partner_offer` raise `23514` `This offer uses the structured offer builder`. `set_partner_offer_image_path` works for both.
-- Structured offers are not in `public_active_offers`, and `claim_offer` refuses them: `23514` `Structured offers open for claims in a later release`.
+- Removed: `create_partner_offer`, `revise_partner_offer`, `set_partner_offer_state`, `duplicate_partner_offer`, `public_active_offers` and `claim_offer`. Use the structured RPCs above and `claim_structured_offer`. `duplicate_partner_offer` has no replacement. `set_partner_offer_image_path` stays.
+- `convert_legacy_offer` is retired (#355 CLAUDE-15): every legacy offer that was not converted is ended (`expired`), with one `offer.legacy_retired` audit row each that records its old status, channel and classification. Claims, redemptions and history stay.
+- Only business offers can be live: `classification` must be `partner_published` unless the offer has ended (`23514`). Ended public programs and community resources stay as history (#355 CLAUDE-14).
+- `offers.product_label`, `offers.cta_label` and `offers.image_urls` have no writer any more (the structured builder never set them); they are kept as history.
+
+## Structured offer claims (R3 claim packet)
+
+**R3:** on `integration` since R2 shipped; production only in R3 with founder approval. Migration `20261205210000_r3_structured_offer_claim`.
+
+**`claim_structured_offer(p_offer_id uuid, p_pet_id uuid = null, p_item_id uuid = null)`** → `(claim_id, redeem_code, expires_at, tier_applied, benefit)`
+
+- Signed-in Guardians. The offer must be listed by `public_structured_offers` (current published version, started, not ended; offer, business and side active). Otherwise: `23514` `Offer is not claimable`.
+- `tier_applied` is always `standard` (certified eligibility waits for IF-05). `benefit` has the same keys as `standard_benefit`. A `certified_only` offer: `23514` `Certified claims open later`.
+- `p_pet_id`: a pet you are an active Guardian of, otherwise `42501`. `p_item_id`: optional; it must be covered by the scope (`23514` `This offer does not cover that item`; `23503` if it is not this business's item). A one-item scope names its item automatically.
+- Limits and messages as the legacy claim. `redeem_code` is shown once; businesses redeem with `validate_redemption_code` and `confirm_redemption`.
+- Each claim writes its private claim-time evidence row.
 
 ## Claim-time evidence
 
-`offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by the future claim RPC.
+`offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by `claim_structured_offer`.
 
 ## Pet and Guardian integrity
 
@@ -232,4 +253,4 @@ Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `adm
 - Certified eligibility at claim or redemption.
 - Health-record writers (Guardian entry, practice attestation, imports), a document file store and any Phase 3 UI.
 - Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
-- Claiming a structured offer, standard or certified (the claim packet).
+- Certified claims of structured offers (IF-05); standard claims are held for R3.

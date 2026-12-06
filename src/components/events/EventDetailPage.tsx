@@ -19,7 +19,7 @@ import {
 } from "../../lib/events";
 import { OfferMarketplace } from "../OfferMarketplace";
 import { LoadingState } from "../LoadingState";
-import { mediaPublicUrl } from "../OfferCard";
+import { mediaPublicUrl } from "../../lib/offer-media";
 import "./Events.css";
 
 type ParticipantOrg = {
@@ -236,7 +236,7 @@ export function EventDetailPage({ session }: { session: Session | null }) {
         <div className="evWrap">
           <OfferMarketplace eventId={event.id} />
           <p className="evFootNote">
-            <Link to={`/marketplace?event=${event.id}`}>
+            <Link to="/marketplace">
               See all in Marketplace <ArrowUpRight aria-hidden="true" />
             </Link>
           </p>

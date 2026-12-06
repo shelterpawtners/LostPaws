@@ -22,6 +22,7 @@ export default defineConfig({
     "db1b-passport-lifecycle.spec.ts",
     "business-catalog.spec.ts",
     "structured-offer.spec.ts",
+    "event-field-help.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

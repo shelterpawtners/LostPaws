@@ -58,7 +58,7 @@ select throws_ok(
 );
 
 set local role anon;
-select is((select count(*)::bigint from public.organization_private_contacts),0::bigint,'public users cannot read private contacts');
+select throws_ok($$select count(*) from public.organization_private_contacts$$,'42501',null,'public users cannot read private contacts (no anon grant; RLS also denies)');
 select is(public.public_partner_profile_details('20000000-0000-0000-0000-000000000001'),null::jsonb,'published demo profile is hidden from public details');
 
 reset role;

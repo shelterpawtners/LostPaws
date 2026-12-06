@@ -31,6 +31,8 @@ import {
   type OfferKind,
 } from "../lib/structured-offer-form";
 import { claimLimitFields } from "../lib/offer-claim-limits";
+import { supabase } from "../lib/supabase";
+import { FieldHelp } from "./FieldHelp";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 
 export type ExistingOfferDraft = DraftRevision & {
@@ -43,6 +45,7 @@ export function StructuredOfferForm({
   catalog,
   sides,
   initial,
+  template,
   run,
   reloadDraft,
   finish,
@@ -51,21 +54,28 @@ export function StructuredOfferForm({
   catalog: BusinessCatalog;
   sides: MarketSide[];
   initial?: ExistingOfferDraft;
+  template?: Pick<ExistingOfferDraft, "side" | "data">;
   run: RunOfferOperation;
-  reloadDraft: (versionId: string) => void;
+  reloadDraft: (versionId: string, side: MarketSide) => void;
   finish: () => void;
 }) {
+  const initialData = initial?.data ?? template?.data;
+  const [eventId, setEventId] = useState(initialData?.event_id ?? "");
+  const [events, setEvents] = useState<{ id: string; title: string }[]>([]);
+  const [eventRead, setEventRead] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
   const [side, setSide] = useState<MarketSide | "">(
-    initial?.side ?? (sides.length === 1 ? sides[0] : ""),
+    initial?.side ?? template?.side ?? (sides.length === 1 ? sides[0] : ""),
   );
   const [scope, setScope] = useState<StructuredScope["kind"] | "">(
-    initial?.data.scope?.kind ?? "",
+    initialData?.scope?.kind ?? "",
   );
   const [reward, setReward] = useState<RewardForm | "">(
-    initial?.data.reward_form ?? "",
+    initialData?.reward_form ?? "",
   );
   const [kind, setKind] = useState<OfferKind | "">(
-    initial?.data.benefits?.certified?.kind ?? "",
+    initialData?.benefits?.certified?.kind ?? "",
   );
   const [draft, setDraft] = useState<DraftRevision | undefined>(initial);
   const [preview, setPreview] = useState<DraftPreview>();
@@ -76,9 +86,9 @@ export function StructuredOfferForm({
     useState<ReturnType<typeof offerOperationFailure>>();
   const [published, setPublished] = useState<PublishedOffer>();
   const [rewardPick, setRewardPick] = useState(
-    initial?.data.benefits?.certified &&
-      "free_item_id" in initial.data.benefits.certified
-      ? (initial.data.benefits.certified.free_item_id ?? "")
+    initialData?.benefits?.certified &&
+      "free_item_id" in initialData.benefits.certified
+      ? (initialData.benefits.certified.free_item_id ?? "")
       : "",
   );
   const request = useRef<{ fingerprint: string; id: string }>(null);
@@ -86,7 +96,6 @@ export function StructuredOfferForm({
   const previewTitle = useRef<HTMLHeadingElement>(null);
   const responseTitle = useRef<HTMLHeadingElement>(null);
   const failure = useRef<HTMLDivElement>(null);
-  const initialData = initial?.data;
   const initialScope = initialData?.scope;
   const groups = sortCatalogGroups(
     catalog.groups.filter(
@@ -110,6 +119,29 @@ export function StructuredOfferForm({
     if (preview) previewTitle.current?.focus();
   }, [preview]);
   useEffect(() => {
+    if (!supabase) {
+      setEventRead("failed");
+      return;
+    }
+    let current = true;
+    void supabase
+      .from("events")
+      .select("id,title")
+      .eq("status", "active")
+      .not("published_at", "is", null)
+      .eq("is_demo", false)
+      .order("title")
+      .order("id")
+      .then(({ data, error }) => {
+        if (!current) return;
+        setEvents(data ?? []);
+        setEventRead(error ? "failed" : "ready");
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
+  useEffect(() => {
     if (published) responseTitle.current?.focus();
   }, [published]);
   useEffect(() => {
@@ -126,8 +158,17 @@ export function StructuredOfferForm({
     event.preventDefault();
     if (pending.current || error?.stale || !side || !scope || !reward || !kind)
       return;
+    const form = new FormData(event.currentTarget);
+    // An untouched existing link survives an unavailable event lookup.
+    if (
+      initial &&
+      eventId &&
+      eventId === initialData?.event_id &&
+      !events.some(({ id }) => id === eventId)
+    )
+      form.delete("eventId");
     const result = makeStructuredDraft({
-      form: new FormData(event.currentTarget),
+      form,
       side,
       scopeKind: scope,
       rewardForm: reward,
@@ -446,6 +487,32 @@ export function StructuredOfferForm({
               />
             </label>
             <label>
+              Event (optional)
+              <select
+                name="eventId"
+                value={eventId}
+                onChange={(event) => setEventId(event.target.value)}
+                aria-describedby="structured-event-help"
+              >
+                <option value="">No event</option>
+                {eventId && !events.some(({ id }) => id === eventId) && (
+                  <option value={eventId}>Current event</option>
+                )}
+                {events.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+              <small id="structured-event-help">
+                {eventRead === "loading"
+                  ? "Loading published events…"
+                  : eventRead === "failed"
+                    ? "Published events couldn’t be loaded."
+                    : "Linked offers appear on the event page while the offer is live."}
+              </small>
+            </label>
+            <label>
               Summary
               <textarea
                 name="summary"
@@ -462,15 +529,21 @@ export function StructuredOfferForm({
                 defaultValue={initialData?.details ?? ""}
               />
             </label>
-            <label>
-              Merchant terms
-              <textarea
-                name="terms"
-                required
-                rows={3}
-                defaultValue={initialData?.terms ?? ""}
-              />
-            </label>
+            <div>
+              <label>
+                Merchant terms
+                <textarea
+                  name="terms"
+                  required
+                  rows={3}
+                  defaultValue={initialData?.terms ?? ""}
+                />
+              </label>
+              <FieldHelp field="merchant terms">
+                Explain who can use the offer and any purchase, appointment or
+                location requirements.
+              </FieldHelp>
+            </div>
             <label>
               Redemption instructions{side === "pets" ? "" : " (optional)"}
               <textarea
@@ -575,11 +648,11 @@ export function StructuredOfferForm({
               ))}
             </ul>
           )}
-          {error.stale && draft && (
+          {error.stale && draft && side && (
             <button
               type="button"
               className="btn quiet"
-              onClick={() => reloadDraft(draft.offer_version_id)}
+              onClick={() => reloadDraft(draft.offer_version_id, side)}
             >
               Reload saved draft
             </button>
@@ -597,7 +670,7 @@ export function StructuredOfferForm({
           <StructuredOfferPreview preview={preview} />
           {canPublish && (
             <>
-              <label className="structuredOfferCheck">
+              <label className="structuredOfferCheck structuredOfferTermsCheck">
                 <input
                   type="checkbox"
                   checked={checkedTerms}

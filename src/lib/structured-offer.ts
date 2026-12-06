@@ -2,7 +2,7 @@ import type { MarketSide } from "./business-catalog";
 import { benefitDescription as describeBenefit } from "./offer-benefits";
 import type { ClaimLimits } from "./offer-claim-limits";
 
-export const structuredOfferPath = "/partner/offers/structured";
+export const structuredOfferPath = "/partner/offers";
 
 export const rewardForms = {
   greater_value: "Greater value for Certified Shelter Pets",
@@ -43,6 +43,7 @@ export type StructuredDraft = Partial<ClaimLimits> & {
   starts_at?: string | null;
   ends_at?: string | null;
   destination_url?: string | null;
+  event_id?: string | null;
   applicability?: Applicability;
   scope?: StructuredScope;
   reward_form?: RewardForm;
@@ -104,6 +105,7 @@ export type StructuredOfferPreview = ClaimLimits & {
   redemption_instructions: string | null;
   disclosure: string | null;
   destination_url: string | null;
+  event_title: string | null;
   image_path: string | null;
   applicability: string[];
   starts_at: string | null;
@@ -168,6 +170,17 @@ export type StructuredOfferOperations = {
     args: { p_offer_version_id: string; p_expected_revision: number };
     result: PublishedOffer;
   };
+  start_structured_offer_revision: {
+    args: { p_offer_id: string };
+    result: DraftRevision & { version_number: number; changed: boolean };
+  };
+  set_structured_offer_status: {
+    args: { p_offer_id: string; p_action: "pause" | "resume" | "end" };
+    result: {
+      offer_status: "active" | "suspended" | "expired";
+      changed: boolean;
+    };
+  };
 };
 export type RunOfferOperation = <N extends keyof StructuredOfferOperations>(
   name: N,
@@ -217,14 +230,20 @@ export function offerOperationFailure(error: unknown) {
       return {
         stale: false,
         message:
-          "A selected group or item is unavailable for this market side.",
+          "message" in problem &&
+          problem.message === "Event not found or not published"
+            ? "Choose an event that is published, or clear the event."
+            : "A selected group or item is unavailable for this market side.",
         issues,
       };
     case "23514":
       return {
         stale: false,
         message:
-          "The offer can’t advance in its current state. Check the market side, scope and benefits.",
+          "message" in problem &&
+          problem.message === "A demo event cannot be linked to a live offer"
+            ? "Choose a published event available to this offer, or clear the event."
+            : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
         issues,
       };
     default:

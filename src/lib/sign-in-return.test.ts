@@ -4,6 +4,9 @@ import { signInReturnPath } from "./sign-in-return";
 describe("sign-in return path", () => {
   it("accepts the internal offer detail", () => {
     expect(signInReturnPath("/offers/fixture-123")).toBe("/offers/fixture-123");
+    expect(signInReturnPath("/offers/structured/fixture-123")).toBe(
+      "/offers/structured/fixture-123",
+    );
   });
 
   it.each([

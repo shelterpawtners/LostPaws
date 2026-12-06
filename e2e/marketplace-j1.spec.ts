@@ -1,3 +1,8 @@
+import type { PublicStructuredOffer } from "../src/lib/marketplace-offers";
+import type {
+  ClaimStructuredArgs,
+  StructuredClaim,
+} from "../src/lib/structured-claim";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { APP_ORIGIN, MOCK_ORIGIN } from "./helpers/intercepted-backend";
@@ -12,7 +17,7 @@ import {
 
 const petId = "f5fa0000-0000-4000-8000-000000000001";
 const peopleId = "f5fa0000-0000-4000-8000-000000000002";
-const sharedId = "f5fa0000-0000-4000-8000-000000000003";
+
 const programId = "f5fa0000-0000-4000-8000-000000000004";
 const eventId = "f5fa0000-0000-4000-8000-000000000005";
 const demoId = "f5fa0000-0000-4000-8000-000000000006";
@@ -102,7 +107,7 @@ const productPhoto = readFileSync(
   ),
 );
 const intentKey = "sp-pending-offer-sign-in";
-const offerPath = "/offers/" + petId;
+const offerPath = "/offers/structured/" + petId;
 const user = {
   id: userId,
   aud: "authenticated",
@@ -120,60 +125,73 @@ const session = {
   user,
 };
 
-function offer(id: string, overrides: Record<string, unknown> = {}) {
+function offer(
+  id: string,
+  overrides: Partial<PublicStructuredOffer> = {},
+): PublicStructuredOffer {
   return {
     offer_id: id,
     organization_id: "f5fa0000-0000-4000-8000-000000000007",
     business_name: "Juniper Wash Co. (sample)",
-    version_id: id,
-    title: "Juniper pet wash",
-    summary: benefit,
-    category: "pet_services",
-    classification: "partner_published",
-    channel: "pet",
+    offer_version_id: id,
+    version_number: 1,
+    market_side: "pets",
+    title: benefit,
+    summary: "Juniper pet wash",
+    details: null,
     terms: "Valid for one wash during regular business hours.",
     redemption_instructions: "Show your code at the counter.",
     applicability: ["all_organization_locations"],
     starts_at: null,
     ends_at: null,
+    disclosure: null,
+    destination_url: null,
+    event_id: null,
+    event_title: null,
+    image_path: null,
+    published_at: "2026-02-01T12:00:00Z",
+    scope_kind: "all",
+    scope_group_name: null,
+    scope_item_names: [],
+    reward_form: "greater_value",
+    per_guardian_limit: null,
+    per_pet_limit: null,
+    availability_limit: null,
+    standard_benefit: { kind: "percent_off", percent_bps: 2000 },
+    certified_benefit: { kind: "percent_off", percent_bps: 4000 },
     ...overrides,
   };
 }
 const publicOffers = [
-  offer(petId, { event_id: eventId }),
+  offer(petId),
   offer(peopleId, {
-    title: "Festival tote",
-    summary: "$5 off one festival tote",
+    title: "$5 off one festival tote",
+    summary: "Festival tote",
     business_name: "Sample Festival Gear",
-    classification: "partner_published",
-    channel: "rave",
-    category: "accessories",
-  }),
-  offer(sharedId, {
-    title: "Sample gift wrap",
-    summary: "Free gift wrap with an eligible purchase",
-    business_name: "Bluebell Goods (sample)",
-    category: "gift_items",
-    channel: "shared",
+    market_side: "people",
   }),
   offer(programId, {
-    title: "Sample adoption program",
+    title: "Certified adoption welcome kit",
     summary: "A welcome kit for eligible adopters",
-    business_name: "Sample Public Program",
-    classification: "public_program",
-    category: "adoption_savings",
-    source_url: "https://example.invalid/sample-program",
-    eligibility: "See the official program’s eligibility rules.",
+    business_name: "Example Pet Supplies",
+    market_side: "pets",
+    reward_form: "certified_only",
+    standard_benefit: null,
+    certified_benefit: {
+      kind: "free_item",
+      reward_quantity: 1,
+      free_item_label: "Welcome kit",
+    },
   }),
 ];
-
 type Options = {
   initialFailure?: boolean;
   delay?: Promise<void>;
   empty?: boolean;
   claimError?: string;
   photo?: boolean;
-  legacy?: boolean;
+  eventOffer?: boolean;
+  claimPet?: string;
   oauth?: "success" | "cancel" | "expired" | "recovery" | "back";
   sessionDelay?: Promise<void>;
   claimDelay?: Promise<void>;
@@ -208,95 +226,83 @@ async function install(page: Page, options: Options = {}) {
       const args = req.postDataJSON();
       const offerFilter = new URL(req.url()).searchParams.get("offer_id");
       structuredRequests.push({ args, offerFilter });
-      if (options.structuredFailure)
-        return json(
-          route,
-          { message: "Fixture server unavailable", code: "57014" },
-          503,
-        );
-      return json(
-        route,
-        options.structured
-          ? structuredRows.filter(
-              (row) =>
-                (!args.p_market_side ||
-                  row.market_side === args.p_market_side) &&
-                (!offerFilter || offerFilter === `eq.${row.offer_id}`),
-            )
-          : [],
-      );
-    }
-    if (path.endsWith("/rpc/public_active_offers")) {
-      const args = req.postDataJSON();
       requests.push(args);
       reads++;
       await options.delay;
-      if (options.initialFailure)
+      if (options.structuredFailure || options.initialFailure)
         return json(
           route,
           { message: "Fixture server unavailable", code: "57014" },
           503,
         );
-      if (options.legacy && "p_event_id" in args)
-        return json(
-          route,
-          { message: "Older projection", code: "PGRST202" },
-          404,
-        );
-
-      // Match the public projection contract, including removal of demo fixtures.
-      const rows = [
-        ...publicOffers,
-        offer(demoId, { summary: "Private demo fixture", is_demo: true }),
-      ];
+      const rows = options.structured
+        ? structuredRows.map(({ offer_id, market_side, ...row }) =>
+            offer(offer_id, {
+              ...row,
+              market_side: market_side === "pets" ? "pets" : "people",
+            }),
+          )
+        : options.empty
+          ? []
+          : publicOffers;
       return json(
         route,
-        options.empty
-          ? []
-          : rows
-              .filter((row) => {
-                const { is_demo, channel, event_id } = row as typeof row & {
-                  is_demo?: boolean;
-                  event_id?: string;
-                };
-                return (
-                  !is_demo &&
-                  (!args.p_channel ||
-                    channel === args.p_channel ||
-                    channel === "shared") &&
-                  (!args.p_event_id || event_id === args.p_event_id)
-                );
-              })
-              .map((row) => {
-                if (!options.photo) return row;
-                if (row.offer_id === petId)
-                  return { ...row, image_path: imagePath };
-                if (row.offer_id === peopleId)
-                  return {
-                    ...row,
-                    title: "Kitties in the Jungle sticker",
-                    summary:
-                      "Save $5 on a Kitties in the Jungle sticker at participating festival booths",
-                    terms: detailedTerms,
-                    details:
-                      "Browse the sticker collection at participating booths. The merchant sets its inventory and opening hours.",
-                    ends_at: endDate,
-                    image_path: "synthetic/sticker.jpg",
-                  };
-                return row;
-              }),
+        rows
+          .map((row) =>
+            options.eventOffer && row.offer_id === petId
+              ? { ...row, event_id: eventId, event_title: "Fixture event" }
+              : row,
+          )
+          .filter(
+            (row) =>
+              (!args.p_market_side || row.market_side === args.p_market_side) &&
+              (!args.p_organization_id ||
+                row.organization_id === args.p_organization_id) &&
+              (!args.p_event_id || row.event_id === args.p_event_id) &&
+              (!offerFilter || offerFilter === "eq." + row.offer_id),
+          )
+          .map((row) => {
+            if (!options.photo) return row;
+            if (row.offer_id === petId)
+              return { ...row, image_path: imagePath };
+            if (row.offer_id === peopleId)
+              return {
+                ...row,
+                title: "Kitties in the Jungle sticker",
+                summary:
+                  "Save $5 on a Kitties in the Jungle sticker at participating festival booths",
+                terms: detailedTerms,
+                details:
+                  "Browse the sticker collection at participating booths.",
+                ends_at: endDate,
+                image_path: "synthetic/sticker.jpg",
+              };
+            return row;
+          }),
       );
     }
-    if (path.endsWith("/rpc/claim_offer")) {
+    if (path.endsWith("/rpc/claim_structured_offer")) {
       claims++;
-      expect(req.postDataJSON()).toEqual({ p_offer_id: petId, p_pet_id: null });
+      const expected: ClaimStructuredArgs = {
+        p_offer_id: petId,
+        p_pet_id: options.claimPet ?? null,
+        p_item_id: null,
+      };
+      expect(req.postDataJSON()).toEqual(expected);
       await options.claimDelay;
+      const claim: StructuredClaim = {
+        claim_id: "f5fa0000-0000-4000-8000-000000000030",
+        redeem_code: code,
+        expires_at: "2099-01-01T00:00:00Z",
+        tier_applied: "standard",
+        benefit: { kind: "percent_off", percent_bps: 2000 },
+      };
       return options.claimError
         ? json(route, { message: options.claimError }, 400)
-        : json(route, [
-            { redeem_code: code, expires_at: "2099-01-01T00:00:00Z" },
-          ]);
+        : json(route, [claim]);
     }
+    if (path === "/rest/v1/guardianships" && options.claimPet)
+      return json(route, [{ pets: { id: options.claimPet, name: "Clover" } }]);
     if (path === "/auth/v1/token") {
       logins++;
       const email = req.postDataJSON()?.email;
@@ -341,16 +347,21 @@ async function install(page: Page, options: Options = {}) {
       path === "/rest/v1/participant_roles"
     )
       return json(route, []);
-    if (path === "/rest/v1/events")
-      return json(route, {
+    if (path === "/rest/v1/events") {
+      const event = {
         id: eventId,
         organization_id: null,
         title: "Sample event",
-        status: "published",
+        status: "active",
         summary: "Fixture",
-        audience: "all",
+        audience: "pet",
+        category: "Adoption Event",
         starts_at: "2098-01-01T00:00:00Z",
-      });
+        published_at: "2026-01-01T00:00:00Z",
+      };
+      const query = new URL(req.url()).searchParams;
+      return json(route, query.has("id") ? event : [event]);
+    }
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))
@@ -409,7 +420,7 @@ for (const width of [390, 768, 1280]) {
     await expect(card).toContainText("Weekend grooming");
     await expect(card).toContainText(structuredTerms);
     await expect(card.locator("time")).toHaveCount(2);
-    await expect(card).toContainText("Claiming is coming");
+
     await expect(card.getByText("$5.25 off")).toBeVisible();
     await expect(card.getByText("$10.75 off")).toBeVisible();
     const [standard, certified] = await card
@@ -453,8 +464,8 @@ for (const width of [390, 768, 1280]) {
     await expect(detail).toContainText("verified shelter adoption");
     await expect(detail).toContainText(structuredTerms);
     await expect(
-      detail.getByRole("button", { name: /claim|code/i }),
-    ).toHaveCount(0);
+      detail.getByRole("button", { name: "Get my code" }),
+    ).toBeVisible();
     expect(mock.structuredRequests.at(-1)?.offerFilter).toBe(
       `eq.${structuredPetId}`,
     );
@@ -521,41 +532,35 @@ test("published offers use the People audience, search, newest sort and recovera
   ).toBeVisible();
 });
 
-test("ACC-U2-01..04: offer-first phone hierarchy, category labels, and distinct public programs", async ({
+test("certified-only offers explain eligibility and make no claim request", async ({
   page,
 }) => {
+  const mock = await install(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await install(page);
   await page.goto("/marketplace?channel=pet");
-  const partner = page.getByRole("region", { name: "Partner offers" });
-  const headline = partner.getByRole("heading", { name: benefit });
-  await expect(headline).toBeInViewport();
-  await expect(partner.getByText("Pet services")).toBeVisible();
-  await expect(page.getByText(/pet_services|partner_published/)).toHaveCount(0);
-  const programs = page.getByRole("region", {
-    name: "Public programs and resources",
-  });
-  await expect(programs.getByText("Sample Public Program")).toBeVisible();
-  await expect(programs.getByText("Juniper Wash Co. (sample)")).toHaveCount(0);
-  await expect(page.getByText("Private demo fixture")).toHaveCount(0);
-  await programs
-    .getByRole("link", { name: "A welcome kit for eligible adopters" })
+  await expect(page.getByRole("heading", { name: benefit })).toBeInViewport();
+  await page
+    .getByRole("link", { name: "Certified adoption welcome kit" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "How it works" }),
+    page.getByRole("heading", { name: "Benefits and eligibility" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Visit official program" }),
-  ).toHaveAttribute("href", "https://example.invalid/sample-program");
+    page.getByText("Certified shelter pets only", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Certified claims will open later/),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Get my code" })).toHaveCount(
     0,
   );
+  expect(mock.claims()).toBe(0);
 });
 
-test("ACC-U0-03/04 and ACC-U2-03/05: filter sheet keyboard, filters, and persisted audience", async ({
+test("filter sheet keyboard, persisted audience, and search refinement", async ({
   page,
 }) => {
-  const calls = await install(page);
+  const mock = await install(page);
   await page.goto("/marketplace?channel=pet");
   const trigger = page.getByRole("button", { name: "Filters and sort" });
   await trigger.click();
@@ -569,50 +574,30 @@ test("ACC-U0-03/04 and ACC-U2-03/05: filter sheet keyboard, filters, and persist
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
-  await trigger.click();
-  await dialog.getByLabel("Listing type").selectOption("public_program");
-  await close.click();
-  await expect(trigger).toBeFocused();
-  await expect(
-    page.getByRole("region", { name: "Partner offers" }),
-  ).toHaveCount(0);
-  const search = page.getByRole("searchbox", { name: "Search current offers" });
+  const search = page.getByRole("searchbox");
   await search.fill("impossible to match");
   await expect(
     page.getByRole("heading", { name: "No current offers match that search." }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
-  await page.getByRole("button", { name: "Pet services" }).click();
-  await expect(
-    page.getByRole("button", { name: "Pet services" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("heading", {
-      name: "Free gift wrap with an eligible purchase",
-    }),
-  ).toHaveCount(0);
   await page.getByRole("radio", { name: "For Pets" }).press("ArrowRight");
   await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
   await expect(page).toHaveURL(/channel=rave$/);
-  await expect(page.getByText("$5 off one festival tote")).toBeVisible();
   await expect(
-    page.getByText("Free gift wrap with an eligible purchase"),
+    page.getByRole("heading", { name: "$5 off one festival tote" }),
   ).toBeVisible();
-  await expect(page.getByText(benefit)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: benefit })).toHaveCount(0);
+  expect(mock.requests.at(-1)?.p_market_side).toBe("people");
   await page.getByText("All offers", { exact: true }).click();
-  await expect(page).toHaveURL(/channel=all$/);
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
-  await page.getByText("For People", { exact: true }).click();
-  await expect(page).toHaveURL(/channel=rave$/);
   await page.goBack();
-  await expect(page.getByRole("radio", { name: "All offers" })).toBeChecked();
-  await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
+  await page.getByText("For Pets", { exact: true }).click();
+  await page.getByText("For People", { exact: true }).click();
   await page.goto("/marketplace");
   await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
-  expect(calls.requests.at(-1)?.p_channel).toBe("rave");
 });
-
 test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty state", async ({
   page,
 }) => {
@@ -661,14 +646,16 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "How it works" }),
+    page.getByRole("heading", { name: "Benefits and eligibility" }),
   ).toBeVisible();
-  await expect(page.getByText(/Certified Shelter Pet/)).toHaveCount(0);
+  await expect(
+    page.getByText(/Claiming now applies the standard benefit/),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Foffers%2F/);
   expect(mock.claims()).toBe(0);
   await login(page);
-  await expect(page).toHaveURL(new RegExp("/offers/" + petId + "$"));
+  await expect(page).toHaveURL(new RegExp(offerPath + "$"));
   expect(mock.logins()).toBe(1);
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(
@@ -704,10 +691,7 @@ test("NEG-U2-01: unsafe return values land on the local dashboard", async ({
 for (const [backend, expected] of [
   ["Per-user claim limit reached", "You’ve reached the claim limit"],
   ["Offer is not claimable", "This offer can no longer be claimed"],
-  [
-    "Public programs and community resources are accessed through their official source",
-    "Visit the official source",
-  ],
+  ["Per-pet claim limit reached", "This pet has reached the claim limit"],
 ]) {
   test("ACC-U2-09: " + backend, async ({ page }) => {
     await install(page, { claimError: backend });
@@ -723,51 +707,117 @@ for (const [backend, expected] of [
   });
 }
 
-test("REG: event embed, legacy links, and persisted cover image use the existing projection", async ({
+for (const width of [390, 768, 1280]) {
+  test(
+    "event list and linked offers work by keyboard at " + width + "px",
+    async ({ page }, info) => {
+      await install(page, { eventOffer: true });
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/events");
+
+      const event = page.getByRole("link", {
+        name: "Sample event",
+        exact: true,
+      });
+      await expect(event).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Sample event" }),
+      ).toBeVisible();
+      const events = page.locator(".evPage");
+      expect(
+        await events.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      expect(
+        (await new AxeBuilder({ page }).include(".evPage").analyze())
+          .violations,
+      ).toEqual([]);
+      await event.press("Enter");
+
+      await expect(
+        page.getByRole("heading", { name: "Sample event", level: 1 }),
+      ).toBeVisible();
+      const offers = page.getByRole("region", {
+        name: "Offers for this event",
+      });
+      const link = offers.getByRole("link", { name: benefit });
+      await expect(link).toBeVisible();
+      await expect(page.getByRole("main")).toContainText("Pet event");
+      expect(
+        await events.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      expect(
+        (await new AxeBuilder({ page }).include(".evPage").analyze())
+          .violations,
+      ).toEqual([]);
+      await page.screenshot({
+        path: info.outputPath("event-detail-" + width + ".png"),
+        fullPage: true,
+      });
+      await link.press("Enter");
+      await expect(
+        page.getByRole("heading", { name: benefit, level: 1 }),
+      ).toBeVisible();
+    },
+  );
+}
+
+test("event links filter structured offers and a converted offer keeps its old URL", async ({
   page,
 }) => {
-  const mock = await install(page, { photo: true });
+  const mock = await install(page, { photo: true, eventOffer: true });
   await page.goto("/events/" + eventId);
   await expect(
     page.getByRole("heading", { name: "Offers for this event" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /See all in Marketplace/ }).click();
-  await expect(page).toHaveURL(
-    new RegExp("/marketplace\\?event=" + eventId + "$"),
+  const eventOffers = page.getByRole("region", {
+    name: "Offers for this event",
+  });
+  await expect(eventOffers.getByRole("article")).toHaveCount(1);
+  await expect(eventOffers.getByRole("link", { name: benefit })).toBeVisible();
+  expect(mock.requests).toContainEqual(
+    expect.objectContaining({ p_event_id: eventId }),
   );
-  await expect(
-    page.getByText("Showing offers for this event only."),
-  ).toBeVisible();
-  await expect(page.locator(".offerCard .marketOfferPhoto")).toHaveAttribute(
+  await page.getByRole("link", { name: /See all in Marketplace/ }).click();
+  await expect(page).toHaveURL(/\/marketplace$/);
+  const card = page.getByRole("article").filter({ hasText: benefit });
+  await expect(card.locator(".marketOfferPhoto")).toHaveAttribute(
     "src",
     MOCK_ORIGIN + "/storage/v1/object/public/event-offer-media/" + imagePath,
   );
-  await page.getByRole("link", { name: benefit }).click();
+  await page.goto("/offers/" + petId);
+  await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
   await expect(page.locator(".marketOfferPhoto")).toHaveAttribute(
     "src",
     new RegExp(imagePath + "$"),
   );
   await page.goto("/marketplace?event=" + eventId + "&channel=pet");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: benefit })).toBeVisible();
+  expect(mock.requests).toContainEqual(
+    expect.objectContaining({ p_event_id: eventId, p_market_side: "pets" }),
+  );
+  await page.getByRole("link", { name: "Browse all current offers" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
-  expect(mock.requests.at(-1)).toMatchObject({
-    p_event_id: eventId,
-    p_channel: "pet",
-  });
-  await page.getByRole("button", { name: "Clear event filter" }).click();
-  await expect(page).toHaveURL(/\/marketplace\?channel=pet$/);
 });
 
-test("REG: older projection signatures retain their fallback notice", async ({
+test("a signed-in Guardian can associate an active pet with the standard claim", async ({
   page,
 }) => {
-  await install(page, { legacy: true });
-  await page.goto("/marketplace?event=" + eventId + "&channel=pet");
+  const mock = await install(page, {
+    claimPet: "f5fa0000-0000-4000-8000-000000000040",
+  });
+  await page.goto("/login?next=" + encodeURIComponent(offerPath));
+  await login(page);
+  await page
+    .getByRole("combobox", { name: "Pet (optional)" })
+    .selectOption({ label: "Clover" });
+  await page.getByRole("button", { name: "Get my code" }).click();
   await expect(
-    page.getByText("Event filtering is unavailable. Showing current offers."),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
+    page.getByRole("region", { name: "Your private code" }),
+  ).toContainText(code);
+  expect(mock.claims()).toBe(1);
 });
-
 test("K1 OAuth waits for the callback session and returns to the same offer once", async ({
   page,
 }) => {
@@ -800,16 +850,20 @@ for (const kind of ["cancel", "expired", "recovery", "back"] as const) {
       }, intentKey);
     }
     await page.goto("/login?next=" + encodeURIComponent(offerPath));
+    const expectedPath =
+      kind === "recovery"
+        ? "/reset-password"
+        : kind === "back"
+          ? "/login"
+          : "/";
+    const returned = page.waitForEvent("framenavigated", {
+      predicate: (frame) =>
+        frame === page.mainFrame() &&
+        new URL(frame.url()).pathname === expectedPath,
+    });
     await page.getByRole("button", { name: "Continue with Google" }).click();
-    await expect
-      .poll(() => new URL(page.url()).pathname)
-      .toBe(
-        kind === "recovery"
-          ? "/reset-password"
-          : kind === "back"
-            ? "/login"
-            : "/",
-      );
+    await returned;
+    await expect.poll(() => new URL(page.url()).pathname).toBe(expectedPath);
     await expect
       .poll(() =>
         page.evaluate((key) => sessionStorage.getItem(key), intentKey),
@@ -883,7 +937,8 @@ test("K1 an account change discards a late claim response from the previous acco
   await expect(other).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("button", { name: "Get my code" })).toBeEnabled();
   const oldResponse = page.waitForResponse(
-    (response) => response.url() === MOCK_ORIGIN + "/rest/v1/rpc/claim_offer",
+    (response) =>
+      response.url() === MOCK_ORIGIN + "/rest/v1/rpc/claim_structured_offer",
   );
   finish();
   await oldResponse;
@@ -909,13 +964,8 @@ for (const width of [390, 768, 1280]) {
     await page.goto("/marketplace?channel=rave");
     await expect(page.getByRole("radio", { name: "All offers" })).toBeVisible();
     await expect(
-      page.getByText(
-        /For People includes People offers, RAVE Shelter listings/,
-      ),
-    ).toBeVisible();
-    await expect(
       page.getByRole("complementary", { name: "About Marketplace listings" }),
-    ).toContainText(/does not mean ShelterPawtners partners with or endorses/);
+    ).toContainText("Businesses provide the advertised savings");
     const people = page
       .locator(".marketChannel label", { hasText: "For People" })
       .locator("span");
@@ -961,14 +1011,18 @@ for (const width of [390, 768, 1280]) {
     await page.getByRole("button", { name: "Clear filters" }).click();
     await photoCard.getByRole("heading").getByRole("link").click();
     await expect(page.getByText(detailedTerms)).toBeVisible();
-    await expect(page.getByText("Show it before you pay.")).toBeVisible();
+    await expect(
+      page.getByText("Show your code at the counter."),
+    ).toBeVisible();
     if (width >= 640) {
       await expect(page.locator(".marketStickyAction")).toHaveCSS(
         "position",
         "static",
       );
     }
-    await expect(page.getByText(/unverified by ShelterPawtners/)).toBeVisible();
+    await expect(
+      page.getByText(/Claiming now applies the standard benefit/),
+    ).toBeVisible();
     await capture("detail-photo-date");
     await install(page, { empty: true });
     await page.goto("/marketplace?channel=rave");

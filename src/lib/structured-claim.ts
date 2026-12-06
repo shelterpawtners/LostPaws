@@ -1,0 +1,32 @@
+import type { Json } from "../../supabase/types/database";
+
+// Held R3 contract from #366. Use the generated RPC type once it lands.
+export type ClaimStructuredArgs = {
+  p_offer_id: string;
+  p_pet_id: string | null;
+  p_item_id: string | null;
+};
+
+export type StructuredClaim = {
+  claim_id: string;
+  redeem_code: string;
+  expires_at: string | null;
+  tier_applied: "standard";
+  benefit: Json;
+};
+
+export function structuredClaimError(message: string) {
+  if (/certified claims/i.test(message))
+    return "Certified shelter pet claims will open later.";
+  if (/per-pet claim limit/i.test(message))
+    return "This pet has reached the claim limit for this offer.";
+  if (/claim limit/i.test(message))
+    return "You’ve reached the claim limit for this offer.";
+  if (/inventory/i.test(message))
+    return "This offer has reached its availability limit.";
+  if (/guardianship/i.test(message))
+    return "That pet is no longer available to claim with.";
+  if (/not claimable|ended|expired/i.test(message))
+    return "This offer can no longer be claimed. It may have ended.";
+  return "We couldn’t get your code. Please try again.";
+}

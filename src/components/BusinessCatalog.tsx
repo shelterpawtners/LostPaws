@@ -1,12 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   catalogFailure,
   catalogPermissions,
+  catalogReorderLimit,
   loadBusinessCatalog,
   loadCatalogOrganizations,
   marketSideNames,
   marketSides,
+  moveCatalogItem,
+  reorderCatalogItems,
   runCatalogOperation,
   sortCatalogGroups,
   sortCatalogItems,
@@ -149,11 +158,29 @@ function OrganizationCatalog({
   const inFlight = useRef(false);
   const origin = useRef<HTMLButtonElement>(null);
   const sideHeading = useRef<HTMLHeadingElement>(null);
+  const itemHeadings = useRef(new Map<string, HTMLHeadingElement>());
+  const focusAfterClose = useRef<{
+    itemId?: string;
+    opener: HTMLButtonElement | null;
+  }>(null);
   const { canActivateSide, canEditCatalog } = catalogPermissions(
     organization.role,
     isPlatformAdmin,
   );
   const organizationId = organization.id;
+
+  useLayoutEffect(() => {
+    const target = focusAfterClose.current;
+    if (!target) return;
+    focusAfterClose.current = null;
+    const moved = target.itemId
+      ? itemHeadings.current.get(target.itemId)
+      : undefined;
+    if (moved) moved.focus();
+    else if (target.opener?.isConnected && !target.opener.disabled)
+      target.opener.focus();
+    else sideHeading.current?.focus();
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -175,6 +202,7 @@ function OrganizationCatalog({
   const isActiveBusiness = organization.status === "active";
   const canAdd =
     canEditCatalog && isActiveBusiness && sideStatus(side) === "active";
+  const canReorder = canEditCatalog && isActiveBusiness && !!sideStatus(side);
   const groups = sortCatalogGroups(
     (catalog?.groups ?? []).filter((group) => group.market_side === side),
   );
@@ -182,6 +210,13 @@ function OrganizationCatalog({
     (catalog?.items ?? []).filter((item) => item.market_side === side),
   );
   const activeGroups = groups.filter((group) => group.status === "active");
+  const lists = new Map<string | null, CatalogItem[]>();
+  for (const item of items) {
+    const list = lists.get(item.item_group_id);
+    if (list) list.push(item);
+    else lists.set(item.item_group_id, [item]);
+  }
+  const listIds = [...groups.map(({ id }) => id), null];
   const controlsLocked = busy || !!editor || !catalog;
 
   function openEditor(next: Editor, opener: HTMLButtonElement) {
@@ -192,15 +227,11 @@ function OrganizationCatalog({
     onEditing(true);
   }
 
-  function closeEditor() {
+  function closeEditor(focusItemId?: string) {
+    focusAfterClose.current = { itemId: focusItemId, opener: origin.current };
     setEditor(undefined);
     setFailure(undefined);
     onEditing(false);
-    const opener = origin.current;
-    requestAnimationFrame(() => {
-      if (opener?.isConnected && !opener.disabled) opener.focus();
-      else sideHeading.current?.focus();
-    });
   }
 
   async function reload() {
@@ -213,7 +244,11 @@ function OrganizationCatalog({
     }
   }
 
-  async function perform(operation: () => Promise<unknown>, success: string) {
+  async function perform(
+    operation: () => Promise<unknown>,
+    success: string,
+    moveItemId?: string,
+  ) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -223,7 +258,7 @@ function OrganizationCatalog({
     try {
       await operation();
     } catch (error) {
-      setFailure(catalogFailure(error));
+      setFailure(catalogFailure(error, !!moveItemId));
       inFlight.current = false;
       setBusy(false);
       onEditing(!!editor);
@@ -233,7 +268,29 @@ function OrganizationCatalog({
     await reload();
     inFlight.current = false;
     setBusy(false);
-    closeEditor();
+    closeEditor(moveItemId);
+  }
+
+  function moveItem(
+    item: CatalogItem,
+    ids: readonly string[],
+    direction: -1 | 1,
+    opener: HTMLButtonElement,
+  ) {
+    const order = moveCatalogItem(ids, item.id, direction);
+    if (!order) return;
+    origin.current = opener;
+    void perform(
+      () =>
+        reorderCatalogItems({
+          p_organization_id: organizationId,
+          p_market_side: side,
+          p_item_group_id: item.item_group_id,
+          p_item_ids: order,
+        }),
+      "Item order saved.",
+      item.id,
+    );
   }
 
   return (
@@ -333,7 +390,9 @@ function OrganizationCatalog({
                       void reload();
                     }}
                   >
-                    Reload catalog and close editor
+                    {editor
+                      ? "Reload catalog and close editor"
+                      : "Reload catalog"}
                   </button>
                 )}
               </div>
@@ -426,88 +485,181 @@ function OrganizationCatalog({
                   </button>
                 )}
                 {items.length === 0 && <p>No items on this side.</p>}
-                <ul className="catalogRecords">
-                  {items.map((item) => {
-                    const group = groups.find(
-                      (record) => record.id === item.item_group_id,
-                    );
-                    const activeGroupOrUngrouped =
-                      !item.item_group_id ||
-                      activeGroups.some(
-                        (record) => record.id === item.item_group_id,
-                      );
-                    return (
-                      <li key={item.id}>
-                        <h4>{item.display_name}</h4>
-                        <p>
-                          <span className="catalogStatus">{item.status}</span> ·{" "}
-                          {item.kind} · {group?.name ?? "Ungrouped"}
-                          {group?.status === "retired"
-                            ? " (retired group)"
-                            : ""}
-                        </p>
-                        {canEditCatalog && item.status !== "retired" && (
-                          <div className="catalogActions">
-                            <button
-                              type="button"
-                              className="btn"
-                              disabled={controlsLocked}
-                              aria-label={`Edit item ${item.display_name}`}
-                              onClick={(event) =>
-                                openEditor(
-                                  { type: "item", record: item },
-                                  event.currentTarget,
-                                )
-                              }
-                            >
-                              Edit
-                            </button>
-                            {canAdd &&
-                              item.status === "draft" &&
-                              activeGroupOrUngrouped && (
-                                <button
-                                  type="button"
-                                  className="btn"
-                                  disabled={controlsLocked}
-                                  aria-label={`Activate item ${item.display_name}`}
-                                  onClick={(event) => {
-                                    origin.current = event.currentTarget;
-                                    void perform(
-                                      () =>
-                                        runCatalogOperation(
-                                          "set_catalog_item_status",
-                                          {
-                                            p_item_id: item.id,
-                                            p_action: "activate",
-                                          },
-                                        ),
-                                      "Item activated.",
-                                    );
-                                  }}
-                                >
-                                  Activate
-                                </button>
-                              )}
-                            <button
-                              type="button"
-                              className="btn"
-                              disabled={controlsLocked}
-                              aria-label={`Retire item ${item.display_name}`}
-                              onClick={(event) =>
-                                openEditor(
-                                  { type: "retireItem", record: item },
-                                  event.currentTarget,
-                                )
-                              }
-                            >
-                              Retire
-                            </button>
-                          </div>
+                {listIds.map((groupId) => {
+                  const list = lists.get(groupId);
+                  if (!list?.length) return null;
+                  const group = groups.find((entry) => entry.id === groupId);
+                  const orderedIds = list
+                    .filter(({ status }) => status !== "retired")
+                    .map(({ id }) => id);
+                  const positionById = new Map(
+                    orderedIds.map((id, index) => [id, index]),
+                  );
+                  const listTitle = group?.name ?? "Ungrouped";
+                  return (
+                    <div
+                      key={groupId ?? "ungrouped"}
+                      className="catalogItemList"
+                    >
+                      <h4>{listTitle}</h4>
+                      {canReorder &&
+                        orderedIds.length > catalogReorderLimit && (
+                          <p>
+                            This list has more than 1,000 current items. Shorten
+                            it before changing the order.
+                          </p>
                         )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                      <ul
+                        className="catalogRecords"
+                        aria-label={listTitle + " items"}
+                      >
+                        {list.map((item) => {
+                          const position = positionById.get(item.id);
+                          const activeGroupOrUngrouped =
+                            !item.item_group_id ||
+                            activeGroups.some(
+                              (record) => record.id === item.item_group_id,
+                            );
+                          return (
+                            <li key={item.id}>
+                              <h5
+                                tabIndex={-1}
+                                ref={(node) => {
+                                  if (node)
+                                    itemHeadings.current.set(item.id, node);
+                                  else itemHeadings.current.delete(item.id);
+                                }}
+                              >
+                                {item.display_name}
+                              </h5>
+                              <p>
+                                <span className="catalogStatus">
+                                  {item.status}
+                                </span>{" "}
+                                · {item.kind} · {group?.name ?? "Ungrouped"}
+                                {group?.status === "retired"
+                                  ? " (retired group)"
+                                  : ""}
+                              </p>
+                              {canEditCatalog && item.status !== "retired" && (
+                                <div className="catalogActions">
+                                  {canReorder &&
+                                    position !== undefined &&
+                                    orderedIds.length > 1 &&
+                                    orderedIds.length <=
+                                      catalogReorderLimit && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="btn"
+                                          aria-label={
+                                            "Move " + item.display_name + " up"
+                                          }
+                                          disabled={
+                                            controlsLocked ||
+                                            !!failure?.stale ||
+                                            position === 0
+                                          }
+                                          onClick={(event) =>
+                                            moveItem(
+                                              item,
+                                              orderedIds,
+                                              -1,
+                                              event.currentTarget,
+                                            )
+                                          }
+                                        >
+                                          Move up
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="btn"
+                                          aria-label={
+                                            "Move " +
+                                            item.display_name +
+                                            " down"
+                                          }
+                                          disabled={
+                                            controlsLocked ||
+                                            !!failure?.stale ||
+                                            position === orderedIds.length - 1
+                                          }
+                                          onClick={(event) =>
+                                            moveItem(
+                                              item,
+                                              orderedIds,
+                                              1,
+                                              event.currentTarget,
+                                            )
+                                          }
+                                        >
+                                          Move down
+                                        </button>
+                                      </>
+                                    )}
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={controlsLocked}
+                                    aria-label={`Edit item ${item.display_name}`}
+                                    onClick={(event) =>
+                                      openEditor(
+                                        { type: "item", record: item },
+                                        event.currentTarget,
+                                      )
+                                    }
+                                  >
+                                    Edit
+                                  </button>
+                                  {canAdd &&
+                                    item.status === "draft" &&
+                                    activeGroupOrUngrouped && (
+                                      <button
+                                        type="button"
+                                        className="btn"
+                                        disabled={controlsLocked}
+                                        aria-label={`Activate item ${item.display_name}`}
+                                        onClick={(event) => {
+                                          origin.current = event.currentTarget;
+                                          void perform(
+                                            () =>
+                                              runCatalogOperation(
+                                                "set_catalog_item_status",
+                                                {
+                                                  p_item_id: item.id,
+                                                  p_action: "activate",
+                                                },
+                                              ),
+                                            "Item activated.",
+                                          );
+                                        }}
+                                      >
+                                        Activate
+                                      </button>
+                                    )}
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={controlsLocked}
+                                    aria-label={`Retire item ${item.display_name}`}
+                                    onClick={(event) =>
+                                      openEditor(
+                                        { type: "retireItem", record: item },
+                                        event.currentTarget,
+                                      )
+                                    }
+                                  >
+                                    Retire
+                                  </button>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
               </section>
             </div>
           </section>

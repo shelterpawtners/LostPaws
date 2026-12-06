@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  audienceFromChannelParam,
-  channelParamFromAudience,
-} from "./marketplace-audience";
+import { audienceFromChannelParam } from "./marketplace-audience";
+import { marketSideFromAudience } from "./marketplace-offers";
 
 describe("marketplace audience mapping", () => {
   it("reads a recognized channel param as its matching audience", () => {
@@ -16,12 +14,12 @@ describe("marketplace audience mapping", () => {
     expect(audienceFromChannelParam("shared")).toBe("all");
   });
 
-  it("round-trips pet/rave audiences back to the same channel param", () => {
-    expect(channelParamFromAudience("pet")).toBe("pet");
-    expect(channelParamFromAudience("rave")).toBe("rave");
+  it("maps legacy audience URL values to structured market sides", () => {
+    expect(marketSideFromAudience("pet")).toBe("pets");
+    expect(marketSideFromAudience("rave")).toBe("people");
   });
 
   it("maps 'all' to no channel filter", () => {
-    expect(channelParamFromAudience("all")).toBeNull();
+    expect(marketSideFromAudience("all")).toBeNull();
   });
 });

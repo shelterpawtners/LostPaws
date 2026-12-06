@@ -580,6 +580,13 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** The owner asked agents to "log it and keep going" so every choice is easy to review and easy to fix on return.
 - **Consequence:** Agent Operations describes the queue. Assumptions stay on `integration` or in open PRs until the owner reviews them; nothing reaches production without a release approval.
 
+### D-045 — Certified eligibility at claim time (IF-05 design)
+
+- **Status:** Owner-decided 2026-12-06 in chat; design only, build not yet approved ([#253](https://github.com/shelterpawtners/LostPaws/issues/253), [#325](https://github.com/shelterpawtners/LostPaws/issues/325))
+- **Decision:** A pet is a Certified Shelter Pet at claim time when it has a `verified` canonical adoption record, from shelter confirmation or administrator-reviewed evidence. Shelter confirmations from unknown contacts need administrator review first. Certification does not expire. Any active Guardian of the pet may claim; a certified claim names the pet and the best tier applies automatically. Revocation affects only new claims (open claims stay valid). For one year after a pet's death, its Guardians keep certified access to People-side offers. Limits: per-pet counting across all Guardians, at most 4 co-Guardians per pet, and a 30-day certified pause after a transfer to a new primary. Businesses see only "certified: yes" and the tier.
+- **Reason:** It ties adoption rewards to verified adoption, supports rehomed shelter pets and grieving families, and limits sharing and fraud.
+- **Consequence:** [Certified eligibility design](data/CERTIFIED-ELIGIBILITY-IF-05.md) is the specification. The build (database and app) needs a separate approval and comes after R3.
+
 ### D-046 — Claude may start Codex within an approved milestone
 
 - **Status:** Owner-approved 2026-12-06 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7452456510)); revised the same day from a cloud-mention channel to the local Codex CLI

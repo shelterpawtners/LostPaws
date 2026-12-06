@@ -232,14 +232,14 @@
   }
 }
 
-.evCheckbox {
+.evForm .evCheckbox {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   min-height: 46px;
 }
 
-.evCheckbox input {
+.evForm .evCheckbox input {
   width: auto;
   min-height: 0;
 }

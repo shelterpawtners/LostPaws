@@ -31,12 +31,12 @@ create temporary table k2_functions on commit drop as
   select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where (n.nspname = 'private' and (p.proname like 'k2\_%' or p.proname in
-          ('market_sides_for_channel','legacy_channel_for_market_side','organization_market_side_is_active')))
+          ('organization_market_side_is_active')))
      or (n.nspname = 'public' and p.proname in
           ('set_organization_market_side','create_catalog_item_group','update_catalog_item_group','set_catalog_item_group_status',
            'create_catalog_item','update_catalog_item','set_catalog_item_status'));
 
-select is((select count(*)::integer from k2_functions), 22, 'all 22 K2 functions (15 private, 7 RPCs) are accounted for');
+select is((select count(*)::integer from k2_functions), 20, 'all 20 K2 functions (13 private, 7 RPCs; R3b retired the 2 channel helpers) are accounted for');
 select ok((select bool_and(exists(select 1 from unnest(proconfig) c where c = 'search_path=""')) from k2_functions),
   'every K2 function pins an empty search_path');
 select is((select array_agg(proname::text order by proname::text collate "C") from k2_functions where prosecdef),

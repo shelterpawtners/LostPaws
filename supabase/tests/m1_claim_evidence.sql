@@ -21,12 +21,9 @@ insert into public.catalog_items(id, organization_id, market_side, item_group_id
   ('55000000-0000-4000-8000-000000000004', '20000000-0000-0000-0000-000000000003', 'pets', null, 'service', 'B groom', 'active', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006'),
   ('55000000-0000-4000-8000-000000000005', '20000000-0000-0000-0000-000000000001', 'people', null, 'product', 'Coffee', 'active', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003');
 
-insert into public.offers(id, organization_id, created_by, channel, title, summary, category)
+insert into public.offers(id, organization_id, created_by, market_side, title, summary, category)
 select ('53000000-0000-4000-8000-00000000000' || n)::uuid, '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003',
-       'pet', 'Evidence deal ' || n, 'Synthetic', 'General'
-from generate_series(1, 4) n;
-insert into public.offer_market_sides(offer_id, organization_id, market_side, legacy_channel, bound_by)
-select ('53000000-0000-4000-8000-00000000000' || n)::uuid, '20000000-0000-0000-0000-000000000001', 'pets', 'pet', '10000000-0000-0000-0000-000000000003'
+       'pets', 'Evidence deal ' || n, 'Synthetic', 'General'
 from generate_series(1, 4) n;
 -- Versions: 1 group scope, 2 items scope, 3 all scope, 4 stays draft, 5 = offer 1 v2 (all scope)
 insert into public.offer_versions(id, offer_id, version_number, title, summary, created_by) values

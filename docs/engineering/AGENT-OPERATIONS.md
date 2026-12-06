@@ -96,7 +96,19 @@ the owner is no longer the relay between agents ([D-046](../DECISIONS.md)).
   chat, and can always start Codex with the standing line.
 - **Record:** Claude logs each start (time, handoff number, result) on #355;
   Codex posts its results on #311.
-- **Usage:** each run draws on the owner's ChatGPT Codex allowance.
+- **Binary:** use the Codex desktop app's bundled `codex.exe` (0.171 or
+  later). The standalone CLI 0.160 rejects the configured model.
+- **Prerequisite (owner-owned):** `[sandbox_workspace_write]` with
+  `network_access = true` in the owner's own `~/.codex/config.toml`, so Codex
+  can reach GitHub with `gh` and `git`. Only the owner sets or changes it.
+  Claude never edits Codex's config or widens its sandbox; if the setting is
+  missing, Claude asks the owner and starts no run.
+- **Channel:** `codex exec`. This Codex CLI has no MCP-server mode, and there is
+  no Codex plugin for Claude Code.
+- **Usage:** each run draws on the owner's ChatGPT Codex allowance. Size each
+  handoff so one run finishes a meaningful chunk, and don't start a run for a
+  tiny item. If a run fails with a usage-limit error, log it on #355 with the
+  reset time, then retry once after that time; don't loop.
 - **Mentions:** GitHub comments that mention Codex with the at-sign request a
   Codex cloud review, not a coding run. Write "Codex" without the at-sign
   unless a review is wanted.

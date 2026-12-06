@@ -9,6 +9,8 @@ type NullableFields =
   | "redemption_instructions"
   | "disclosure"
   | "destination_url"
+  | "event_id"
+  | "event_title"
   | "image_path"
   | "starts_at"
   | "ends_at"
