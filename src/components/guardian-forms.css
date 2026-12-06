@@ -419,3 +419,43 @@
     align-items: start;
   }
 }
+
+/* D8 (#403): PawsPort layout. The basics panel spans the page from 1024 px
+   (its photo gallery is nested inside it, so the media-beside-basics pairing
+   never applied), with identity on the left and the completion checklist
+   on the right. Save PawsPort sits with the details it saves. */
+.pawsPort fieldset.gfFields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pawsPort .pawsPortSave {
+  padding-bottom: 0;
+}
+
+.pawsPort .pawsPortSave p:empty {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .petDetail.pawsPort > .passportBasicsPanel {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: 2rem;
+  }
+
+  .petDetail.pawsPort > .passportBasicsPanel > .gfChecklist {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 0;
+  }
+
+  .petDetail.pawsPort > .passportBasicsPanel > :not(.gfChecklist) {
+    grid-column: 1;
+  }
+}
