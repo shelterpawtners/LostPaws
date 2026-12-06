@@ -380,13 +380,13 @@ export function GuardianPetPassport({
                 </select>
               </label>
             )}
-            <nav aria-label="PawsPort sections">
+            <div role="navigation" aria-label="PawsPort sections">
               <a href="#pawsport-today">Today</a>
               <a href="#pawsport-cover">PawsPort</a>
               <a href="#pawsport-care">Care</a>
               <a href="#pawsport-offers">Offers</a>
               <a href="#pawsport-sharing">Sharing</a>
-            </nav>
+            </div>
           </div>
 
           <section

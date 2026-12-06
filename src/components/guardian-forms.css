@@ -255,14 +255,14 @@
   gap: 0.75rem;
 }
 
-.pawsPortNavigation nav {
+.pawsPortNavigation [role="navigation"] {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
   color: var(--primary);
 }
 
-.pawsPortNavigation nav a {
+.pawsPortNavigation [role="navigation"] a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
