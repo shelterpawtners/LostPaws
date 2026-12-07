@@ -86,3 +86,20 @@
     gap: 0.4rem 1rem;
   }
 }
+.lifecycleContact,
+.shelterContactApproval span {
+  overflow-wrap: anywhere;
+}
+
+.shelterContactApproval {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+
+.shelterContactApproval input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}

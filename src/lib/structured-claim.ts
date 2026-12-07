@@ -5,19 +5,27 @@ export type ClaimStructuredArgs = {
   p_offer_id: string;
   p_pet_id: string | null;
   p_item_id: string | null;
+  p_expected_offer_version_id: string;
+  p_expected_tier: "standard" | "certified";
 };
 
 export type StructuredClaim = {
   claim_id: string;
   redeem_code: string;
   expires_at: string | null;
-  tier_applied: "standard";
+  tier_applied: "standard" | "certified";
+  offer_version_id?: string;
+  offer_ends_at?: string | null;
+  offer_open_ended?: boolean;
+  pet_id?: string | null;
+  pet_name?: string | null;
+  pet_photo_path?: string | null;
   benefit: Json;
 };
 
-export function structuredClaimError(message: string) {
-  if (/certified claims/i.test(message))
-    return "Certified shelter pet claims will open later.";
+export function structuredClaimError(message: string, hint?: string) {
+  if (hint === "pet_required" || hint === "certified_only")
+    return "Choose an eligible pet with a verified shelter adoption.";
   if (/per-pet claim limit/i.test(message))
     return "This pet has reached the claim limit for this offer.";
   if (/claim limit/i.test(message))

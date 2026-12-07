@@ -281,12 +281,39 @@ async function install(page: Page, options: Options = {}) {
           }),
       );
     }
+    if (path.endsWith("/rpc/preview_offer_claim")) {
+      const args = req.postDataJSON();
+      return json(route, [
+        {
+          pet_id: null,
+          offer_version_id: args.p_offer_id,
+          tier: "standard",
+          reason: "no_pet",
+          benefit: { kind: "percent_off", percent_bps: 2000 },
+          claimable: true,
+        },
+        ...(options.claimPet
+          ? [
+              {
+                pet_id: options.claimPet,
+                offer_version_id: args.p_offer_id,
+                tier: "standard",
+                reason: "not_verified",
+                benefit: { kind: "percent_off", percent_bps: 2000 },
+                claimable: true,
+              },
+            ]
+          : []),
+      ]);
+    }
     if (path.endsWith("/rpc/claim_structured_offer")) {
       claims++;
       const expected: ClaimStructuredArgs = {
         p_offer_id: petId,
         p_pet_id: options.claimPet ?? null,
         p_item_id: null,
+        p_expected_offer_version_id: petId,
+        p_expected_tier: "standard",
       };
       expect(req.postDataJSON()).toEqual(expected);
       await options.claimDelay;
@@ -302,7 +329,12 @@ async function install(page: Page, options: Options = {}) {
         : json(route, [claim]);
     }
     if (path === "/rest/v1/guardianships" && options.claimPet)
-      return json(route, [{ pets: { id: options.claimPet, name: "Clover" } }]);
+      return json(route, [
+        {
+          relationship: "primary",
+          pets: { id: options.claimPet, name: "Clover" },
+        },
+      ]);
     if (path === "/auth/v1/token") {
       logins++;
       const email = req.postDataJSON()?.email;
@@ -549,7 +581,7 @@ test("certified-only offers explain eligibility and make no claim request", asyn
     page.getByText("Certified shelter pets only", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText(/Certified claims will open later/),
+    page.getByRole("button", { name: "Sign in to check eligibility" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Get my code" })).toHaveCount(
     0,
@@ -648,15 +680,17 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
   await expect(
     page.getByRole("heading", { name: "Benefits and eligibility" }),
   ).toBeVisible();
-  await expect(
-    page.getByText(/Claiming now applies the standard benefit/),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Foffers%2F/);
   expect(mock.claims()).toBe(0);
   await login(page);
   await expect(page).toHaveURL(new RegExp(offerPath + "$"));
   expect(mock.logins()).toBe(1);
+  await expect(
+    page
+      .getByRole("region", { name: "Claim this offer" })
+      .getByText("Standard benefit 20% off", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(
     page.getByRole("heading", { name: "Your private code" }),
@@ -779,7 +813,9 @@ test("event links filter structured offers and a converted offer keeps its old U
     expect.objectContaining({ p_event_id: eventId }),
   );
   await page.getByRole("link", { name: /See all in Marketplace/ }).click();
-  await expect(page).toHaveURL(/\/marketplace$/);
+  await expect(page).toHaveURL(
+    new RegExp("/marketplace[?]event=" + eventId + "$"),
+  );
   const card = page.getByRole("article").filter({ hasText: benefit });
   await expect(card.locator(".marketOfferPhoto")).toHaveAttribute(
     "src",
@@ -809,9 +845,7 @@ test("a signed-in Guardian can associate an active pet with the standard claim",
   });
   await page.goto("/login?next=" + encodeURIComponent(offerPath));
   await login(page);
-  await page
-    .getByRole("combobox", { name: "Pet (optional)" })
-    .selectOption({ label: "Clover" });
+  await page.getByRole("radio", { name: "Clover" }).check();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(
     page.getByRole("region", { name: "Your private code" }),
@@ -871,7 +905,9 @@ for (const kind of ["cancel", "expired", "recovery", "back"] as const) {
       .toBeNull();
     if (kind === "recovery") {
       await page.goto(offerPath);
-      await page.getByRole("button", { name: "Get my code" }).click();
+      await page
+        .getByRole("button", { name: "Complete password reset" })
+        .click();
       await expect(page).toHaveURL(/\/reset-password$/);
     }
     await expect(
@@ -891,6 +927,7 @@ test("K1 duplicate actions start only one claim and sign-out clears its display"
   await page.goto("/login?next=" + encodeURIComponent(offerPath));
   await login(page);
   const getCode = page.getByRole("button", { name: "Get my code" });
+  await expect(getCode).toBeEnabled();
   await getCode.evaluate((button: HTMLButtonElement) => {
     button.click();
     button.click();
@@ -1021,8 +1058,14 @@ for (const width of [390, 768, 1280]) {
       );
     }
     await expect(
-      page.getByText(/Claiming now applies the standard benefit/),
+      page.getByText("Standard benefit", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByText("Certified shelter pet benefit", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Get my code", exact: true }),
+    ).toBeEnabled();
     await capture("detail-photo-date");
     await install(page, { empty: true });
     await page.goto("/marketplace?channel=rave");

@@ -20,7 +20,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003'
 -- A People-side offer, matching the hosted vendor offer behind Issue #283.
 insert into t283 select offer_version_id, draft_revision, offer_id from public.create_structured_offer(
   '20000000-0000-0000-0000-000000000001', 'people',
-  jsonb_build_object(
+  jsonb_build_object('open_ended', true,
     'title','Issue 283 QA Recovery Offer','summary','A People offer.','terms','Terms.',
     'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind','percent_off','percent_bps',1000),

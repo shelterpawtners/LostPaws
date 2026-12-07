@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -142,17 +143,14 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
         <h3 id="guardian-profile-heading">Your Guardian details</h3>
         <p>
           These account details help support your ShelterPawtners experience.
-          They are not published on your pet Passport or Marketplace profile.
+          They are not published on your pet PawsPort or Marketplace profile.
         </p>
         {loading ? (
           <LoadingState>Loading your profile…</LoadingState>
         ) : (
           <form className="detail" onSubmit={save}>
             <div className="guardianProfileIdentity">
-              <div
-                className="guardianProfileAvatar"
-                aria-label="Guardian profile photo"
-              >
+              <div className="guardianProfileAvatar">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -221,9 +219,14 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
                 />
               </label>
             </div>
-            <button className="btn quiet" disabled={saving}>
+            <ActionButton
+              variant="save"
+              type="submit"
+              className="btn quiet"
+              disabled={saving}
+            >
               {saving ? "Saving…" : "Save private profile"}
-            </button>
+            </ActionButton>
             <p role="status" aria-live="polite" aria-atomic="true">
               {status}
             </p>

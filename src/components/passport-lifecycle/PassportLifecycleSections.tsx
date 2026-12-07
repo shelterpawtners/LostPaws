@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { readPassportLifecycle } from "../../lib/passport-lifecycle";
 import { FormStatus } from "../FormStatus";
 import { PassportGuardianship } from "./PassportGuardianship";
@@ -14,10 +15,19 @@ export function PassportLifecycleSections({
   petId: string;
   userId: string;
 }) {
-  const [started, setStarted] = useState(false);
+  const { hash } = useLocation();
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const showEvidence = hash === "#passport-evidence";
+  const [started, setStarted] = useState(showEvidence);
+  useEffect(() => {
+    if (!showEvidence || !disclosure.current) return;
+    disclosure.current.open = true;
+    setStarted(true);
+  }, [showEvidence]);
   return (
     <details
       className="gfAccordion passportLifecycle"
+      ref={disclosure}
       onToggle={(event) => {
         if (event.currentTarget.open) setStarted(true);
       }}
@@ -28,7 +38,13 @@ export function PassportLifecycleSections({
         </span>
       </summary>
       <div className="gfAccordionBody">
-        {started && <LifecycleDetails petId={petId} userId={userId} />}
+        {started && (
+          <LifecycleDetails
+            petId={petId}
+            userId={userId}
+            showEvidence={showEvidence}
+          />
+        )}
       </div>
     </details>
   );
@@ -37,15 +53,21 @@ export function PassportLifecycleSections({
 function LifecycleDetails({
   petId,
   userId,
+  showEvidence,
 }: {
   petId: string;
   userId: string;
+  showEvidence: boolean;
 }) {
   const read = useCallback(
     () => readPassportLifecycle(petId, userId),
     [petId, userId],
   );
   const { data, loading, failed, reload } = useLifecycleRead(read);
+  useEffect(() => {
+    if (data && showEvidence)
+      document.querySelector<HTMLElement>("#passport-evidence h2")?.focus();
+  }, [data, showEvidence]);
   return (
     <div className="lifecycleStack">
       {data && (
@@ -71,15 +93,15 @@ function LifecycleDetails({
           />
         </>
       )}
-      {loading && <FormStatus message="Loading Passport management details…" />}
+      {loading && <FormStatus message="Loading PawsPort management details…" />}
       {failed && (
         <div className="panel lifecycleStack">
           <FormStatus
-            message="Passport management details are unavailable. Try loading them again."
+            message="PawsPort management details are unavailable. Try loading them again."
             isError
           />
           <button className="btn quiet" type="button" onClick={reload}>
-            Reload Passport details
+            Reload PawsPort details
           </button>
         </div>
       )}

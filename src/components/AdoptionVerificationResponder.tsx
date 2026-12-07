@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
@@ -107,7 +108,7 @@ export function AdoptionVerificationResponder() {
           </h1>
           <p>
             Thank you. The Guardian can now see the updated verification state
-            in their private Digital Pet Passport.
+            in their private PawsPort.
           </p>
           <div className="notice">
             <p>
@@ -186,9 +187,9 @@ export function AdoptionVerificationResponder() {
             <textarea name="notes" rows={4} />
           </label>
         </div>
-        <button className="btn" type="submit">
+        <ActionButton variant="save" className="btn" type="submit">
           Confirm this adoption
-        </button>
+        </ActionButton>
         <button
           className="btn quiet"
           type="button"

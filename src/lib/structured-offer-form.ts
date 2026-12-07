@@ -29,8 +29,9 @@ type DraftInput = {
   form: FormData;
   side: MarketSide;
   scopeKind: StructuredScope["kind"];
-  rewardForm: RewardForm;
-  benefitKind: OfferKind;
+  rewardForm: RewardForm | "";
+  benefitKind: OfferKind | "";
+  partial?: boolean;
   initial?: StructuredDraft;
 };
 type DraftResult = { draft: StructuredDraft } | { error: string };
@@ -174,19 +175,29 @@ export function makeStructuredDraft({
   rewardForm,
   benefitKind,
   initial,
+  partial = false,
 }: DraftInput): DraftResult {
   try {
     const title = text(form, "title");
     const summary = text(form, "summary");
     const terms = text(form, "terms");
     const redemption = text(form, "redemption");
-    if (!title || !summary || !terms || (side === "pets" && !redemption)) {
+    if (
+      !partial &&
+      (!title || !summary || !terms || (side === "pets" && !redemption))
+    ) {
       throw new Error(
         "Enter the title, summary, merchant terms and any required redemption instructions.",
       );
     }
+    const endChoice = text(form, "endChoice");
     const start = formDate(text(form, "start"), initial?.starts_at);
-    const end = formDate(text(form, "end"), initial?.ends_at);
+    const end =
+      endChoice === "date"
+        ? formDate(text(form, "end"), initial?.ends_at)
+        : null;
+    if (!partial && endChoice !== "open" && !end)
+      throw new Error("Choose an end date or No expiration.");
     if (start && end && Date.parse(end) <= Date.parse(start))
       throw new Error("The end date must be after the start date.");
     const url = text(form, "destination");
@@ -206,6 +217,27 @@ export function makeStructuredDraft({
       );
     }
 
+    let scope: StructuredScope | undefined;
+    let benefits: StructuredDraft["benefits"];
+    if (
+      !partial ||
+      scopeKind === "all" ||
+      (scopeKind === "group"
+        ? form.get("groupId")
+        : form.getAll("itemIds").length)
+    ) {
+      scope = formScope(scopeKind, form);
+    }
+    if (!partial && (!rewardForm || !benefitKind))
+      throw new Error("Choose a reward form and benefit type.");
+    if (rewardForm && benefitKind) {
+      try {
+        benefits = formBenefits(form, rewardForm, benefitKind);
+      } catch (error) {
+        if (!partial) throw error;
+      }
+    }
+
     return {
       draft: {
         title,
@@ -216,15 +248,18 @@ export function makeStructuredDraft({
         disclosure: text(form, "disclosure") || null,
         starts_at: start,
         ends_at: end,
+        open_ended: endChoice === "open",
         destination_url: url || null,
         ...(form.has("eventId")
           ? { event_id: text(form, "eventId") || null }
           : {}),
         applicability: applicability as keyof typeof applicabilityNames,
         ...readClaimLimits(form),
-        scope: formScope(scopeKind, form),
-        reward_form: rewardForm,
-        benefits: formBenefits(form, rewardForm, benefitKind),
+        ...(scope ? { scope } : {}),
+        ...(rewardForm && (benefits || !initial?.benefits)
+          ? { reward_form: rewardForm }
+          : {}),
+        ...(benefits ? { benefits } : {}),
       },
     };
   } catch (error) {

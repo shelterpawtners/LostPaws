@@ -604,3 +604,63 @@
     scroll-behavior: auto !important;
   }
 }
+.marketClaimDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.marketClaimDetails img {
+  inline-size: 4rem;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .marketClaimDetails {
+    gap: 1.25rem;
+  }
+
+  .marketClaimDetails img {
+    inline-size: 5rem;
+  }
+}
+.marketClaimPreview,
+.marketClaimSelection {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.marketClaimPreview fieldset {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.75rem;
+  margin: 0;
+  border: 1px solid var(--market-line);
+  border-radius: 0.75rem;
+}
+
+.marketClaimChoice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: 0;
+}
+
+.marketClaimChoice input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.marketUnavailablePets {
+  padding-inline-start: 1.25rem;
+}
+
+.marketUnavailablePets li + li {
+  margin-top: 0.5rem;
+}

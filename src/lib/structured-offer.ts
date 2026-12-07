@@ -42,6 +42,7 @@ export type StructuredDraft = Partial<ClaimLimits> & {
   disclosure?: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
+  open_ended?: boolean;
   destination_url?: string | null;
   event_id?: string | null;
   applicability?: Applicability;
@@ -61,6 +62,7 @@ const issueMessages = {
   redemption_instructions_missing:
     "Explain how Guardians can use this Pets offer.",
   offer_ended: "This offer has ended.",
+  end_choice_missing: "Choose an end date or No expiration.",
   market_side_not_active: "Activate this market side before publishing.",
   scope_missing: "Select the catalog scope for this offer.",
   scope_items_empty: "Select at least one catalog item.",
@@ -110,6 +112,7 @@ export type StructuredOfferPreview = ClaimLimits & {
   applicability: string[];
   starts_at: string | null;
   ends_at: string | null;
+  open_ended?: boolean;
   published_at: string | null;
   scope_kind: StructuredScope["kind"] | null;
   scope_group_name: string | null;

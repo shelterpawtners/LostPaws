@@ -3,7 +3,7 @@
   --sss-night: #21173f;
   --sss-plum: #513166;
   --sss-gold: #ffc85a;
-  --sss-coral: #ed735e;
+  --sss-coral: #9c3629;
   --sss-cream: #fff6de;
   --sss-mist: #f7e8cf;
   color: var(--sss-ink);
@@ -358,8 +358,11 @@
 .sevenStarsHow {
   background: #ed735e;
 }
+.sevenStarsAmplify .sevenStarsEyebrow {
+  color: #f18c7a;
+}
 .sevenStarsHow .sevenStarsEyebrow {
-  color: #542146;
+  color: var(--sss-ink);
 }
 .sevenStarsHowGrid {
   display: grid;
@@ -371,7 +374,7 @@
   border-top: 2px solid #63264f;
 }
 .sevenStarsHowGrid span {
-  color: #64254f;
+  color: var(--sss-ink);
 }
 .sevenStarsHowGrid h3 {
   margin: 0.7rem 0;

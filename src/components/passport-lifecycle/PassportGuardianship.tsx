@@ -240,7 +240,7 @@ export function PassportGuardianship({
                     pending={action.pending || refreshing}
                     onConfirm={() => end(guardian.id, false)}
                   >
-                    This co-Guardian will lose access to this Passport.
+                    This co-Guardian will lose access to this PawsPort.
                   </ConfirmAction>
                 </li>
               ))}
@@ -255,7 +255,7 @@ export function PassportGuardianship({
             pending={action.pending || refreshing}
             onConfirm={() => end(data.guardian.id, true)}
           >
-            You will lose access to this Passport.
+            You will lose access to this PawsPort.
           </ConfirmAction>
         )
       )}

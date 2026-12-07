@@ -1,3 +1,6 @@
+import { FormStep, FormSteps } from "./FormSteps";
+import { FieldHelp } from "./FieldHelp";
+import { ActionButton } from "./ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { PartnerGivingPanel } from "./giving/PartnerGivingPanel";
 import type { Session } from "@supabase/supabase-js";
@@ -17,6 +20,22 @@ import {
   partnerSocialPlatforms,
 } from "../lib/partner-profile";
 import "./partner-onboarding.css";
+
+const publicationNames: Record<string, string> = {
+  draft: "Draft",
+  published: "Published",
+  unpublished: "Unpublished",
+  suspended: "Suspended",
+  removed: "Removed",
+};
+
+const publicationTone: Record<string, string> = {
+  draft: "draft",
+  published: "live",
+  unpublished: "ended",
+  suspended: "paused",
+  removed: "paused",
+};
 
 type Org = { id: string; public_name: string; role: string };
 type SavePartnerProfile =
@@ -85,11 +104,17 @@ function hourFields(hours: Hours[]) {
     closes_at: h.is_closed ? null : h.closes_at,
   }));
 }
+const profileSteps = [
+  { id: "basics", label: "Required details" },
+  { id: "hours", label: "Business hours" },
+  { id: "additional", label: "Optional details" },
+];
+
 const blankHours = () =>
   partnerDayNames.map(() => ({
     opens_at: "09:00",
     closes_at: "17:00",
-    is_closed: true,
+    is_closed: false,
   }));
 
 const LOGO_BUCKET = "organization-assets";
@@ -99,41 +124,6 @@ const LOGO_TYPES: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
 };
-
-type ChecklistItem = { key: string; label: string };
-
-/** What's still worth finishing on a partner profile -- everything here is
- * optional (the organization already exists from the fast onboarding path),
- * so this is a nudge, not a gate. Mirrors OfferManager's pendingOfferExtras. */
-function pendingProfileExtras(input: {
-  logoPath: string;
-  website: string;
-  phone: string;
-  selectedCategories: string[];
-  socials: Record<string, string>;
-  hours: Hours[];
-  primaryName: string;
-  primaryEmail: string;
-  primaryPhone: string;
-}): ChecklistItem[] {
-  const items: ChecklistItem[] = [];
-  if (!input.logoPath) items.push({ key: "logo", label: "Add a logo" });
-  if (!input.website.trim() && !input.phone.trim())
-    items.push({ key: "contact", label: "Add a website or phone number" });
-  if (!input.selectedCategories.length)
-    items.push({ key: "categories", label: "Choose categories" });
-  if (!Object.values(input.socials).some((url) => url.trim()))
-    items.push({ key: "social", label: "Add a social link" });
-  if (input.hours.every((h) => h.is_closed))
-    items.push({ key: "hours", label: "Set your business hours" });
-  if (
-    !input.primaryName.trim() &&
-    !input.primaryEmail.trim() &&
-    !input.primaryPhone.trim()
-  )
-    items.push({ key: "contacts", label: "Add a private contact" });
-  return items;
-}
 
 export function PartnerProfileEditor({ session }: { session: Session | null }) {
   return <PartnerProfileForm key={session?.user.id} session={session} />;
@@ -150,6 +140,9 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
     [status, setStatus] = useState(""),
     [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState<LoadedProfile>();
+  const [step, setStep] = useState("basics");
+  const [hasPublicLocation, setHasPublicLocation] = useState(false);
+  const [hoursEdited, setHoursEdited] = useState(false);
   const [publication, setPublication] = useState("draft");
   const [failure, setFailure] = useState("");
   const [stale, setStale] = useState(false);
@@ -270,6 +263,8 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
     let cancelled = false;
     setLoadingProfile(true);
     setLoaded(undefined);
+    setStep("basics");
+    setHoursEdited(false);
     setStale(false);
     setFailure("");
     setStatus("");
@@ -355,6 +350,14 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
           }),
       );
       setHours(next);
+      setHasPublicLocation(
+        Boolean(
+          l.data?.some(
+            (location) =>
+              location.city?.trim() || location.state_province?.trim(),
+          ),
+        ),
+      );
       setLocations(
         (l.data || []).map((x: any) =>
           [x.city, x.state_province, x.location_type]
@@ -379,7 +382,14 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
           .map((x: string) => x.trim())
           .filter(Boolean),
         social_links: socialFields(urls, labels),
-        hours: hourFields(next),
+        hours: (h.data ?? [])
+          .map(({ day_of_week, is_closed, opens_at, closes_at }) => ({
+            day_of_week,
+            is_closed,
+            opens_at,
+            closes_at,
+          }))
+          .sort((a, b) => a.day_of_week - b.day_of_week),
       };
       if (canManage) {
         values.organization = {
@@ -463,6 +473,19 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
       setLogoUploading(false);
     }
   }
+  const missing = [
+    !orgs.find((org) => org.id === id)?.public_name.trim() &&
+      "A public business name",
+    !description.trim() && "A public description",
+    ![website, email, phone, booking, order, ...Object.values(socials)].some(
+      (value) => value.trim(),
+    ) &&
+      "A public contact method such as an email, website, booking or social link",
+    !hasPublicLocation &&
+      !["online", "national", "mobile", "service_area"].includes(model) &&
+      "A saved city or state, or an online, national, mobile or service-area business model",
+  ].filter((item): item is string => Boolean(item));
+
   async function save(action: "publish" | "unpublish" | null = null) {
     if (
       !db ||
@@ -470,6 +493,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
       !ready ||
       !loaded ||
       stale ||
+      (action === "publish" && missing.length > 0) ||
       mutationInFlight.current
     )
       return;
@@ -495,7 +519,10 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         .map((value) => value.trim())
         .filter(Boolean),
       social_links: socialFields(socials, socialLabels),
-      hours: hourFields(hours),
+      hours:
+        step === "hours" || hoursEdited
+          ? hourFields(hours)
+          : loaded.values.hours,
     };
     if (canManage) {
       values.organization = {
@@ -580,6 +607,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         return;
       }
       setLoaded({ id, revision: data.profile_updated_at, values });
+      if (changes.hours) setHoursEdited(false);
       setPublication(data.publication_status);
       if (action === "publish")
         setStatus("Published. Your listing is now visible in the directory.");
@@ -620,23 +648,16 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
       />
     </label>
   );
+  // One primary action: Publish once the profile can be published,
+  // otherwise saving the draft or the live changes.
+  const publishReady =
+    canChangePublication &&
+    !missing.length &&
+    (publication === "draft" || publication === "unpublished");
   const logoUrl =
     logoPath && db
       ? db.storage.from(LOGO_BUCKET).getPublicUrl(logoPath).data.publicUrl
       : "";
-  const extras = id
-    ? pendingProfileExtras({
-        logoPath,
-        website,
-        phone,
-        selectedCategories,
-        socials,
-        hours,
-        primaryName,
-        primaryEmail,
-        primaryPhone,
-      })
-    : [];
   return (
     <section className="section shell formPage partnerProfilePage">
       <span className="eyebrow">Partner profile</span>
@@ -653,20 +674,33 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         </p>
       )}
       <div className="panel">
-        <label>
-          Organization
-          <select
-            value={id}
-            disabled={saving || logoUploading || loadingSetup}
-            onChange={(e) => setId(e.target.value)}
-          >
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.public_name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="partnerProfileHeader">
+          <label>
+            Organization
+            <select
+              value={id}
+              disabled={saving || logoUploading || loadingSetup}
+              onChange={(e) => setId(e.target.value)}
+            >
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.public_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {ready && (
+            <span
+              className="partnerProfileStatus"
+              data-tone={publicationTone[publication] ?? "draft"}
+            >
+              <span className="partnerProfileStatusLabel">
+                Profile status:{" "}
+              </span>
+              {publicationNames[publication] ?? publication}
+            </span>
+          )}
+        </div>
         {loadingProfile && (
           <LoadingState>Loading saved profile details…</LoadingState>
         )}
@@ -676,114 +710,69 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
             administrator to make changes.
           </p>
         )}
-        {ready && canManage && (
-          <div className="notice publishChecklist">
-            {extras.length ? (
-              <div>
-                <b>Finish your profile when you're ready:</b>
-                <ul>
-                  {extras.map((item) => (
-                    <li key={item.key}>{item.label}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p>Nice work -- every optional detail is filled in.</p>
-            )}
-          </div>
-        )}
         <fieldset disabled={saving || logoUploading || !ready || !canSave}>
-          <div className="partnerProfileLogo">
-            {logoUrl && (
-              <img className="partnerProfileLogoPreview" src={logoUrl} alt="" />
-            )}
-            <label className="partnerProfileLogoField">
-              Business logo
-              <input
-                ref={logoInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={!canManage}
-                onChange={(e) => void uploadLogo(e.target.files?.[0])}
-              />
-            </label>
-          </div>
-          {logoStatus && (
-            <p role="status" aria-live="polite">
-              {logoStatus}
-            </p>
-          )}
-          <div className="fields">
-            <label>
-              Public description
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
-            {field("Public website", website, setWebsite, "url", !canManage)}
-            {field("Public email", email, setEmail, "email", !canManage)}
-            {field("Public phone", phone, setPhone, "tel", !canManage)}
-            <label>
-              How customers are served
-              <select value={model} onChange={(e) => setModel(e.target.value)}>
-                {partnerBusinessModels.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <details className="offerOptionalDetails">
-            <summary>More about your business</summary>
+          <FormSteps
+            label="Partner profile steps"
+            steps={profileSteps}
+            current={step}
+            onChange={setStep}
+            disabled={saving || logoUploading}
+          />
+          <FormStep id="basics" current={step} title="Required details">
             <div className="fields">
               <label>
-                About your business
+                Public description
                 <textarea
-                  value={about}
-                  onChange={(e) => setAbout(e.target.value)}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
                 />
               </label>
-              {field("Booking URL", booking, setBooking, "url")}
-              {field("Order or ecommerce URL", order, setOrder, "url")}
-              {field("Service area", serviceArea, setServiceArea)}
-              {field("Species served (comma separated)", species, setSpecies)}
-            </div>
-          </details>
-          {canManage && (
-            <details className="offerOptionalDetails">
-              <summary>Categories</summary>
-              <div className="relationshipOptions">
-                {categories.map((c) => (
-                  <label key={c.id}>
-                    <input
-                      type="checkbox"
-                      checked={selectedCategories.includes(c.id)}
-                      onChange={() => toggle(c.id)}
-                    />
-                    {c.label}
-                  </label>
-                ))}
-              </div>
-            </details>
-          )}
-          <details className="offerOptionalDetails">
-            <summary>Social links</summary>
-            <div className="fields">
-              {partnerSocialPlatforms.map((platform) =>
-                field(
-                  `${platform} URL`,
-                  socials[platform] || "",
-                  (url) => setSocials((all) => ({ ...all, [platform]: url })),
+              <div>
+                {field(
+                  "Public website",
+                  website,
+                  setWebsite,
                   "url",
-                ),
-              )}
+                  !canManage,
+                )}
+                <FieldHelp field="public business contact">
+                  Customers can see the contact details you add here on your
+                  published profile.
+                </FieldHelp>
+              </div>
+              {field("Public email", email, setEmail, "email", !canManage)}
+              {field("Public phone", phone, setPhone, "tel", !canManage)}
+              <label>
+                How customers are served
+                <select
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                >
+                  {partnerBusinessModels.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-          </details>
-          <details className="offerOptionalDetails">
-            <summary>Business hours</summary>
-            <div className="fields">
+
+            <h2>Locations and service context</h2>
+            <p>
+              {locations.length
+                ? locations.join(" · ")
+                : "No saved locations. An online, national, mobile, or service-area model can publish without a street address."}
+            </p>
+          </FormStep>
+          <FormStep id="hours" current={step} title="Business hours">
+            <p>
+              Days start open from 9:00 AM to 5:00 PM. Set your hours and select
+              Closed for any day you are unavailable.
+            </p>
+            <FieldHelp field="business hours">
+              Saving from this step stores the hours shown here.
+            </FieldHelp>
+            <div className="fields" onChange={() => setHoursEdited(true)}>
               {partnerDayNames.map((day, i) => (
                 <fieldset key={day}>
                   <legend>{day}</legend>
@@ -832,53 +821,131 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
                 </fieldset>
               ))}
             </div>
-          </details>
-          <h2>Locations and service context</h2>
-          <p>
-            {locations.length
-              ? locations.join(" · ")
-              : "No saved locations. An online, national, mobile, or service-area model can publish without a street address."}
-          </p>
-          {canManage && (
-            <details className="offerOptionalDetails">
-              <summary>Private contacts</summary>
-              <p className="lead">
-                Only organization owners and administrators can access these
-                contacts.
+          </FormStep>
+          <FormStep id="additional" current={step} title="Optional details">
+            <div className="partnerProfileLogo">
+              {logoUrl && (
+                <img
+                  className="partnerProfileLogoPreview"
+                  src={logoUrl}
+                  alt=""
+                />
+              )}
+              <label className="partnerProfileLogoField">
+                Business logo
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={!canManage}
+                  onChange={(e) => void uploadLogo(e.target.files?.[0])}
+                />
+              </label>
+            </div>
+            {logoStatus && (
+              <p role="status" aria-live="polite">
+                {logoStatus}
               </p>
+            )}
+
+            <details className="offerOptionalDetails">
+              <summary>More about your business</summary>
               <div className="fields">
-                {field("Primary contact name", primaryName, setPrimaryName)}
-                {field(
-                  "Primary contact email",
-                  primaryEmail,
-                  setPrimaryEmail,
-                  "email",
-                )}
-                {field(
-                  "Primary contact phone",
-                  primaryPhone,
-                  setPrimaryPhone,
-                  "tel",
-                )}
-                {field(
-                  "Operational/redemption contact name",
-                  opsName,
-                  setOpsName,
-                )}
-                {field(
-                  "Operational/redemption email",
-                  opsEmail,
-                  setOpsEmail,
-                  "email",
-                )}
-                {field(
-                  "Operational/redemption phone",
-                  opsPhone,
-                  setOpsPhone,
-                  "tel",
+                <label>
+                  About your business
+                  <textarea
+                    value={about}
+                    onChange={(e) => setAbout(e.target.value)}
+                  />
+                </label>
+                {field("Booking URL", booking, setBooking, "url")}
+                {field("Order or ecommerce URL", order, setOrder, "url")}
+                {field("Service area", serviceArea, setServiceArea)}
+                {field("Species served (comma separated)", species, setSpecies)}
+              </div>
+            </details>
+            {canManage && (
+              <details className="offerOptionalDetails">
+                <summary>Categories</summary>
+                <div className="relationshipOptions">
+                  {categories.map((c) => (
+                    <label key={c.id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(c.id)}
+                        onChange={() => toggle(c.id)}
+                      />
+                      {c.label}
+                    </label>
+                  ))}
+                </div>
+              </details>
+            )}
+            <details className="offerOptionalDetails">
+              <summary>Social links</summary>
+              <div className="fields">
+                {partnerSocialPlatforms.map((platform) =>
+                  field(
+                    `${platform} URL`,
+                    socials[platform] || "",
+                    (url) => setSocials((all) => ({ ...all, [platform]: url })),
+                    "url",
+                  ),
                 )}
               </div>
             </details>
+
+            {canManage && (
+              <details className="offerOptionalDetails">
+                <summary>Private contacts</summary>
+                <p className="lead">
+                  Only organization owners and administrators can access these
+                  contacts.
+                </p>
+                <div className="fields">
+                  {field("Primary contact name", primaryName, setPrimaryName)}
+                  {field(
+                    "Primary contact email",
+                    primaryEmail,
+                    setPrimaryEmail,
+                    "email",
+                  )}
+                  {field(
+                    "Primary contact phone",
+                    primaryPhone,
+                    setPrimaryPhone,
+                    "tel",
+                  )}
+                  {field(
+                    "Operational/redemption contact name",
+                    opsName,
+                    setOpsName,
+                  )}
+                  {field(
+                    "Operational/redemption email",
+                    opsEmail,
+                    setOpsEmail,
+                    "email",
+                  )}
+                  {field(
+                    "Operational/redemption phone",
+                    opsPhone,
+                    setOpsPhone,
+                    "tel",
+                  )}
+                </div>
+              </details>
+            )}
+          </FormStep>
+          {ready && missing.length > 0 && (
+            <div className="notice" id="partner-profile-missing">
+              <p>Required to publish</p>
+              <ul>
+                {missing.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
           )}
           {!canChangePublication && ready && (
             <p className="notice">
@@ -887,7 +954,8 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
             </p>
           )}
           <div className="partnerOnboardingSticky actions">
-            <button
+            <ActionButton
+              variant={publishReady ? "neutral" : "save"}
               className="btn quiet"
               disabled={stale}
               onClick={() => void save()}
@@ -895,16 +963,20 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
               {publication === "draft" || publication === "unpublished"
                 ? "Save draft"
                 : "Save changes"}
-            </button>
-            <button
+            </ActionButton>
+            <ActionButton
+              variant="publish"
               className="btn"
-              disabled={stale || !canChangePublication}
+              disabled={stale || !canChangePublication || missing.length > 0}
+              aria-describedby={
+                missing.length ? "partner-profile-missing" : undefined
+              }
               onClick={() => void save("publish")}
             >
               Publish profile
-            </button>
+            </ActionButton>
             <button
-              className="textButton"
+              className="textButton partnerProfileUnpublish"
               disabled={stale || !canChangePublication}
               onClick={() => void save("unpublish")}
             >

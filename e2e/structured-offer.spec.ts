@@ -453,6 +453,8 @@ async function startOffer(page: Page, { side = "pets", scope = "group" } = {}) {
   await page
     .getByRole("combobox", { name: "Market side", exact: true })
     .selectOption(side);
+  if (scope === "group")
+    await page.getByText("Organize items (optional)", { exact: true }).click();
   await page.getByRole("combobox", { name: "Offer scope" }).selectOption(scope);
   if (scope === "group")
     await page
@@ -460,6 +462,7 @@ async function startOffer(page: Page, { side = "pets", scope = "group" } = {}) {
       .selectOption(group.id);
   if (scope === "items")
     await page.getByRole("checkbox", { name: item.display_name }).check();
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByLabel("Offer title").fill("Grooming special");
   await page.getByLabel("Summary", { exact: true }).fill("Save on a service.");
   await page
@@ -498,7 +501,8 @@ test("previews and schedules a group offer using separate eligibility tiers", as
   await startOffer(page);
   await fillPercentOffer(page);
   await page.getByLabel("Starts (optional)").fill("2099-07-01T09:00");
-  await page.getByLabel("Ends (optional)").fill("2099-07-31T17:00");
+  await page.getByRole("radio", { name: "Set an end date" }).check();
+  await page.getByLabel("End date and time").fill("2099-07-31T17:00");
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText("10.25% off", { exact: true })).toBeVisible();
@@ -508,12 +512,14 @@ test("previews and schedules a group offer using separate eligibility tiers", as
     preview.getByText("Once per visit. Appointment required."),
   ).toBeVisible();
   await expect(
-    preview.getByRole("button", { name: "Publish offer" }),
+    preview.getByRole("button", { name: /Publish (offer|changes)/ }),
   ).toBeDisabled();
   await preview
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await preview.getByRole("button", { name: "Publish offer" }).click();
+  await preview
+    .getByRole("button", { name: /Publish (offer|changes)/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Offer scheduled" }),
   ).toBeVisible();
@@ -533,7 +539,7 @@ test("previews and schedules a group offer using separate eligibility tiers", as
     .click();
   await expect(preview.getByText("20.5% off", { exact: true })).toBeVisible();
   await expect(
-    preview.getByRole("button", { name: "Publish offer" }),
+    preview.getByRole("button", { name: /Publish (offer|changes)/ }),
   ).toHaveCount(0);
 });
 
@@ -547,7 +553,7 @@ test("leaves a refused publication as a draft and displays the returned blockers
   await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await page.getByRole("button", { name: "Publish offer" }).click();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
   await expect(page.getByRole("alert")).toContainText(
     "The selected catalog group is retired",
   );
@@ -558,7 +564,7 @@ test("leaves a refused publication as a draft and displays the returned blockers
     page.getByRole("heading", { name: "Offer published" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Publish offer" }),
+    page.getByRole("button", { name: /Publish (offer|changes)/ }),
   ).toBeDisabled();
 });
 
@@ -691,7 +697,7 @@ for (const width of [390, 768, 1280]) {
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
     await expect(
-      preview.getByRole("button", { name: "Publish offer" }),
+      preview.getByRole("button", { name: /Publish (offer|changes)/ }),
     ).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(
@@ -710,7 +716,7 @@ test("manages cover media, a separate duplicate, pause, resume, and a live revis
   await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await page.getByRole("button", { name: "Publish offer" }).click();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
   await expect(
     page.getByRole("heading", { name: "Offer published" }),
   ).toBeVisible();
@@ -741,7 +747,7 @@ test("manages cover media, a separate duplicate, pause, resume, and a live revis
     fixture.requests.filter((name) => name === "create_structured_offer"),
   ).toHaveLength(1);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
-  await page.getByRole("button", { name: "Start revision" }).click();
+  await page.getByRole("button", { name: "Edit offer" }).click();
   await expect(page.getByLabel("Offer title")).toHaveValue("Grooming special");
   expect(fixture.requests).toContain("start_structured_offer_revision");
   expect(fixture.requests).toContain("set_partner_offer_image_path");
@@ -854,4 +860,37 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
     availability_limit: null,
     benefits: { standard: null, certified: { buy_quantity: 5 } },
   });
+});
+
+test("saves a partial draft with whole-catalog scope before publication is available", async ({
+  page,
+}) => {
+  const fixture = await install(page);
+  await page.goto(path);
+  await page.getByRole("button", { name: "Create structured offer" }).click();
+  await page
+    .getByRole("combobox", { name: "Market side", exact: true })
+    .selectOption("pets");
+  await page.getByLabel("Offer title").fill("Draft in progress");
+  await expect(page.getByRole("combobox", { name: "Offer scope" })).toHaveValue(
+    "all",
+  );
+  await expect(
+    page.getByRole("button", { name: "Publish offer", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
+  expect(fixture.draft()).toMatchObject({
+    title: "Draft in progress",
+    scope: { kind: "all" },
+  });
+  await expect(
+    page.getByText("Enter merchant terms.", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Optional offer details", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Optional offer details" }),
+  ).toBeFocused();
 });

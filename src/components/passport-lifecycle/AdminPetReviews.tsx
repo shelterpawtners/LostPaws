@@ -1,3 +1,4 @@
+import { ActionButton } from "../ActionButton";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   copyReview,
@@ -17,6 +18,10 @@ import {
 } from "../../lib/passport-lifecycle";
 import { FormStatus } from "../FormStatus";
 import { ActionFeedback, useLifecycleAction } from "./LifecycleForms";
+import {
+  listShelterConfirmations,
+  ShelterConfirmationReview,
+} from "./ShelterConfirmationReview";
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
@@ -72,6 +77,18 @@ export function AdminPetReviews({ userId }: { userId: string }) {
                 evidence={row}
                 reviewed={reviewed}
                 reload={reloadQueue}
+              />
+            )}
+          />
+          <ReviewQueue
+            id="shelter-confirmation-queue"
+            title="Shelter confirmations needing review"
+            read={listShelterConfirmations}
+            render={(row, reviewed, reload) => (
+              <ShelterConfirmationReview
+                confirmation={row}
+                reviewed={reviewed}
+                reload={reload}
               />
             )}
           />
@@ -393,9 +410,14 @@ function ReviewForm({
             required={decision === "reject"}
           />
         </label>
-        <button className="btn" disabled={action.pending || saved}>
+        <ActionButton
+          variant="save"
+          type="submit"
+          className="btn"
+          disabled={action.pending || saved}
+        >
           {copy(action.pending ? "Saving review…" : "Save review")}
-        </button>
+        </ActionButton>
         <ActionFeedback action={action} reload={reload} reviewCopy={death} />
       </form>
     </details>

@@ -223,6 +223,79 @@ export type Database = {
           },
         ]
       }
+      approved_shelter_contacts: {
+        Row: {
+          approved_at: string
+          approved_by: string | null
+          created_at: string
+          id: string
+          match_kind: string
+          match_value: string
+          note: string | null
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          shelter_name: string
+          shelter_organization_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          match_kind: string
+          match_value: string
+          note?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          shelter_name: string
+          shelter_organization_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          match_kind?: string
+          match_value?: string
+          note?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          shelter_name?: string
+          shelter_organization_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approved_shelter_contacts_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approved_shelter_contacts_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approved_shelter_contacts_shelter_organization_id_fkey"
+            columns: ["shelter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       catalog_item_group_revisions: {
         Row: {
           changed_by: string
@@ -1716,8 +1789,10 @@ export type Database = {
       }
       offer_claim_evidence_snapshots: {
         Row: {
+          adoption_record_id: string | null
           benefit_id: string
           claim_id: string
+          eligibility_basis: string
           evaluated_item_id: string | null
           evaluated_item_revision: number | null
           is_demo: boolean
@@ -1732,10 +1807,13 @@ export type Database = {
           scope_item_id: string | null
           scope_kind: string
           tier_applied: string
+          transition_id: string | null
         }
         Insert: {
+          adoption_record_id?: string | null
           benefit_id: string
           claim_id: string
+          eligibility_basis?: string
           evaluated_item_id?: string | null
           evaluated_item_revision?: number | null
           is_demo?: boolean
@@ -1750,10 +1828,13 @@ export type Database = {
           scope_item_id?: string | null
           scope_kind: string
           tier_applied: string
+          transition_id?: string | null
         }
         Update: {
+          adoption_record_id?: string | null
           benefit_id?: string
           claim_id?: string
+          eligibility_basis?: string
           evaluated_item_id?: string | null
           evaluated_item_revision?: number | null
           is_demo?: boolean
@@ -1768,6 +1849,7 @@ export type Database = {
           scope_item_id?: string | null
           scope_kind?: string
           tier_applied?: string
+          transition_id?: string | null
         }
         Relationships: [
           {
@@ -1834,6 +1916,13 @@ export type Database = {
             referencedColumns: ["offer_version_id", "item_id"]
           },
           {
+            foreignKeyName: "offer_claim_evidence_snapshots_adoption_record_id_fkey"
+            columns: ["adoption_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_adoption_records"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "offer_claim_evidence_snapshots_offer_side_fkey"
             columns: ["offer_id", "organization_id", "market_side"]
             isOneToOne: false
@@ -1853,6 +1942,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "offer_version_scopes"
             referencedColumns: ["offer_version_id", "scope_kind"]
+          },
+          {
+            foreignKeyName: "offer_claim_evidence_snapshots_transition_id_fkey"
+            columns: ["transition_id"]
+            isOneToOne: false
+            referencedRelation: "pet_compassionate_transitions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2481,6 +2577,7 @@ export type Database = {
           event_id: string | null
           id: string
           offer_id: string
+          open_ended: boolean
           per_pet_limit: number | null
           per_user_limit: number | null
           published_at: string | null
@@ -2506,6 +2603,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           offer_id: string
+          open_ended?: boolean
           per_pet_limit?: number | null
           per_user_limit?: number | null
           published_at?: string | null
@@ -2531,6 +2629,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           offer_id?: string
+          open_ended?: boolean
           per_pet_limit?: number | null
           per_user_limit?: number | null
           published_at?: string | null
@@ -6060,6 +6159,99 @@ export type Database = {
         }
         Relationships: []
       }
+      shelter_confirmation_reviews: {
+        Row: {
+          adoption_record_id: string | null
+          adoption_verification_request_id: string
+          approved_contact_id: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          pet_id: string
+          responded_at: string | null
+          response_adoption_date: string | null
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          shelter_email: string | null
+          shelter_name: string
+          updated_at: string
+        }
+        Insert: {
+          adoption_record_id?: string | null
+          adoption_verification_request_id: string
+          approved_contact_id?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          pet_id: string
+          responded_at?: string | null
+          response_adoption_date?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shelter_email?: string | null
+          shelter_name: string
+          updated_at?: string
+        }
+        Update: {
+          adoption_record_id?: string | null
+          adoption_verification_request_id?: string
+          approved_contact_id?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          pet_id?: string
+          responded_at?: string | null
+          response_adoption_date?: string | null
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shelter_email?: string | null
+          shelter_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shelter_confirmation_reviews_adoption_record_id_fkey"
+            columns: ["adoption_record_id"]
+            isOneToOne: false
+            referencedRelation: "pet_adoption_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shelter_confirmation_reviews_adoption_verification_request_fkey"
+            columns: ["adoption_verification_request_id"]
+            isOneToOne: true
+            referencedRelation: "adoption_verification_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shelter_confirmation_reviews_approved_contact_id_fkey"
+            columns: ["approved_contact_id"]
+            isOneToOne: false
+            referencedRelation: "approved_shelter_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shelter_confirmation_reviews_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shelter_confirmation_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       source_systems: {
         Row: {
           base_url: string | null
@@ -6590,6 +6782,19 @@ export type Database = {
           verification_status: Database["public"]["Enums"]["verification_status"]
         }[]
       }
+      approve_shelter_contact: {
+        Args: {
+          p_match_kind: string
+          p_match_value: string
+          p_note?: string
+          p_shelter_name: string
+          p_shelter_organization_id?: string
+        }
+        Returns: {
+          changed: boolean
+          contact_id: string
+        }[]
+      }
       archive_pet_media: {
         Args: { p_media_id: string }
         Returns: {
@@ -6598,11 +6803,23 @@ export type Database = {
         }[]
       }
       claim_structured_offer: {
-        Args: { p_item_id?: string; p_offer_id: string; p_pet_id?: string }
+        Args: {
+          p_expected_offer_version_id?: string
+          p_expected_tier?: string
+          p_item_id?: string
+          p_offer_id: string
+          p_pet_id?: string
+        }
         Returns: {
           benefit: Json
           claim_id: string
           expires_at: string
+          offer_ends_at: string
+          offer_open_ended: boolean
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
           redeem_code: string
           tier_applied: string
         }[]
@@ -6800,6 +7017,39 @@ export type Database = {
           responder_token: string
         }[]
       }
+      offer_claim_details: {
+        Args: { p_claim_id?: string }
+        Returns: {
+          applicability: string[]
+          benefit: Json
+          business_name: string
+          claim_id: string
+          claimed_at: string
+          claimed_item_name: string
+          expires_at: string
+          offer_details: string
+          offer_disclosure: string
+          offer_ends_at: string
+          offer_id: string
+          offer_open_ended: boolean
+          offer_published_at: string
+          offer_starts_at: string
+          offer_summary: string
+          offer_terms: string
+          offer_title: string
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
+          redemption_instructions: string
+          scope_group_name: string
+          scope_item_names: string[]
+          scope_kind: string
+          status: string
+          tier_applied: string
+          version_number: number
+        }[]
+      }
       partner_impact_summary: {
         Args: { p_organization_id: string }
         Returns: Json
@@ -6826,6 +7076,20 @@ export type Database = {
       partner_participation_state: {
         Args: { p_organization_id: string }
         Returns: string
+      }
+      preview_offer_claim: {
+        Args: { p_offer_id: string }
+        Returns: {
+          benefit: Json
+          certified_hold_until: string
+          claimable: boolean
+          limit_reached: string
+          offer_version_id: string
+          pet_id: string
+          reason: string
+          tier: string
+          transition_through: string
+        }[]
       }
       preview_structured_offer: {
         Args: { p_offer_version_id: string }
@@ -6898,6 +7162,7 @@ export type Database = {
           market_side: string
           offer_id: string
           offer_version_id: string
+          open_ended: boolean
           organization_id: string
           per_guardian_limit: number
           per_pet_limit: number
@@ -7034,6 +7299,21 @@ export type Database = {
           status_revision: number
         }[]
       }
+      review_shelter_confirmation: {
+        Args: {
+          p_approve_contact?: string
+          p_decision: string
+          p_note?: string
+          p_review_id: string
+          p_shelter_organization_id?: string
+        }
+        Returns: {
+          adoption_record_id: string
+          approved_contact_id: string
+          changed: boolean
+          review_status: string
+        }[]
+      }
       revoke_guardianship_invitation: {
         Args: { p_invitation_id: string; p_reason?: string }
         Returns: {
@@ -7046,6 +7326,13 @@ export type Database = {
         Returns: {
           changed: boolean
           record_status: string
+        }[]
+      }
+      revoke_shelter_contact: {
+        Args: { p_contact_id: string; p_reason: string }
+        Returns: {
+          changed: boolean
+          status: string
         }[]
       }
       save_guardian_onboarding_pet: {
@@ -7160,6 +7447,32 @@ export type Database = {
           version_number: number
         }[]
       }
+      structured_offer_change_events: {
+        Args: { p_offer_id: string }
+        Returns: {
+          action: string
+          actor_kind: string
+          actor_name: string
+          details: Json
+          occurred_at: string
+          offer_version_id: string
+        }[]
+      }
+      structured_offer_history: {
+        Args: { p_offer_id: string }
+        Returns: {
+          changed_fields: string[]
+          created_at: string
+          created_by_kind: string
+          created_by_name: string
+          is_current: boolean
+          offer_version_id: string
+          published_at: string
+          status: string
+          terms: Json
+          version_number: number
+        }[]
+      }
       submit_adoption_evidence: {
         Args: {
           p_claimed_adoption_date?: string
@@ -7225,11 +7538,14 @@ export type Database = {
       validate_redemption_code: {
         Args: { p_code: string }
         Returns: {
+          benefit: Json
           business_name: string
+          certified_shelter_pet: boolean
           claim_id: string
           expires_at: string
           offer_title: string
           status: string
+          tier_applied: string
         }[]
       }
       withdraw_pet_death_report: {

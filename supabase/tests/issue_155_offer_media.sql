@@ -29,7 +29,7 @@ select throws_ok(
 -- A fully-populated Etsy-style offer.
 insert into t155 select 'etsy', offer_id, offer_version_id, draft_revision from public.create_structured_offer(
   '20000000-0000-0000-0000-000000000001', 'pets',
-  jsonb_build_object(
+  jsonb_build_object('open_ended', true,
     'title','Issue 155 QA Etsy Offer','summary','Handmade enamel pin.',
     'terms','See Etsy listing for full terms.','redemption_instructions','Buy directly on Etsy.',
     'destination_url','https://www.etsy.com/listing/123456789/demo-item',

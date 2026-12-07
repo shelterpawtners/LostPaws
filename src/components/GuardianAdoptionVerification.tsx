@@ -168,7 +168,7 @@ export function GuardianAdoptionVerification({
             <b>{statusLabels[verification.status] || verification.status}</b>
             <p>
               {verification.shelter_name}. We keep the raw responder link out of
-              your Passport and send it only through the outreach service.
+              your PawsPort and send it only through the outreach service.
             </p>
             {verification.token_expires_at ? (
               <p>

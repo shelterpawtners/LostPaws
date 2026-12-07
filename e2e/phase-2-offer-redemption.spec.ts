@@ -101,7 +101,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     });
   });
 
-  async function openOfferManager(page: Page) {
+  async function openStructuredOffers(page: Page) {
     await page.goto("/partner/offers");
     await page
       .getByRole("combobox", { name: "Business" })
@@ -112,7 +112,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     page,
   }) => {
     await signIn(page, vendorEmail, vendorPassword);
-    await openOfferManager(page);
+    await openStructuredOffers(page);
     await fillStructuredOffer(page, {
       side: "pets",
       title: offerTitle,
@@ -138,7 +138,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     page,
   }) => {
     await signIn(page, vendorEmail, vendorPassword);
-    await openOfferManager(page);
+    await openStructuredOffers(page);
     await fillStructuredOffer(page, {
       side: "pets",
       title: journeyOfferTitle,
@@ -185,7 +185,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await expect(card).toContainText("Persistence regression check, revised.");
     await expect(card.locator("img")).toHaveAttribute("src", savedImage!);
 
-    await openOfferManager(page);
+    await openStructuredOffers(page);
     await row.getByRole("button", { name: "Pause offer" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Offer paused." }),
@@ -194,7 +194,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await expect(publicOfferCard(page, offerTitle)).toBeVisible();
     await expect(card).toHaveCount(0);
 
-    await openOfferManager(page);
+    await openStructuredOffers(page);
     await row.getByRole("button", { name: "Resume offer" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Offer resumed." }),
@@ -212,7 +212,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await card.getByRole("heading").getByRole("link").click();
     await expect(page).toHaveURL(/\/offers\/structured\/[0-9a-f-]+$/i);
     const offerUrl = page.url();
-    await page.getByRole("button", { name: "Get my code" }).click();
+    await page
+      .getByRole("button", { name: /Get my code|Sign in to check eligibility/ })
+      .click();
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.getByLabel("Email address").fill("guardian-a@example.invalid");
     await page
@@ -233,7 +235,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       result.getByRole("button", { name: "Copy code" }),
     ).toBeVisible();
     redeemCode = (await result.locator("code").textContent()) || "";
-    expect(redeemCode).toHaveLength(64);
+    expect(redeemCode).toMatch(
+      /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/,
+    );
     await expect(result).toContainText(
       "contains no name, email, or pet information",
     );
@@ -256,7 +260,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     page,
   }) => {
     await signIn(page, vendorEmail, vendorPassword);
-    await page.goto(`/redeem/${redeemCode}`);
+    await page.goto("/redeem");
+    await page.getByLabel("Manual redemption code").fill(redeemCode);
+    await page.getByRole("button", { name: "Validate code" }).click();
     await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
     await expect(page.getByText("Valid claim")).toBeVisible();
 
@@ -313,7 +319,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await page.getByLabel("Manual redemption code").fill(redeemCode);
     await page.getByRole("button", { name: "Validate code" }).click();
     await expect(page.getByRole("status")).toContainText(
-      "invalid, expired, used, or belongs to another Partner",
+      "Check the code and try again.",
     );
 
     await signIn(page, "guardian-a@example.invalid", "Demo-only-Guardian-A!");
@@ -352,7 +358,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     page,
   }) => {
     await signIn(page, vendorEmail, vendorPassword);
-    await openOfferManager(page);
+    await openStructuredOffers(page);
     const title = "Scheduled structured offer " + runSuffix;
     await fillStructuredOffer(page, {
       side: "pets",
@@ -367,9 +373,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await expect(publicOfferCard(page, offerTitle)).toBeVisible();
     await expect(publicOfferCard(page, title)).toHaveCount(0);
 
-    await openOfferManager(page);
+    await openStructuredOffers(page);
     const row = managedOfferRow(page, title);
-    await expect(row).toContainText("scheduled");
+    await expect(row.locator(".managedOfferStatus")).toHaveText("Scheduled");
     await row.getByRole("button", { name: "End offer", exact: true }).click();
     await row.getByRole("button", { name: "Confirm end offer" }).click();
     await expect(row).toContainText("Ended");

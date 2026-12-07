@@ -31,11 +31,15 @@ S structures · O secure operations · A app connected · I integrated end to en
 | Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes      |
 | Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1     |
 | Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet   |
-| Claim-time evidence                   | ●   | ○   | ○   | ○   | ○   | Private; written only by the future claim RPC  |
+| Claim-time evidence                   | ●   | ●   | ○   | ○   | ○   | Private; written only by the claim RPC         |
+| Certified eligibility (IF-05)         | ●   | ●   | ○   | ○   | ○   | `integration` only; B5 screens next            |
+| Short redemption code (D5)            | ●   | ●   | ○   | ○   | ○   | `integration` only; D5 screens next            |
+| Offer end choice (D6)                 | ●   | ●   | ○   | ○   | ○   | `integration` only; D6 screens next            |
+| Offer history and as-claimed (D7)     | ●   | ●   | ○   | ○   | ○   | `integration` only; read-only                  |
 | Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                   |
 | Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
 | Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
-| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; no eligibility effect                  |
+| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; IF-05 People-side certified access     |
 | Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths        |
 | Health records (slice C, schema only) | ●   | ○   | ○   | ○   | ○   | Not for production; no writers, no UI (OD-002) |
 
@@ -108,6 +112,7 @@ On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offe
 | `redemption_instructions`                                   | Text; required to publish on the Pets side                                                                                                                                                         |
 | `details`, `disclosure`                                     | Text or null                                                                                                                                                                                       |
 | `starts_at`, `ends_at`                                      | Timestamps or null; the end must follow the start. A future start publishes as `scheduled`                                                                                                         |
+| `open_ended`                                                | D6: `true` for No expiration (clears `ends_at`), `false` to undo. Publishing needs `ends_at` or `open_ended: true`. Setting `ends_at` clears `open_ended`                                          |
 | `destination_url`                                           | An `https://` link or null                                                                                                                                                                         |
 | `applicability`                                             | `online` (default), `all_organization_locations` or `national`                                                                                                                                     |
 | `per_guardian_limit`, `per_pet_limit`, `availability_limit` | Claim limits the business sets: whole numbers of at least 1, or null for no limit (#355). Per Guardian and per pet count claims on this version; `availability_limit` is the total for the version |
@@ -130,9 +135,9 @@ A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor u
 
 **Event link (R3):** the draft key `event_id` links the version to a published event (`null` clears it). Refused: an unknown or unpublished event (`23503` `Event not found or not published`), or a demo event on a live offer (`23514`). The link freezes with the published version, and revisions and `convert_legacy_offer` carry it over (a converted offer keeps its legacy event). If an event is ever removed, its links clear.
 
-**Issue codes** (returned in `issues`, and in the error `details` of a refused publish or acknowledgement, comma-separated): `title_missing`, `summary_missing`, `terms_missing`, `redemption_instructions_missing`, `offer_ended`, `market_side_not_active`, `scope_missing`, `scope_items_empty`, `scope_item_not_active`, `scope_group_retired`, `scope_group_reconnection_required`, `scope_group_has_no_active_items`, `benefit_policy_missing`, `certified_benefit_missing`, `standard_benefit_missing`, `free_item_not_active`, `merchant_terms_not_acknowledged`.
+**Issue codes** (returned in `issues`, and in the error `details` of a refused publish or acknowledgement, comma-separated): `title_missing`, `summary_missing`, `terms_missing`, `redemption_instructions_missing`, `end_choice_missing` (D6), `offer_ended`, `market_side_not_active`, `scope_missing`, `scope_items_empty`, `scope_item_not_active`, `scope_group_retired`, `scope_group_reconnection_required`, `scope_group_has_no_active_items`, `benefit_policy_missing`, `certified_benefit_missing`, `standard_benefit_missing`, `free_item_not_active`, `merchant_terms_not_acknowledged`.
 
-**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `per_guardian_limit`, `per_pet_limit`, `availability_limit` (null = no limit), `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published. `event_id` and `event_title` name the linked event (null when none; the title is the event's current title).
+**Public columns** (`public_structured_offers` and the preview `offer`): `offer_id`, `offer_version_id`, `version_number`, `organization_id`, `business_name`, `market_side`, `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `image_path`, `applicability` (text array), `starts_at`, `ends_at`, `published_at`, `scope_kind`, `scope_group_name`, `scope_item_names` (text array), `reward_form`, `per_guardian_limit`, `per_pet_limit`, `availability_limit` (null = no limit), `standard_benefit` and `certified_benefit` (jsonb with `kind`, `percent_bps`, `amount_minor`, `currency_code`, `buy_quantity`, `reward_quantity`, `get_discount_bps`, `free_item_label`; unused keys null; `standard_benefit` is null for `certified_only`). Names are the catalog names as published. `event_id` and `event_title` name the linked event (null when none; the title is the event's current title). `open_ended` (D6): true when the business chose No expiration; `ends_at` is then null.
 
 Listed only when the version is the offer's current published version, it has started and not ended, the offer and the business are active, the side is active, and nothing is demo data.
 
@@ -147,17 +152,124 @@ Listed only when the version is the offer's current published version, it has st
 
 **R3:** on `integration` since R2 shipped; production only in R3 with founder approval. Migration `20261205210000_r3_structured_offer_claim`.
 
-**`claim_structured_offer(p_offer_id uuid, p_pet_id uuid = null, p_item_id uuid = null)`** → `(claim_id, redeem_code, expires_at, tier_applied, benefit)`
+**`claim_structured_offer(p_offer_id uuid, p_pet_id uuid = null, p_item_id uuid = null, p_expected_offer_version_id uuid = null, p_expected_tier text = null)`** → `(claim_id, redeem_code, expires_at, tier_applied, benefit, offer_version_id, offer_ends_at, offer_open_ended, pet_id, pet_name, pet_photo_path)` (the last six since D5, below)
 
 - Signed-in Guardians. The offer must be listed by `public_structured_offers` (current published version, started, not ended; offer, business and side active). Otherwise: `23514` `Offer is not claimable`.
-- `tier_applied` is always `standard` (certified eligibility waits for IF-05). `benefit` has the same keys as `standard_benefit`. A `certified_only` offer: `23514` `Certified claims open later`.
+- The tier is chosen by the server (IF-05, below): `certified` when the named pet is certified for this offer, otherwise `standard`. `benefit` has the same keys as `standard_benefit`.
 - `p_pet_id`: a pet you are an active Guardian of, otherwise `42501`. `p_item_id`: optional; it must be covered by the scope (`23514` `This offer does not cover that item`; `23503` if it is not this business's item). A one-item scope names its item automatically.
 - Limits and messages as the legacy claim. `redeem_code` is shown once; businesses redeem with `validate_redemption_code` and `confirm_redemption`.
 - Each claim writes its private claim-time evidence row.
 
+## D5: short redemption code
+
+**D5 (#403):** on `integration`; production only with founder approval. Migration `20261206130100_d5_short_redemption_code`.
+
+**Code.** `claim_structured_offer` returns `redeem_code` as `XXXX-XXXX`: 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no `0`/`O`, `1`/`I`/`L`; #355 CLAUDE-18). Only its digest is stored, so the code is shown once and cannot be read back. Businesses may enter it in any case, with or without the hyphen or spaces. Codes issued before D5 (64 hex characters) keep working until used or expired; no new ones are issued.
+
+**Claim result (new columns).** `offer_version_id`, `offer_ends_at` (the claimed version's end, null when open-ended), `offer_open_ended` (D6), `pet_id`, `pet_name` and `pet_photo_path` (storage path in the `pet-photos` bucket; null when no pet, no photo, or the caller is no longer the pet's active Guardian). `expires_at` stays the claim's own expiry.
+
+**Claim details:** the claim-details read is `offer_claim_details` (D7, below).
+
+**Business redemption: validate, then confirm.**
+
+| RPC                                                                                      | Returns                                                                                                    | Notes                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validate_redemption_code(p_code text)`                                                  | `(claim_id, offer_title, business_name, expires_at, status, tier_applied, certified_shelter_pet, benefit)` | Unchanged shape. One row for a live code of a business you work for; no row for a wrong, used, expired or other business's code (the same answer). Now writes (call it with POST, the `supabase.rpc` default) |
+| `confirm_redemption(p_code text, p_location_id uuid = null, p_attribution jsonb = '{}')` | redemption id                                                                                              | Unchanged signature. Confirms only a code **the same user validated in the last 30 minutes**. Anything else: `P0001` `Code is invalid, expired, or already used` (hint `code_invalid`)                        |
+
+**Limited attempts.** Every code a business user enters that returns no row is recorded (`private.audit_events`, `redemption.code_rejected`). After 10 such codes by one user in 15 minutes, or 30 for one business in an hour across its staff, both RPCs refuse every code: `P0001` `Too many incorrect codes. Wait a few minutes and try again.` (hint `too_many_attempts`). The app shows the message and lets the user retry later.
+
+| Code / hint                 | Meaning                                                               | What the app does                                 |
+| --------------------------- | --------------------------------------------------------------------- | ------------------------------------------------- |
+| no row from validate        | Wrong, used, expired or another business's code                       | "Check the code and try again"                    |
+| `P0001` `code_invalid`      | Confirm without a recent validation by this user, or the code changed | Validate again                                    |
+| `P0001` `too_many_attempts` | Attempt limit reached                                                 | Show the message; disable entry for a few minutes |
+
+**Breaking for existing callers:** `confirm_redemption` without a prior `validate_redemption_code` by the same user now fails; another business's code now fails with `P0001` (was `42501`). `RedemptionFlow` already validates first.
+
+## D6: every offer states its end
+
+**D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.
+
+- `offer_versions.open_ended boolean not null default false`. Never true together with `ends_at` (`23514` from the table).
+- Draft key `open_ended` (table above). `true` with a non-null `ends_at` in the same save: `22023` `Choose an end date or No expiration, not both` (hint `end_choice_conflict`). A non-boolean value: `22023` `No expiration must be true or false`.
+- A draft with neither reports issue `end_choice_missing` (`save_structured_offer_draft`, `preview_structured_offer`), and acknowledgement is refused until it is chosen.
+- `publish_structured_offer` with neither: `23514` `Choose an end date or No expiration before publishing` (hint `end_choice_missing`, `details` lists all issues).
+- `start_structured_offer_revision` copies the choice (an open-ended offer's revision stays open-ended).
+- Existing published versions without an end date were set open-ended once (#355 CLAUDE-19).
+- `public_structured_offers` and the preview `offer` add `open_ended` (last column).
+
+## D7: offer change history and claims as claimed
+
+**D7 (#403):** on `integration`; production only with founder approval. Migration `20261206130200_d7_offer_history_and_as_claimed`. Read-only: editing already exists (`start_structured_offer_revision` on active or paused offers, #355 CLAUDE-22; the live version stays up until the change is published; published terms never change).
+
+**Business (the offer's own business: owner, administrator, publisher or member; anyone else `42501` `Offer not found or not authorized`).**
+
+| RPC                                          | Returns                                                                                                                                     | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structured_offer_history(p_offer_id)`       | `(offer_version_id, version_number, status, is_current, created_at, created_by_kind, created_by_name, published_at, changed_fields, terms)` | Every version, newest first, drafts included. `changed_fields`: text array of the `terms` keys that differ from the previous version (null for version 1). `terms`: jsonb with `title`, `summary`, `details`, `terms`, `redemption_instructions`, `disclosure`, `destination_url`, `applicability`, `starts_at`, `ends_at`, `open_ended`, `scope_kind`, `scope_group_name`, `scope_item_names`, `reward_form`, `standard_benefit`, `certified_benefit`, `per_guardian_limit`, `per_pet_limit`, `availability_limit`, `event_id` (same shapes as the public columns) |
+| `structured_offer_change_events(p_offer_id)` | `(occurred_at, action, actor_kind, actor_name, offer_version_id, details)`                                                                  | The offer's audit trail, newest first. `action`: `structured_offer.create`, `.save_draft`, `.acknowledge_terms`, `.publish`, `.start_revision`, status changes, `offer.legacy_retired` and older `offer.*` rows. `details`: jsonb with only `version_number`, `from_version_id`, `status`, `fields` (keys sent in a save), `open_ended`, `draft_revision`, `reason`, `tier` when present                                                                                                                                                                            |
+
+`created_by_kind` / `actor_kind`: `member` (a person who is or was a member of the business; `*_name` is their profile name, or null if blank), `platform` (ShelterPawtners staff; no name) or `system`.
+
+**Guardian: `offer_claim_details(p_claim_id uuid = null)`** → `(claim_id, status, claimed_at, expires_at, offer_id, offer_version_id, version_number, offer_published_at, offer_title, offer_summary, offer_details, offer_terms, offer_disclosure, business_name, redemption_instructions, applicability, offer_starts_at, offer_ends_at, offer_open_ended, scope_kind, scope_group_name, scope_item_names, claimed_item_name, tier_applied, benefit, pet_id, pet_name, pet_photo_path)`
+
+- Signed in; only the claim's own Guardian gets rows (anyone else, including the business, gets none). `p_claim_id` null lists all the caller's claims, newest first.
+- "As claimed" (#355 CLAUDE-23): the offer fields come from the claimed version, which can never change; `tier_applied`, `benefit` and `claimed_item_name` come from the claim-time evidence. Later edits to the offer do not change it. No image is stored; render it from these fields.
+- Current, not frozen: `business_name`, `pet_name` and `pet_photo_path` (pet fields null unless the caller is still the pet's active Guardian). No redemption code (only its digest is stored).
+
 ## Claim-time evidence
 
-`offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by `claim_structured_offer`.
+`offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by `claim_structured_offer`. IF-05 adds `eligibility_basis` (`standard`, `adoption_record` or `compassionate_transition`), `adoption_record_id` and `transition_id`: why the tier applied, checked against the claim's pet and Guardian at insert.
+
+## IF-05 certified eligibility
+
+**IF-05:** on `integration` (D-045; founder approval #325 comment 7455497681). Production only with a separate release approval. Migration `20261206120000_if05_certified_eligibility`. Design: [CERTIFIED-ELIGIBILITY-IF-05](../data/CERTIFIED-ELIGIBILITY-IF-05.md).
+
+**Rule.** A pet is certified for an offer when the caller is an active Guardian (primary or co-Guardian), the pet's record is `active`, its demo flag matches the offer's, it has a `verified` `pet_adoption_records` row, and either it is `living` with no transfer to a new primary in the last 30 days, or it is `deceased` and the offer is on the **People** side, the caller has a `recorded` compassionate transition covering today, and the adoption was verified before the death was reported. Revocation affects new claims only; open claims stay valid. A certified claim must name the pet. The best tier applies automatically.
+
+**`preview_offer_claim(p_offer_id uuid)`** → one row with `pet_id` null ("no pet") and one row per pet the caller is an active Guardian of:
+
+| Column                 | Meaning                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `pet_id`               | The pet, or null for a claim without a pet                                                        |
+| `offer_version_id`     | The version previewed. Send it back as `p_expected_offer_version_id`                              |
+| `tier`                 | `certified`, `standard`, or null when this choice cannot claim. Send it back as `p_expected_tier` |
+| `benefit`              | The benefit for `tier` (same keys as `standard_benefit`); null when `tier` is null                |
+| `claimable`            | `tier` is set and no limit is reached                                                             |
+| `reason`               | Why this tier (below)                                                                             |
+| `limit_reached`        | null, `availability`, `per_guardian` or `per_pet`                                                 |
+| `certified_hold_until` | With `transfer_pause`: when the certified tier returns                                            |
+| `transition_through`   | With `compassionate_transition`: the last day of the transition year                              |
+
+`reason`: `certified`, `compassionate_transition`, `no_pet` (standard without a pet; naming a certified pet may give more), `standard` (the offer has no certified tier), `pet_required` (certified-only offer, no pet), `not_verified`, `verification_pending` (adoption evidence or a shelter confirmation awaits review), `verification_revoked`, `transfer_pause`, `pets_side_after_death`, `transition_not_available`, `pet_inactive` (archived or withdrawn record), `demo_mismatch`, `not_guardian`. Signed-in only (`42501`); an offer that is not claimable: `23514` `Offer is not claimable`. Rows are ordered: no pet first, then pets by name.
+
+**Claim refusals** (all `23514`; branch on `hint`):
+
+| Message                                                           | `hint`            | When                                                                                                    |
+| ----------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `Choose your adopted pet to claim this offer`                     | `pet_required`    | Certified-only offer without `p_pet_id`                                                                 |
+| `This offer is for adopted shelter pets`                          | `certified_only`  | Certified-only offer and the pet is not certified. `detail` holds the preview `reason`                  |
+| `This offer changed. Review it before claiming.`                  | `preview_changed` | `p_expected_offer_version_id` is not the current version                                                |
+| `Your benefit for this offer changed. Review it before claiming.` | `preview_changed` | `p_expected_tier` is not the tier the claim would apply. Refresh the preview and ask the Guardian again |
+
+`p_expected_tier` other than `standard` or `certified`: `22023`. The app should always send both expected values from the preview the Guardian accepted.
+
+**Limits (E8).** `per_pet_limit` counts the pet's claims across all its Guardians. A pet can have at most four active co-Guardians: accepting a fifth co-Guardian invitation fails with `23514` `A pet can have at most four co-Guardians`.
+
+**Business view (E9).** `validate_redemption_code(p_code)` → `(claim_id, offer_title, business_name, expires_at, status, tier_applied, certified_shelter_pet, benefit)`. The last three come from the claim evidence (null, false and null for claims made before structured offers). No pet, adoption, shelter, date or transition data reaches the business.
+
+**Badge.** Show **Certified Shelter Pet** when the pet has a `verified` `pet_adoption_records` row (Guardians read it under RLS). Offer-specific limits (transfer pause, transition scope) come from `preview_offer_claim`.
+
+**Approved shelter contacts (E2), administrators only**
+
+| RPC                                                                                                                               | Returns                                                             | Notes                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `review_shelter_confirmation(p_review_id, p_decision, p_note = null, p_approve_contact = null, p_shelter_organization_id = null)` | `(review_status, adoption_record_id, approved_contact_id, changed)` | `verify` records the adoption (provenance `shelter_verified`, verified by the administrator); `reject` needs a note. `p_approve_contact`: null, `email` (the exact address) or `domain` (its domain), only with `verify`. Repeating the same decision returns `changed = false` |
+| `approve_shelter_contact(p_match_kind, p_match_value, p_shelter_name, p_shelter_organization_id = null, p_note = null)`           | `(contact_id, changed)`                                             | `email` or `domain`, stored lower-case. Public mailbox domains (gmail.com and similar) are refused (`23514`): approve the exact address. An already active contact returns `changed = false`                                                                                    |
+| `revoke_shelter_contact(p_contact_id, p_reason)`                                                                                  | `(status, changed)`                                                 | Affects only confirmations that arrive later                                                                                                                                                                                                                                    |
+
+Reads (administrators only): `shelter_confirmation_reviews` (the queue: `review_status = 'pending'`, with `shelter_name`, `shelter_email`, `response_adoption_date`, `responded_at`, `pet_id`, `adoption_verification_request_id`) and `approved_shelter_contacts` (`match_kind`, `match_value`, `shelter_name`, `shelter_organization_id`, `status`). An exact address match wins over a domain match. Rejecting a confirmation leaves the legacy `pets.shelter_confirmed_at` as it was; do not use that flag for eligibility or badges.
 
 ## Pet and Guardian integrity
 
@@ -225,7 +337,7 @@ An archived or withdrawn record takes no invitations. A pet reported as deceased
 
 One verified `pet_adoption_records` row per pet, fed by two paths. Each contribution is a `pet_adoption_record_sources` row with its provenance (`shelter_verified` or `platform_admin`).
 
-- **Shelter path:** unchanged. When a shelter confirms through `respond_to_adoption_verification`, the record is created or corroborated automatically. Confirmed requests from before DB-1 B are backfilled.
+- **Shelter path:** when a shelter confirms through `respond_to_adoption_verification`, the record is created or corroborated automatically **only if the request's shelter email is an approved shelter contact** (IF-05 E2). Otherwise the confirmation waits in `shelter_confirmation_reviews` for an administrator. Confirmed requests from before DB-1 B are backfilled.
 - **Administrator path:**
 
 | RPC                                                                                                                                          | Returns                                        | Notes                                                                                                                                                                                                                                                        |
@@ -250,7 +362,5 @@ Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `adm
 
 ## Not built yet (do not depend on)
 
-- Certified eligibility at claim or redemption.
 - Health-record writers (Guardian entry, practice attestation, imports), a document file store and any Phase 3 UI.
-- Any eligibility, claim or reward use of the compassionate transition or the canonical adoption record.
-- Certified claims of structured offers (IF-05); standard claims are held for R3.
+- Any reward or redemption-time use of the canonical adoption record or the transition beyond IF-05 claims (redemption honours the tier recorded at claim).

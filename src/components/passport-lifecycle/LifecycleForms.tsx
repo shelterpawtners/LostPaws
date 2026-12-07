@@ -1,3 +1,4 @@
+import { ActionButton } from "../ActionButton";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { actionError, copyReview } from "../../lib/passport-lifecycle";
@@ -123,7 +124,8 @@ export function ConfirmAction({
         >
           {confirm}
         </button>
-        <button
+        <ActionButton
+          variant="cancel"
           className="btn quiet"
           type="button"
           onClick={() => {
@@ -134,7 +136,7 @@ export function ConfirmAction({
           }}
         >
           {reviewCopy ? copyReview("Cancel") : "Cancel"}
-        </button>
+        </ActionButton>
       </div>
     </details>
   );

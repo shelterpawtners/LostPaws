@@ -5,7 +5,8 @@
   --st-surface: #ffffff;
   --st-tint: #f3f6ff;
   --st-primary: #2a5fd6;
-  --st-accent: #e2762b;
+  --st-accent: #aa4c12;
+  --st-requestable: #0c7853;
   color: var(--st-ink);
 }
 
@@ -193,7 +194,7 @@
   top: auto;
   bottom: 0.75rem;
   left: 0.75rem;
-  background: #0f8a5f;
+  background: var(--st-requestable);
   color: #fff;
 }
 
@@ -258,7 +259,7 @@
 }
 
 .stAvailabilityRequestable {
-  color: #0f8a5f;
+  color: var(--st-requestable);
   font-weight: 800;
 }
 

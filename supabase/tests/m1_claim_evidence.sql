@@ -67,10 +67,10 @@ insert into m1_benefit select offer_version_id, tier, id from public.offer_versi
 select lives_ok($$insert into public.offer_claim_evidence_snapshots(claim_id, offer_id, offer_version_id, organization_id, market_side, tier_applied, benefit_id,
     scope_kind, item_group_id, item_group_revision, evaluated_item_id, evaluated_item_revision, is_demo)
   values ('56000000-0000-4000-8000-000000000001', '53000000-0000-4000-8000-000000000001', '54000000-0000-4000-8000-000000000001',
-    '20000000-0000-0000-0000-000000000001', 'pets', 'certified',
-    (select id from m1_benefit where version_id = '54000000-0000-4000-8000-000000000001' and tier = 'certified'),
+    '20000000-0000-0000-0000-000000000001', 'pets', 'standard',
+    (select id from m1_benefit where version_id = '54000000-0000-4000-8000-000000000001' and tier = 'standard'),
     'group', '52000000-0000-4000-8000-000000000001', 1, '55000000-0000-4000-8000-000000000001', 1, false)$$,
-  'group-scope evidence: version, certified benefit, group revision and item revision');
+  'group-scope evidence: version, benefit, group revision and item revision (certified evidence needs an IF-05 basis)');
 select results_eq($$select is_demo, recorded_at = now() from public.offer_claim_evidence_snapshots where claim_id = '56000000-0000-4000-8000-000000000001'$$,
   $$values (true, true)$$, 'demo state and record time are set by the server');
 select lives_ok($$insert into public.offer_claim_evidence_snapshots(claim_id, offer_id, offer_version_id, organization_id, market_side, tier_applied, benefit_id,
@@ -100,8 +100,8 @@ select throws_ok($$insert into public.offer_claim_evidence_snapshots(claim_id, o
 select throws_ok($$insert into public.offer_claim_evidence_snapshots(claim_id, offer_id, offer_version_id, organization_id, market_side, tier_applied, benefit_id,
     scope_kind, item_group_id, item_group_revision)
   values ('56000000-0000-4000-8000-000000000005', '53000000-0000-4000-8000-000000000001', '54000000-0000-4000-8000-000000000001',
-    '20000000-0000-0000-0000-000000000001', 'pets', 'certified',
-    (select id from m1_benefit where version_id = '54000000-0000-4000-8000-000000000005' and tier = 'certified'),
+    '20000000-0000-0000-0000-000000000001', 'pets', 'standard',
+    (select id from m1_benefit where version_id = '54000000-0000-4000-8000-000000000005' and tier = 'standard'),
     'group', '52000000-0000-4000-8000-000000000001', 1)$$,
   '23503', null, 'the benefit belongs to the claimed version');
 select throws_ok($$insert into public.offer_claim_evidence_snapshots(claim_id, offer_id, offer_version_id, organization_id, market_side, tier_applied, benefit_id,
@@ -240,8 +240,9 @@ select ok(has_table_privilege('service_role', 'public.offer_claim_evidence_snaps
   'the service role may read evidence but not write it directly');
 select is((select count(*)::integer from information_schema.columns
            where table_schema = 'public' and table_name = 'offer_claim_evidence_snapshots'
-             and column_name ~ '(pet|guardian|clinical|eligib|email|phone)'), 0,
-  'evidence stores no pet, guardian, clinical, eligibility or contact data');
+             and column_name ~ '(pet|guardian|clinical|eligib|email|phone)'
+             and column_name <> 'eligibility_basis'), 0,
+  'evidence stores no pet, guardian, clinical or contact data (only the IF-05 eligibility basis)');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select throws_ok($$select count(*) from public.offer_claim_evidence_snapshots$$, '42501', null,

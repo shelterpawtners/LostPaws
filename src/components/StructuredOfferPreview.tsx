@@ -18,7 +18,10 @@ export function StructuredOfferPreview({
 }) {
   const { offer, issues } = preview;
   const start = displayOfferDate(offer.starts_at, "When published");
-  const end = displayOfferDate(offer.ends_at, "No end date set");
+  const end = displayOfferDate(
+    offer.ends_at,
+    offer.open_ended ? "No expiration" : "Choose an end date or No expiration",
+  );
   const applicability = offer.applicability.map(
     (key) => applicabilityNames[key as keyof typeof applicabilityNames] ?? key,
   );

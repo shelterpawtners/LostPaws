@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import {
   businessCatalogPath,
   catalogPermissions,
@@ -98,7 +99,7 @@ export function StructuredOffers({ userId }: { userId: string }) {
       )}
       {account && org && (
         <>
-          <label>
+          <label className="managedOfferBusiness">
             Business
             <select
               value={orgId}
@@ -273,17 +274,25 @@ function BusinessOffers({
         className="panel structuredOfferPanel"
         aria-labelledby="structured-drafts-title"
       >
-        <h2 id="structured-drafts-title">Structured offers</h2>
-        {canWrite && activeSides.length > 0 && (
-          <button
-            type="button"
-            className="btn"
-            disabled={actionBusy}
-            onClick={() => select({ kind: "new" })}
-          >
-            Create structured offer
-          </button>
-        )}
+        <div className="managedOfferToolbar">
+          <h2 id="structured-drafts-title">
+            Structured offers
+            {rows.length > 0 && (
+              <span className="managedOfferCount"> ({rows.length})</span>
+            )}
+          </h2>
+          {canWrite && activeSides.length > 0 && (
+            <button
+              type="button"
+              className="btn managedOfferPrimary"
+              disabled={actionBusy}
+              onClick={() => select({ kind: "new" })}
+            >
+              <Plus aria-hidden="true" className="actionButtonIcon" />
+              Create structured offer
+            </button>
+          )}
+        </div>
         {canWrite && !activeSides.length && (
           <p>
             <Link className="structuredOfferLink" to={businessCatalogPath}>
@@ -389,7 +398,12 @@ function BusinessOffers({
             selection.kind === "duplicate" && existing
               ? {
                   side: existing.side,
-                  data: { ...existing.data, starts_at: null, ends_at: null },
+                  data: {
+                    ...existing.data,
+                    starts_at: null,
+                    ends_at: null,
+                    open_ended: false,
+                  },
                 }
               : undefined
           }

@@ -1,3 +1,4 @@
+import { ActionButton } from "./components/ActionButton";
 import {
   StrictMode,
   createContext,
@@ -88,6 +89,7 @@ import {
   mobileNavigationRole,
 } from "./components/MobileRoleNavigation";
 import "./components/u1-shell.css";
+import "./desktop-layout.css";
 import { LearnHub } from "./components/learn/LearnHub";
 import { LearnArticlePage } from "./components/learn/LearnArticlePage";
 import { FaqPage } from "./components/learn/FaqPage";
@@ -126,7 +128,7 @@ const choices: { kind: Kind; title: string; copy: string }[] = [
   {
     kind: "guardian",
     title: "Pet Guardian",
-    copy: "Create a Pet Passport, request adoption confirmation, and find useful savings.",
+    copy: "Create a Pet PawsPort, request adoption confirmation, and find useful savings.",
   },
   {
     kind: "shelter",
@@ -1467,7 +1469,7 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
           guardianPhoto,
         );
       }
-      setStatus(`Pet Passport started.${photoWarning}`);
+      setStatus(`Pet PawsPort started.${photoWarning}`);
       window.setTimeout(() => navigate("/dashboard"), 700);
       return;
     }
@@ -1608,7 +1610,7 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
           {k === "guardian" && (
             <p className="gfHint">
               Add the rest — breed, birthday, microchip, vet details, and
-              adoption verification — from your pet's Passport whenever you have
+              adoption verification — from your pet's PawsPort whenever you have
               a minute.
             </p>
           )}
@@ -1636,9 +1638,14 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
             </div>
           )}
           <div className="gfStickyBar">
-            <button className="btn" disabled={saving}>
+            <ActionButton
+              variant="save"
+              type="submit"
+              className="btn"
+              disabled={saving}
+            >
               {saving ? "Saving…" : "Save and continue"}
-            </button>
+            </ActionButton>
             <p role="status" aria-live="polite" aria-atomic="true">
               {status}
             </p>
@@ -1667,17 +1674,17 @@ const publicFoundations: Record<
   }
 > = {
   passport: {
-    eyebrow: "Digital Pet Passport",
+    eyebrow: "PawsPort",
     title: "A private record that can grow with your pet.",
     copy: "Identity, guardianship, adoption history, and future care records stay connected without making private information public.",
     points: [
-      "Private by default. Following an organization never grants access to Passport information.",
+      "Private by default. Following an organization never grants access to PawsPort information.",
       "A shelter confirms the adoption; until it does, the pet is shown as self-reported rather than shelter-confirmed.",
       "Verified shelter adoption is what some participating offers use to decide eligibility.",
     ],
-    learn: { label: "How the Passport works", to: "/learn/passport" },
+    learn: { label: "How the PawsPort works", to: "/learn/passport" },
     primary: {
-      label: "Start your pet's Passport",
+      label: "Start your pet's PawsPort",
       to: "/register?type=guardian",
     },
   },
@@ -1757,7 +1764,7 @@ const legalPlaceholders: Record<
     needs: [
       "Account eligibility, registration accuracy, and acceptable use across Guardian, shelter, PetBiz, and RAVE Shelter roles.",
       "Marketplace terms: how offers are listed, claimed, and redeemed, and each party's responsibilities when a redemption is disputed.",
-      "Digital Pet Passport data ownership and what a Guardian controls versus what a confirming shelter can see.",
+      "PawsPort data ownership and what a Guardian controls versus what a confirming shelter can see.",
       "Giving and Hero Vendor commitments: that a commitment is a pledge, not a payment, and platform limitation of liability around third-party giving processors once one is selected.",
       "Disclaimers, limitation of liability, dispute resolution, and termination.",
       "Governing law and any required arbitration or class-action provisions.",
@@ -2117,6 +2124,7 @@ type GuardianPet = {
   species: string;
   breed: string | null;
   adopted_self_reported: boolean | null;
+  pet_adoption_records?: { record_status: string }[];
 };
 // Reachable signed in or out: signed-out visitors get the email routes and a
 // sign-in prompt rather than a dead end.
@@ -2223,7 +2231,9 @@ function Dashboard() {
     if (!db || !session) return;
     setPetsLoading(true);
     db.from("guardianships")
-      .select("pets(id,name,species,breed,adopted_self_reported)")
+      .select(
+        "pets(id,name,species,breed,adopted_self_reported,pet_adoption_records(record_status))",
+      )
       .eq("guardian_id", session.user.id)
       .eq("status", "active")
       .is("ended_at", null)
@@ -2288,7 +2298,7 @@ function Dashboard() {
           </div>
         </div>
       </section>
-      <section className="section shell">
+      <section className="section shell dashboardWorkspace">
         {!rolePending && !roleError && (
           <div className="dashboardRoleNav">
             <AccountSectionNav
@@ -2363,9 +2373,16 @@ function Dashboard() {
                           {pet.species}
                           {pet.breed ? ` · ${pet.breed}` : ""}
                         </p>
+                        {pet.pet_adoption_records?.some(
+                          ({ record_status }) => record_status === "verified",
+                        ) && (
+                          <p>
+                            <strong>Certified Shelter Pet</strong>
+                          </p>
+                        )}
                       </div>
                       <span className="petTileOpen">
-                        Open Passport <ArrowRight aria-hidden="true" />
+                        Open PawsPort <ArrowRight aria-hidden="true" />
                       </span>
                     </Link>
                   ))}
@@ -2392,10 +2409,7 @@ function Dashboard() {
                       <PawPrint />
                       <div>
                         <b>Set up your pet</b>
-                        <p>
-                          Start a private Digital Pet Passport and adoption
-                          story.
-                        </p>
+                        <p>Start a private PawsPort and adoption story.</p>
                       </div>
                       <ArrowRight />
                     </Link>
@@ -2445,7 +2459,7 @@ function Dashboard() {
                     <div>
                       <b>Add another pet</b>
                       <p>
-                        Create a separate Passport for another pet in your care.
+                        Create a separate PawsPort for another pet in your care.
                       </p>
                     </div>
                     <ArrowRight />
@@ -2865,7 +2879,7 @@ function App() {
           [
             "/community",
             "Community",
-            "Connect without granting access to private Passport data.",
+            "Connect without granting access to private PawsPort data.",
           ],
           [
             "/business",
