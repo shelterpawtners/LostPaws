@@ -2,6 +2,8 @@
 
 **Status: APPROVED by the founder 2026-12-06 ([#400](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7463433538)), with the proposed defaults below.** Authority to design: [#325 approval](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479), [#400 activation](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7462461452). Implementation (Claude: schema, RLS, RPCs; Codex: CX-08 UI) starts only after this contract is approved on #400. Not part of the R4 release candidate.
 
+> **Update 2026-12-08:** Directory Phase A (#433) now shows _published partner profiles_ through `public_partner_directory`, which also returns the business logo since R5 C2 (#444). This contract is the next step: listings for businesses that have **not** joined. Keep the two visibly distinct (a listing is never shown as a participating partner).
+
 ## Problem
 
 The Royal Oak pilot and Connected Communities need a public list of local businesses, shelters and services **before** those organizations join. A listed business must never look like a participating partner, and a person may manage a business only after the platform verifies their authority.

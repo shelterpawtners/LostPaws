@@ -25,13 +25,13 @@ Signed in only (`42501`). Rows: the caller's own claims, newest first, keyset pa
 
 Columns: every `offer_claim_details` column, plus:
 
-| Column               | Meaning                                                                                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `attribution`        | `pet` when the claim named a pet on a Pets-side offer; otherwise `household` (People-side offers and claims without a pet). A claim is never counted for both     |
-| `display_state`      | `claimed` (open, not past `available_until`), `redeemed` (a `confirmed` redemption), `expired`, `cancelled`, `reversed` (its redemption was reversed), `disputed` |
-| `redeemed_at`        | `confirmed_at` of the confirmed redemption, else null                                                                                                             |
-| `available_until`    | The earlier of the claim's `expires_at` and the claimed version's `offer_ends_at`; null when both are open                                                        |
-| `business_logo_path` | Current logo of the business (stamp art); null when none                                                                                                          |
+| Column               | Meaning                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attribution`        | `pet` when the claim named a pet on a Pets-side offer; otherwise `household` (People-side offers and claims without a pet). A claim is never counted for both       |
+| `display_state`      | `claimed` (open, not past `available_until`), `redeemed` (a `confirmed` redemption), `expired`, `cancelled`, `reversed` (its redemption was reversed), `disputed`   |
+| `redeemed_at`        | `confirmed_at` of the confirmed redemption, else null                                                                                                               |
+| `available_until`    | The earlier of the claim's `expires_at` and the claimed version's `offer_ends_at`; null when both are open                                                          |
+| `business_logo_path` | Current logo of the business (stamp art); null when none. Same value and guard as R5 C2 (`private.public_business_logo_path`: own folder, JPEG/PNG/WEBP only; #444) |
 
 **`pawsport_offer_summary(p_pet_id uuid = null)`** → one row: `open_claims`, `redeemed`, `expired`, `household_redeemed`, `pet_redeemed` (counts only, the caller's own claims). **No currency columns** until OD-003 is decided; the app shows benefit terms ("20% off"), not amounts saved.
 
