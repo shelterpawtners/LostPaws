@@ -21,6 +21,22 @@ import {
 } from "../lib/partner-profile";
 import "./partner-onboarding.css";
 
+const publicationNames: Record<string, string> = {
+  draft: "Draft",
+  published: "Published",
+  unpublished: "Unpublished",
+  suspended: "Suspended",
+  removed: "Removed",
+};
+
+const publicationTone: Record<string, string> = {
+  draft: "draft",
+  published: "live",
+  unpublished: "ended",
+  suspended: "paused",
+  removed: "paused",
+};
+
 type Org = { id: string; public_name: string; role: string };
 type SavePartnerProfile =
   Database["public"]["Functions"]["save_partner_profile"];
@@ -632,6 +648,12 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
       />
     </label>
   );
+  // One primary action: Publish once the profile can be published,
+  // otherwise saving the draft or the live changes.
+  const publishReady =
+    canChangePublication &&
+    !missing.length &&
+    (publication === "draft" || publication === "unpublished");
   const logoUrl =
     logoPath && db
       ? db.storage.from(LOGO_BUCKET).getPublicUrl(logoPath).data.publicUrl
@@ -652,20 +674,33 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         </p>
       )}
       <div className="panel">
-        <label>
-          Organization
-          <select
-            value={id}
-            disabled={saving || logoUploading || loadingSetup}
-            onChange={(e) => setId(e.target.value)}
-          >
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.public_name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="partnerProfileHeader">
+          <label>
+            Organization
+            <select
+              value={id}
+              disabled={saving || logoUploading || loadingSetup}
+              onChange={(e) => setId(e.target.value)}
+            >
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.public_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {ready && (
+            <span
+              className="partnerProfileStatus"
+              data-tone={publicationTone[publication] ?? "draft"}
+            >
+              <span className="partnerProfileStatusLabel">
+                Profile status:{" "}
+              </span>
+              {publicationNames[publication] ?? publication}
+            </span>
+          )}
+        </div>
         {loadingProfile && (
           <LoadingState>Loading saved profile details…</LoadingState>
         )}
@@ -920,7 +955,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
           )}
           <div className="partnerOnboardingSticky actions">
             <ActionButton
-              variant="save"
+              variant={publishReady ? "neutral" : "save"}
               className="btn quiet"
               disabled={stale}
               onClick={() => void save()}
@@ -941,7 +976,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
               Publish profile
             </ActionButton>
             <button
-              className="textButton"
+              className="textButton partnerProfileUnpublish"
               disabled={stale || !canChangePublication}
               onClick={() => void save("unpublish")}
             >

@@ -76,5 +76,5 @@
 
   <!-- Bright integrated tagline -->
   <rect x="105" y="650" width="990" height="112" rx="56" fill="url(#tag)" stroke="#67f4ff" stroke-width="5" filter="url(#glow)"/>
-  <text x="600" y="721" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-weight="700" font-size="40" fill="#fff">Rave with purpose. Shop with impact.</text>
+  <text x="600" y="721" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-weight="700" font-size="36" fill="#fff">Rewarding Adoption with Vendor Exclusives</text>
 </svg>

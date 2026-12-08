@@ -104,10 +104,11 @@ test.describe("Event detail page", () => {
     await expect(page).toHaveURL(
       new RegExp(`/marketplace\\?event=${adoptionDayId}$`),
     );
-    await expect(
-      page.getByText("Showing offers for this event only."),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Clear event filter" }).click();
+    const clearEvent = page.getByRole("link", {
+      name: "Browse all current offers",
+    });
+    await expect(clearEvent).toBeVisible();
+    await clearEvent.click();
     await expect(page).toHaveURL(/\/marketplace$/);
   });
 

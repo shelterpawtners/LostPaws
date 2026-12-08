@@ -23,6 +23,10 @@ Phase 3 requires resolution of [OD-002](docs/DECISIONS.md). Preserve verified-sa
 - Preserve mobile-first, keyboard, accessibility and reduced-motion behavior. Prefer code-first design and existing primitives. Use scoped design skills for meaningful UI changes. Make offer value, eligibility, dates, relevance and evidence clear. Avoid decorative UI that obscures those choices. Publish only supportable partnership, discount, verification, donation, affiliation and outcome claims.
 - Use `scripts/classify-change-impact.sh` and existing deterministic checks. Run CI and Database QA for database/RLS changes. Review material UI at phone, tablet and desktop widths with keyboard/accessibility checks, relevant Playwright coverage and visual evidence where practical. Follow applicable Persona QA and Hosted QA gates. Run the broader Issue #5 acceptance regression before domain cutover. Classify conservatively when impact is uncertain.
 
+## Credit efficiency
+
+Credits are limited, so every agent spends them deliberately. GitHub (the packet's Issue or PR, with #311 as the queue index) and repo documents carry state. Read the pointer, not chat history. Give Codex one narrow packet per run: exact Issue, owner approval link, base SHA, allowed paths, acceptance checks and a stop condition. Run Codex at medium or high reasoning effort only, without subagents unless the packet needs them, and run only the checks for what changed. Use one writer per file or screen. Claude takes mechanical work (rebases, real-backend runs, doc edits) before spending Codex credits. Checkpoint on the PR or Issue, then stop.
+
 ## Checkpoint and recovery
 
 Use the [Agent Bridge](docs/engineering/AGENT-BRIDGE-PROTOCOL.md) for exact-issue session recovery and evidence. Keep confidential evidence in approved restricted storage. Update release state only when the authorized task requires it. Edit `docs/engineering/state/release-state.yaml`, generate both adapters with `node scripts/release-state.mjs generate` and validate. Preserve `ACCEPTED_CODE_SHA: NONE` until deterministic acceptance and record the exact accepted SHA at `COMPLETE`.

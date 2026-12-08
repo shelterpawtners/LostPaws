@@ -594,6 +594,18 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** The owner asked that Claude be able to start Codex so the owner is not the bottleneck between agents. GitHub mentions only start Codex reviews, and a cloud run would lack the local database stack, so the local CLI is the channel.
 - **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each run uses the owner's ChatGPT Codex allowance and is logged on #355.
 
+### D-047 — Approved and retired brand taglines
+
+- **Status:** Owner-decided 2026-12-08 in chat (design pilot brief); supersedes the 2026-09-15 RAVE Shelter tagline direction recorded on #201
+- **Decision:** The only approved lines are:
+  - ShelterPawtners: "Rewarding Adoption. Everyone Saves."
+  - RAVE Shelter: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The expansion is the descriptor line; RAVE Shelter has no separate tagline for now.
+
+  Retired, and must never appear in product copy, public files or current docs: "You don't have to donate. Just participate.", "Reward Adoption. Change Lives. Save Together.", "Rave with purpose. Browse with impact.", "Rave with purpose. Shop with impact." and "Deals for ravers". Avoid the word "Shop" in messaging. Copy near "Everyone Saves" must not imply guaranteed savings: mention participating businesses and offer terms.
+
+- **Reason:** One short line per brand, consistent across the site, logo lockups and docs, and without "Shop" or a savings guarantee.
+- **Consequence:** `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails when a retired line appears in `src/`, `public/` or `docs/` outside `docs/archive/` and this file. Raster images that still carry an old tagline are not edited by this decision and need regenerated artwork; the D-009 V2 RAVE Shelter PNG and GIFs are among them.
+
 ---
 
 ## Autonomous agent decisions (AD-)

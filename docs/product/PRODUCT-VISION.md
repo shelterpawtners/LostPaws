@@ -2,7 +2,7 @@
 
 ## Mission
 
-**Reward Adoption. Change Lives. Save Together.**
+**Rewarding Adoption. Everyone Saves.** ([D-047](../DECISIONS.md))
 
 Partner with businesses to reward adoption and help end shelter euthanasia. ShelterPawtners aims to reduce and ultimately eliminate avoidable shelter euthanasia by creating meaningful financial incentives to adopt shelter pets and helping Guardians afford lifelong care.
 
@@ -43,7 +43,7 @@ Encourage adoption, responsible care, volunteering, direct donations to shelters
 
 Status: this section reflects the 2026-09-12 owner-directed correction in `docs/product/DUAL-MARKETPLACE-RAVE-SHELTER-EXECUTION-PLAN.md`, which supersedes the earlier "LostPaws contains RAVE Shelter" framing.
 
-**RAVE Shelter** means **Rewarding Adoption with Vendor Exclusives**. Use the RAVE Shelter tagline in [Content standards](../design/CONTENT-STANDARDS.md). RAVE Shelter is the human/festival-facing marketplace and community program powered by ShelterPawtners — it connects ravers, festival-goers, vendors, artists, brands, and community members with the shelter adoption mission. Its offers may be human, music, apparel, art, food, wellness, festival, or other attendee-focused products and services, using the values commonly described as peace, love, unity, and respect to support the ShelterPawtners mission.
+**RAVE Shelter** means **Rewarding Adoption with Vendor Exclusives**. Its brand line is **RAVE Shelter — Rewarding Adoption with Vendor Exclusives**; it has no separate tagline ([D-047](../DECISIONS.md), [Content standards](../design/CONTENT-STANDARDS.md)). RAVE Shelter is the human/festival-facing marketplace and community program powered by ShelterPawtners — it connects ravers, festival-goers, vendors, artists, brands, and community members with the shelter adoption mission. Its offers may be human, music, apparel, art, food, wellness, festival, or other attendee-focused products and services, using the values commonly described as peace, love, unity, and respect to support the ShelterPawtners mission.
 
 **LostPaws** is a distinct RAVE Shelter community initiative, not the other way around, and the name of this application repository. LostPaws is reserved specifically for Lost Lands and other Excision-related festivals/headlining shows owned, run, or majority-associated with Excision. Other festivals and events get their own RAVE Shelter activations (for example "RAVE Shelter — Electric Forest Activation") rather than the LostPaws name.
 

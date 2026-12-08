@@ -32,9 +32,7 @@ Consumer-facing name:
 
 **RAVE Shelter — Rewarding Adoption with Vendor Exclusives**
 
-Primary brand line:
-
-> **Rave with purpose. Shop with impact.**
+Primary brand line (updated 2026-12-08, [D-047](../DECISIONS.md)): the expansion above is the brand line; RAVE Shelter has no separate tagline.
 
 This line should be visually prominent at the top of the RAVE Shelter experience and remain central to the narrative.
 
@@ -153,7 +151,7 @@ Visual identity:
 
 - RAVE Shelter branding;
 - neon, energetic, event-driven;
-- top-line message: **Rave with purpose. Shop with impact.**
+- top-line message: **RAVE Shelter — Rewarding Adoption with Vendor Exclusives** ([D-047](../DECISIONS.md));
 
 ## 4. Audience/category model
 
@@ -480,7 +478,7 @@ Scope:
 - full mobile QA on launch-critical routes;
 - correct logo usage by brand;
 - ensure safe padding, no horizontal overflow, readable heroes, and >=44px actions;
-- make `/rave` lead with **Rave with purpose. Shop with impact.**;
+- make `/rave` lead with **RAVE Shelter — Rewarding Adoption with Vendor Exclusives** ([D-047](../DECISIONS.md));
 - clarify RAVE Shelter = Rewarding Adoption with Vendor Exclusives;
 - correct `/lostpaws` so it is specifically the Lost Lands / Excision-family campaign identity, not the generic festival activation brand;
 - create clear Guardian and RAVE Vendor conversion paths;

@@ -149,6 +149,271 @@ async function installFixtures(
   });
 }
 
+const publicAuditRoutes = {
+  mission: [
+    "/",
+    "/rave",
+    "/rave-shelter",
+    "/lostpaws",
+    "/sevenstars",
+    "/passport",
+    "/partners",
+    "/shelters",
+    "/about",
+    "/hero-vendor",
+    "/hero-vendors",
+  ],
+  account: [
+    "/register",
+    "/register?type=guardian",
+    "/register?type=shelter",
+    "/register?type=petbiz",
+    "/register?type=rave_vendor",
+    "/login",
+    "/sign-in",
+    "/sign-up",
+    "/register.html",
+    "/forgot-password",
+    "/reset-password",
+    "/guardianship/invite",
+  ],
+  resources: [
+    "/learn",
+    "/faq",
+    "/learn/savings-explorer",
+    "/support",
+    "/terms",
+    "/data-deletion",
+    "/privacy.html",
+    "/unknown-public-route",
+  ],
+  articles: [
+    "passport",
+    "marketplace",
+    "vendors",
+    "shelters",
+    "events",
+    "savings",
+    "giving",
+    "listing-an-offer",
+    "redemption",
+    "hero-vendor",
+  ].map((slug) => `/learn/${slug}`),
+  listings: [
+    "/marketplace",
+    offerPath,
+    "/offers/" + offerId,
+    "/store",
+    "/store/shelterpawtners-logo-sticker",
+    "/directory",
+    `/partners/${organization.id}`,
+    "/events",
+    `/events/${organization.id}`,
+    "/verify/adoption/fixture",
+  ],
+};
+
+async function axeViolations(page: Page) {
+  const scan = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  return scan.violations.map(({ id, nodes }) => ({
+    id,
+    targets: nodes.map(({ target, failureSummary }) => ({
+      target,
+      failureSummary,
+    })),
+  }));
+}
+
+for (const width of [390, 1280]) {
+  for (const [group, paths] of Object.entries(publicAuditRoutes)) {
+    test(`Accessibility sweep: public ${group} at ${width}px`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      requireInterceptedConfig();
+      resetBlocked();
+      await page.setViewportSize({ width, height: 900 });
+      await blockEverythingElse(page);
+      await mockBackend(
+        page,
+        async (route, path, method) => {
+          const endpoint = path.split("/").at(-1);
+          if (method === "POST" && endpoint === "public_structured_offers") {
+            await json(route, [
+              {
+                offer_id: offerId,
+                offer_version_id: offerId,
+                market_side: "pets",
+                business_name: organization.public_name,
+                title: offerTitle,
+                summary: "A synthetic marketplace listing.",
+                terms: "Show the private code before paying.",
+                applicability: ["all_organization_locations"],
+                scope_kind: "all",
+                scope_item_names: [],
+                reward_form: "standard_only",
+                open_ended: true,
+                standard_benefit: { kind: "percent_off", percent_bps: 1000 },
+              },
+            ]);
+            return true;
+          }
+          if (
+            method === "POST" &&
+            endpoint === "public_partner_profile_details"
+          ) {
+            await json(route, {
+              business_name: organization.public_name,
+              description: "Synthetic pet-care provider.",
+              business_model: "physical_location",
+              participation_state: "Registered",
+              social_links: [],
+              locations: [],
+              hours: [],
+            });
+            return true;
+          }
+          if (method === "GET" && endpoint === "events") {
+            const event = {
+              id: organization.id,
+              title: "Fixture community event",
+              audience: "pet",
+              category: "Community",
+              summary: "A synthetic community event.",
+              status: "active",
+            };
+            await json(
+              route,
+              new URL(route.request().url()).searchParams.has("id")
+                ? event
+                : [event],
+            );
+            return true;
+          }
+          if (
+            method === "POST" &&
+            endpoint === "adoption_verification_by_token"
+          ) {
+            await json(route, [
+              {
+                shelter_name: "Fixture shelter",
+                pet_name: pet.name,
+                verification_status: "pending",
+                token_expires_at: "2098-01-01T10:00:00Z",
+              },
+            ]);
+            return true;
+          }
+          if (
+            (method === "POST" &&
+              endpoint &&
+              [
+                "public_structured_offers",
+                "public_partner_directory",
+                "event_attendance_count",
+                "event_participant_organizations",
+                "public_partner_impact_summary",
+              ].includes(endpoint)) ||
+            (method === "GET" && endpoint === "store_products")
+          ) {
+            await json(route, endpoint === "event_attendance_count" ? 0 : []);
+            return true;
+          }
+          return false;
+        },
+        { mockPasswordSignIn: true },
+      );
+      for (const path of paths) {
+        await page.goto(path, { waitUntil: "domcontentloaded" });
+        await expect(
+          page.getByRole("heading", { level: 1 }).first(),
+          path,
+        ).toBeVisible();
+        expect.soft(await axeViolations(page), path).toEqual([]);
+      }
+      expect(blocked).toEqual([]);
+    });
+  }
+
+  test(`Accessibility sweep: signed-in R4 at ${width}px`, async ({
+    page,
+    browser,
+  }, info) => {
+    test.setTimeout(120_000);
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await installFixtures(page);
+    const adminContext = await browser.newContext({
+      baseURL: info.project.use.baseURL,
+      serviceWorkers: "block",
+      viewport: { width, height: 900 },
+    });
+    try {
+      const admin = await adminContext.newPage();
+      await installFixtures(admin, [], true);
+      await admin.goto("/administration");
+      await expect(
+        admin.getByRole("region", {
+          name: "Shelter confirmations needing review",
+        }),
+      ).toBeVisible();
+      expect.soft(await axeViolations(admin), "/administration").toEqual([]);
+    } finally {
+      await adminContext.close();
+    }
+
+    for (const [path, ready] of [
+      ["/dashboard", page.getByRole("link", { name: "Open Juniper" })],
+      ["/business/catalog", page.getByRole("button", { name: "Add item" })],
+      [
+        "/redeem",
+        page.getByRole("textbox", { name: "Manual redemption code" }),
+      ],
+    ] as const) {
+      await page.goto(path);
+      await expect(ready).toBeVisible();
+      expect.soft(await axeViolations(page), path).toEqual([]);
+    }
+
+    // Claude owns these screens during D8. Preserve the findings as evidence.
+    const d8: Record<string, Awaited<ReturnType<typeof axeViolations>>> = {};
+    await page.goto("/partner/offers");
+    const create = page.getByRole("button", {
+      name: "Create structured offer",
+    });
+    await expect(create).toBeVisible();
+    d8["Manage Offers"] = await axeViolations(page);
+    await create.click();
+    await expect(
+      page.getByRole("heading", { name: "Benefits and eligibility" }),
+    ).toBeVisible();
+    d8["Offer builder"] = await axeViolations(page);
+    await page.goto("/business");
+    await expect(page.getByLabel("Public description")).toBeEditable();
+    d8["Partner profile"] = await axeViolations(page);
+    await page.goto("/pets/" + pet.id);
+    await expect(
+      page.getByRole("heading", { name: pet.name, exact: true }),
+    ).toBeVisible();
+    d8["PawsPort"] = await axeViolations(page);
+    await page.goto(offerPath);
+    await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
+    await page.getByRole("button", { name: "Get my code" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Your private code" }),
+    ).toBeFocused();
+    d8["Claim details"] = await axeViolations(page);
+    await info.attach("D8 axe findings", {
+      body: JSON.stringify(d8, null, 2),
+      contentType: "application/json",
+    });
+    expect(blocked).toEqual([]);
+  });
+}
+
 async function layoutIssues(page: Page) {
   return page.evaluate(() => {
     const issues: string[] = [];
@@ -232,6 +497,61 @@ async function layoutIssues(page: Page) {
 }
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Connected Ecosystem fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/ecosystem");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Make shelter adoption easier to choose.",
+    );
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`ecosystem-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Connected Ecosystem links to existing registration choices", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Connected Ecosystem" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/ecosystem$/);
+  const main = page.getByRole("main");
+  await expect(main).toBeFocused();
+  await expect(
+    main.getByRole("link", { name: "Choose how to participate" }),
+  ).toHaveAttribute("href", "/register");
+  for (const [name, type] of [
+    ["Create a Guardian account", "guardian"],
+    ["Register a shelter or rescue", "shelter"],
+    ["Register a pet business", "petbiz"],
+    ["Register as a RAVE Shelter vendor", "rave_vendor"],
+  ]) {
+    await expect(main.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      `/register?type=${type}`,
+    );
+  }
+  await main.getByRole("link", { name: "Create a Guardian account" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test(`R4 journeys fit at ${width}px`, async ({ page }, info) => {
     requireInterceptedConfig();
     resetBlocked();
@@ -290,6 +610,70 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   });
 }
 
+const personaRoutes = [
+  "guardians",
+  "shelters-and-rescues",
+  "veterinary-practices",
+  "pet-businesses",
+  "human-businesses",
+  "retailers-and-sponsors",
+  "technology-providers",
+  "animal-welfare-networks",
+  "volunteers-and-community",
+];
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Participation pages fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/participate");
+    const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("Ways to participate");
+    expect.soft(await layoutIssues(page), "persona index").toEqual([]);
+    for (const slug of personaRoutes) {
+      const path = `/participate/${slug}`;
+      await main.locator(`a[href="${path}"]`).click();
+      await expect(heading).not.toHaveText("Ways to participate");
+      expect.soft(await layoutIssues(page), path).toEqual([]);
+      await main.getByRole("link", { name: "All ways to participate" }).click();
+    }
+    await main.getByRole("link", { name: "Guardians", exact: true }).click();
+    if (width === 390 || width === 1280) {
+      await info.attach(`participation-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Participation pages lead to a working role signup", async ({ page }) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/participate");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Pet businesses", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Pet businesses | ShelterPawtners");
+  await expect(main).toBeFocused();
+  await main.getByRole("link", { name: "Register a pet business" }).click();
+  await expect(page).toHaveURL(/\/register\?type=petbiz$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.goto("/participate/unknown");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "That trail does not lead anywhere yet.",
+  );
+});
+
 test("guided profile saves edited hours and gates publication on required details", async ({
   page,
 }) => {
@@ -341,6 +725,53 @@ test("guided profile saves edited hours and gates publication on required detail
 });
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Adoption calculator fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/learn/adoption-savings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Adoption savings calculator",
+    );
+    const example = page.getByRole("button", {
+      name: "Use the worked example",
+    });
+    await example.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    const results = page.getByRole("region", {
+      name: "Illustrative potential savings",
+    });
+    const amount = results.getByText("$10.00", { exact: true });
+    await expect(amount).toBeVisible();
+    expect(await layoutIssues(page)).toEqual([]);
+    await page.evaluate(() => window.scrollTo(0, 640));
+    const backToTop = page.getByRole("button", { name: "Back to top" });
+    await expect(backToTop).toBeVisible();
+    const amountBox = await amount.boundingBox();
+    const floatingBox = await backToTop.boundingBox();
+    expect(amountBox!.x + amountBox!.width).toBeLessThanOrEqual(floatingBox!.x);
+    if (width === 390 || width === 1280) {
+      await info.attach(`calculator-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    await page.getByLabel("Estimate period").selectOption("12");
+    await expect(results.getByText("$10.00", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    await expect(results.getByText("$120.00", { exact: true })).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test("Secondary R4 workflows fit at " + width + "px", async ({ page }) => {
     requireInterceptedConfig();
     resetBlocked();
@@ -384,6 +815,92 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       page.getByRole("button", { name: "Save event" }),
     ).toBeVisible();
     expect.soft(await layoutIssues(page), "event editor").toEqual([]);
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Royal Oak resources fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/royal-oak");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Locals",
+    );
+    const main = page.getByRole("main");
+    expect(await layoutIssues(page)).toEqual([]);
+    await expect(
+      main.getByRole("link", { name: "City volunteer opportunities" }),
+    ).toHaveAttribute("href", "https://romi.gov/702/Volunteer");
+    const shelter = main.getByRole("link", {
+      name: "Explore Royal Oak Animal Shelter",
+    });
+    await shelter.focus();
+    await page.keyboard.press("Enter");
+    await expect(main).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Animal Shelter",
+    );
+    await expect(
+      main.getByRole("link", { name: "Official city shelter page" }),
+    ).toHaveAttribute("href", "https://romi.gov/362/Animal-Shelter");
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`royal-oak-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Support fits with a long request subject at ${width}px`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    const subject = "imported-reference-".repeat(8);
+    await mockBackend(page, async (route, path, method) => {
+      if (method === "GET" && path === "/rest/v1/support_tickets") {
+        await json(route, [
+          { id: "fixture", reference_code: "SUP-001", subject, status: "open" },
+        ]);
+        return true;
+      }
+      if (method === "GET" && path === "/rest/v1/user_roles") {
+        await json(route, []);
+        return true;
+      }
+      return false;
+    });
+    await page.goto("/support");
+    const title = page.getByText(subject, { exact: true });
+    await expect(title).toBeVisible();
+    const overflows = await title.evaluate(
+      (text) =>
+        text.getBoundingClientRect().right >
+        document.documentElement.clientWidth,
+    );
+    expect(overflows).toBe(false);
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 360 || width === 1280) {
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
     expect(blocked).toEqual([]);
   });
 }

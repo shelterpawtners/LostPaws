@@ -17,6 +17,14 @@ const claimStatus: Record<string, string> = {
   reversed: "Reversed",
 };
 
+const claimTone: Record<string, string> = {
+  claimed: "live",
+  redeemed: "done",
+  expired: "ended",
+  cancelled: "ended",
+  reversed: "ended",
+};
+
 function ClaimCard({ claim }: { claim: Claim }) {
   const value = benefitDescription(claim.benefit);
   const scope = claim.scope_group_name || claim.scope_item_names?.join(", ");
@@ -25,33 +33,44 @@ function ClaimCard({ claim }: { claim: Claim }) {
     : claim.offer_open_ended
       ? "No expiration"
       : "End date unavailable";
+  const tier =
+    claim.tier_applied === "certified"
+      ? "Certified"
+      : claim.tier_applied
+        ? "Standard"
+        : "";
   return (
     <article className="pawsPortClaim">
-      <p>
-        <strong>{claim.offer_title}</strong>
-      </p>
-      <p>{claim.business_name}</p>
-      <p>
-        {claimStatus[claim.status] ?? claim.status.replaceAll("_", " ")} ·
+      <div className="pawsPortClaimHeader">
+        <div>
+          <p className="pawsPortClaimTitle">
+            <strong>{claim.offer_title}</strong>
+          </p>
+          <p>{claim.business_name}</p>
+        </div>
+        <span
+          className="pawsPortClaimStatus"
+          data-tone={claimTone[claim.status] ?? "ended"}
+        >
+          {claimStatus[claim.status] ?? claim.status.replaceAll("_", " ")}
+        </span>
+      </div>
+      {(value || tier) && (
+        <p className="pawsPortClaimValue">
+          {value}
+          {value && tier && " · "}
+          {tier && `${tier} tier`}
+        </p>
+      )}
+      <p className="pawsPortClaimDate">
         Claimed {displayOfferDate(claim.claimed_at, "Date unavailable")}
       </p>
       <details>
         <summary>As claimed</summary>
+        <p className="pawsPortClaimNote">
+          Saved exactly as the offer read when you claimed it.
+        </p>
         <dl>
-          {claim.tier_applied && (
-            <div>
-              <dt>Applied tier</dt>
-              <dd>
-                {claim.tier_applied === "certified" ? "Certified" : "Standard"}
-              </dd>
-            </div>
-          )}
-          {value && (
-            <div>
-              <dt>Benefit</dt>
-              <dd>{value}</dd>
-            </div>
-          )}
           {claim.pet_name && (
             <div>
               <dt>Pet</dt>
@@ -88,18 +107,18 @@ function ClaimCard({ claim }: { claim: Claim }) {
               <dd>{displayOfferDate(claim.expires_at, "Date unavailable")}</dd>
             </div>
           )}
-          <div>
+          <div className="pawsPortClaimWide">
             <dt>Merchant terms</dt>
             <dd>{claim.offer_terms || "No terms recorded."}</dd>
           </div>
           {claim.redemption_instructions && (
-            <div>
+            <div className="pawsPortClaimWide">
               <dt>Redemption instructions</dt>
               <dd>{claim.redemption_instructions}</dd>
             </div>
           )}
           {claim.offer_disclosure && (
-            <div>
+            <div className="pawsPortClaimWide">
               <dt>Disclosure</dt>
               <dd>{claim.offer_disclosure}</dd>
             </div>

@@ -394,6 +394,7 @@ async function install(page: Page, options: Options = {}) {
       const query = new URL(req.url()).searchParams;
       return json(route, query.has("id") ? event : [event]);
     }
+    if (path.endsWith("/rpc/public_partner_directory")) return json(route, []);
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))
@@ -813,7 +814,9 @@ test("event links filter structured offers and a converted offer keeps its old U
     expect.objectContaining({ p_event_id: eventId }),
   );
   await page.getByRole("link", { name: /See all in Marketplace/ }).click();
-  await expect(page).toHaveURL(/\/marketplace$/);
+  await expect(page).toHaveURL(
+    new RegExp("/marketplace[?]event=" + eventId + "$"),
+  );
   const card = page.getByRole("article").filter({ hasText: benefit });
   await expect(card.locator(".marketOfferPhoto")).toHaveAttribute(
     "src",

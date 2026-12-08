@@ -178,9 +178,10 @@ test.describe("Phase 2 checkpoint 1 partner organization onboarding", () => {
     const defaultOnBusiness = await businessOrgSelect.inputValue();
 
     await page.goto("/partner/offers");
-    const offersOrgSelect = page
-      .locator(".offerTopBar")
-      .getByLabel("Organization");
+    const offersOrgSelect = page.getByRole("combobox", {
+      name: "Business",
+      exact: true,
+    });
     await expect(offersOrgSelect).not.toHaveValue("", { timeout: 15_000 });
     await expect(offersOrgSelect).toHaveValue(defaultOnBusiness);
 
