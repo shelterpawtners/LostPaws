@@ -608,15 +608,15 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ---
 
-### D-042 — Mandatory Certified Shelter Pet reward
+### D-048 — Mandatory Certified Shelter Pet reward
 
-- **Status:** Owner-approved product requirement; not implemented.
+- **Status:** Owner-approved product requirement (2026-12-03; recorded 2026-12-08, first drafted as D-042 in #344). Structured offers enforce it at publish (`certified_benefit_missing`, DB1a/IF-05).
 - **Decision:** All new and future partner offers, including People businesses, must include a Certified Shelter Pet reward. Standard-plus-certified offers give a greater certified benefit. Free-item and buy-one offers may instead be certified-only, or give everyone the standard deal and certified adopters double. Existing demo offers need no conversion.
 - **Reason:** Reward verified adoption across the shared ecosystem.
 - **Consequence:** Versioned benefit and eligibility contracts, server validation, historical compatibility and acceptance tests require approved architecture and bounded implementation. OD-003 remains separate.
 - **Evidence:** [Owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
 
-### D-043 — Participation experience and giving display
+### D-049 — Participation experience and giving display
 
 - **Status:** Owner-approved direction; not implemented.
 - **Decision:** Approve prototype version 1796283833-d30e and revisions 6–8 as visual direction for mobile-first participation. The owner then had the prototype [updated with the later decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7380320482) as version 1796305478-2c94. One business may serve both marketplace sides with separate items and offers (OD-006). Lead with verified shelter amounts; clearly label any subordinate unverified pledges.
