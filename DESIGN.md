@@ -244,7 +244,7 @@ Reusable primitives live in [`src/design/ui/`](src/design/ui/) and are styled on
 
 ## Primitives contract
 
-The rules every page migration follows (R5, [#442](https://github.com/shelterpawtners/lostpaws/issues/442)). Import from `src/design/ui` (`import { Button, Card } from "../design/ui"`). Need something this table does not cover? Comment `PRIMITIVE REQUEST` on #442, style the page meanwhile with token variables in page-local CSS, and keep going. Never add hex values, new radii or new font sizes to page CSS.
+The rules every page migration follows (R5, [#442](https://github.com/shelterpawtners/lostpaws/issues/442)). Import from `src/design/ui` (`import { Button, Card } from "../design/ui"`). Need something this table does not cover? Comment `PRIMITIVE REQUEST` on #442, style the page meanwhile with token variables in page-local CSS, and keep going. Never add hex values, new radii or new font sizes to page CSS. `npm run check` enforces this with a ratchet (`scripts/check-design-tokens.mjs`): raw colours, font sizes and radii outside `src/design/**` may only go down. After a migration lowers them, run `npm run design-tokens:update` and commit the new baseline.
 
 ### Button: choosing a variant
 
