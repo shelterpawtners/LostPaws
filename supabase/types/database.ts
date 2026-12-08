@@ -7112,6 +7112,7 @@ export type Database = {
           business_name: string
           city: string
           description: string
+          logo_path: string
           organization_id: string
           participation_state: string
           state: string
@@ -7150,6 +7151,7 @@ export type Database = {
         Returns: {
           applicability: string[]
           availability_limit: number
+          business_logo_path: string
           business_name: string
           certified_benefit: Json
           destination_url: string
