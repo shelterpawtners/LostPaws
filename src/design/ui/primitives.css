@@ -488,6 +488,10 @@ a:focus-visible > .sp-logo .sp-tongue {
   bottom: 3%;
   height: 7%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-surface-inverse) 60%, transparent),
+    transparent
+  );
   filter: blur(6px);
 }

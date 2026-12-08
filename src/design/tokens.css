@@ -49,6 +49,11 @@
   --color-on-action: #ffffff;
   --color-action-bg: #f1eafb; /* brand badge tint; action-hover text on it passes AA */
 
+  /* Marketplace side colours (approved participation colour meaning, PROVISIONAL values). */
+  --color-side-pets: #7e3fc9; /* = action */
+  --color-side-people: #0a7874; /* 5.4:1 with white */
+  --color-side-business: #3354c4; /* 6.3:1 with white */
+
   /* Focus (PROVISIONAL). Ring colours meet 3:1 against adjacent surfaces. */
   --color-focus: #1198ab; /* 3.44:1 on white, 5.34:1 on navy */
   --color-focus-inverse: #3bd6dd; /* 10.37:1 on navy */

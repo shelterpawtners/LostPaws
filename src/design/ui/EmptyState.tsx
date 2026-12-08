@@ -13,10 +13,10 @@ export function EmptyState({
   children?: ReactNode;
   action?: ReactNode;
   art?: ReactNode;
-  headingLevel?: 2 | 3;
+  headingLevel?: 1 | 2 | 3;
   className?: string;
 }) {
-  const Heading = headingLevel === 2 ? "h2" : "h3";
+  const Heading = (["h1", "h2", "h3"] as const)[headingLevel - 1];
   return (
     <div className={["sp-empty", className].filter(Boolean).join(" ")}>
       {art}

@@ -19,6 +19,8 @@ import { supabase } from "../../lib/supabase";
 import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
+import { BusinessIdentity } from "./BusinessIdentity";
+import { PoweredBy } from "../../design/ui";
 
 const certifiedOnly = "Certified shelter pets only";
 
@@ -632,14 +634,19 @@ export function MarketplaceOfferDetail({
       </Link>
       <div className="marketDetailLayout">
         <div className="marketDetailHead">
+          <BusinessIdentity
+            name={offer.business_name}
+            organizationId={offer.organization_id}
+            detail="Participating business"
+          />
           <div className="marketChips">
             <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
           </div>
           <h1>{offer.title}</h1>
-          <p className="marketProvider">{offer.business_name}</p>
           {offer.summary !== offer.title && <p>{offer.summary}</p>}
           <StructuredOfferFacts offer={offer} />
           <OfferPhoto key={offer.image_path} path={offer.image_path} />
+          <PoweredBy />
         </div>
         <div className="marketDetailInfo">
           <section>

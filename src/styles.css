@@ -138,9 +138,6 @@ header {
   font-family: Outfit;
   font-weight: 700;
   font-size: 1.2rem;
-  background: linear-gradient(90deg, #f3a8e5, #8fb9ff, #75e3d4);
-  color: transparent;
-  background-clip: text;
 }
 .brand img {
   width: 43px;
@@ -597,12 +594,6 @@ button.actionButton[data-action-variant]:not(:disabled):hover {
 }
 .raveHero h1 {
   font-size: clamp(3.4rem, 8vw, 7rem);
-}
-.raveHero h1 i {
-  font-style: normal;
-  background: linear-gradient(90deg, #ef5cbc, #a177ef, #4ac5cc);
-  color: transparent;
-  background-clip: text;
 }
 .raveHero p {
   color: #c1c9d8;
