@@ -6361,6 +6361,7 @@ export type Database = {
       }
       store_requests: {
         Row: {
+          cancelled_by_requester_at: string | null
           closed_at: string | null
           contacted_at: string | null
           created_at: string
@@ -6382,6 +6383,7 @@ export type Database = {
           variant_label: string | null
         }
         Insert: {
+          cancelled_by_requester_at?: string | null
           closed_at?: string | null
           contacted_at?: string | null
           created_at?: string
@@ -6403,6 +6405,7 @@ export type Database = {
           variant_label?: string | null
         }
         Update: {
+          cancelled_by_requester_at?: string | null
           closed_at?: string | null
           contacted_at?: string | null
           created_at?: string
@@ -6800,6 +6803,14 @@ export type Database = {
         Returns: {
           storage_bucket: string
           storage_path: string
+        }[]
+      }
+      cancel_store_request: {
+        Args: { p_request_id: string }
+        Returns: {
+          changed: boolean
+          closed_at: string
+          status: string
         }[]
       }
       claim_structured_offer: {
