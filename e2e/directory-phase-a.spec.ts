@@ -5,7 +5,10 @@ import {
   requireInterceptedConfig,
 } from "./helpers/intercepted-harness";
 
-import { installDirectoryFixtures } from "./helpers/directory-fixtures";
+import {
+  installDirectoryFixtures,
+  partners,
+} from "./helpers/directory-fixtures";
 
 // Directory Phase A: navigation, three views, drill-down and offer links.
 async function expectNoOverflow(page: Page, label: string) {

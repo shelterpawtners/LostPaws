@@ -6,7 +6,7 @@ import {
   resetBlocked,
 } from "./intercepted-harness";
 
-const partners = [
+export const partners = [
   {
     organization_id: "20000000-0000-4000-8000-0000000000a1",
     business_name: "Fern Pet Care",
