@@ -1,0 +1,493 @@
+/*
+ * ShelterPawtners primitives. Styled from src/design/tokens.css only.
+ * Class selectors (sp-*) instead of Tailwind utilities: the legacy global
+ * element rules in src/styles.css are unlayered and would beat utilities.
+ */
+
+.sp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Button */
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 1.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+.sp-btn svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+.sp-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.sp-btn--sm {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  font-size: var(--text-sm);
+}
+.sp-btn--block {
+  width: 100%;
+}
+.sp-btn--primary {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+.sp-btn--primary:hover {
+  background: var(--color-action-hover);
+  color: var(--color-on-action);
+}
+.sp-btn--primary:active {
+  background: var(--color-action-pressed);
+}
+.sp-btn--secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border-control);
+  color: var(--color-ink);
+}
+.sp-btn--secondary:hover {
+  border-color: var(--color-ink);
+  background: var(--color-surface-subtle);
+}
+.sp-btn--ghost {
+  background: transparent;
+  color: var(--color-link);
+  padding-inline: 0.5rem;
+}
+.sp-btn--ghost:hover {
+  background: var(--color-surface-sunken);
+}
+.sp-inverse .sp-btn--secondary {
+  background: transparent;
+  border-color: var(--color-ink-inverse-muted);
+  color: var(--color-ink-inverse);
+}
+.sp-inverse .sp-btn--secondary:hover {
+  border-color: var(--color-ink-inverse);
+  background: color-mix(in srgb, var(--color-ink-inverse) 8%, transparent);
+}
+.sp-inverse .sp-btn:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--color-surface-inverse),
+    0 0 0 4px var(--color-focus-inverse);
+}
+.sp-btn[aria-disabled="true"],
+.sp-btn:disabled {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* Card */
+.sp-card {
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-sm);
+  padding: 1.5rem;
+}
+.sp-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.sp-card--interactive {
+  transition:
+    box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+.sp-card--interactive:hover,
+.sp-card--interactive:focus-within {
+  border-color: var(--color-border-control);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+/* Field */
+.sp-field {
+  display: grid;
+  gap: 0.375rem;
+}
+.sp-field__label {
+  display: block;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.sp-field__help {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.sp-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.sp-field__error svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin-top: 0.15rem;
+}
+.sp-field .sp-field__control {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-base);
+}
+.sp-field .sp-field__control:focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 35%, transparent);
+}
+.sp-field .sp-field__control[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+/* Badge */
+.sp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.6rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sp-badge svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+.sp-badge--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.sp-badge--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+.sp-badge--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.sp-badge--info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+.sp-badge--brand {
+  background: var(--color-action-bg);
+  color: var(--color-action-hover);
+}
+
+/* PageHeader and Section */
+.sp-container {
+  width: min(100% - 2.5rem, 1200px);
+  margin-inline: auto;
+}
+@media (min-width: 640px) {
+  .sp-container {
+    width: min(100% - 4rem, 1200px);
+  }
+}
+@media (min-width: 900px) {
+  .sp-container {
+    width: min(100% - 5rem, 1200px);
+  }
+}
+.sp-page-header {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 2.5rem 1.5rem;
+}
+.sp-page-header__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  line-height: var(--text-4xl--line-height);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.sp-page-header__lead {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.sp-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.sp-section {
+  padding-block: 3rem;
+}
+@media (min-width: 900px) {
+  .sp-section {
+    padding-block: 4.5rem;
+  }
+}
+.sp-section--subtle {
+  background: var(--color-surface-subtle);
+}
+.sp-section__title {
+  margin: 0 0 0.75rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: var(--text-3xl--line-height);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* EmptyState */
+.sp-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+.sp-empty__art {
+  width: 120px;
+  height: auto;
+}
+.sp-empty__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: var(--text-2xl--line-height);
+}
+.sp-empty__body {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* LoadingSpinner */
+.sp-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-ink-muted);
+  font-weight: 600;
+}
+.sp-spinner img {
+  width: 40px;
+  height: 38px;
+}
+.sp-spinner--center {
+  display: flex;
+  justify-content: center;
+  padding-block: 3rem;
+}
+
+/* BrandMark and "powered by" */
+.sp-mark {
+  display: inline-block;
+  height: auto;
+  flex: none;
+}
+.sp-powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.sp-powered svg {
+  width: 1.1rem;
+  height: auto;
+}
+
+/* BrandLockup: studio sp-logo-hover behaviour, adapted (no globals, token focus). */
+.sp-logo {
+  --sp-logo-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.sp-logo__mark {
+  width: var(--sp-logo-size);
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.sp-logo__word {
+  height: calc(var(--sp-logo-size) * 0.42);
+  width: auto;
+  display: block;
+  fill: currentColor;
+}
+@media (max-width: 639.98px) {
+  .sp-logo--responsive .sp-logo__word {
+    display: none;
+  }
+}
+.sp-logo .sp-roof,
+.sp-logo .sp-paw,
+.sp-logo .sp-eyes,
+.sp-logo .sp-whiskers {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sp-logo .sp-eye {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.sp-logo .sp-tongue {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s;
+}
+@media (hover: hover) {
+  a:hover > .sp-logo .sp-roof,
+  .sp-logo:hover .sp-roof {
+    transform: translateY(-80px);
+  }
+  a:hover > .sp-logo :is(.sp-paw, .sp-eyes, .sp-whiskers),
+  .sp-logo:hover :is(.sp-paw, .sp-eyes, .sp-whiskers) {
+    transform: translateY(-22px);
+  }
+  a:hover > .sp-logo .sp-eye,
+  .sp-logo:hover .sp-eye {
+    animation: spHoverBlink 0.42s ease-in-out 0.18s;
+  }
+  a:hover > .sp-logo .sp-tongue,
+  .sp-logo:hover .sp-tongue {
+    transform: scaleY(1.4);
+  }
+}
+a:focus-visible > .sp-logo .sp-roof {
+  transform: translateY(-80px);
+}
+a:focus-visible > .sp-logo :is(.sp-paw, .sp-eyes, .sp-whiskers) {
+  transform: translateY(-22px);
+}
+a:focus-visible > .sp-logo .sp-eye {
+  animation: spHoverBlink 0.42s ease-in-out 0.18s;
+}
+a:focus-visible > .sp-logo .sp-tongue {
+  transform: scaleY(1.4);
+}
+@keyframes spHoverBlink {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scaleY(0.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-logo * {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .sp-logo__mark {
+    transition: filter 0.2s;
+  }
+  a:is(:hover, :focus-visible) > .sp-logo .sp-logo__mark {
+    filter: brightness(1.12) saturate(1.1);
+  }
+}
+
+/* BrandDepth: typed port of studio sp-depth.js */
+.sp-depth {
+  position: relative;
+  display: block;
+  aspect-ratio: 1000 / 850;
+  container-type: inline-size;
+}
+.sp-depth__scene {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+  perspective-origin: 50% 40%;
+}
+.sp-depth__rig {
+  position: absolute;
+  inset: 6%;
+  transform-style: preserve-3d;
+}
+.sp-depth__layer {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--z) * 0.088cqw));
+}
+.sp-depth__layer svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.sp-depth__layer--ex {
+  filter: brightness(0.92);
+}
+.sp-depth__shadow {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 3%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+  filter: blur(6px);
+}

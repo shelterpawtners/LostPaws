@@ -1,0 +1,273 @@
+---
+name: ShelterPawtners
+description: "Rewarding Adoption. Everyone Saves."
+colors:
+  ink: "#13213b"
+  ink-muted: "#4a5878"
+  ink-inverse: "#f5f7fc"
+  ink-inverse-muted: "#afc0dd"
+  link: "#5e5fce"
+  link-inverse: "#9b6bd8"
+  surface: "#ffffff"
+  surface-subtle: "#f6f7fb"
+  surface-sunken: "#eef1f7"
+  surface-inverse: "#0b1426"
+  surface-inverse-raised: "#13213b"
+  border: "#d9dfea"
+  border-control: "#7c879c"
+  border-strong: "#4a5878"
+  action: "#7e3fc9"
+  action-hover: "#6830ab"
+  action-pressed: "#56278d"
+  on-action: "#ffffff"
+  focus: "#1198ab"
+  focus-inverse: "#3bd6dd"
+  success: "#0a7861"
+  success-bg: "#e7f6f1"
+  warning: "#8a5300"
+  warning-bg: "#fff4e0"
+  danger: "#b42318"
+  danger-bg: "#fdeceb"
+  info: "#20709b"
+  info-bg: "#e8f3fa"
+  accent: "#b537b7"
+  brand-teal: "#12a0b4"
+  brand-blue: "#2a93cc"
+  brand-indigo: "#6e6fd3"
+  brand-violet: "#8e57d0"
+  brand-magenta: "#c23cc4"
+  brand-purple: "#a954f2"
+  brand-green: "#0ea585"
+  brand-aqua-glow: "#3bd6dd"
+typography:
+  display:
+    fontFamily: "Outfit, Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(2.6rem, 1.7rem + 3.8vw, 4.25rem)"
+    fontWeight: 700
+    lineHeight: 1.02
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Outfit, Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(2.25rem, 1.6rem + 2.6vw, 3.25rem)"
+    fontWeight: 700
+    lineHeight: 1.08
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "Outfit, Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    fontSize: "1.625rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: "Manrope, Segoe UI, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  label:
+    fontFamily: "Manrope, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 700
+    lineHeight: 1.35
+rounded:
+  sm: "6px"
+  md: "10px"
+  lg: "16px"
+  xl: "24px"
+  pill: "999px"
+spacing:
+  base: "4px"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "24px"
+  xl: "40px"
+  section: "72px"
+components:
+  button-primary:
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
+    rounded: "{rounded.pill}"
+    padding: "12px 22px"
+    height: "48px"
+  button-primary-hover:
+    backgroundColor: "{colors.action-hover}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "12px 22px"
+    height: "48px"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  field-input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "12px 14px"
+    height: "48px"
+  badge:
+    backgroundColor: "{colors.surface-sunken}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "2px 10px"
+---
+
+# Design System: ShelterPawtners
+
+> **All colours are PROVISIONAL** until the owner approves permanent brand values ([brand design system](docs/design/BRAND-DESIGN-SYSTEM.md)). The tokens live in [`src/design/tokens.css`](src/design/tokens.css) (Tailwind v4 `@theme`); this file explains how to use them. When the two disagree, `tokens.css` wins and this file is updated.
+
+## Overview
+
+**Creative North Star: "The Lit Porch"** _(inferred from the brand docs and the approved dark header; the owner may rename it)_
+
+A navy night frame, with the iridescent house-and-paw mark glowing in it like a porch light left on for a pet coming home. Content lives on calm white surfaces in the warm daylight of the page. The brand colour sits in the mark and in one action colour. Everything a Guardian has to judge (offer value, eligibility, dates, terms, who the business is) is plain, high-contrast type.
+
+Density is moderate: generous space between sections, tight groups inside them. Pages are mobile-first. On marketplace, offer and business pages the participating business is the hero and ShelterPawtners steps back to a small "powered by" mark.
+
+The docs reject cartoon animals, excess paw prints, cheap nonprofit templates, purposeless AI-style gradients, glassmorphism and clutter.
+
+**Key Characteristics:**
+
+- Navy frame (header, home hero, footer) with the on-dark mark; white content surfaces.
+- One violet action colour; iridescent gradients only in marks and small decorative accents.
+- Outfit for display and headings, Manrope for reading text.
+- Pill buttons, softly rounded cards, navy-tinted shadows.
+- One authored motion moment per page, always optional under reduced motion.
+
+## Colors
+
+The palette is drawn from the studio mark's gradient stops. Darker functional variants carry text and actions so that everything readable passes WCAG AA.
+
+### Primary
+
+- **Porch Violet** (#7e3fc9, `--color-action`): primary buttons and the single most important action on a screen. 6.10:1 with white text. Hover is #6830ab and pressed is #56278d.
+
+### Secondary
+
+- **Signal Indigo** (#5e5fce, `--color-link`): inline links on light surfaces (5.24:1). On navy, use #9b6bd8 (`--color-link-inverse`, 4.80:1).
+- **Porch-light Teal** (#1198ab, `--color-focus`): the focus ring on light surfaces. On navy, use #3bd6dd (`--color-focus-inverse`).
+
+### Neutral
+
+- **Wordmark Navy** (#13213b, `--color-ink`): headings and body text (16:1).
+- **Tagline Slate** (#4a5878, `--color-ink-muted`): secondary text and metadata (7.1:1).
+- **Night Navy** (#0b1426, `--color-surface-inverse`): the header, home hero and footer.
+- **Paper** (#ffffff) and **Mist** (#f6f7fb, `--color-surface-subtle`): content surfaces and page bands.
+- **Hairline** (#d9dfea, `--color-border`): card edges and dividers. Control boundaries use #7c879c (`--color-border-control`, 3.6:1).
+
+### Status
+
+Success #0a7861, warning #8a5300, danger #b42318 and info #20709b. Each passes AA on white and on its own tint (`--color-*-bg`). Always pair status colour with a word or an icon.
+
+### Brand hues (decoration only)
+
+Teal #12a0b4, blue #2a93cc, indigo #6e6fd3, violet #8e57d0, magenta #c23cc4, purple #a954f2 and green #0ea585, plus the on-dark glows. They are used in marks, `--gradient-brand` and small accents, never as text or as a background behind text.
+
+### Named Rules
+
+**The Porch Light Rule.** Iridescence belongs to the mark. Gradients never fill text, never sit behind body copy, and never decorate a button.
+
+**The One Action Rule.** Porch Violet marks the primary action. A screen has one violet button per decision; everything else is secondary or a link.
+
+## Typography
+
+**Display font:** Outfit (fallback Segoe UI Variable Display, system-ui)
+**Body font:** Manrope (fallback Segoe UI, system-ui)
+
+**Character:** Outfit's round geometry echoes the wordmark. Manrope keeps long terms and offer details easy to read on a phone.
+
+### Hierarchy
+
+- **Display** (700, `text-5xl` clamp 2.6–4.25rem, 1.02): the home hero heading only.
+- **Headline** (700, `text-4xl` clamp 2.25–3.25rem, 1.08): page titles (h1) on marketplace, offer and business pages.
+- **Title** (600, `text-2xl`/`text-xl`): section headings and card titles.
+- **Body** (400, 1rem/1.6, max 70ch): reading text, terms and descriptions.
+- **Label** (700, 0.875rem): buttons, field labels, badges and metadata. Sentence case only, no tracked uppercase labels.
+
+### Named Rules
+
+**The Headline Speaks Rule.** No eyebrow or kicker text above a heading. If a heading needs a label to make sense, rewrite the heading.
+
+## Layout
+
+- Content container: max 1200px with 20px gutters on phones, 32px on tablets and 40px on desktop.
+- Section rhythm: 72px between sections on desktop, 48px on phones. Groups inside a section use 12–24px.
+- Breakpoints: 640px (phone to large phone), 900px (two-column), 1200px (container).
+- Offer and business pages are two columns from 900px: identity and value on the left, the claim and terms card on the right. On phones they stack in reading order: value, business, benefits, claim, terms.
+- Touch targets are at least 44px; primary buttons are 48px.
+
+## Elevation & Depth
+
+Depth is mostly tonal: Mist bands and Hairline borders separate content, and shadows are reserved for things that float or need focus.
+
+### Shadow Vocabulary
+
+- **xs** (`0 1px 2px rgb(19 33 59 / .08)`): resting cards in a dense grid.
+- **sm** (`0 2px 6px … / .08, 0 1px 2px … / .06`): resting standalone cards.
+- **md** (`0 10px 28px … / .10, 0 2px 6px … / .06`): hovered cards and the claim card.
+- **lg** (`0 24px 60px … / .14`): menus and overlays only.
+
+**The Offset Rule.** Every shadow has a vertical offset and a soft blur. No zero-offset coloured halos and no hard offset blocks.
+
+## Shapes
+
+Radius 6px (inputs inside dense UI), 10px (fields, small cards), 16px (cards), 24px (hero panels) and pill (buttons, badges). Borders are 1px Hairline. There are no one-sided accent bars: use a full border, a tint, or a leading icon.
+
+## Components
+
+Reusable primitives live in [`src/design/ui/`](src/design/ui/) and are styled only from tokens in [`src/design/ui/primitives.css`](src/design/ui/primitives.css). The stylesheet uses `sp-` class names rather than Tailwind utilities because the legacy unlayered global rules (`label`, `input`, `header`, `nav`) would otherwise override utilities.
+
+- **Button** (`primary`, `secondary`, `ghost`; `md` 48px, `sm` 40px): pill, Label type, 2px focus ring with a 2px offset. Disabled buttons keep AA text and show `not-allowed`. Renders an `<a>`/`Link` when given `to`/`href`.
+- **Card**: Paper, Hairline border, 16px radius, `sm` shadow; `interactive` lifts to `md` on hover and focus-within. Never nest cards.
+- **Field** (label, help, error): visible label above the control, help text in Tagline Slate, error in danger with an icon, linked through `aria-describedby` and `aria-invalid`.
+- **Badge** (`neutral`, `success`, `warning`, `danger`, `info`, `brand`): pill, tint plus text colour, optional leading icon.
+- **PageHeader / Section**: the page title block (h1, optional lead and actions) and a vertical rhythm wrapper. PageHeader renders a `<div>`, not `<header>`, because of the legacy global header styles.
+- **EmptyState**: a short heading, one sentence and one action. The marketplace variant shows `sp-anim-04`.
+- **BrandMark**: the A-mark (on dark or light), the D-mark (`currentColor`) or D-small (under 48px).
+- **BrandLockup**: an inline SVG house mark with `sp-logo-hover` (the roof lifts on hover and keyboard focus) plus the outlined wordmark. A-mark only under 640px. The tagline is never inside the header logo.
+- **LoadingSpinner**: `sp-anim-07`, shown only after 300ms, with `role="status"` and a visible or screen-reader label.
+- **BrandDepth**: a typed React port of `sp-depth.js` (dimensional sway). It uses no globals and holds a static pose under reduced motion.
+
+## Brand placement
+
+- **ShelterPawtners leads site-wide:** the name-only outlined lockup in the header (dark option, approved 2026-12-08), the A-mark on mobile, and D-small under 48px. The favicon and app icons come from `public/brand/sp/`.
+- **Offer and business pages:** the business's logo (or its initials) leads. A small D-currentcolor "Powered by ShelterPawtners" sits below. No motion.
+- **RAVE Shelter:** only on RAVE and festival-side content, using `rave-shelter-logo-mark.svg`.
+- **LostPaws:** only in LostPaws/Excision contexts; it is never shown on the pilot pages.
+
+## Taglines
+
+The only approved lines ([D-047](docs/DECISIONS.md)) are ShelterPawtners "Rewarding Adoption. Everyone Saves." and RAVE Shelter "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The tagline is set as real HTML text and always sits near a line naming participating businesses and offer terms; it never implies guaranteed savings. Retired lines are blocked by `npm run check`.
+
+## Motion
+
+- No splash screen. Nothing delays content or LCP: motion layers on top of content that is already rendered.
+- One-shot motion (`sp-anim-01` on the home hero) plays once per session, tracked in `sessionStorage` inside try/catch, then settles into the BrandDepth sway.
+- Every animation respects `prefers-reduced-motion`. The studio SVGs already stop themselves; React components check the media query and show the static mark or poster.
+- Durations come from tokens: 120 / 200 / 320ms with `--ease-out`, all 0ms under reduced motion.
+- No PNG or GIF over 150KB in the UI, and no video or 3D files.
+
+## Page-build method
+
+1. **Reuse the primitives** in `src/design/ui/` first.
+2. **Then the closest pilot pattern:** home (persuade, navy hero), `/marketplace` (browse grid and empty state), `/offers/:offerId` (value, claim card, terms) or `/partners/:id` (business-led profile with an offer list).
+3. **New design work only when neither fits:** add tokens to `tokens.css` first, then a primitive, then the page.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** put offer value, eligibility, dates and terms where a Guardian decides, in Wordmark Navy on Paper.
+- **Do** let the business lead on its own pages, with ShelterPawtners as a quiet "powered by".
+- **Do** pair every status colour with a word or an icon, and keep focus rings visible on both navy and white.
+- **Do** mark every colour as provisional until the owner approves it.
+
+### Don't:
+
+- **Don't** use gradient text, glass blur, or a bar down one side of a rounded box.
+- **Don't** put an eyebrow or kicker above a heading.
+- **Don't** use a retired tagline or the word "Shop" in messaging.
+- **Don't** imply guaranteed savings, verified savings totals, ratings, urgency or partnerships the data does not support.
+- **Don't** use cartoon animals, extra paw prints or emoji as icons; icons come from lucide-react or the studio SVGs.
