@@ -497,6 +497,61 @@ async function layoutIssues(page: Page) {
 }
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Connected Ecosystem fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/ecosystem");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Make shelter adoption easier to choose.",
+    );
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`ecosystem-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Connected Ecosystem links to existing registration choices", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Connected Ecosystem" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/ecosystem$/);
+  const main = page.getByRole("main");
+  await expect(main).toBeFocused();
+  await expect(
+    main.getByRole("link", { name: "Choose how to participate" }),
+  ).toHaveAttribute("href", "/register");
+  for (const [name, type] of [
+    ["Create a Guardian account", "guardian"],
+    ["Register a shelter or rescue", "shelter"],
+    ["Register a pet business", "petbiz"],
+    ["Register as a RAVE Shelter vendor", "rave_vendor"],
+  ]) {
+    await expect(main.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      `/register?type=${type}`,
+    );
+  }
+  await main.getByRole("link", { name: "Create a Guardian account" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test(`R4 journeys fit at ${width}px`, async ({ page }, info) => {
     requireInterceptedConfig();
     resetBlocked();
@@ -555,6 +610,70 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   });
 }
 
+const personaRoutes = [
+  "guardians",
+  "shelters-and-rescues",
+  "veterinary-practices",
+  "pet-businesses",
+  "human-businesses",
+  "retailers-and-sponsors",
+  "technology-providers",
+  "animal-welfare-networks",
+  "volunteers-and-community",
+];
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Participation pages fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/participate");
+    const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("Ways to participate");
+    expect.soft(await layoutIssues(page), "persona index").toEqual([]);
+    for (const slug of personaRoutes) {
+      const path = `/participate/${slug}`;
+      await main.locator(`a[href="${path}"]`).click();
+      await expect(heading).not.toHaveText("Ways to participate");
+      expect.soft(await layoutIssues(page), path).toEqual([]);
+      await main.getByRole("link", { name: "All ways to participate" }).click();
+    }
+    await main.getByRole("link", { name: "Guardians", exact: true }).click();
+    if (width === 390 || width === 1280) {
+      await info.attach(`participation-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Participation pages lead to a working role signup", async ({ page }) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/participate");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Pet businesses", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Pet businesses | ShelterPawtners");
+  await expect(main).toBeFocused();
+  await main.getByRole("link", { name: "Register a pet business" }).click();
+  await expect(page).toHaveURL(/\/register\?type=petbiz$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.goto("/participate/unknown");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "That trail does not lead anywhere yet.",
+  );
+});
+
 test("guided profile saves edited hours and gates publication on required details", async ({
   page,
 }) => {
@@ -606,6 +725,53 @@ test("guided profile saves edited hours and gates publication on required detail
 });
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Adoption calculator fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/learn/adoption-savings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Adoption savings calculator",
+    );
+    const example = page.getByRole("button", {
+      name: "Use the worked example",
+    });
+    await example.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    const results = page.getByRole("region", {
+      name: "Illustrative potential savings",
+    });
+    const amount = results.getByText("$10.00", { exact: true });
+    await expect(amount).toBeVisible();
+    expect(await layoutIssues(page)).toEqual([]);
+    await page.evaluate(() => window.scrollTo(0, 640));
+    const backToTop = page.getByRole("button", { name: "Back to top" });
+    await expect(backToTop).toBeVisible();
+    const amountBox = await amount.boundingBox();
+    const floatingBox = await backToTop.boundingBox();
+    expect(amountBox!.x + amountBox!.width).toBeLessThanOrEqual(floatingBox!.x);
+    if (width === 390 || width === 1280) {
+      await info.attach(`calculator-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    await page.getByLabel("Estimate period").selectOption("12");
+    await expect(results.getByText("$10.00", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    await expect(results.getByText("$120.00", { exact: true })).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test("Secondary R4 workflows fit at " + width + "px", async ({ page }) => {
     requireInterceptedConfig();
     resetBlocked();
@@ -649,6 +815,92 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       page.getByRole("button", { name: "Save event" }),
     ).toBeVisible();
     expect.soft(await layoutIssues(page), "event editor").toEqual([]);
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Royal Oak resources fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/royal-oak");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Locals",
+    );
+    const main = page.getByRole("main");
+    expect(await layoutIssues(page)).toEqual([]);
+    await expect(
+      main.getByRole("link", { name: "City volunteer opportunities" }),
+    ).toHaveAttribute("href", "https://romi.gov/702/Volunteer");
+    const shelter = main.getByRole("link", {
+      name: "Explore Royal Oak Animal Shelter",
+    });
+    await shelter.focus();
+    await page.keyboard.press("Enter");
+    await expect(main).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Animal Shelter",
+    );
+    await expect(
+      main.getByRole("link", { name: "Official city shelter page" }),
+    ).toHaveAttribute("href", "https://romi.gov/362/Animal-Shelter");
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`royal-oak-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Support fits with a long request subject at ${width}px`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    const subject = "imported-reference-".repeat(8);
+    await mockBackend(page, async (route, path, method) => {
+      if (method === "GET" && path === "/rest/v1/support_tickets") {
+        await json(route, [
+          { id: "fixture", reference_code: "SUP-001", subject, status: "open" },
+        ]);
+        return true;
+      }
+      if (method === "GET" && path === "/rest/v1/user_roles") {
+        await json(route, []);
+        return true;
+      }
+      return false;
+    });
+    await page.goto("/support");
+    const title = page.getByText(subject, { exact: true });
+    await expect(title).toBeVisible();
+    const overflows = await title.evaluate(
+      (text) =>
+        text.getBoundingClientRect().right >
+        document.documentElement.clientWidth,
+    );
+    expect(overflows).toBe(false);
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 360 || width === 1280) {
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
     expect(blocked).toEqual([]);
   });
 }

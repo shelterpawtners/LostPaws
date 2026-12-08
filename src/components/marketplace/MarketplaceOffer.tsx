@@ -21,8 +21,30 @@ import { FormStatus } from "../FormStatus";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
 import { PoweredBy } from "../../design/ui";
+import { usePublishedPartnerIds } from "../../lib/partner-directory";
 
 const certifiedOnly = "Certified shelter pets only";
+
+/** The business name opens its public profile when one is published. */
+function OfferProvider({
+  offer,
+  linked = true,
+}: {
+  offer: PublicStructuredOffer;
+  linked?: boolean;
+}) {
+  const published = usePublishedPartnerIds();
+  const id = offer.organization_id;
+  return (
+    <p className="marketProvider">
+      {linked && id && published?.has(id) ? (
+        <Link to={`/partners/${id}`}>{offer.business_name}</Link>
+      ) : (
+        offer.business_name
+      )}
+    </p>
+  );
+}
 
 function OfferPhoto({ path }: { path: string | null }) {
   const [failed, setFailed] = useState(false);
@@ -96,8 +118,10 @@ function StructuredBenefits({ offer }: { offer: PublicStructuredOffer }) {
 
 export function MarketplaceOfferCard({
   offer,
+  linkProvider = true,
 }: {
   offer: PublicStructuredOffer;
+  linkProvider?: boolean;
 }) {
   return (
     <article className="offerCard marketListing marketOfferCard-partner_published">
@@ -110,7 +134,7 @@ export function MarketplaceOfferCard({
             {offer.title} <ArrowRight aria-hidden="true" />
           </Link>
         </h3>
-        <p className="marketProvider">{offer.business_name}</p>
+        <OfferProvider offer={offer} linked={linkProvider} />
         {offer.summary !== offer.title && <p>{offer.summary}</p>}
         <StructuredBenefits offer={offer} />
         <StructuredOfferFacts offer={offer} />
@@ -624,6 +648,12 @@ export function MarketplaceOfferDetail({
   ...session
 }: ClaimSession & { offer: PublicStructuredOffer; refreshOffer: () => void }) {
   const destination = offer.destination_url?.trim();
+  // The business name links only to a published profile (Directory Phase A).
+  const published = usePublishedPartnerIds();
+  const profileId =
+    offer.organization_id && published?.has(offer.organization_id)
+      ? offer.organization_id
+      : undefined;
   return (
     <section
       className="marketJ1 marketDetail shell"
@@ -636,7 +666,7 @@ export function MarketplaceOfferDetail({
         <div className="marketDetailHead">
           <BusinessIdentity
             name={offer.business_name}
-            organizationId={offer.organization_id}
+            organizationId={profileId}
             detail="Participating business"
           />
           <div className="marketChips">
