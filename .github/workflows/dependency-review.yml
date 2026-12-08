@@ -2,7 +2,7 @@ name: Dependency Review
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration]
 
 concurrency:
   group: dependency-review-${{ github.event.pull_request.number }}

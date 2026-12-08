@@ -1,0 +1,70 @@
+﻿import { expect, test } from "@playwright/test";
+import {
+  blockEverythingElse,
+  blocked,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
+
+test("short and legacy redemption codes are accepted without exposing manual entries in the URL", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await blockEverythingElse(page);
+  const submitted: string[] = [];
+  await mockBackend(page, async (route, path, method) => {
+    if (method === "GET" && path.startsWith("/rest/v1/")) {
+      await json(route, []);
+      return true;
+    }
+    if (!path.endsWith("/validate_redemption_code")) return false;
+    submitted.push(route.request().postDataJSON().p_code);
+    if (submitted.length === 3) {
+      await json(
+        route,
+        {
+          code: "P0001",
+          hint: "too_many_attempts",
+          message:
+            "Too many incorrect codes. Wait a few minutes and try again.",
+        },
+        400,
+      );
+    } else {
+      await json(route, [
+        {
+          claim_id: "fixture-claim",
+          offer_title: "Fixture offer",
+          business_name: "Fixture business",
+          expires_at: "2098-05-05T12:00:00Z",
+          status: "claimed",
+        },
+      ]);
+    }
+    return true;
+  });
+
+  await page.goto("/redeem");
+  const input = page.getByRole("textbox", { name: "Manual redemption code" });
+  const validate = page.getByRole("button", { name: "Validate code" });
+  const confirm = page.getByRole("button", { name: "Confirm utilization" });
+  for (const code of ["k7qf 9m2x", "a".repeat(64)]) {
+    await input.fill(code);
+    await expect(confirm).toHaveCount(0);
+    await validate.click();
+    await expect(confirm).toBeEnabled();
+    await expect(page).toHaveURL(/\/redeem$/);
+  }
+  await input.fill("ab23 cd45");
+  await validate.click();
+  await expect(page.getByRole("status")).toContainText(
+    "Too many incorrect codes.",
+  );
+  await expect(input).toBeDisabled();
+  await expect(validate).toBeDisabled();
+  expect(submitted).toEqual(["k7qf 9m2x", "a".repeat(64), "ab23 cd45"]);
+  expect(blocked).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { ActionButton } from "../ActionButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, MapPin, Pencil, Plus, Users } from "lucide-react";
@@ -16,7 +17,8 @@ import {
 } from "../../lib/events";
 import { LoadingState } from "../LoadingState";
 import { MediaUpload } from "../MediaUpload";
-import { mediaPublicUrl } from "../OfferCard";
+import { FieldHelp } from "../FieldHelp";
+import { mediaPublicUrl } from "../../lib/offer-media";
 import "./Events.css";
 
 type ManageableOrg = { organization_id: string; public_name: string };
@@ -366,34 +368,30 @@ export function EventsPage({ session }: { session: Session | null }) {
             <form className="evForm" onSubmit={submit}>
               <h2>{editingId ? "Edit event" : "Add an event"}</h2>
               <div className="evFormGrid">
-                <label>
-                  <span>
-                    Who is it for?
-                    <span
-                      className="fieldHelp"
-                      role="img"
-                      aria-label="Audience help: choose pet for pet-centered events, human for music and community events, or both when both audiences are welcome."
-                      title="Choose pet for pet-centered events, human for music and community events, or both when both audiences are welcome."
+                <div>
+                  <label>
+                    <span>Who is it for?</span>
+                    <select
+                      value={form.audience}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          audience: e.target.value as EventAudience,
+                        })
+                      }
                     >
-                      ?
-                    </span>
-                  </span>
-                  <select
-                    value={form.audience}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        audience: e.target.value as EventAudience,
-                      })
-                    }
-                  >
-                    {Object.entries(eventAudienceLabels).map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                      {Object.entries(eventAudienceLabels).map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <FieldHelp field="event audience">
+                    Choose Pet for pet-centered events, Human for music and
+                    community events, or Both when both audiences are welcome.
+                  </FieldHelp>
+                </div>
                 <label>
                   <span>Category</span>
                   <select
@@ -463,35 +461,33 @@ export function EventsPage({ session }: { session: Session | null }) {
                     }
                   />
                 </label>
-                <label>
-                  <span>
-                    Hosting organization
-                    <span
-                      className="fieldHelp"
-                      role="img"
-                      aria-label="Hosting organization help: select your organization when it hosts the event; leave this blank for a community event."
-                      title="Select your organization when it hosts the event; leave this blank for a community event."
+                <div>
+                  <label>
+                    <span>Hosting organization</span>
+                    <select
+                      value={form.organizationId}
+                      onChange={(e) =>
+                        setForm({ ...form, organizationId: e.target.value })
+                      }
                     >
-                      ?
-                    </span>
-                  </span>
-                  <select
-                    value={form.organizationId}
-                    onChange={(e) =>
-                      setForm({ ...form, organizationId: e.target.value })
-                    }
-                  >
-                    <option value="">No organization (community event)</option>
-                    {orgs.map((org) => (
-                      <option
-                        key={org.organization_id}
-                        value={org.organization_id}
-                      >
-                        {org.public_name}
+                      <option value="">
+                        No organization (community event)
                       </option>
-                    ))}
-                  </select>
-                </label>
+                      {orgs.map((org) => (
+                        <option
+                          key={org.organization_id}
+                          value={org.organization_id}
+                        >
+                          {org.public_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <FieldHelp field="hosting organization">
+                    Select your organization when it hosts the event. Leave it
+                    blank for a community event.
+                  </FieldHelp>
+                </div>
                 <label className="evCheckbox">
                   <input
                     type="checkbox"
@@ -515,13 +511,18 @@ export function EventsPage({ session }: { session: Session | null }) {
                 </label>
               </div>
               <div className="evFormActions">
-                <button className="evSubmit" disabled={submitting}>
+                <ActionButton
+                  variant="save"
+                  type="submit"
+                  className="evSubmit"
+                  disabled={submitting}
+                >
                   {submitting
                     ? "Saving…"
                     : editingId
                       ? "Save changes"
                       : "Save event"}
-                </button>
+                </ActionButton>
               </div>
             </form>
           )}
@@ -571,14 +572,15 @@ export function EventsPage({ session }: { session: Session | null }) {
                               : "Unpublish"}
                           </button>
                         ) : (
-                          <button
+                          <ActionButton
+                            variant="publish"
                             type="button"
                             className="evPublishButton"
                             disabled={publishBusyId === item.id}
                             onClick={() => void publishEvent(item)}
                           >
                             {publishBusyId === item.id ? "Working…" : "Publish"}
-                          </button>
+                          </ActionButton>
                         )}
                         <button
                           type="button"

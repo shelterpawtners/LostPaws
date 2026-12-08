@@ -58,7 +58,7 @@ for file in "${changed_files[@]}"; do
       web=true
       frontend_artifact=true
       ;;
-    supabase/migrations/*|supabase/tests/*|supabase/seed.sql|supabase/config.toml)
+    supabase/migrations/*|supabase/tests/*|supabase/multi_transaction_tests/*|supabase/seed.sql|supabase/config.toml)
       database=true
       persona=true
       ;;

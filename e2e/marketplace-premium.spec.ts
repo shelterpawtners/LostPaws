@@ -9,7 +9,7 @@ test.describe("Premium Marketplace experience", () => {
   );
   test.describe.configure({ timeout: 120_000 });
 
-  test("value hierarchy, discovery, empty state, and public-benefit detail remain usable", async ({
+  test("structured offer discovery, empty state and terms remain usable", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -38,41 +38,33 @@ test.describe("Premium Marketplace experience", () => {
       }),
     ).toBeVisible();
 
-    // Filters and sort collapse behind a summary toggle at this width.
-    await marketplace.getByText("Filters and sort").click();
     await marketplace.getByRole("button", { name: "Clear filters" }).click();
-    await expect(marketplace.locator(".offerCard").first()).toBeVisible();
+    const card = marketplace.locator(".offerCard").first();
+    await expect(card).toBeVisible();
 
-    await marketplace.getByLabel("Listing type").selectOption("public_program");
+    await marketplace.getByRole("button", { name: "Filters and sort" }).click();
+    const filters = page.getByRole("dialog");
+    await filters.getByRole("button", { name: "List", exact: true }).click();
     await expect(
-      marketplace.locator(".marketOfferCard-public_program").first(),
-    ).toBeVisible();
-    await expect(
-      marketplace.locator(".marketOfferCard-partner_published"),
-    ).toHaveCount(0);
+      filters.getByRole("button", { name: "List", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await filters.getByRole("button", { name: "Close" }).click();
 
-    await search.fill("PetSmart");
-    const petSmartCard = marketplace.locator(".offerCard", {
-      hasText: "PetSmart Adoption Kit",
-    });
-    await expect(petSmartCard).toBeVisible();
-    await expect(
-      petSmartCard.getByText("Official third-party source"),
-    ).toBeVisible();
-    await expect(
-      petSmartCard.getByText("Eligibility", { exact: true }),
-    ).toBeVisible();
-
-    await petSmartCard
-      .getByRole("link", { name: "See benefit and eligibility" })
+    const detail = card.getByRole("heading").getByRole("link");
+    const title = (await detail.innerText()).trim();
+    await search.fill(title);
+    await marketplace
+      .getByRole("link", { name: title, exact: true })
+      .first()
       .click();
-    await expect(page).toHaveURL(/\/offers\//);
+    await expect(page).toHaveURL(/\/offers\/structured\/[0-9a-f-]+$/i);
+    const main = page.getByRole("main");
     await expect(
-      page.getByRole("link", { name: "Visit official program" }),
+      main.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Claim this offer" }),
-    ).toHaveCount(0);
+      main.getByRole("heading", { name: "Terms", exact: true }),
+    ).toBeVisible();
 
     for (const viewport of [
       { width: 768, height: 1024 },

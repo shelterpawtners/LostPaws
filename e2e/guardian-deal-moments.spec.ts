@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { publishOfferFixture } from "./helpers/structured-offer-fixture";
 
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const offerTitle = `Deal Moment Playwright offer ${runSuffix}`;
@@ -7,7 +8,6 @@ const guardianEmail = "guardian-a@example.invalid";
 const guardianPassword = "Demo-only-Guardian-A!";
 const partnerEmail = "partner-admin@example.invalid";
 const partnerPassword = "Demo-only-Partner!";
-const partnerOrganizationId = "20000000-0000-0000-0000-000000000001";
 
 const tinyPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNMmXaCgYGBiYGBgYGBAQAU3gHGhQQGWwAAAABJRU5ErkJggg==",
@@ -52,39 +52,10 @@ test("Guardian Deal Moment survives claim to redemption, supports replace, and r
   });
   expect(partnerSignIn.error).toBeNull();
 
-  const { data: offerId, error: offerError } = await partnerDb.rpc(
-    "create_partner_offer",
-    {
-      p_organization_id: partnerOrganizationId,
-      p_terms: {
-        title: offerTitle,
-        summary: "Deal Moment browser acceptance offer",
-        details: "Local browser QA only.",
-        terms: "Demo test terms.",
-        category: "Grooming",
-        eligibility_kind: "all_pets",
-        claim_window_days: "30",
-        per_user_limit: "1",
-        redemption_instructions: "Show the private code.",
-        disclosure: "Demo only.",
-        applicability: "online",
-      },
-    },
-  );
-  expect(offerError).toBeNull();
-  expect(offerId).toBeTruthy();
-
-  const { error: publishError } = await partnerDb.rpc(
-    "set_partner_offer_state",
-    {
-      p_offer_id: offerId,
-      p_action: "publish",
-    },
-  );
-  expect(publishError).toBeNull();
+  const offerId = await publishOfferFixture(partnerDb, offerTitle);
 
   const { data: claimRows, error: claimError } = await guardianDb.rpc(
-    "claim_offer",
+    "claim_structured_offer",
     { p_offer_id: offerId, p_pet_id: pet!.id },
   );
   expect(claimError).toBeNull();
@@ -131,6 +102,11 @@ test("Guardian Deal Moment survives claim to redemption, supports replace, and r
   );
   await expect(dealMoment.locator(".dealMomentImage")).toHaveCount(1);
 
+  const validation = await partnerDb.rpc("validate_redemption_code", {
+    p_code: claim.redeem_code,
+  });
+  expect(validation.error).toBeNull();
+  expect(validation.data).toHaveLength(1);
   const { data: redemptionId, error: redeemError } = await partnerDb.rpc(
     "confirm_redemption",
     {

@@ -1,0 +1,115 @@
+﻿/* Keep the earlier pet selector available when the claim action reaches the fold. */
+.marketDetail .marketStickyAction {
+  position: static;
+}
+
+@media (min-width: 1024px) {
+  .marketBrowse.shell,
+  .marketDetail.shell,
+  .section.shell.partnerProfilePage,
+  .section.shell.structuredOfferPage,
+  .section.shell.petDetail {
+    max-width: 1160px;
+  }
+
+  .marketBrowseHead {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .marketBrowse .marketSearchBar {
+    max-width: 48rem;
+  }
+
+  .marketBrowse .marketListingGrid:not(.marketListingGridList) {
+    grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+    gap: 1.25rem;
+  }
+
+  .marketDetail .marketDetailLayout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+
+  .marketDetail .marketDetailInfo > section + section {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .marketDetail .marketCode {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .marketDetail .marketCodeRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+  }
+
+  .partnerProfilePage .fields,
+  .structuredOfferPage .structuredOfferFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+  }
+
+  .partnerProfilePage > .lead,
+  .structuredOfferPage > h1 + p {
+    max-width: 65ch;
+  }
+
+  .structuredOfferPage .structuredOfferPanel {
+    align-content: start;
+  }
+
+  .petDetail {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+
+  .petDetail > :not(.petMediaPanel, .passportBasicsPanel) {
+    grid-column: 1 / -1;
+  }
+
+  .petDetail > .petMediaPanel,
+  .petDetail > .passportBasicsPanel {
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .dashboardWorkspace:has(> .dashboardRoleNav) {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.7fr) minmax(0, 2.3fr);
+    align-items: start;
+    gap: clamp(1rem, 3vw, 2rem);
+  }
+
+  .dashboardWorkspace .dashboardMain {
+    min-width: 0;
+  }
+
+  .dashboardWorkspace .dashboardRoleNav .accountSectionNavList {
+    display: grid;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  .dashboardWorkspace .accountSectionNavItem {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboardWorkspace .guardianPets,
+  .dashboardWorkspace .nextCards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+}
+.partnerProfilePage .partnerOnboardingSticky {
+  position: static;
+  padding-inline: 0;
+  background: none;
+}

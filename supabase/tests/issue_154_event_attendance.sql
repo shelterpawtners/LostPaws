@@ -81,47 +81,51 @@ select is(
   'the participant organization function reports the correct role'
 );
 
--- Event-linked offers: an offer created for this event is only returned by
--- public_active_offers when that event is requested.
--- public_active_offers deliberately excludes offers from is_demo
--- organizations (seed org 20000000-...0001 is one), so flip that flag for
--- this org within this rolled-back transaction only — otherwise a real,
--- non-demo offer would still be correctly hidden and the assertions below
--- would fail for a reason unrelated to event filtering.
+-- Event-linked offers: an offer linked to this event is only returned by
+-- public_structured_offers when that event is requested (R3b: the legacy
+-- public_active_offers list is retired).
+-- The public list deliberately excludes offers from is_demo organizations
+-- (seed org 20000000-...0001 is one), so flip that flag for this org within
+-- this rolled-back transaction only; otherwise a real, non-demo offer would
+-- still be correctly hidden and the assertions below would fail for a reason
+-- unrelated to event filtering.
 reset role;
 update public.organizations set is_demo=false where id='20000000-0000-0000-0000-000000000001';
+insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by) values
+  ('20000000-0000-0000-0000-000000000001', 'pets', 'active', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')
+on conflict (organization_id, market_side) do nothing;
+create temp table t154(version_id uuid, rev integer);
+grant all on t154 to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
-select public.create_partner_offer(
-  '20000000-0000-0000-0000-000000000001',
-  jsonb_build_object(
+insert into t154 select offer_version_id, draft_revision from public.create_structured_offer(
+  '20000000-0000-0000-0000-000000000001', 'pets',
+  jsonb_build_object('open_ended', true,
     'title','Issue 154 QA Event Offer','summary','Booth-only discount.',
     'terms','Show this at the booth.','redemption_instructions','Show at booth.',
-    'category','General','channel','pet','event_id','41000000-0000-0000-0000-000000000001'
+    'event_id','41000000-0000-0000-0000-000000000001',
+    'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
+    'benefits', jsonb_build_object('standard', jsonb_build_object('kind','percent_off','percent_bps',1000),
+                                   'certified', jsonb_build_object('kind','percent_off','percent_bps',2000))
   )
 );
--- Only one offer can exist with this event_id inside this isolated,
--- rolled-back transaction, so a scoped subquery is enough to find it back
--- without a portable way to capture the function's returned uuid.
-select public.set_partner_offer_state(
-  (select id from public.offers where event_id='41000000-0000-0000-0000-000000000001'),
-  'publish'
-);
+select public.acknowledge_structured_offer_terms((select version_id from t154), (select rev from t154));
+select public.publish_structured_offer((select version_id from t154), (select rev from t154) + 1);
 
 select set_config('request.jwt.claim.sub','',true);
 set local role anon;
 select is(
-  (select count(*) from public.public_active_offers(null,null,'41000000-0000-0000-0000-000000000001'))::bigint,
+  (select count(*) from public.public_structured_offers(null,null,'41000000-0000-0000-0000-000000000001'))::bigint,
   1::bigint,
-  'public_active_offers returns the event-linked offer when filtered by that event'
+  'public_structured_offers returns the event-linked offer when filtered by that event'
 );
 select is(
-  (select count(*) from public.public_active_offers(null,null,'41000000-0000-0000-0000-000000000002'))::bigint,
+  (select count(*) from public.public_structured_offers(null,null,'41000000-0000-0000-0000-000000000002'))::bigint,
   0::bigint,
-  'public_active_offers excludes the offer when a different event is requested'
+  'public_structured_offers excludes the offer when a different event is requested'
 );
 select is(
-  (select event_id from public.public_active_offers(null,null,'41000000-0000-0000-0000-000000000001') limit 1),
+  (select event_id from public.public_structured_offers(null,null,'41000000-0000-0000-0000-000000000001') limit 1),
   '41000000-0000-0000-0000-000000000001',
   'the returned offer reports the linked event id'
 );

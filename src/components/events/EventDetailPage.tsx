@@ -19,7 +19,7 @@ import {
 } from "../../lib/events";
 import { OfferMarketplace } from "../OfferMarketplace";
 import { LoadingState } from "../LoadingState";
-import { mediaPublicUrl } from "../OfferCard";
+import { mediaPublicUrl } from "../../lib/offer-media";
 import "./Events.css";
 
 type ParticipantOrg = {

@@ -60,7 +60,7 @@ Affected areas:
 Phase 3 roadmap/progression only.
 
 Resolution:
-PENDING
+PARTIAL (owner, 2026-12-05, [#325](https://github.com/shelterpawtners/LostPaws/issues/325)). Schema-only Phase 3 development is authorized on the `integration` branch: veterinary organizations and practitioners, clinical encounters, vaccinations, medications, allergies, conditions, measurements, care records, documents, provenance and integration staging, with RLS and tests. Not authorized: Phase 3 UI, production apply, data collection or sharing, and certification. Releasing these tables to production needs separate privacy and security approval.
 
 ### OD-003 — Customer-facing verified-savings standard
 
@@ -538,6 +538,73 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** Hosted QA now runs automatically for push events on `qa/guardian-registration-personas` and pull requests targeting `build/festival-mvp`, while Persona QA remains a manual deterministic lower-level local-Supabase/pgTAP regression gate. Hosted acceptance includes an explicit handoff-authorization guard (`SAFE_TO_CONTINUE: YES` and `OWNER_DECISION_REQUIRED: NO`) plus a practical Partner → Guardian golden-path regression that preserves the Issue #11 profile persistence check.
 - **Reason:** Jim's normal acceptance workflow must use Vercel + shared `shelterpawtners-dev` instead of local Docker resets, but progression still needs explicit repository-state authorization and diagnosable automated evidence.
 - **Consequence:** Hosted acceptance evidence becomes the routine signal for ongoing Phase 2 QA while maintaining non-production boundaries, seeded deterministic personas, and no privileged credential exposure in browser tests.
+
+### D-040 — What the founding business account includes
+
+- **Status:** Owner-directed 2026-12-03; site wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342)); firm terms pending legal review
+- **Decision:** For founding business accounts (businesses registering before January 1, 2027), advanced insights and email messages to customers are not paid extras. Text messaging is not part of the free founding promise.
+- **Reason:** The owner chose to offer insights and email as partner value. Text messaging adds per-message costs that grow with use, plus carrier registration fees.
+- **Consequence:** Neither advanced insights nor customer email messaging exists yet, so public copy must describe them as planned. Still open: fair-use limits; founding conditions (eligibility, one account per business, transferability, abuse controls); how opt-in works (per business, proposed; the approved site wording already says customers opt in); whether and how texting is priced; and whether businesses registering from 2027 get insights and email free. Public wording stays "intended" until the terms are approved.
+
+### D-041 — State the Michigan launch focus on public pages
+
+- **Status:** Owner-directed; wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342))
+- **Decision:** Public pages say that sign-ups are accepted nationwide and that the current focus is Metro Detroit and the state of Michigan.
+- **Reason:** D-021 set this direction, but the public pages did not say it.
+- **Consequence:** The statement appears on the home page, signup pages, the FAQ and the empty partner-directory search. No geographic restriction is added. Revisit the wording when the focus expands.
+
+### D-042 — Master data design defaults
+
+- **Status:** Owner-approved 2026-12-05 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325))
+- **Decision:**
+  1. Organizations use a neutral `business` kind with marketplace-side participation; veterinary practices use a `veterinary` kind. Legacy kinds stay valid.
+  2. Existing offers stay legacy until edited; new offers are structured, with a fixed side.
+  3. Each pet has one primary Guardian, optional co-Guardians, and transfer by invitation.
+  4. Health records are Guardian-entered in the MVP and practice-attested later.
+  5. A Guardian-reported death, reviewable by an administrator, starts the one-year compassionate transition.
+  6. When an account is deleted, its authored records are kept and the actor is replaced by an anonymous marker.
+- **Reason:** These choices set foreign keys, uniqueness rules and delete behaviour across the master data foundation.
+- **Consequence:** Database milestones build on these defaults. Changing one later needs a migration and an owner decision.
+
+### D-043 — Integration branch and milestone approvals
+
+- **Status:** Owner-approved 2026-12-05 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325))
+- **Decision:** Development integrates continuously on a non-production `integration` branch under milestone approvals; `main` stays production and changes only through owner-approved release packages or PRs. Owner approvals may be given in chat as one-click choices and are recorded on the Issue.
+- **Reason:** Per-packet approvals and production-coupled merges were producing many isolated local candidates and little integrated work.
+- **Consequence:** Agent Operations describes the branch, ownership and release rules. Production safeguards and required checks on `main` are unchanged.
+
+### D-044 — Owner decisions queue while the owner is away
+
+- **Status:** Owner-approved 2026-12-05 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7445022060))
+- **Decision:** While the owner is away, agents log every question and every decision made on the owner's behalf as comments on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Reversible choices inside the approved scope are made and marked ASSUMED; risky choices (money, legal, privacy, permissions policy, production, deleting data, out of scope) are marked PARKED and set aside. Each entry names the one place to change and how to undo it.
+- **Reason:** The owner asked agents to "log it and keep going" so every choice is easy to review and easy to fix on return.
+- **Consequence:** Agent Operations describes the queue. Assumptions stay on `integration` or in open PRs until the owner reviews them; nothing reaches production without a release approval.
+
+### D-045 — Certified eligibility at claim time (IF-05 design)
+
+- **Status:** Owner-decided 2026-12-06 in chat; design only, build not yet approved ([#253](https://github.com/shelterpawtners/LostPaws/issues/253), [#325](https://github.com/shelterpawtners/LostPaws/issues/325))
+- **Decision:** A pet is a Certified Shelter Pet at claim time when it has a `verified` canonical adoption record, from shelter confirmation or administrator-reviewed evidence. Shelter confirmations from unknown contacts need administrator review first. Certification does not expire. Any active Guardian of the pet may claim; a certified claim names the pet and the best tier applies automatically. Revocation affects only new claims (open claims stay valid). For one year after a pet's death, its Guardians keep certified access to People-side offers. Limits: per-pet counting across all Guardians, at most 4 co-Guardians per pet, and a 30-day certified pause after a transfer to a new primary. Businesses see only "certified: yes" and the tier.
+- **Reason:** It ties adoption rewards to verified adoption, supports rehomed shelter pets and grieving families, and limits sharing and fraud.
+- **Consequence:** [Certified eligibility design](data/CERTIFIED-ELIGIBILITY-IF-05.md) is the specification. The build (database and app) needs a separate approval and comes after R3.
+
+### D-046 — Claude may start Codex within an approved milestone
+
+- **Status:** Owner-approved 2026-12-06 ([#325](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7452456510)); revised the same day from a cloud-mention channel to the local Codex CLI
+- **Decision:** The AGENTS.md rule "keep automated agent execution disabled" has one exception: Claude, as solution architect, may start one Codex run at a time with the owner's local Codex CLI (`codex exec --approve-for-me`) and the standing line, within an approved milestone and on `integration` only. The `codex-autostart-off` label on #311 turns it off.
+- **Reason:** The owner asked that Claude be able to start Codex so the owner is not the bottleneck between agents. GitHub mentions only start Codex reviews, and a cloud run would lack the local database stack, so the local CLI is the channel.
+- **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each run uses the owner's ChatGPT Codex allowance and is logged on #355.
+
+### D-047 — Approved and retired brand taglines
+
+- **Status:** Owner-decided 2026-12-08 in chat (design pilot brief); supersedes the 2026-09-15 RAVE Shelter tagline direction recorded on #201
+- **Decision:** The only approved lines are:
+  - ShelterPawtners: "Rewarding Adoption. Everyone Saves."
+  - RAVE Shelter: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The expansion is the descriptor line; RAVE Shelter has no separate tagline for now.
+
+  Retired, and must never appear in product copy, public files or current docs: "You don't have to donate. Just participate.", "Reward Adoption. Change Lives. Save Together.", "Rave with purpose. Browse with impact.", "Rave with purpose. Shop with impact." and "Deals for ravers". Avoid the word "Shop" in messaging. Copy near "Everyone Saves" must not imply guaranteed savings: mention participating businesses and offer terms.
+
+- **Reason:** One short line per brand, consistent across the site, logo lockups and docs, and without "Shop" or a savings guarantee.
+- **Consequence:** `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails when a retired line appears in `src/`, `public/` or `docs/` outside `docs/archive/` and this file. Raster images that still carry an old tagline are not edited by this decision and need regenerated artwork; the D-009 V2 RAVE Shelter PNG and GIFs are among them.
 
 ---
 

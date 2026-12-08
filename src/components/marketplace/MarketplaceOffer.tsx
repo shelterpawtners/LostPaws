@@ -1,0 +1,725 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import type { Database } from "../../../supabase/types/database";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { isSafeHttpsUrl, mediaPublicUrl } from "../../lib/offer-media";
+import { marketSideNames } from "../../lib/business-catalog";
+import { benefitDescription } from "../../lib/offer-benefits";
+import {
+  publicStructuredOfferPath,
+  structuredScopeLabel,
+  type PublicStructuredOffer,
+} from "../../lib/marketplace-offers";
+import {
+  structuredClaimError,
+  type ClaimStructuredArgs,
+  type StructuredClaim,
+} from "../../lib/structured-claim";
+import { supabase } from "../../lib/supabase";
+import { OfferClaimLimits } from "../OfferClaimLimits";
+import { FormStatus } from "../FormStatus";
+import { StatusChip, StickyAction } from "./MarketplacePrimitives";
+import { BusinessIdentity } from "./BusinessIdentity";
+import { PoweredBy } from "../../design/ui";
+import { usePublishedPartnerIds } from "../../lib/partner-directory";
+
+const certifiedOnly = "Certified shelter pets only";
+
+/** The business name opens its public profile when one is published. */
+function OfferProvider({
+  offer,
+  linked = true,
+}: {
+  offer: PublicStructuredOffer;
+  linked?: boolean;
+}) {
+  const published = usePublishedPartnerIds();
+  const id = offer.organization_id;
+  return (
+    <p className="marketProvider">
+      {linked && id && published?.has(id) ? (
+        <Link to={`/partners/${id}`}>{offer.business_name}</Link>
+      ) : (
+        offer.business_name
+      )}
+    </p>
+  );
+}
+
+function OfferPhoto({ path }: { path: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const url = mediaPublicUrl(path);
+  return url && !failed ? (
+    <img
+      className="marketOfferPhoto marketListingPhoto"
+      src={url}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  ) : null;
+}
+
+function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
+  const scope = structuredScopeLabel(offer);
+  const date = (value: string) =>
+    new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
+  return (
+    <>
+      {scope && <p className="marketSecondary">Applies to {scope}</p>}
+      {offer.event_id && offer.event_title && (
+        <p className="marketSecondary">
+          Event:{" "}
+          <Link to={`/events/${offer.event_id}`}>{offer.event_title}</Link>
+        </p>
+      )}
+      <div className="marketFacts">
+        {offer.starts_at && (
+          <span>
+            Starts{" "}
+            <time dateTime={offer.starts_at}>{date(offer.starts_at)}</time>
+          </span>
+        )}
+        <span>
+          {offer.ends_at ? (
+            <>
+              Ends <time dateTime={offer.ends_at}>{date(offer.ends_at)}</time>
+            </>
+          ) : (
+            "No expiration"
+          )}
+        </span>
+      </div>
+    </>
+  );
+}
+
+function StructuredBenefits({ offer }: { offer: PublicStructuredOffer }) {
+  const exclusive = offer.reward_form === "certified_only";
+  return (
+    <dl className="marketBenefitTiers">
+      {!exclusive && (
+        <div>
+          <dt>Standard benefit</dt>
+          <dd>
+            {benefitDescription(offer.standard_benefit) || "Value unavailable"}
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt>{exclusive ? certifiedOnly : "Certified shelter pet benefit"}</dt>
+        <dd>
+          {benefitDescription(offer.certified_benefit) || "Value unavailable"}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function MarketplaceOfferCard({
+  offer,
+  linkProvider = true,
+}: {
+  offer: PublicStructuredOffer;
+  linkProvider?: boolean;
+}) {
+  return (
+    <article className="offerCard marketListing marketOfferCard-partner_published">
+      <div className="marketListingBody">
+        <div className="marketChips">
+          <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
+        </div>
+        <h3>
+          <Link to={publicStructuredOfferPath(offer.offer_id)}>
+            {offer.title} <ArrowRight aria-hidden="true" />
+          </Link>
+        </h3>
+        <OfferProvider offer={offer} linked={linkProvider} />
+        {offer.summary !== offer.title && <p>{offer.summary}</p>}
+        <StructuredBenefits offer={offer} />
+        <StructuredOfferFacts offer={offer} />
+        <p className="marketOfferTerms">{offer.terms}</p>
+      </div>
+      <OfferPhoto key={offer.image_path} path={offer.image_path} />
+    </article>
+  );
+}
+
+function CodeDisplay({ claim }: { claim: StructuredClaim }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const code = useRef<HTMLElement>(null);
+  const [message, setMessage] = useState("");
+  const [photo, setPhoto] = useState("");
+  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (!supabase || !claim.pet_photo_path) return;
+    let current = true;
+    void supabase.storage
+      .from("pet-photos")
+      .createSignedUrl(claim.pet_photo_path, 300)
+      .then(({ data, error }) => {
+        if (current && !error) setPhoto(data?.signedUrl ?? "");
+      });
+    return () => {
+      current = false;
+    };
+  }, [claim.pet_photo_path]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(claim.redeem_code);
+      setMessage("Code copied.");
+    } catch {
+      const range = document.createRange();
+      if (code.current) range.selectNodeContents(code.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      setMessage("Automatic copy is unavailable. Copy the selected code.");
+    }
+  }
+
+  return (
+    <section className="marketCode" aria-labelledby="offer-code-heading">
+      <h2 id="offer-code-heading" ref={heading} tabIndex={-1}>
+        Your private code
+      </h2>
+      <p>This code is shown once. Copy it before leaving this page.</p>
+      <p>
+        <strong>
+          {claim.tier_applied === "certified"
+            ? "Certified benefit"
+            : "Standard benefit"}
+        </strong>{" "}
+        {benefitDescription(claim.benefit)}
+      </p>
+
+      <div className="marketClaimDetails">
+        {photo && <img src={photo} alt="" onError={() => setPhoto("")} />}
+        <div>
+          {claim.pet_name && (
+            <p>
+              Pet: <strong>{claim.pet_name}</strong>
+            </p>
+          )}
+          {claim.offer_ends_at ? (
+            <p>
+              Offer ends{" "}
+              <time dateTime={claim.offer_ends_at}>
+                {new Date(claim.offer_ends_at).toLocaleDateString(undefined, {
+                  dateStyle: "medium",
+                })}
+              </time>
+              .
+            </p>
+          ) : (
+            claim.offer_open_ended && <p>Offer has no expiration.</p>
+          )}
+        </div>
+      </div>
+      <p>The code contains no name, email, or pet information.</p>
+      <div className="marketCodeRow">
+        <code ref={code}>{claim.redeem_code}</code>
+        <button
+          type="button"
+          className="marketButton marketButtonSecondary"
+          onClick={copy}
+        >
+          Copy code
+        </button>
+      </div>
+      {claim.expires_at && (
+        <p>Expires {new Date(claim.expires_at).toLocaleString()}.</p>
+      )}
+      <FormStatus message={message} />
+    </section>
+  );
+}
+
+type ClaimSession = {
+  claimUserId?: string;
+  authLoading: boolean;
+  recoverySession: boolean;
+};
+
+type PreviewRow =
+  Database["public"]["Functions"]["preview_offer_claim"]["Returns"][number];
+type Preview = Omit<PreviewRow, "pet_id" | "tier"> & {
+  pet_id: string | null;
+  tier: "standard" | "certified" | null;
+};
+type ClaimPet = { id: string; name: string; relationship: string };
+
+const reasons: Record<string, string> = {
+  pet_required: "Choose a pet with a verified shelter adoption.",
+  not_verified: "Shelter adoption has not been verified.",
+  verification_pending: "Adoption verification is under review.",
+  verification_revoked: "Adoption verification was removed.",
+  pets_side_after_death:
+    "This benefit is only available on eligible People offers during the household transition.",
+  transition_not_available:
+    "The household transition does not apply to this offer.",
+  pet_inactive: "This pet's record is inactive.",
+  demo_mismatch: "This pet cannot be selected for this offer.",
+  not_guardian: "You do not currently have access to this pet.",
+};
+
+const limits: Record<string, string> = {
+  availability: "This offer has reached its availability limit.",
+  per_guardian: "You have reached your claim limit for this offer.",
+  per_pet: "This pet has reached its claim limit for this offer.",
+};
+
+function previewReason(row: Preview, pet?: ClaimPet) {
+  if (row.limit_reached && limits[row.limit_reached])
+    return limits[row.limit_reached];
+  const date = row.certified_hold_until || row.transition_through;
+  const day = date
+    ? new Date(
+        date + (date.length === 10 ? "T12:00:00" : ""),
+      ).toLocaleDateString(undefined, { dateStyle: "medium" })
+    : "";
+  if (row.reason === "transfer_pause") {
+    return day
+      ? "Certified benefits for " +
+          (pet?.name ?? "this pet") +
+          " are on hold until " +
+          day +
+          " after a guardianship transfer."
+      : "Certified benefits are on hold after a guardianship transfer.";
+  }
+  if (row.reason === "compassionate_transition" && day) {
+    return (
+      "Household access continues through " +
+      day +
+      " on eligible People offers."
+    );
+  }
+  return reasons[row.reason] ?? "";
+}
+
+function AdoptionLink({ row, pet }: { row: Preview; pet?: ClaimPet }) {
+  if (
+    !pet ||
+    !["not_verified", "verification_pending", "verification_revoked"].includes(
+      row.reason,
+    )
+  )
+    return null;
+  if (row.reason === "verification_revoked")
+    return (
+      <Link className="marketSource" to="/support">
+        Contact Adoption Support
+      </Link>
+    );
+  if (pet.relationship !== "primary" && row.reason === "not_verified")
+    return <p>The primary Guardian can submit adoption evidence.</p>;
+  return (
+    <Link
+      className="marketSource"
+      to={"/pets/" + pet.id + "#passport-evidence"}
+    >
+      {row.reason === "verification_pending"
+        ? "View adoption verification status"
+        : "Open adoption evidence"}
+    </Link>
+  );
+}
+
+function ClaimPanel({
+  offer,
+  claimUserId,
+  authLoading,
+  recoverySession,
+  refreshOffer,
+}: ClaimSession & { offer: PublicStructuredOffer; refreshOffer: () => void }) {
+  const navigate = useNavigate();
+  const [claim, setClaim] = useState<StructuredClaim>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [pets, setPets] = useState<ClaimPet[]>([]);
+  const [rows, setRows] = useState<Preview[]>([]);
+  const [previewing, setPreviewing] = useState(true);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [petId, setPetId] = useState("");
+  const inFlight = useRef(false);
+  const offerPath = publicStructuredOfferPath(offer.offer_id);
+  const selected = rows.find((entry) => (entry.pet_id ?? "") === petId);
+  const versionChanged = rows.some(
+    ({ offer_version_id }) => offer_version_id !== offer.offer_version_id,
+  );
+  const exclusive = offer.reward_form === "certified_only";
+
+  useEffect(() => {
+    if (!supabase || !claimUserId || recoverySession) return;
+    let current = true;
+    const db = supabase;
+    setPreviewing(true);
+    setPreviewFailed(false);
+    void (async () => {
+      try {
+        const [preview, guardianships] = await Promise.all([
+          db.rpc("preview_offer_claim", { p_offer_id: offer.offer_id }),
+          db
+            .from("guardianships")
+            .select("relationship,pets(id,name)")
+            .eq("guardian_id", claimUserId)
+            .eq("status", "active")
+            .is("ended_at", null),
+        ]);
+        if (preview.error || guardianships.error || !preview.data?.length)
+          throw new Error("Preview unavailable");
+        if (!current) return;
+        const relationships = (guardianships.data ?? []) as {
+          relationship: string;
+          pets:
+            | Omit<ClaimPet, "relationship">
+            | Omit<ClaimPet, "relationship">[]
+            | null;
+        }[];
+        setPets(
+          relationships.flatMap(({ pets, relationship }) =>
+            (Array.isArray(pets) ? pets : pets ? [pets] : []).map((pet) => ({
+              ...pet,
+              relationship,
+            })),
+          ),
+        );
+        setRows(preview.data as Preview[]);
+      } catch {
+        if (current) setPreviewFailed(true);
+      } finally {
+        if (current) setPreviewing(false);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [
+    claimUserId,
+    recoverySession,
+    offer.offer_id,
+    offer.offer_version_id,
+    petId,
+    revision,
+  ]);
+
+  function signIn() {
+    navigate("/login?next=" + encodeURIComponent(offerPath));
+  }
+
+  function refreshPreview(message = "") {
+    setError("");
+    setNotice(message);
+    setPreviewing(true);
+    setRevision((value) => value + 1);
+  }
+
+  async function getCode() {
+    if (authLoading || inFlight.current || claim) return;
+    if (recoverySession) {
+      navigate("/reset-password");
+      return;
+    }
+    if (!claimUserId) {
+      signIn();
+      return;
+    }
+    if (
+      !supabase ||
+      previewing ||
+      previewFailed ||
+      versionChanged ||
+      !selected?.claimable ||
+      (selected.tier !== "standard" && selected.tier !== "certified")
+    )
+      return;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user.id !== claimUserId) {
+        signIn();
+        return;
+      }
+      const args: ClaimStructuredArgs = {
+        p_offer_id: offer.offer_id,
+        p_pet_id: selected.pet_id,
+        p_item_id: null,
+        p_expected_offer_version_id: selected.offer_version_id,
+        p_expected_tier: selected.tier,
+      };
+      const response = await supabase.rpc("claim_structured_offer", args);
+      if (response.error) {
+        const refusal = response.error;
+        if (refusal.message === "Authentication required") signIn();
+        else if (refusal.hint === "preview_changed")
+          refreshPreview(
+            "Your offer or benefit changed. Review the updated details before claiming again.",
+          );
+        else if (
+          refusal.hint === "pet_required" ||
+          refusal.hint === "certified_only"
+        ) {
+          refreshPreview(structuredClaimError(refusal.message, refusal.hint));
+        } else setError(structuredClaimError(refusal.message));
+        return;
+      }
+      const result = response.data?.[0] as StructuredClaim | undefined;
+      if (
+        result?.redeem_code &&
+        (result.tier_applied === "standard" ||
+          result.tier_applied === "certified")
+      )
+        setClaim(result);
+      else setError(structuredClaimError(""));
+    } catch {
+      setError(structuredClaimError(""));
+    } finally {
+      setBusy(false);
+      inFlight.current = false;
+    }
+  }
+
+  if (claim) return <CodeDisplay claim={claim} />;
+  if (!claimUserId || recoverySession)
+    return (
+      <StickyAction>
+        <button
+          type="button"
+          className="marketButton marketButtonPrimary"
+          disabled={authLoading}
+          onClick={getCode}
+        >
+          {recoverySession
+            ? "Complete password reset"
+            : exclusive
+              ? "Sign in to check eligibility"
+              : "Get my code"}
+        </button>
+      </StickyAction>
+    );
+
+  const petName = (id: string | null) => pets.find((pet) => pet.id === id);
+  const unavailable = rows.filter(
+    (row) =>
+      row.pet_id &&
+      !row.claimable &&
+      (row.pet_id === petId ||
+        !["pets_side_after_death", "transition_not_available"].includes(
+          row.reason,
+        )),
+  );
+  const checkedPet = petName(selected?.pet_id ?? null);
+  return (
+    <section
+      className="marketClaimPreview"
+      aria-labelledby="market-claim-heading"
+    >
+      <h2 id="market-claim-heading">Claim this offer</h2>
+      {rows.some((row) => row.claimable) && (
+        <fieldset disabled={busy}>
+          <legend>Choose a pet for this claim</legend>
+          {rows
+            .filter((row) => row.claimable)
+            .map((row) => (
+              <label className="marketClaimChoice" key={row.pet_id ?? "no-pet"}>
+                <input
+                  type="radio"
+                  name="claim-pet"
+                  value={row.pet_id ?? ""}
+                  checked={(row.pet_id ?? "") === petId}
+                  onChange={() => {
+                    setPetId(row.pet_id ?? "");
+                    setPreviewing(true);
+                    setError("");
+                    setNotice("");
+                  }}
+                />
+                {row.pet_id
+                  ? (petName(row.pet_id)?.name ?? "Pet")
+                  : "Claim without a pet"}
+              </label>
+            ))}
+        </fieldset>
+      )}
+      {!previewing && !previewFailed && unavailable.length > 0 && (
+        <ul className="marketUnavailablePets">
+          {unavailable.map((row) => {
+            const pet = petName(row.pet_id);
+            return (
+              <li key={row.pet_id}>
+                <strong>{pet?.name ?? "Pet"}</strong>
+                <p>
+                  {previewReason(row, pet) ||
+                    "This pet cannot claim this offer."}
+                </p>
+                <AdoptionLink row={row} pet={pet} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="marketClaimSelection" aria-live="polite">
+        {previewing ? (
+          <p>Checking your benefit…</p>
+        ) : previewFailed ? (
+          <p>Eligibility could not be checked. Try again.</p>
+        ) : versionChanged ? (
+          <p>The offer changed. Reload the details before claiming.</p>
+        ) : selected?.claimable ? (
+          <>
+            <p>
+              <strong>
+                {checkedPet && checkedPet.name + " · "}
+                {selected.tier === "certified"
+                  ? "Certified benefit"
+                  : "Standard benefit"}
+              </strong>{" "}
+              {benefitDescription(selected.benefit)}
+            </p>
+            {previewReason(selected, checkedPet) && (
+              <p>{previewReason(selected, checkedPet)}</p>
+            )}
+            <AdoptionLink row={selected} pet={checkedPet} />
+          </>
+        ) : (
+          selected &&
+          !selected.pet_id && (
+            <p>
+              {previewReason(selected) ||
+                "Choose an available pet to check its benefit."}
+            </p>
+          )
+        )}
+      </div>
+      {previewFailed && (
+        <button
+          type="button"
+          className="marketButton marketButtonSecondary"
+          onClick={() => refreshPreview()}
+        >
+          Retry eligibility check
+        </button>
+      )}
+      {versionChanged && !previewing && (
+        <button
+          type="button"
+          className="marketButton marketButtonSecondary"
+          onClick={refreshOffer}
+        >
+          Reload offer details
+        </button>
+      )}
+      {!previewing && !previewFailed && exclusive && pets.length === 0 && (
+        <Link className="marketSource" to="/pets/new">
+          Add your pet
+        </Link>
+      )}
+      {notice && <FormStatus message={notice} />}
+      {error && <FormStatus message={error} isError />}
+      <StickyAction>
+        <button
+          type="button"
+          className="marketButton marketButtonPrimary"
+          disabled={
+            busy ||
+            previewing ||
+            previewFailed ||
+            versionChanged ||
+            !selected?.claimable
+          }
+          onClick={getCode}
+        >
+          {busy ? "Getting your code…" : "Get my code"}
+        </button>
+      </StickyAction>
+    </section>
+  );
+}
+
+export function MarketplaceOfferDetail({
+  offer,
+  refreshOffer,
+  ...session
+}: ClaimSession & { offer: PublicStructuredOffer; refreshOffer: () => void }) {
+  const destination = offer.destination_url?.trim();
+  // The business name links only to a published profile (Directory Phase A).
+  const published = usePublishedPartnerIds();
+  const profileId =
+    offer.organization_id && published?.has(offer.organization_id)
+      ? offer.organization_id
+      : undefined;
+  return (
+    <section
+      className="marketJ1 marketDetail shell"
+      data-side={offer.market_side}
+    >
+      <Link className="marketBack" to="/marketplace">
+        ← Marketplace
+      </Link>
+      <div className="marketDetailLayout">
+        <div className="marketDetailHead">
+          <BusinessIdentity
+            name={offer.business_name}
+            organizationId={profileId}
+            detail="Participating business"
+          />
+          <div className="marketChips">
+            <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
+          </div>
+          <h1>{offer.title}</h1>
+          {offer.summary !== offer.title && <p>{offer.summary}</p>}
+          <StructuredOfferFacts offer={offer} />
+          <OfferPhoto key={offer.image_path} path={offer.image_path} />
+          <PoweredBy />
+        </div>
+        <div className="marketDetailInfo">
+          <section>
+            <h2>Benefits and eligibility</h2>
+            <StructuredBenefits offer={offer} />
+            <p>Certified benefits are based on verified shelter adoption.</p>
+          </section>
+          <OfferClaimLimits limits={offer} headingLevel={2} />
+          <section>
+            <h2>Terms</h2>
+            <p className="marketOfferTerms">{offer.terms}</p>
+            {!!offer.applicability.length && (
+              <p>
+                {offer.applicability
+                  .map((value) => value.replaceAll("_", " "))
+                  .join(" · ")}
+              </p>
+            )}
+            {offer.redemption_instructions && (
+              <p className="marketOfferTerms">
+                {offer.redemption_instructions}
+              </p>
+            )}
+          </section>
+          {offer.details && offer.details !== offer.summary && (
+            <p>{offer.details}</p>
+          )}
+          {offer.disclosure && (
+            <p className="marketDisclosure">{offer.disclosure}</p>
+          )}
+          {destination && isSafeHttpsUrl(destination) && (
+            <a
+              className="marketSource"
+              href={destination}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Visit provider website <ArrowUpRight aria-hidden="true" />
+            </a>
+          )}
+          <ClaimPanel offer={offer} refreshOffer={refreshOffer} {...session} />
+        </div>
+      </div>
+    </section>
+  );
+}

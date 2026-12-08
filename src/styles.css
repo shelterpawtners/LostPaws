@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Outfit:wght@600;700&display=swap");
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "./design/tokens.css";
 :root {
   font-family: Manrope, system-ui, sans-serif;
   color: #17213a;
@@ -23,6 +24,8 @@
   --error: #b42318;
   --border: #dfe5ee;
   --focus: #14b8a6;
+  --control-border: #9aa6ba;
+  --publish-gradient: var(--gradient-publish); /* legacy alias, R5 */
 }
 .appNav {
   display: flex;
@@ -135,9 +138,6 @@ header {
   font-family: Outfit;
   font-weight: 700;
   font-size: 1.2rem;
-  background: linear-gradient(90deg, #f3a8e5, #8fb9ff, #75e3d4);
-  color: transparent;
-  background-clip: text;
 }
 .brand img {
   width: 43px;
@@ -228,53 +228,78 @@ nav > a:not(.btn):hover {
   background: none;
   color: #fff;
 }
+.menu[aria-expanded="true"] {
+  border: 1px solid #f7a59c;
+  border-radius: 8px;
+  background: #fff2f0;
+  color: var(--error);
+}
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 13px 19px;
-  border: 0;
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 1px solid var(--control-border);
   border-radius: 13px;
-  background: linear-gradient(110deg, #8b26c9, #3d62dd, #0e9f9a);
-  color: #fff;
+  background: var(--surface);
+  color: var(--navy);
   font-weight: 800;
-  box-shadow: 0 10px 26px #5c36be38;
 }
 .btn.quiet {
-  background: #f0ecfb;
-  color: var(--navy);
-  border: 1px solid #cfc4ed;
-  box-shadow: 0 4px 12px #3d2a7a14;
+  background: #f4f6fb;
 }
-.btn.quiet:hover {
-  background: #e5ddf8;
-  border-color: #aa99dc;
+.btn:not(:disabled):hover {
+  border-color: var(--muted);
+}
+/* Legacy icon sizing for hand-built buttons; Button sizes its own icons. */
+.actionButtonIcon {
+  width: 1em;
+  height: 1em;
+  flex: none;
 }
 .fieldHelp {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin-left: 0.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 1px solid currentColor;
   border-radius: 50%;
   color: var(--purple);
-  cursor: help;
-  font-size: 0.72rem;
-  font-weight: 800;
-  line-height: 1;
+  background: #f0ecfb;
+  cursor: pointer;
   vertical-align: text-bottom;
 }
+.fieldHelp svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.fieldHelpPanel {
+  margin-top: 0.35rem;
+}
+.fieldHelpPanel p {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #f0ecfb;
+  color: var(--navy);
+}
+/*
+ * Google sign-in uses Google's light (neutral) button theme: white, dark
+ * text, grey control border. The old #4285f4 fill gave white text 3.56:1.
+ */
 .btn.google {
-  background: #4285f4;
-  color: #fff;
-  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border-control);
   box-shadow: none;
 }
-.btn.google:hover {
-  background: #3367d6;
+.btn.google:not(:disabled):hover {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-ink);
 }
 .full {
   width: 100%;
@@ -334,6 +359,12 @@ nav > a:not(.btn):hover {
   align-items: center;
   gap: 8px;
   color: var(--muted);
+}
+.launchFocus {
+  margin-top: 8px;
+}
+.launchFocus svg {
+  flex: none;
 }
 .passport {
   background: #fff;
@@ -544,12 +575,6 @@ nav > a:not(.btn):hover {
 }
 .raveHero h1 {
   font-size: clamp(3.4rem, 8vw, 7rem);
-}
-.raveHero h1 i {
-  font-style: normal;
-  background: linear-gradient(90deg, #ef5cbc, #a177ef, #4ac5cc);
-  color: transparent;
-  background-clip: text;
 }
 .raveHero p {
   color: #c1c9d8;
@@ -899,7 +924,7 @@ select:focus {
 .formStatus:empty {
   display: none;
 }
-.formStatusError {
+.formStatusError:not(:empty) {
   display: flex;
   align-items: flex-start;
   gap: 10px;

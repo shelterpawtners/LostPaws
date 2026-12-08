@@ -28,9 +28,12 @@ const emptyReads = new Set(
     "events",
     "offers",
     "organization_partner_profiles",
+    "pet_allergies",
+    "pet_adoption_records",
     "pet_identifiers",
     "pet_media",
     "profiles",
+    "shelter_confirmation_reviews",
   ].map((table) => `/rest/v1/${table}`),
 );
 
@@ -61,7 +64,11 @@ export async function blockEverythingElse(page: Page) {
   );
 }
 
-export async function mockBackend(page: Page, handler: Handler) {
+export async function mockBackend(
+  page: Page,
+  handler: Handler,
+  { mockPasswordSignIn = false } = {},
+) {
   const user = {
     id: userId,
     aud: "authenticated",
@@ -80,10 +87,12 @@ export async function mockBackend(page: Page, handler: Handler) {
     user,
   };
   const storageKey = `sb-${new URL(MOCK_ORIGIN).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript(
-    ([key, value]) => window.localStorage.setItem(key, value),
-    [storageKey, JSON.stringify(session)],
-  );
+  if (!mockPasswordSignIn) {
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [storageKey, JSON.stringify(session)],
+    );
+  }
   await page.context().route(`${MOCK_ORIGIN}/**`, async (route) => {
     const method = route.request().method();
     const path = new URL(route.request().url()).pathname;
@@ -97,7 +106,30 @@ export async function mockBackend(page: Page, handler: Handler) {
         },
       });
     if (await handler(route, path, method)) return;
+    if (
+      mockPasswordSignIn &&
+      method === "POST" &&
+      path === "/auth/v1/token" &&
+      new URL(route.request().url()).searchParams.get("grant_type") ===
+        "password"
+    ) {
+      return json(route, session);
+    }
     if (method === "GET" && path === "/auth/v1/user") return json(route, user);
+    if (method === "GET" && path === "/rest/v1/user_roles") {
+      const query = new URL(route.request().url()).searchParams;
+      if (
+        query.get("select") === "role_code" &&
+        query.get("user_id") === `eq.${userId}` &&
+        query.get("revoked_at") === "is.null"
+      )
+        return json(route, []);
+    }
+    if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
+      return json(route, []);
+    // Offer cards read which profiles are published to link business names.
+    if (method === "POST" && path === "/rest/v1/rpc/public_partner_directory")
+      return json(route, []);
     if (method === "GET" && emptyReads.has(path)) return json(route, []);
     blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
     return route.abort("blockedbyclient");

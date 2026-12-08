@@ -2,7 +2,7 @@ name: GitHub Pages MVP Acceptance
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration]
     paths:
       - ".github/workflows/github-pages-mvp-acceptance.yml"
       - ".github/workflows/github-pages-staging.yml"
@@ -12,6 +12,7 @@ on:
       - "vite.config.ts"
       - "package.json"
       - "package-lock.json"
+      - "scripts/pages-pr-fixture.mjs"
   workflow_run:
     workflows: ["GitHub Pages Staging"]
     types: [completed]
@@ -28,18 +29,12 @@ jobs:
   public-release-matrix:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    env:
-      VITE_SUPABASE_URL: ${{ vars.QA_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
-      VITE_GOOGLE_AUTH_ENABLED: "true"
-      VITE_FACEBOOK_AUTH_ENABLED: "false"
-      VITE_ADMIN_QA_MODE_ENABLED: "false"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -52,17 +47,21 @@ jobs:
 
       - name: Start pull-request release candidate
         if: github.event_name == 'pull_request'
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54399
+          VITE_SUPABASE_PUBLISHABLE_KEY: mock-publishable-key
+          VITE_GOOGLE_AUTH_ENABLED: "false"
+          VITE_FACEBOOK_AUTH_ENABLED: "false"
+          VITE_ADMIN_QA_MODE_ENABLED: "false"
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${VITE_SUPABASE_URL}" || -z "${VITE_SUPABASE_PUBLISHABLE_KEY}" ]]; then
-            echo 'ERROR: MVP acceptance requires the existing QA Supabase publishable configuration.' >&2
-            exit 1
-          fi
           npm run build
-          nohup npm exec -- vite preview --host 127.0.0.1 --port 4173 >/tmp/pages-mvp-preview.log 2>&1 &
+          node scripts/pages-pr-fixture.mjs
+          nohup npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/pages-mvp-preview.log 2>&1 &
           echo $! >/tmp/pages-mvp-preview.pid
           for attempt in {1..30}; do
+            kill -0 "$(cat /tmp/pages-mvp-preview.pid)"
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
               echo 'SITE_URL=http://127.0.0.1:4173' >> "$GITHUB_ENV"
               exit 0
@@ -83,8 +82,10 @@ jobs:
           set -euo pipefail
           node --input-type=module <<'EOF'
           import { chromium } from '@playwright/test';
+          import { newPrContext, prLaunchOptions } from './scripts/pages-pr-fixture.mjs';
 
-          const browser = await chromium.launch({ headless: true });
+          const isPr = process.env.GITHUB_EVENT_NAME === 'pull_request';
+          const browser = await chromium.launch(isPr ? prLaunchOptions : { headless: true });
           const viewports = [
             { name: 'mobile', width: 390, height: 844 },
             { name: 'tablet', width: 768, height: 1024 },
@@ -104,7 +105,8 @@ jobs:
           ];
 
           for (const viewport of viewports) {
-            const page = await browser.newPage({ viewport });
+            const pr = isPr ? await newPrContext(browser, process.env.SITE_URL, viewport) : null;
+            const page = pr ? await pr.context.newPage() : await browser.newPage({ viewport });
             for (const route of appRoutes) {
               console.log(`Checking ${viewport.name} ${route}`);
               const pageErrors = [];
@@ -154,10 +156,10 @@ jobs:
             await homeMissionLink.waitFor({ state: 'visible', timeout: 10000 });
             await homeMissionLink.click();
             await page.waitForURL(url => url.pathname.endsWith('/rave'), { timeout: 10000 });
-            await page.getByRole('heading', { level: 1, name: /Rave with purpose\. Browse with impact\./i }).waitFor({ state: 'visible', timeout: 10000 });
+            await page.getByRole('heading', { level: 1, name: /RAVE Shelter — Rewarding Adoption with Vendor Exclusives/ }).waitFor({ state: 'visible', timeout: 10000 });
 
             await page.goto(`${process.env.SITE_URL}/rave`, { waitUntil: 'networkidle' });
-            await page.getByRole('heading', { level: 1, name: /Rave with purpose\. Browse with impact\./i }).waitFor({ state: 'visible', timeout: 10000 });
+            await page.getByRole('heading', { level: 1, name: /RAVE Shelter — Rewarding Adoption with Vendor Exclusives/ }).waitFor({ state: 'visible', timeout: 10000 });
             const raveLinks = [
               ['Browse RAVE Shelter offers', '/marketplace?channel=rave'],
               ['Join as a vendor', '/register?type=rave_vendor'],
@@ -200,7 +202,12 @@ jobs:
             await page.goto(`${process.env.SITE_URL}/marketplace`, { waitUntil: 'networkidle' });
             await page.locator('[data-marketplace-concept="compact"]').waitFor({ state: 'visible', timeout: 30000 });
             await page.locator('.offerCard').first().waitFor({ state: 'visible', timeout: 30000 });
-            await page.close();
+            if (pr) {
+              pr.verify();
+              await pr.context.close();
+            } else {
+              await page.close();
+            }
           }
 
           if (process.env.SITE_URL.includes('github.io')) {
@@ -243,10 +250,10 @@ jobs:
       QA_GUARDIAN_PASSWORD: ${{ secrets.QA_GUARDIAN_PASSWORD }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm

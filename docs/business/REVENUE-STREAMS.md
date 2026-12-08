@@ -12,7 +12,7 @@ Status: **Direction approved 2026-11-25 (Issue #325); each row still PROPOSED.**
 
 The two marketplaces share one offer engine and the existing `channel` model. They differ in routes, navigation, branding, vendor eligibility, onboarding copy, impact rules and metrics. Store is a separate business with different legal, tax and disclosure needs. Keep the names distinct everywhere.
 
-Owner direction (#325): no separate domains or databases now. One vendor account may serve both marketplaces only with channel-specific eligibility and permissions (an owner decision under OD-006). Guardians and founding partners' core accounts stay free.
+Owner direction (#325): no separate domains or databases now. One vendor account may serve both marketplaces only with channel-specific eligibility and permissions (an owner decision under OD-006). Guardians and founding partners' core accounts stay free. For founding accounts, advanced insights and customer email messages are also not paid extras once built; texting is not covered ([D-040](../DECISIONS.md)).
 
 ## Register
 

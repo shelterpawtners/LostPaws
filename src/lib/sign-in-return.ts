@@ -1,0 +1,73 @@
+import {
+  invitationPath,
+  invitationReturn,
+  invitationToken,
+} from "./guardianship-invitation-link";
+
+const pendingReturnKey = "sp-pending-offer-sign-in";
+const offerPath = /^\/offers\/(?:structured\/)?[A-Za-z0-9_-]+\/?$/;
+
+export function signInReturnPath(next: string | null, hash = ""): string {
+  if (next && offerPath.exec(next)?.[0] === next) return next;
+  if (next === invitationPath || next?.startsWith(invitationPath + "#")) {
+    const token = invitationToken(
+      next === invitationPath ? hash : next.slice(invitationPath.length),
+    );
+    if (token) return invitationReturn(token);
+  }
+  return "/dashboard";
+}
+
+function canRemember(next: string) {
+  return next !== "/dashboard" && signInReturnPath(next) === next;
+}
+
+export function oauthCallbackAccessToken(url: URL): string | null {
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const query = url.searchParams;
+  if (
+    [query, fragment].some((params) => {
+      const type = params.get("type");
+      return (
+        params.has("error") ||
+        params.has("error_code") ||
+        (type !== null && type !== "oauth")
+      );
+    })
+  )
+    return null;
+  // The repository's Supabase clients use the implicit OAuth redirect flow.
+  return fragment.get("refresh_token") ? fragment.get("access_token") : null;
+}
+
+export function rememberOAuthReturn(next: string) {
+  try {
+    if (canRemember(next)) {
+      sessionStorage.setItem(
+        pendingReturnKey,
+        JSON.stringify({ next, expiresAt: Date.now() + 15 * 60 * 1000 }),
+      );
+    } else {
+      sessionStorage.removeItem(pendingReturnKey);
+    }
+  } catch {
+    // The existing OAuth flow also works with storage disabled.
+  }
+}
+
+export function takeOAuthReturn(): string | null {
+  try {
+    const saved = sessionStorage.getItem(pendingReturnKey);
+    sessionStorage.removeItem(pendingReturnKey);
+    if (!saved) return null;
+    const { next, expiresAt } = JSON.parse(saved);
+    return typeof next === "string" &&
+      canRemember(next) &&
+      typeof expiresAt === "number" &&
+      expiresAt > Date.now()
+      ? next
+      : null;
+  } catch {
+    return null;
+  }
+}

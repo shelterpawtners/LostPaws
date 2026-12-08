@@ -14,9 +14,7 @@ Pet Guardian accounts are free. The product is designed to lower pet ownership c
 
 ## Core RAVE Shelter message
 
-# Rave with purpose. Shop with impact.
-
-**RAVE Shelter — Rewarding Adoption with Vendor Exclusives**
+**RAVE Shelter — Rewarding Adoption with Vendor Exclusives** (no separate tagline; [D-047](../DECISIONS.md))
 
 RAVE Shelter connects ravers with festival vendors, indie creators, makers, and small businesses offering useful deals and experiences while helping build new pathways of support for animal shelters.
 

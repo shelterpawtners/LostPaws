@@ -32,7 +32,7 @@ const routes = [
   "/forgot-password",
   "/directory",
 ];
-const responsiveWidths = [375, 390, 414, 768];
+const responsiveWidths = [375, 390, 414, 768, 1280];
 
 test.describe("site hygiene", () => {
   for (const route of routes) {

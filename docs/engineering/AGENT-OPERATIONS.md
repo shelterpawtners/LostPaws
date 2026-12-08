@@ -18,6 +18,101 @@ durable content is fully represented here.
 
 Act on authorized reversible work. Prefer one Issue, one implementation owner and one focused PR for an implementation packet. A specialist may independently review consequential changes. Confirm file ownership before editing and record collisions on the current packet.
 
+## Integration branch and milestones
+
+- **Two long-lived branches.** `main` is production. `integration` is the shared
+  non-production baseline: Vercel builds only `main` (`vercel.json`), and
+  nothing applies migrations from `integration` to a hosted project.
+- **Milestone approvals.** The owner approves a milestone once (scope, gates and
+  stop condition, recorded on its Issue). Within it, the owning agent merges its
+  own short-lived PRs into `integration` when CI Gate and Database QA Gate pass.
+  No per-PR owner approval is needed for `integration`.
+- **Ownership.** Claude owns `supabase/migrations/**`, `supabase/tests/**`,
+  `supabase/multi_transaction_tests/**` and the interface reference. Codex owns
+  `src/**` and `e2e/**`. Shared files (`package.json`, the lockfile, `scripts/**`,
+  workflows) change only with the other owner named in the PR description.
+  Only one agent writes migrations.
+- **Interfaces.** `docs/engineering/INTERFACES.md` on `integration`, plus the
+  generated database types, is the single source of schema and RPC contracts.
+  The database owner updates both in the same PR as each migration.
+- **Local resources.** Each agent uses its own worktree and its own disposable
+  local Supabase project id and ports. Never point a local test or seed at a
+  hosted project; `scripts/supabase-cli.sh` refuses reset, test and seed
+  commands with `--linked` or `--db-url`.
+- **Releases.** Production changes only through a release PR from `integration`
+  to `main` that lists the exact app SHA and migration files, rehearsed locally
+  against a production schema dump, and approved by the owner as one package.
+  Database changes apply first and stay compatible with the running app.
+- **Checkpoints.** One Issue checkpoint per milestone stage; detailed evidence
+  stays in the PR. Drive is for restricted security evidence and release
+  packages only.
+
+## Owner decisions while the owner is away
+
+When the owner is away during an approved block, agents keep working and log
+every question and every decision made on the owner's behalf in the owner
+decisions queue, [#355](https://github.com/shelterpawtners/LostPaws/issues/355)
+([D-044](../DECISIONS.md)).
+
+- **ASSUMED:** a reversible choice inside the approved scope (naming, copy,
+  defaults, internal design, test approach, order of work). Pick the
+  recommended option, keep going, and log it.
+- **PARKED:** a risky choice (money, legal, privacy, security or permissions
+  policy, production, deleting data, paid services, anything outside the
+  approved scope). Do not decide; set that item aside, log it and move to the
+  next approved item.
+- **Entry format:** one comment per item, numbered per agent (`CLAUDE-1`,
+  `CODEX-1`, ...), using the template in the #355 body: status, work item,
+  PR or commit, where, question, options, what was done, how to change it and
+  the risk if wrong.
+- **Easy undo:** keep each assumption in one place (one migration section, one
+  constant or one copy string) and name that place in the entry. Assumptions
+  live only on `integration` or in an open PR, never in production.
+- **Comments only:** never edit the #355 body. At the end of a block each agent
+  posts one summary listing its entries, PRs, what finished and what is left.
+- **Owner review:** on return the owner answers each entry with Keep, Change to
+  B or a note; the agent applies the change and replies on that entry.
+
+## Claude starting Codex
+
+The owner gave Claude, as solution architect, the authority to start Codex so
+the owner is no longer the relay between agents ([D-046](../DECISIONS.md)).
+
+- **How:** Claude runs the owner's local Codex CLI with
+  `codex exec --approve-for-me` and the standing line: "Continue the LostPaws
+  run: follow the latest CLAUDE → CODEX HANDOFF on shelterpawtners/LostPaws
+  #311." The handoff block is the only scope Codex follows. `--approve-for-me`
+  keeps Codex in its workspace-write sandbox and routes approvals through
+  Codex's automatic review. Never use `--dangerously-bypass-approvals-and-sandbox`.
+- **Only within an approved milestone.** The handoff lists only owner-approved
+  work targeting `integration`: the main queue plus the founder-approved
+  backlog. Codex keeps every normal boundary: no `supabase/**`, no hosted or
+  production activity, no merge to `main`, no deploys, no spending, and
+  decisions logged on #355.
+- **One at a time.** Before starting a run, Claude checks that no Codex run is
+  active.
+- **Off switch:** Claude checks before every start that #311 does not carry the
+  label `codex-autostart-off`. The owner can also say "stop starting Codex" in
+  chat, and can always start Codex with the standing line.
+- **Record:** Claude logs each start (time, handoff number, result) on #355;
+  Codex posts its results on #311.
+- **Binary:** use the Codex desktop app's bundled `codex.exe` (0.171 or
+  later). The standalone CLI 0.160 rejects the configured model.
+- **Prerequisite (owner-owned):** `[sandbox_workspace_write]` with
+  `network_access = true` in the owner's own `~/.codex/config.toml`, so Codex
+  can reach GitHub with `gh` and `git`. Only the owner sets or changes it.
+  Claude never edits Codex's config or widens its sandbox; if the setting is
+  missing, Claude asks the owner and starts no run.
+- **Channel:** `codex exec`. This Codex CLI has no MCP-server mode, and there is
+  no Codex plugin for Claude Code.
+- **Usage:** each run draws on the owner's ChatGPT Codex allowance. Size each
+  handoff so one run finishes a meaningful chunk, and don't start a run for a
+  tiny item. If a run fails with a usage-limit error, log it on #355 with the
+  reset time, then retry once after that time; don't loop.
+- **Mentions:** GitHub comments that mention Codex with the at-sign request a
+  Codex cloud review, not a coding run. Write "Codex" without the at-sign
+  unless a review is wanted.
+
 ## Decision boundaries
 
 ### GREEN — decide and continue

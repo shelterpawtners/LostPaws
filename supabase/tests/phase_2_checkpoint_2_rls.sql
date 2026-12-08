@@ -2,6 +2,17 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(16);
 
+-- R1 cutover (20261205170000) revoked direct client writes on the five profile
+-- tables; save_partner_profile is now their only client writer. RLS and the server
+-- guards below still protect every writer, so this rolled-back transaction grants
+-- the legacy client privileges back to keep exercising them.
+grant insert, update, delete on public.organization_partner_profiles, public.organization_private_contacts,
+  public.organization_categories, public.organization_social_links, public.organization_business_hours
+  to anon, authenticated;
+-- publish_partner_profile is now private (20261205192000) but remains the
+-- publication rule inside save_partner_profile; grant it back here to keep testing it.
+grant execute on function private.publish_partner_profile(uuid) to authenticated;
+
 -- Demo PetBiz A is owned by user ...003; Demo PetBiz B by ...006.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
@@ -16,7 +27,7 @@ select lives_ok(
   'an owner can create private contacts for its organization'
 );
 select lives_ok(
-  $$select public.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,
+  $$select private.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,
   'an online Partner can publish without a street address'
 );
 
@@ -47,7 +58,7 @@ select throws_ok(
 );
 
 set local role anon;
-select is((select count(*)::bigint from public.organization_private_contacts),0::bigint,'public users cannot read private contacts');
+select throws_ok($$select count(*) from public.organization_private_contacts$$,'42501',null,'public users cannot read private contacts (no anon grant; RLS also denies)');
 select is(public.public_partner_profile_details('20000000-0000-0000-0000-000000000001'),null::jsonb,'published demo profile is hidden from public details');
 
 reset role;
@@ -71,7 +82,7 @@ reset role;
 update public.organization_partner_profiles set publication_status='draft',public_description=null where organization_id='20000000-0000-0000-0000-000000000001';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
-select throws_ok($$select public.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,'23514',null,'publication requirements are enforced server-side');
+select throws_ok($$select private.publish_partner_profile('20000000-0000-0000-0000-000000000001')$$,'23514',null,'publication requirements are enforced server-side');
 
 reset role;
 update public.organization_partner_profiles set public_description='Former owner cannot edit' where organization_id='20000000-0000-0000-0000-000000000003';

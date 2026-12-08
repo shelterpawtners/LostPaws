@@ -9,7 +9,12 @@ import {
   signOutPage,
   watchRuntime,
 } from "./helpers/issue5";
-import { offerCard, openOfferDetailGroups, pickOffer } from "./helpers/offers";
+import {
+  fillStructuredOffer,
+  managedOfferRow,
+  publishStructuredOffer,
+  saveStructuredOffer,
+} from "./helpers/structured-offers";
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const guardianEmail = () => requiredSetting("PLAYWRIGHT_GUARDIAN_EMAIL");
 const guardianPassword = () => requiredSetting("PLAYWRIGHT_GUARDIAN_PASSWORD");
@@ -28,27 +33,15 @@ async function createGuardianPet(page: Page, name: string, species: string) {
 }
 
 async function createPartnerOffer(page: Page, title: string) {
-  await page.getByRole("button", { name: "New offer" }).click();
-  await page.getByLabel("Title").fill(title);
-  await page
-    .getByLabel("Deal / description")
-    .fill(`Issue 5 multi-offer persistence ${runSuffix}`);
-  await openOfferDetailGroups(page, ["Dates & limits", "Terms & redemption"]);
-  await page
-    .getByLabel("Terms and conditions")
-    .fill(`Issue 5 terms ${runSuffix}`);
-  await page
-    .getByLabel("How customers use it")
-    .fill(`Issue 5 redemption instructions ${runSuffix}`);
-  await page.getByLabel("Per-user limit").fill("1");
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Saved as a new draft version",
-  );
-  await page.getByRole("button", { name: "Save & publish" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Published. Now visible in Marketplace.",
-  );
+  await fillStructuredOffer(page, {
+    side: "pets",
+    title,
+    terms: `Issue 5 terms ${runSuffix}`,
+  });
+  await page.getByLabel("Claims per Guardian (optional)").fill("1");
+  await saveStructuredOffer(page);
+  await publishStructuredOffer(page);
+  await page.getByRole("button", { name: "Back to structured offers" }).click();
 }
 
 function adminQaBanner(page: Page) {
@@ -56,11 +49,7 @@ function adminQaBanner(page: Page) {
 }
 
 async function selectOrganization(page: Page, organizationId: string) {
-  // OfferManager's page also has an unrelated "Where it applies" select whose
-  // accessible name (label text + currently rendered option text) can
-  // overlap a plain getByLabel("Organization") match, so scope to the panel
-  // that actually contains the organization picker.
-  const select = page.locator(".offerTopBar").getByLabel("Organization");
+  const select = page.getByRole("combobox", { name: "Business", exact: true });
   await expect(select.locator(`option[value="${organizationId}"]`)).toHaveCount(
     1,
     { timeout: 15_000 },
@@ -112,20 +101,18 @@ test.describe
     const firstOffer = page.locator(".offerCard").first();
     await expect(firstOffer).toBeVisible();
     const detailsHref = await firstOffer
-      .getByRole("link", { name: /^See (offer|benefit) and eligibility/ })
+      .getByRole("heading")
+      .getByRole("link")
       .getAttribute("href");
-    expect(detailsHref).toMatch(/^\/offers\//);
+    expect(detailsHref).toMatch(/^\/offers\/structured\//);
     await page.goto(detailsHref!);
-    // Whichever offer happens to sort first can be an internal partner offer
-    // (shows "Claim this offer") or an external public-program/community
-    // listing (shows "Visit official program", or a no-claim notice when it
-    // has no destination URL) -- OfferMarketplace branches on classification,
-    // so accept any of its three valid action states here.
     await expect(
-      page
-        .getByRole("button", { name: "Claim this offer" })
-        .or(page.getByRole("link", { name: "Visit official program" }))
-        .or(page.getByText("This public resource is listed for reference.")),
+      page.getByRole("heading", { name: "Benefits and eligibility" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", {
+        name: /Get my code|Sign in to check eligibility/,
+      }),
     ).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/marketplace$/);
@@ -244,12 +231,16 @@ test.describe
 
     await signInPage(page, email, password);
     await page.goto("/business");
-    const saveDraft = page.getByRole("button", { name: "Save draft" });
+    const saveDraft = page.getByRole("button", {
+      name: /^Save (draft|changes)$/,
+    });
     await expect(saveDraft).toBeEnabled({ timeout: 15_000 });
+    const saveStatus = page.getByTestId("partner-profile-save-status");
+    const wasPublished = (await saveStatus.textContent()) === "published";
     // The shared QA persona can accumulate more than one organization across
     // repeated test runs. Different pages have historically defaulted to
     // different orgs with no guaranteed agreement (PartnerProfileEditor sorts
-    // by id, OfferManager does not), so read whichever org this page actually
+    // by id), so read whichever org this page actually
     // selected from its own live state and pin every later step and direct
     // database check to that same id, instead of guessing one independently.
     const organizationId = await page.getByLabel("Organization").inputValue();
@@ -262,8 +253,10 @@ test.describe
       .fill(`issue5-partner-${runSuffix}@example.invalid`);
     await page.getByLabel("How customers are served").selectOption("online");
     await saveDraft.click();
-    await expect(page.getByTestId("partner-profile-save-status")).toContainText(
-      "Saved as a private draft.",
+    await expect(saveStatus).toContainText(
+      wasPublished
+        ? "Your profile remains published."
+        : "Saved as a private draft.",
     );
     await page
       .getByRole("button", { name: "Publish profile", exact: true })
@@ -274,10 +267,6 @@ test.describe
 
     await page.goto("/partner/offers");
     await selectOrganization(page, organizationId);
-    await expect(page.getByTestId("marketplace-profile-state")).toContainText(
-      "published",
-      { timeout: 15_000 },
-    );
     await createPartnerOffer(page, offerA);
     await createPartnerOffer(page, offerB);
 
@@ -307,14 +296,18 @@ test.describe
     ).toBeVisible();
     await page.goto("/partner/offers");
     await selectOrganization(page, organizationId);
-    await expect(offerCard(page, offerA)).toHaveCount(1);
-    await expect(offerCard(page, offerB)).toHaveCount(1);
-    await pickOffer(page, offerA);
-    await expect(page.getByLabel("Title")).toHaveValue(offerA);
+    await expect(managedOfferRow(page, offerA)).toHaveCount(1);
+    await expect(managedOfferRow(page, offerB)).toHaveCount(1);
+    await managedOfferRow(page, offerA)
+      .getByRole("button", { name: `View offer ${offerA}` })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Offer preview" }),
+    ).toContainText(offerA);
     await page.reload();
     await selectOrganization(page, organizationId);
-    await expect(offerCard(page, offerA)).toHaveCount(1);
-    await expect(offerCard(page, offerB)).toHaveCount(1);
+    await expect(managedOfferRow(page, offerA)).toHaveCount(1);
+    await expect(managedOfferRow(page, offerB)).toHaveCount(1);
 
     await db.auth.signOut();
   });

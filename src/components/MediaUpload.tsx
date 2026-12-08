@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
-
-const BUCKET = "event-offer-media";
+import { mediaPublicUrl, OFFER_MEDIA_BUCKET } from "../lib/offer-media";
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -42,10 +41,7 @@ export function MediaUpload({
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const canUpload = Boolean(db && ownerId && recordId);
-  const publicUrl =
-    value && db
-      ? db.storage.from(BUCKET).getPublicUrl(value).data.publicUrl
-      : "";
+  const publicUrl = mediaPublicUrl(value);
 
   async function handleFile(file: File | undefined) {
     if (!file || !db || !canUpload) return;
@@ -62,24 +58,28 @@ export function MediaUpload({
     setStatus("Uploading…");
     const path = `${ownerId}/${recordId}/cover.${ext}`;
     const { error } = await db.storage
-      .from(BUCKET)
+      .from(OFFER_MEDIA_BUCKET)
       .upload(path, file, { upsert: true, contentType: file.type });
-    setUploading(false);
     if (error) {
+      setUploading(false);
       setStatus(`Could not upload that photo. ${error.message}`);
       return;
     }
-    onChange(path);
     if (onPersist) {
       setStatus("Attaching photo…");
-      const persistError = await onPersist(path);
+      const persistError = await onPersist(path).catch(
+        () => "Please try again.",
+      );
       if (persistError) {
+        setUploading(false);
         setStatus(
           `Photo uploaded, but it could not be attached. ${persistError}`,
         );
         return;
       }
     }
+    onChange(path);
+    setUploading(false);
     setStatus("Photo uploaded and attached.");
   }
 

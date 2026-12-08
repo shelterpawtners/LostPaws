@@ -45,19 +45,24 @@ Future reviews should include text over imagery and gradients, color-independent
 
 Do not jump from requirements directly to finished pages. A compiling page is not a completed design. Reuse coherent components while keeping the primary audiences and purpose of each page visible.
 
+## Taglines
+
+Owner decision 2026-12-08 ([D-047](../DECISIONS.md)); these are the only approved lines:
+
+- ShelterPawtners: **Rewarding Adoption. Everyone Saves.** Copy near it must not imply guaranteed savings: mention participating businesses and offer terms.
+- RAVE Shelter: **RAVE Shelter — Rewarding Adoption with Vendor Exclusives**. The expansion is the descriptor line; there is no separate RAVE Shelter tagline for now.
+
+Avoid the word "Shop" in ShelterPawtners and RAVE Shelter messaging. D-047 lists the retired lines, and `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails if one reappears.
+
 ## RAVE Shelter brand
 
-RAVE Shelter means **Rewarding Adoption with Vendor Exclusives**.
-
-Approved tagline (2026-09-15 owner direction, supersedes the earlier "Deals for ravers" and "Rave with purpose. Shop with impact." taglines — owner does not want "Shop" used in ShelterPawtners/RAVE Shelter messaging where it can conflict with the shelter/adoption mission):
-
-> Rave with purpose. Browse with impact.
+RAVE Shelter means **Rewarding Adoption with Vendor Exclusives**. Its brand line is **RAVE Shelter — Rewarding Adoption with Vendor Exclusives** (see Taglines above).
 
 RAVE Shelter should bridge the ShelterPawtners iridescent purple, blue, and teal palette with the bolder music-community energy of LostPaws. It should feel mature, premium, energetic, and credible. Use original sound, connection, heart, shelter, exchange, or event geometry rather than cartoon animals or generic paw-print clip art.
 
 The complete lockup should support:
 
-- full logo with RAVE Shelter, expansion, and tagline;
+- full logo with RAVE Shelter and its expansion;
 - simplified horizontal website header;
 - compact marketplace and social mark;
 - one-color and high-contrast variants;

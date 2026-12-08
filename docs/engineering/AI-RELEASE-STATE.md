@@ -8,15 +8,15 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      docs/engineering/state/release-state.yaml. Regenerate with
      `node scripts/release-state.mjs generate`. -->
 
-STATUS: BLOCKED
-CURRENT_PHASE: Post-restart reconciliation (Issue #325); launch stabilization acceptance (#273/#283/#310) pending
-CURRENT_CHECKPOINT: Status reconciled 2026-12-02 against main 1354f785e1f76b18f58e356221d478155d0608e4; release acceptance is blocked. Owner-authorized packets are tracked in Issues and do not open the release gate. COMPLETED (merge or local evidence, not release acceptance): security fix #331 with advisory published (#325); AI governance #324 (#326); product regression fixes #335 (#327); project skills #337 and primary checkout sync (#336); owner-accepted local synthetic QA baseline (#330, local only). ACCEPTED: none for release -- #273 hosted chain, #283 hosted acceptance and owner phone review of #310 remain open. REVIEWED: Codex read-only #318 compatibility review complete under #316; #318 is open, unmerged and conflicting. HOSTED MIGRATION HISTORY: #318 records the persistence-recovery version in hosted history as 20260916091931 (repo file 20260916090000); 20260916135500 (#300) is reported applied by name with no hosted version recorded; reconcile privately before any apply and never replay historical migrations. HISTORICAL: the 2026-11-26 read-only checkpoint on #326 verified production at 126d05278eecc2329952871152b6c8b0fba7fa6c; it is not current deployment evidence.
-NEXT_CHECKPOINT: Owner decided 2026-12-02 to rerun the #283 offer path on current main as part of hosted acceptance. Owner approvals needed: one read-only hosted metadata pass for #316 before any #318 integration or hosted apply; a real authorized vendor account for the #283 rerun; and an isolated QA target for authenticated #273/#283 and the #310 phone check (synthetic records only in isolated QA). Establish hosted backup and restore before real customer data grows and finish the safety prerequisites tracked on #336. Production verification, hosted application and release approvals remain separate. Set no acceptance SHA from public smoke, local QA or documentation evidence. Set STATUS=READY_FOR_ACCEPTANCE, OWNER_DECISION_REQUIRED=NO, SAFE_TO_CONTINUE=YES only when the owner authorizes resumption on a GitHub Issue. The .github/agent-ops UAT queue is historical. Recover authorized work from the exact Issue and approval.
-OWNER_DECISION_REQUIRED: YES
-SAFE_TO_CONTINUE: NO
-ACCEPTED_CODE_SHA: NONE
-ACCEPTANCE_RUNTIME: OWNER_UAT_2026_09_15
-ACCEPTANCE_DEPLOYED_SHA: NONE
+STATUS: COMPLETE
+CURRENT_PHASE: R4 live on main and accepted by the founder; integration carries Directory Phase A (#433) and CX-04-07/B6 for the next release
+CURRENT_CHECKPOINT: R4 released 2026-12-07 on founder approval in chat (#325 comment 7468052176). Production database: 4 R4 migrations pushed (IF-05, D6, D5, D7), 97 local = 97 remote, Slice C left out. main 2ed60b7bae96343a9dd7ff3f7189b503e0ac18ed (merge of #432, release/r4 434264823abbb50b11e3a4ccf8678f9be40aba61), Vercel production deployed. Founder acceptance on the live site passed 2026-12-07 ('R4 accepted'). R3 is included in this accepted state. integration bba88dbec688cee90c99180a3fbeca99cd315d82 holds post-freeze work not in production.
+NEXT_CHECKPOINT: Plan the next release from integration (Directory Phase A #433, CX-04-07 #417-#420, B6 #421). Founder go/no-go is required for any production database push, main merge, live data writes, Supabase Pro before customer data, and the verified-savings and money gates.
+OWNER_DECISION_REQUIRED: NO
+SAFE_TO_CONTINUE: YES
+ACCEPTED_CODE_SHA: 2ed60b7bae96343a9dd7ff3f7189b503e0ac18ed
+ACCEPTANCE_RUNTIME: OWNER_UAT_2026_12_07_PRODUCTION
+ACCEPTANCE_DEPLOYED_SHA: 2ed60b7bae96343a9dd7ff3f7189b503e0ac18ed
 
 ## Contract
 

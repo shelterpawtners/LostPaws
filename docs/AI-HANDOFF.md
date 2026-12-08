@@ -5,15 +5,15 @@
 > This retained path preserves the same required fields for inbound compatibility;
 > it is not the human live-status authority.
 
-STATUS: BLOCKED
-CURRENT_PHASE: Post-restart reconciliation (Issue #325); launch stabilization acceptance (#273/#283/#310) pending
-CURRENT_CHECKPOINT: Status reconciled 2026-12-02 against main 1354f785e1f76b18f58e356221d478155d0608e4; release acceptance is blocked. Owner-authorized packets are tracked in Issues and do not open the release gate. COMPLETED (merge or local evidence, not release acceptance): security fix #331 with advisory published (#325); AI governance #324 (#326); product regression fixes #335 (#327); project skills #337 and primary checkout sync (#336); owner-accepted local synthetic QA baseline (#330, local only). ACCEPTED: none for release -- #273 hosted chain, #283 hosted acceptance and owner phone review of #310 remain open. REVIEWED: Codex read-only #318 compatibility review complete under #316; #318 is open, unmerged and conflicting. HOSTED MIGRATION HISTORY: #318 records the persistence-recovery version in hosted history as 20260916091931 (repo file 20260916090000); 20260916135500 (#300) is reported applied by name with no hosted version recorded; reconcile privately before any apply and never replay historical migrations. HISTORICAL: the 2026-11-26 read-only checkpoint on #326 verified production at 126d05278eecc2329952871152b6c8b0fba7fa6c; it is not current deployment evidence.
-NEXT_CHECKPOINT: Owner decided 2026-12-02 to rerun the #283 offer path on current main as part of hosted acceptance. Owner approvals needed: one read-only hosted metadata pass for #316 before any #318 integration or hosted apply; a real authorized vendor account for the #283 rerun; and an isolated QA target for authenticated #273/#283 and the #310 phone check (synthetic records only in isolated QA). Establish hosted backup and restore before real customer data grows and finish the safety prerequisites tracked on #336. Production verification, hosted application and release approvals remain separate. Set no acceptance SHA from public smoke, local QA or documentation evidence. Set STATUS=READY_FOR_ACCEPTANCE, OWNER_DECISION_REQUIRED=NO, SAFE_TO_CONTINUE=YES only when the owner authorizes resumption on a GitHub Issue. The .github/agent-ops UAT queue is historical. Recover authorized work from the exact Issue and approval.
-OWNER_DECISION_REQUIRED: YES
-SAFE_TO_CONTINUE: NO
-ACCEPTED_CODE_SHA: NONE
-ACCEPTANCE_RUNTIME: OWNER_UAT_2026_09_15
-ACCEPTANCE_DEPLOYED_SHA: NONE
+STATUS: COMPLETE
+CURRENT_PHASE: R4 live on main and accepted by the founder; integration carries Directory Phase A (#433) and CX-04-07/B6 for the next release
+CURRENT_CHECKPOINT: R4 released 2026-12-07 on founder approval in chat (#325 comment 7468052176). Production database: 4 R4 migrations pushed (IF-05, D6, D5, D7), 97 local = 97 remote, Slice C left out. main 2ed60b7bae96343a9dd7ff3f7189b503e0ac18ed (merge of #432, release/r4 434264823abbb50b11e3a4ccf8678f9be40aba61), Vercel production deployed. Founder acceptance on the live site passed 2026-12-07 ('R4 accepted'). R3 is included in this accepted state. integration bba88dbec688cee90c99180a3fbeca99cd315d82 holds post-freeze work not in production.
+NEXT_CHECKPOINT: Plan the next release from integration (Directory Phase A #433, CX-04-07 #417-#420, B6 #421). Founder go/no-go is required for any production database push, main merge, live data writes, Supabase Pro before customer data, and the verified-savings and money gates.
+OWNER_DECISION_REQUIRED: NO
+SAFE_TO_CONTINUE: YES
+ACCEPTED_CODE_SHA: 2ed60b7bae96343a9dd7ff3f7189b503e0ac18ed
+ACCEPTANCE_RUNTIME: OWNER_UAT_2026_12_07_PRODUCTION
+ACCEPTANCE_DEPLOYED_SHA: 2ed60b7bae96343a9dd7ff3f7189b503e0ac18ed
 
 ## Retained historical record
 
@@ -28,7 +28,7 @@ Branch: `feature/mobile-rave-lostpaws-claude`. Agent: Claude Code (sole active c
 
 Implemented:
 
-- RAVE Shelter renamed from "Rescue and Adoption Vendor Ecosystem" to **Rewarding Adoption with Vendor Exclusives**, with the tagline **"Rave with purpose. Shop with impact."** made prominent on `/rave`, `/lostpaws`, `/rave-vendors`, and home.
+- RAVE Shelter renamed from "Rescue and Adoption Vendor Ecosystem" to **Rewarding Adoption with Vendor Exclusives**, with a RAVE tagline (historical: that line was superseded on 2026-09-15 and retired on 2026-12-08; see [D-047](DECISIONS.md)) made prominent on `/rave`, `/lostpaws`, `/rave-vendors`, and home.
 - LostPaws corrected from a generic, reusable "music-community activation" (Issue #100/#125 framing, still present in the shipped copy despite being marked accepted) to a RAVE Shelter initiative reserved specifically for the Lost Lands / Excision festival family, in `RaveShelterMission.tsx`, `LostPawsActivation.tsx`, and home.
 - Soft-launch demand messaging ("right now, we need you to sign up and show demand...") added to the `/rave`, `/lostpaws`, and `/rave-vendors` heroes.
 - Updated the authoritative brand/content docs that still stated the old acronym/hierarchy (`BRAND-DESIGN-SYSTEM.md`, `CONTENT-STANDARDS.md`, `FESTIVAL-MVP-AND-VERIFICATION.md`, `PRODUCT-VISION.md`, `LOSTPAWS-RAVE-LANDING-DIRECTION.md`) so a future agent reading them won't reintroduce the superseded framing; marked `RAVE-SHELTER-LOSTPAWS-MISSION.md` superseded.
@@ -43,7 +43,7 @@ Tests run: `npm run typecheck`, `npm run build`, `npm test` (23 passed), `npx pl
 
 Also fixed `.github/workflows/github-pages-mvp-acceptance.yml`'s `public-release-matrix` job, which asserted the old "A RAVE Shelter activation" / "Bring the mission into the music community." / "Explore the LostPaws activation" copy this PR replaced; updated its assertions to match and confirmed the full PR #130 check suite is green (Persona QA Gate, Hosted QA Gate, Database QA Gate, CodeQL, public-release-matrix, etc.).
 
-Ran a live visual pass: built `dist/`, served it with `vite preview`, and screenshotted `/`, `/rave`, `/lostpaws`, and `/rave-vendors` at 390px width with Playwright. Copy, layout, and CTAs render correctly with no overflow. One finding, not fixed (approved brand asset, out of scope per the execution plan's "do not redraw logos" rule): `public/brand/rave-shelter-logo-static-v2.png` (used on `/rave`, `/lostpaws`, and reused as `rave-shelter-logo-animated-v2.gif` on `/rave-vendors`) has the superseded tagline **"Deals for ravers. Support for shelter pets."** baked into the image pixels, next to text that now correctly says "Rave with purpose. Shop with impact." Whoever owns brand assets should regenerate this logo lockup with the new tagline; recorded here rather than worked around.
+Ran a live visual pass: built `dist/`, served it with `vite preview`, and screenshotted `/`, `/rave`, `/lostpaws`, and `/rave-vendors` at 390px width with Playwright. Copy, layout, and CTAs render correctly with no overflow. One finding, not fixed (approved brand asset, out of scope per the execution plan's "do not redraw logos" rule): `public/brand/rave-shelter-logo-static-v2.png` (used on `/rave`, `/lostpaws`, and reused as `rave-shelter-logo-animated-v2.gif` on `/rave-vendors`) has a superseded tagline baked into the image pixels, next to page text that then carried a different RAVE tagline (historical: both lines are now retired; see [D-047](DECISIONS.md)) Whoever owns brand assets should regenerate this logo lockup with the new tagline; recorded here rather than worked around.
 
 ## Owner resume — 2026-09-12
 
