@@ -246,17 +246,6 @@
   box-shadow: 0 18px 42px #0610203b;
 }
 
-.marketplacePremium .marketOfferCard::before {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #8f6ad2, #68a6d9, #55c9bb);
-}
-
 .marketplacePremium .marketOfferCard-public_program::before {
   background: linear-gradient(90deg, #49a9bc, #52c8b4);
 }

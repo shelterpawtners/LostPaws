@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Outfit:wght@600;700&display=swap");
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "./design/tokens.css";
 :root {
   font-family: Manrope, system-ui, sans-serif;
   color: #17213a;
@@ -24,7 +25,7 @@
   --border: #dfe5ee;
   --focus: #14b8a6;
   --control-border: #9aa6ba;
-  --publish-gradient: linear-gradient(110deg, #7820ac, #3655bd, #0b736f);
+  --publish-gradient: var(--gradient-publish); /* legacy alias, R5 */
 }
 .appNav {
   display: flex;
@@ -137,9 +138,6 @@ header {
   font-family: Outfit;
   font-weight: 700;
   font-size: 1.2rem;
-  background: linear-gradient(90deg, #f3a8e5, #8fb9ff, #75e3d4);
-  color: transparent;
-  background-clip: text;
 }
 .brand img {
   width: 43px;
@@ -255,35 +253,11 @@ nav > a:not(.btn):hover {
 .btn:not(:disabled):hover {
   border-color: var(--muted);
 }
-.actionButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  min-height: 44px;
-}
-.actionButton .actionButtonIcon {
+/* Legacy icon sizing for hand-built buttons; Button sizes its own icons. */
+.actionButtonIcon {
   width: 1em;
   height: 1em;
   flex: none;
-}
-button.actionButton[data-action-variant="cancel"] {
-  border: 1px solid var(--error);
-  background: #fff2f0;
-  color: var(--error);
-}
-button.actionButton[data-action-variant="save"] {
-  border: 1px solid var(--success);
-  background: var(--success);
-  color: #fff;
-}
-button.actionButton[data-action-variant="publish"] {
-  border: 1px solid transparent;
-  background: var(--publish-gradient);
-  color: #fff;
-}
-button.actionButton[data-action-variant]:not(:disabled):hover {
-  filter: brightness(0.94);
 }
 .fieldHelp {
   display: inline-flex;
@@ -313,14 +287,19 @@ button.actionButton[data-action-variant]:not(:disabled):hover {
   background: #f0ecfb;
   color: var(--navy);
 }
+/*
+ * Google sign-in uses Google's light (neutral) button theme: white, dark
+ * text, grey control border. The old #4285f4 fill gave white text 3.56:1.
+ */
 .btn.google {
-  background: #4285f4;
-  color: #fff;
-  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border-control);
   box-shadow: none;
 }
-.btn.google:hover {
-  background: #3367d6;
+.btn.google:not(:disabled):hover {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-ink);
 }
 .full {
   width: 100%;
@@ -596,12 +575,6 @@ button.actionButton[data-action-variant]:not(:disabled):hover {
 }
 .raveHero h1 {
   font-size: clamp(3.4rem, 8vw, 7rem);
-}
-.raveHero h1 i {
-  font-style: normal;
-  background: linear-gradient(90deg, #ef5cbc, #a177ef, #4ac5cc);
-  color: transparent;
-  background-clip: text;
 }
 .raveHero p {
   color: #c1c9d8;

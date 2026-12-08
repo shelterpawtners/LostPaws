@@ -58,7 +58,7 @@ Recommended first content block after the banner:
 **RAVE Shelter**\
 Rewarding Adoption with Vendor Exclusives
 
-**Rave with purpose. Shop with impact.**
+(No separate RAVE Shelter tagline; see [D-047](../DECISIONS.md).)
 
 Explain in concise, factual language that LostPaws connects the festival community with participating vendors and current offers while supporting the broader ShelterPawtners shelter/adoption mission. Do not invent donation percentages, savings totals or OD-003 terms.
 

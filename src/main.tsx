@@ -127,6 +127,9 @@ import {
   AdminQaNavLink,
   QaBanner,
 } from "./components/AdminQaMode";
+import { BrandLockup } from "./design/ui";
+// Pilot page styles load after every other stylesheet so tokens win.
+import "./design/pilot.css";
 type Kind = "guardian" | "shelter" | "petbiz" | "rave_vendor";
 const choices: { kind: Kind; title: string; copy: string }[] = [
   {
@@ -285,7 +288,6 @@ function Header() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
-  const base = import.meta.env.BASE_URL;
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
   return (
     <header
@@ -311,14 +313,8 @@ function Header() {
       }}
     >
       <div className="shell head">
-        <Link className="brand" to="/">
-          <span className="u1BrandTile">
-            <img
-              src={`${base}brand/ShelterPawtners/shelterpawtners.png`}
-              alt=""
-            />
-          </span>
-          ShelterPawtners
+        <Link className="brand spBrandLink" to="/">
+          <BrandLockup tone="dark" size={40} />
         </Link>
         <button
           className="menu"

@@ -241,8 +241,9 @@ test("Offer business names link only to published profiles", async ({
   ).toHaveCount(0);
 
   await page.getByRole("link", { name: /Fern Pet Care savings/ }).click();
+  // The detail page leads with the business identity block (R5 design system).
   const detailLink = page
-    .locator(".marketProvider")
+    .locator(".marketDetailHead")
     .getByRole("link", { name: "Fern Pet Care" });
   await detailLink.click();
   await expect(page).toHaveURL(
