@@ -10,6 +10,8 @@ export type DirectoryPartner = {
   state: string | null;
   business_model: string;
   participation_state: string;
+  /** Storage path in `organization-assets`; see `businessLogoUrl`. */
+  logo_path: string | null;
 };
 
 export type DirectoryFilters = {
