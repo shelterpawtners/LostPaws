@@ -98,8 +98,46 @@
     0 0 0 2px var(--color-surface-inverse),
     0 0 0 4px var(--color-focus-inverse);
 }
+/*
+ * Semantic variants (R4 button meaning, #403). The leading element selector
+ * keeps them ahead of legacy page classes (.btn, .btn.quiet) while pages
+ * migrate, as the old ActionButton rules did. The ✓ and ✕ icons come from
+ * Button itself, so meaning never rests on colour alone.
+ */
+:is(button, a).sp-btn.sp-btn--save {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-on-action);
+}
+:is(button, a).sp-btn.sp-btn--save:hover {
+  background: var(--color-success-hover);
+  border-color: var(--color-success-hover);
+  color: var(--color-on-action);
+}
+:is(button, a).sp-btn.sp-btn--cancel {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+:is(button, a).sp-btn.sp-btn--cancel:hover {
+  background: var(--color-danger-bg-hover);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+:is(button, a).sp-btn.sp-btn--publish {
+  background: var(--gradient-publish);
+  border-color: transparent;
+  color: var(--color-on-action);
+}
+:is(button, a).sp-btn.sp-btn--publish:hover {
+  background: var(--gradient-publish-hover);
+  border-color: transparent;
+  color: var(--color-on-action);
+}
+
 .sp-btn[aria-disabled="true"],
-.sp-btn:disabled {
+.sp-btn:disabled,
+:is(button, a).sp-btn:is(:disabled, [aria-disabled="true"]) {
   background: var(--color-surface-sunken);
   border-color: var(--color-border);
   color: var(--color-ink-muted);

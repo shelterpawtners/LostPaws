@@ -1,25 +1,23 @@
-﻿import { Check, X } from "lucide-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Button } from "../design/ui/Button";
 
 type ActionVariant = "neutral" | "cancel" | "save" | "publish";
 
+/**
+ * RETIRING (R5, #442). Use `Button` from `src/design/ui` with
+ * `variant="save" | "cancel" | "publish" | "neutral"` instead.
+ *
+ * This adapter only keeps R4 call sites working while Codex migrates them
+ * (X1–X3): it keeps R4's `neutral` default and the `data-action-variant`
+ * hook that older specs read. Delete this file when nothing imports it.
+ */
 export function ActionButton({
   variant = "neutral",
-  className = "btn",
-  type = "button",
-  children,
   ...props
-}: ComponentProps<"button"> & { variant?: ActionVariant }) {
-  const Icon = variant === "cancel" ? X : variant === "save" ? Check : null;
-  return (
-    <button
-      {...props}
-      type={type}
-      className={`actionButton ${className}`}
-      data-action-variant={variant}
-    >
-      {Icon && <Icon className="actionButtonIcon" aria-hidden="true" />}
-      {children}
-    </button>
-  );
+}: Omit<ComponentProps<"button">, "ref" | "children" | "className"> & {
+  variant?: ActionVariant;
+  className?: string;
+  children: ReactNode;
+}) {
+  return <Button variant={variant} data-action-variant={variant} {...props} />;
 }

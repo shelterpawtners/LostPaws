@@ -96,6 +96,18 @@ components:
     rounded: "{rounded.pill}"
     padding: "12px 22px"
     height: "48px"
+  button-save:
+    backgroundColor: "{colors.success}"
+    textColor: "{colors.on-action}"
+    rounded: "{rounded.pill}"
+    padding: "12px 22px"
+    height: "48px"
+  button-cancel:
+    backgroundColor: "{colors.danger-bg}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.pill}"
+    padding: "12px 22px"
+    height: "48px"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -219,7 +231,7 @@ Radius 6px (inputs inside dense UI), 10px (fields, small cards), 16px (cards), 2
 
 Reusable primitives live in [`src/design/ui/`](src/design/ui/) and are styled only from tokens in [`src/design/ui/primitives.css`](src/design/ui/primitives.css). The stylesheet uses `sp-` class names rather than Tailwind utilities because the legacy unlayered global rules (`label`, `input`, `header`, `nav`) would otherwise override utilities.
 
-- **Button** (`primary`, `secondary`, `ghost`; `md` 48px, `sm` 40px): pill, Label type, 2px focus ring with a 2px offset. Disabled buttons keep AA text and show `not-allowed`. Renders an `<a>`/`Link` when given `to`/`href`.
+- **Button** (`primary`, `secondary`, `ghost`, plus the R4 semantic `save`, `cancel`, `publish`, `neutral`; `md` 48px, `sm` 40px): pill, Label type, 2px focus ring with a 2px offset. Disabled buttons keep AA text and show `not-allowed`. Renders an `<a>`/`Link` when given `to`/`href`. It is the only button: `src/components/ActionButton.tsx` is a retiring adapter. See the Primitives contract below.
 - **Card**: Paper, Hairline border, 16px radius, `sm` shadow; `interactive` lifts to `md` on hover and focus-within. Never nest cards.
 - **Field** (label, help, error): visible label above the control, help text in Tagline Slate, error in danger with an icon, linked through `aria-describedby` and `aria-invalid`.
 - **Badge** (`neutral`, `success`, `warning`, `danger`, `info`, `brand`): pill, tint plus text colour, optional leading icon.
@@ -229,6 +241,60 @@ Reusable primitives live in [`src/design/ui/`](src/design/ui/) and are styled on
 - **BrandLockup**: an inline SVG house mark with `sp-logo-hover` (the roof lifts on hover and keyboard focus) plus the outlined wordmark. A-mark only under 640px. The tagline is never inside the header logo.
 - **LoadingSpinner**: `sp-anim-07`, shown only after 300ms, with `role="status"` and a visible or screen-reader label.
 - **BrandDepth**: a typed React port of `sp-depth.js` (dimensional sway). It uses no globals and holds a static pose under reduced motion.
+
+## Primitives contract
+
+The rules every page migration follows (R5, [#442](https://github.com/shelterpawtners/lostpaws/issues/442)). Import from `src/design/ui` (`import { Button, Card } from "../design/ui"`). Need something this table does not cover? Comment `PRIMITIVE REQUEST` on #442, style the page meanwhile with token variables in page-local CSS, and keep going. Never add hex values, new radii or new font sizes to page CSS.
+
+### Button: choosing a variant
+
+Pick by what the click does, not by how important the screen feels. One `primary` or `publish` per view.
+
+| Variant     | Looks                                       | Use for                                                                                                           | Never for                                                    |
+| ----------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `primary`   | Porch Violet fill                           | The one main forward step on a view: browse, continue, get my code, sign in                                       | Saving a form (use `save`), destructive or "go live" commits |
+| `secondary` | White, grey control border                  | Every other action beside a primary: back, view details, filters                                                  | The main action                                              |
+| `neutral`   | Same as `secondary`                         | R4's name for `secondary`; accepted so migrated call sites keep their meaning. Prefer `secondary` in new code     |                                                              |
+| `ghost`     | Link-coloured text, no border               | Low-weight inline actions in dense rows: edit, show more, clear                                                   | Anything a Guardian must find to finish a task               |
+| `save`      | Success green fill, ✓ icon                  | Stores the user's edits and keeps them on the page: save profile, save draft, save details                        | Publishing, claiming, navigation                             |
+| `cancel`    | Danger tint, danger border and text, ✕ icon | Abandon or close without saving, decline, withdraw a pending item                                                 | Irreversible deletion without a confirm step                 |
+| `publish`   | Publish gradient, white text                | High-impact commits others will see: publish offer, go live, publish profile, retire an offer, confirm redemption | Ordinary saves or navigation. At most one per view           |
+
+Rules:
+
+- `save` and `cancel` render their ✓/✕ icon themselves. Do not add another icon; meaning never rests on colour alone.
+- Pair `save` + `cancel` in forms (`save` first in reading order). Put `publish` last in an action row.
+- Disabled buttons of every variant share one look (sunken fill, muted text). Explain why next to the button when it is not obvious.
+- Do not pass legacy classes (`btn`, `btn quiet`, `btn primary`, `marketButton*`) to `Button`; delete the page rule instead. The semantic variants win over legacy classes only as a migration safety net.
+
+### Button props
+
+| Prop        | Type                                                                                | Default   | Notes                                                                 |
+| ----------- | ----------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------- |
+| `variant`   | `primary` \| `secondary` \| `ghost` \| `save` \| `cancel` \| `publish` \| `neutral` | `primary` | See the table above                                                   |
+| `size`      | `md` \| `sm`                                                                        | `md`      | `md` 48px tall. `sm` 40px, only in dense rows and tables              |
+| `block`     | `boolean`                                                                           | `false`   | Full width, for phone-width forms and sticky actions                  |
+| `to`        | `string`                                                                            |           | Renders a router `Link` (internal navigation)                         |
+| `href`      | `string`                                                                            |           | Renders an `<a>` (external or download)                               |
+| `type`      | `button` \| `submit` \| `reset`                                                     | `button`  | Forms must pass `type="submit"` explicitly                            |
+| `className` | `string`                                                                            |           | Layout only (margins, grid placement). Never colour, border or radius |
+| other       | native button or anchor attributes                                                  |           | `disabled`, `onClick`, `aria-*`, `data-*` pass through                |
+
+`buttonClass({ variant, size, block })` returns the same classes for the rare element that cannot be a `Button` (a `<label>` for a file input).
+
+### Other primitives
+
+| Component                                 | Props                                                                                 | When to use                                                                                                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Card`                                    | `as` (`div` \| `article` \| `section` \| `aside` \| `li`), `interactive`, `flush`     | A self-contained item in a list or grid: an offer, a pet, a claim. `interactive` when the whole card is a link target. `flush` removes padding for media-first cards. Never nest cards; never use a card as page structure |
+| `Field`                                   | `label` (required), `help`, `error`, `className`; one control as its child            | Every form input, select and textarea. It wires `id`, `aria-describedby` and `aria-invalid`; do not hand-build labels                                                                                                      |
+| `Badge`                                   | `tone` (`neutral` \| `success` \| `warning` \| `danger` \| `info` \| `brand`), `icon` | Short status words: Published, Draft, Claimed, Expired. Always a word, never colour alone. Not for buttons or filters                                                                                                      |
+| `PageHeader`                              | `title` (required), `lead`, `actions`, `before`, `titleId`                            | The h1 block of every page. One per page. No eyebrow above the title                                                                                                                                                       |
+| `Section`                                 | `tone` (`default` \| `subtle`), `contained`                                           | Vertical rhythm between page bands; `subtle` for an alternate band                                                                                                                                                         |
+| `EmptyState`                              | `title` (required), `children` (one sentence), `action`, `art`, `headingLevel`        | No data yet, no results, or nothing claimed. One action. `art={<BreathingMarkArt />}` only on Marketplace-side empty states                                                                                                |
+| `LoadingSpinner`                          | `label`, `visibleLabel`, `delayMs` (300), `center`                                    | Waits over 300ms.                                                                                                                                                                                                          |
+| `BrandMark` / `BrandLockup` / `PoweredBy` | see source                                                                            | Brand placement rules below. `PoweredBy` sits under business-led offer and profile content                                                                                                                                 |
+| `BrandDepth`                              | `intensity`, `label`                                                                  | Home hero only                                                                                                                                                                                                             |
 
 ## Brand placement
 

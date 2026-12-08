@@ -61,10 +61,12 @@
   /* Status (PROVISIONAL). Text colour passes AA on white and on its tint. */
   --color-success: #0a7861; /* 5.42:1 on white, 4.87:1 on its tint; from paw green */
   --color-success-bg: #e7f6f1;
+  --color-success-hover: #075c4a; /* 7.96:1; save button hover */
   --color-warning: #8a5300; /* 6.33:1 on white, 5.81:1 on its tint */
   --color-warning-bg: #fff4e0;
   --color-danger: #b42318; /* 6.57:1 on white, 5.75:1 on its tint */
   --color-danger-bg: #fdeceb;
+  --color-danger-bg-hover: #f9d9d6; /* danger text 5.0:1 on it; cancel button hover */
   --color-info: #20709b; /* 5.45:1 on white, 4.84:1 on its tint; from blue */
   --color-info-bg: #e8f3fa;
   --color-accent: #b537b7; /* 5.01:1; from magenta, text-safe */
@@ -137,6 +139,13 @@
     #9b6bd8 78%,
     #cf4ed0 100%
   );
+  /*
+   * Publish (R4 #403, PROVISIONAL): the one gradient that carries text, kept
+   * dark enough that white passes AA on every stop (8.1, 6.6, 5.7 :1). Only
+   * for high-impact commits: publish, go live, retire.
+   */
+  --gradient-publish: linear-gradient(110deg, #7820ac, #3655bd, #0b736f);
+  --gradient-publish-hover: linear-gradient(110deg, #631a8e, #2b459c, #08605c);
   --gradient-paw: linear-gradient(
     180deg,
     #a954f2 0%,

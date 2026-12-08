@@ -3,9 +3,18 @@ import type {
   ButtonHTMLAttributes,
   ReactNode,
 } from "react";
+import { Check, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
-type Variant = "primary" | "secondary" | "ghost";
+/**
+ * Layout variants: `primary` (one per view), `secondary`, `ghost`.
+ * Semantic variants carry the R4 button meaning (#403): `save` green with ✓,
+ * `cancel` red tint with ✕, `publish` gradient for high-impact commits only,
+ * `neutral` (R4's name for `secondary`). See DESIGN.md "Primitives contract".
+ */
+export type ButtonVariant =
+  "primary" | "secondary" | "ghost" | "save" | "cancel" | "publish" | "neutral";
+type Variant = ButtonVariant;
 type Size = "md" | "sm";
 
 type Common = {
@@ -45,7 +54,7 @@ export function buttonClass({
 }: Pick<Common, "variant" | "size" | "block" | "className">) {
   return [
     "sp-btn",
-    `sp-btn--${variant}`,
+    `sp-btn--${variant === "neutral" ? "secondary" : variant}`,
     size === "sm" && "sp-btn--sm",
     block && "sp-btn--block",
     className,
@@ -54,10 +63,23 @@ export function buttonClass({
     .join(" ");
 }
 
+/** The ✓ and ✕ that make save and cancel recognisable without colour. */
+function VariantIcon({ variant }: { variant?: Variant }) {
+  if (variant === "save") return <Check aria-hidden="true" />;
+  if (variant === "cancel") return <X aria-hidden="true" />;
+  return null;
+}
+
 /** Pill button. Renders a router Link with `to`, an anchor with `href`, otherwise a button. */
 export function Button(props: ButtonProps) {
-  const { variant, size, block, className, children, ...rest } = props;
+  const { variant, size, block, className, children: label, ...rest } = props;
   const cls = buttonClass({ variant, size, block, className });
+  const children = (
+    <>
+      <VariantIcon variant={variant} />
+      {label}
+    </>
+  );
   if (rest.to !== undefined) {
     const { to, ...anchor } = rest as Omit<AsLink, keyof Common>;
     return (
