@@ -22,7 +22,9 @@ async function expectDarkShell(page: Page) {
   const nav = header.getByRole("navigation", { name: "Primary navigation" });
   await expect(header).toBeVisible();
   await expect(header).toHaveCSS("background-color", "rgb(11, 20, 38)");
-  await expect(header).toHaveCSS("background-image", /linear-gradient/);
+  // R5: the approved dark header is flat Night Navy; iridescence belongs to
+  // the mark. A gradient here means the legacy header rule won the cascade.
+  await expect(header).toHaveCSS("background-image", "none");
   await expect(nav.getByRole("link", { name: "Marketplace" })).toHaveCSS(
     "color", "rgb(245, 247, 255)",
   );
