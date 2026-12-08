@@ -25,8 +25,8 @@ export function RaveShelterMission({
     return <LostPawsActivation session={session} authLoading={authLoading} />;
 
   const base = import.meta.env.BASE_URL;
-  // Mark-only lockup: the full lockup bakes in the tagline, which the h1
-  // already says, so the hero would print the same sentence twice.
+  // Mark-only lockup: the full lockup bakes in a retired tagline (D-047),
+  // and the h1 already states the brand line.
   const raveLogo = `${base}brand/RAVE Shelter/rave-shelter-logo-mark.svg`;
 
   return (
@@ -34,11 +34,9 @@ export function RaveShelterMission({
       <section className="rsmHero" aria-labelledby="rsm-title">
         <div className="rsmWrap rsmHeroGrid">
           <div className="rsmHeroCopy">
-            <p className="rsmEyebrow">
-              RAVE Shelter — Rewarding Adoption with Vendor Exclusives
-            </p>
             <h1 id="rsm-title">
-              Rave with purpose. <span>Browse with impact.</span>
+              RAVE Shelter{" "}
+              <span>— Rewarding Adoption with Vendor Exclusives</span>
             </h1>
             <p className="rsmLead">
               Festival gear, art, and everyday finds from vendors who put part
