@@ -618,6 +618,137 @@ export type Database = {
           },
         ]
       }
+      community_program_stewardships: {
+        Row: {
+          created_at: string
+          end_reason: string | null
+          ended_at: string | null
+          ended_by: string | null
+          granted_by: string | null
+          id: string
+          program_organization_id: string
+          public_credit: string
+          starts_at: string
+          status: string
+          steward_organization_id: string | null
+          steward_user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          granted_by?: string | null
+          id?: string
+          program_organization_id: string
+          public_credit: string
+          starts_at?: string
+          status?: string
+          steward_organization_id?: string | null
+          steward_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          granted_by?: string | null
+          id?: string
+          program_organization_id?: string
+          public_credit?: string
+          starts_at?: string
+          status?: string
+          steward_organization_id?: string | null
+          steward_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_program_stewardships_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_program_stewardships_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_program_stewardships_program_organization_id_fkey"
+            columns: ["program_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_program_stewardships_steward_organization_id_fkey"
+            columns: ["steward_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_program_stewardships_steward_user_id_fkey"
+            columns: ["steward_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_programs: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          organization_id: string | null
+          service_city: string
+          service_postal_codes: string[]
+          service_state: string
+          slug: string
+          status: string
+          summary: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          organization_id?: string | null
+          service_city: string
+          service_postal_codes?: string[]
+          service_state: string
+          slug: string
+          status?: string
+          summary: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string | null
+          service_city?: string
+          service_postal_codes?: string[]
+          service_state?: string
+          slug?: string
+          status?: string
+          summary?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_programs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -2871,6 +3002,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "organization_access_requests_directory_listing_id_fkey"
+            columns: ["directory_listing_id"]
+            isOneToOne: false
+            referencedRelation: "organization_directory_listings"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "organization_access_requests_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
@@ -3126,6 +3264,7 @@ export type Database = {
           listing_status?: string
           longitude?: number | null
           merged_into_listing_id?: string | null
+          normalized_name?: string | null
           organization_id?: string | null
           organization_type_code: string
           postal_code?: string | null
@@ -3154,6 +3293,7 @@ export type Database = {
           listing_status?: string
           longitude?: number | null
           merged_into_listing_id?: string | null
+          normalized_name?: string | null
           organization_id?: string | null
           organization_type_code?: string
           postal_code?: string | null
@@ -3686,6 +3826,7 @@ export type Database = {
           created_by: string
           ends_at: string | null
           id: string
+          initiated_by_side: string | null
           notes: string | null
           relationship_type_code: string
           source_organization_id: string
@@ -3698,6 +3839,7 @@ export type Database = {
           created_by: string
           ends_at?: string | null
           id?: string
+          initiated_by_side?: string | null
           notes?: string | null
           relationship_type_code: string
           source_organization_id: string
@@ -3710,6 +3852,7 @@ export type Database = {
           created_by?: string
           ends_at?: string | null
           id?: string
+          initiated_by_side?: string | null
           notes?: string | null
           relationship_type_code?: string
           source_organization_id?: string
@@ -7046,6 +7189,7 @@ export type Database = {
           p_requester_phone?: string
         }
         Returns: {
+          cancelled_by_requester_at: string | null
           closed_at: string | null
           contacted_at: string | null
           created_at: string
@@ -7088,9 +7232,28 @@ export type Database = {
           version_number: number
         }[]
       }
+      decide_community_participation: {
+        Args: {
+          p_decision: string
+          p_reason?: string
+          p_relationship_id: string
+        }
+        Returns: {
+          changed: boolean
+          relationship_id: string
+          status: string
+        }[]
+      }
       decline_guardianship_invitation: {
         Args: { p_token: string }
         Returns: string
+      }
+      end_community_program_stewardship: {
+        Args: { p_reason?: string; p_stewardship_id: string }
+        Returns: {
+          changed: boolean
+          stewardship_id: string
+        }[]
       }
       end_guardianship: {
         Args: { p_guardianship_id: string; p_reason?: string }
@@ -7110,6 +7273,15 @@ export type Database = {
           role: string
           website_url: string
         }[]
+      }
+      grant_community_program_stewardship: {
+        Args: {
+          p_program_id: string
+          p_public_credit: string
+          p_steward_organization_id?: string
+          p_steward_user_id: string
+        }
+        Returns: string
       }
       guardian_activity_feed: {
         Args: { p_limit?: number }
@@ -7135,6 +7307,18 @@ export type Database = {
           invitation_kind: string
           pet_name: string
           pet_species: string
+        }[]
+      }
+      invite_community_participant: {
+        Args: {
+          p_message?: string
+          p_organization_id: string
+          p_program_id: string
+        }
+        Returns: {
+          changed: boolean
+          relationship_id: string
+          status: string
         }[]
       }
       issue_adoption_verification_token: {
@@ -7280,6 +7464,38 @@ export type Database = {
           ready: boolean
         }[]
       }
+      provision_community_program: { Args: { p_slug: string }; Returns: string }
+      public_community_participants: {
+        Args: { p_market_side?: string; p_program_id: string }
+        Returns: {
+          business_name: string
+          city: string
+          has_live_offers: boolean
+          has_public_profile: boolean
+          logo_path: string
+          organization_id: string
+          organization_type: string
+          participating_since: string
+          state_province: string
+        }[]
+      }
+      public_community_programs: {
+        Args: { p_slug?: string }
+        Returns: {
+          city: string
+          name: string
+          operated_by: string
+          postal_codes: string[]
+          program_id: string
+          slug: string
+          state_province: string
+          steward_credit: string
+          steward_has_public_profile: boolean
+          steward_organization_id: string
+          steward_since: string
+          summary: string
+        }[]
+      }
       public_directory_listings: {
         Args: {
           p_category?: string
@@ -7347,6 +7563,7 @@ export type Database = {
       }
       public_structured_offers: {
         Args: {
+          p_community_id?: string
           p_event_id?: string
           p_market_side?: string
           p_organization_id?: string
@@ -7452,6 +7669,18 @@ export type Database = {
           p_shelter_website_or_social?: string
         }
         Returns: string
+      }
+      request_community_participation: {
+        Args: {
+          p_message?: string
+          p_organization_id: string
+          p_program_id: string
+        }
+        Returns: {
+          changed: boolean
+          relationship_id: string
+          status: string
+        }[]
       }
       respond_to_adoption_verification: {
         Args: {
@@ -7814,7 +8043,12 @@ export type Database = {
       }
     }
     Enums: {
-      organization_type: "shelter" | "rescue" | "pet_business" | "rave_vendor"
+      organization_type:
+        | "shelter"
+        | "rescue"
+        | "pet_business"
+        | "rave_vendor"
+        | "community_program"
       participant_type:
         | "guardian"
         | "shelter"
@@ -7967,7 +8201,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      organization_type: ["shelter", "rescue", "pet_business", "rave_vendor"],
+      organization_type: [
+        "shelter",
+        "rescue",
+        "pet_business",
+        "rave_vendor",
+        "community_program",
+      ],
       participant_type: [
         "guardian",
         "shelter",

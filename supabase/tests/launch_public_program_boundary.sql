@@ -57,7 +57,7 @@ select is(
   'public programs are not in the public Marketplace list'
 );
 select ok(
-  has_function_privilege('anon','public.public_structured_offers(uuid,text,uuid)','EXECUTE'),
+  has_function_privilege('anon','public.public_structured_offers(uuid,text,uuid,uuid)','EXECUTE'),
   'anonymous users retain read access to the public Marketplace RPC'
 );
 
