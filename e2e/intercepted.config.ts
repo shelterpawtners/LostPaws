@@ -17,6 +17,7 @@ export default defineConfig({
   testDir: ".",
   testMatch: [
     "issue-327-form-submit-guards.spec.ts",
+    "directory-claims.spec.ts",
     "if05-eligibility.spec.ts",
     "issue-310-vendor-follow-ups.spec.ts",
     "issue-310-a11y-passport.spec.ts",
@@ -29,6 +30,7 @@ export default defineConfig({
     "r4-responsive-layout.spec.ts",
     "r5-responsive-evidence.spec.ts",
     "directory-phase-a.spec.ts",
+    "royal-oak-locals.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

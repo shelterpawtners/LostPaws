@@ -1,3 +1,4 @@
+import { Button, PageHeader } from "../design/ui";
 import { ArrowRight } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -12,20 +13,18 @@ export function ParticipationPages() {
   if (!persona) {
     return (
       <div className="shell participationPage">
-        <div className="participationHero">
-          <h1>Ways to participate</h1>
-          <p className="lead">
-            Find where you can help support shelter adoption and lifelong pet
-            care.
-          </p>
-        </div>
+        <PageHeader
+          className="participationHero"
+          title="Ways to participate"
+          lead="Find where you can help support shelter adoption and lifelong pet care."
+        />
         <ul className="participationDirectory">
           {participationPages.map(({ slug, audience }) => (
             <li key={slug}>
-              <Link to={`/participate/${slug}`}>
+              <Button variant="secondary" block to={`/participate/${slug}`}>
                 <span>{audience}</span>
                 <ArrowRight aria-hidden="true" />
-              </Link>
+              </Button>
             </li>
           ))}
         </ul>
@@ -41,11 +40,12 @@ export function ParticipationPages() {
       <Link className="participationBack" to="/participate">
         All ways to participate
       </Link>
-      <div className="participationHero">
-        <p className="eyebrow">{page.audience}</p>
-        <h1>{page.heading}</h1>
-        <p className="lead">{page.summary}</p>
-      </div>
+      <PageHeader
+        className="participationHero"
+        title={page.heading}
+        lead={page.summary}
+      />
+      <p className="participationAudience">{page.audience}</p>
       <section
         className="participationSteps"
         aria-labelledby="participation-steps"
@@ -56,9 +56,7 @@ export function ParticipationPages() {
             <li key={step}>{step}</li>
           ))}
         </ul>
-        <Link className="btn" to={page.action.to}>
-          {page.action.label}
-        </Link>
+        <Button to={page.action.to}>{page.action.label}</Button>
       </section>
     </article>
   );

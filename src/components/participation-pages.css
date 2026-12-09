@@ -4,21 +4,11 @@
 }
 
 .participationHero {
-  border-radius: 1.5rem;
+  border-radius: var(--radius-xl);
   padding: clamp(1.25rem, 5vw, 3rem);
-  background: #eeeaf9;
+  background: var(--color-surface-subtle);
 }
 
-.participationHero h1 {
-  max-width: 19ch;
-  margin-block: 0.5rem;
-  font:
-    700 clamp(2rem, 5vw, 3.5rem)/1.1 Outfit,
-    system-ui,
-    sans-serif;
-}
-
-.participationHero .lead,
 .participationSteps {
   max-width: 65ch;
 }
@@ -31,16 +21,8 @@
 }
 
 .participationDirectory a {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--control-border);
-  border-radius: 0.75rem;
-  font-weight: 700;
+  text-align: start;
 }
 
 .participationDirectory svg {
@@ -64,7 +46,7 @@
 }
 
 .participationPage a:focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -78,4 +60,8 @@
   .participationDirectory {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.participationAudience {
+  color: var(--color-ink-muted);
 }
