@@ -42,6 +42,11 @@ const batches = {
         ).toBeVisible();
         const roles = page.getByRole("navigation", { name: "Your roles" });
         await expect(roles).toBeVisible();
+        const addRole = roles.getByText("Add another role", { exact: true });
+        await expect(addRole).toBeVisible();
+        expect((await addRole.boundingBox())!.height).toBeGreaterThanOrEqual(
+          44,
+        );
         const intro = page
           .getByRole("heading", { level: 1, name: /^Welcome,/ })
           .locator("..");
