@@ -84,7 +84,9 @@ export function DirectoryListings() {
         lead="Search public listings for businesses and services. A listing does not imply a partnership or endorsement."
       />
       <p>
-        <Link to="/directory">Browse published partner profiles</Link>
+        <Link className="dirListingNavigation" to="/directory">
+          Browse published partner profiles
+        </Link>
       </p>
       <form className="dirListingFilters" onSubmit={search}>
         <Field label="Name">

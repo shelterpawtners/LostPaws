@@ -265,7 +265,9 @@ function PublishedPartnerDirectory() {
       </div>
 
       <p>
-        <Link to="/directory?browse=listings">Browse directory listings</Link>
+        <Link className="dirListingNavigation" to="/directory?browse=listings">
+          Browse directory listings
+        </Link>
       </p>
       <div className="dirToolbar">
         <label className="dirSearch">

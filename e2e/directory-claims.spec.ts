@@ -49,6 +49,10 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       { mockPasswordSignIn: true },
     );
     await page.goto(path);
+    const returnLink = await page
+      .getByRole("link", { name: "Browse published partner profiles" })
+      .boundingBox();
+    expect(returnLink?.height).toBeGreaterThanOrEqual(44);
     const claim = page.getByRole("button", { name: "Claim Fern Pet Services" });
     await claim.focus();
     await page.keyboard.press("Enter");

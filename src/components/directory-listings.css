@@ -1,3 +1,11 @@
+.dirListingNavigation {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .dirListingFilters,
 .dirClaimForm {
   display: grid;
