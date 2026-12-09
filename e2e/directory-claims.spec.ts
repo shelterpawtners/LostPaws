@@ -343,6 +343,7 @@ for (const scenario of [
         body: await page.screenshot({ fullPage: true }),
         contentType: "image/png",
       });
+      await code.fill("012345");
       await code.press("Enter");
       if (scenario.result === "approved") {
         await expect(

@@ -205,7 +205,7 @@ export function DirectoryListingClaim({
         </>
       ) : listing.listing_status === "claimed" ||
         latest?.status === "approved" ? (
-        <p>
+        <p role="status">
           {latest?.status === "approved"
             ? messages.approved
             : rejectionMessages.already_claimed}
