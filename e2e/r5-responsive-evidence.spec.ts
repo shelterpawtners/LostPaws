@@ -1,0 +1,282 @@
+﻿import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { MOCK_ORIGIN } from "./helpers/intercepted-backend";
+import {
+  blocked,
+  json,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
+import { installDirectoryFixtures } from "./helpers/directory-fixtures";
+import {
+  installFixtures,
+  offerPath,
+  offerTitle,
+  pet,
+} from "./helpers/r4-responsive-fixtures";
+
+// Run a batch with --grep @x1 (Guardian), @x2 (Partner), or @x3 (public):
+// npx playwright test -c e2e/intercepted.config.ts r5-responsive-evidence.spec.ts --grep @x1
+const widths = [360, 390, 768, 1024, 1280, 1440];
+const petPath = `/pets/${pet.id}`;
+
+type Screen = {
+  id: string;
+  path: string;
+  ready: (page: Page) => Promise<void>;
+};
+
+function heading(page: Page, name: string | RegExp) {
+  return expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+const batches = {
+  "@x1": [
+    {
+      id: "guardian-dashboard",
+      path: "/dashboard",
+      ready: (page) =>
+        expect(
+          page.getByRole("link", { name: `Open ${pet.name}` }),
+        ).toBeVisible(),
+    },
+    {
+      id: "guardian-account",
+      path: "/dashboard",
+      ready: async (page) => {
+        await expect(
+          page.getByRole("link", { name: `Open ${pet.name}` }),
+        ).toBeVisible();
+        const mobileMenu = page.getByRole("button", { name: "Open menu" });
+        if (await mobileMenu.isVisible()) await mobileMenu.press("Enter");
+        await page.getByLabel("Open account menu").press("Enter");
+        await expect(page.getByText("ShelterPawtners account")).toBeVisible();
+      },
+    },
+    { id: "pawsport", path: petPath, ready: (page) => heading(page, pet.name) },
+    {
+      id: "offer-as-claimed",
+      path: petPath,
+      ready: async (page) => {
+        await page.getByText("As claimed", { exact: true }).press("Enter");
+        await expect(page.getByText("Original terms apply.")).toBeVisible();
+      },
+    },
+    {
+      id: "add-pet",
+      path: "/pets/new",
+      ready: async (page) => {
+        await expect(page).toHaveURL(/\/onboarding\/guardian$/);
+        await expect(page.getByLabel("Pet name")).toBeEditable();
+      },
+    },
+    {
+      id: "private-claim-code",
+      path: offerPath,
+      ready: async (page) => {
+        await heading(page, offerTitle);
+        await page.getByRole("button", { name: "Get my code" }).press("Enter");
+        await expect(
+          page.getByRole("heading", { name: "Your private code" }),
+        ).toBeFocused();
+      },
+    },
+  ],
+  "@x2": [
+    {
+      id: "partner-profile",
+      path: "/business",
+      ready: (page) =>
+        expect(page.getByLabel("Public description")).toBeEditable(),
+    },
+    {
+      id: "manage-offers",
+      path: "/partner/offers",
+      ready: (page) =>
+        expect(
+          page.getByRole("button", { name: "Create structured offer" }),
+        ).toBeVisible(),
+    },
+    {
+      id: "offer-builder",
+      path: "/partner/offers",
+      ready: async (page) => {
+        await page
+          .getByRole("button", { name: "Create structured offer" })
+          .press("Enter");
+        await expect(
+          page.getByRole("heading", { name: "Benefits and eligibility" }),
+        ).toBeVisible();
+      },
+    },
+    {
+      id: "validated-redemption",
+      path: "/redeem",
+      ready: async (page) => {
+        const code = page.getByRole("textbox", {
+          name: "Manual redemption code",
+        });
+        await code.fill("K7QF-9M2X");
+        await code.press("Enter");
+        await expect(
+          page.getByRole("button", { name: "Confirm utilization" }),
+        ).toBeVisible();
+      },
+    },
+  ],
+  "@x3": [
+    {
+      id: "ecosystem",
+      path: "/ecosystem",
+      ready: (page) => heading(page, "Make shelter adoption easier to choose."),
+    },
+    {
+      id: "participate",
+      path: "/participate",
+      ready: (page) => heading(page, "Ways to participate"),
+    },
+    {
+      id: "guardian-participation",
+      path: "/participate/guardians",
+      ready: (page) => heading(page, "Give your pet’s history a home"),
+    },
+    {
+      id: "adoption-savings",
+      path: "/learn/adoption-savings",
+      ready: (page) => heading(page, "Adoption savings calculator"),
+    },
+    {
+      id: "royal-oak",
+      path: "/royal-oak",
+      ready: (page) => heading(page, "Royal Oak Locals"),
+    },
+    {
+      id: "royal-oak-shelter",
+      path: "/royal-oak/animal-shelter",
+      ready: (page) => heading(page, "Royal Oak Animal Shelter"),
+    },
+    {
+      id: "directory",
+      path: "/directory",
+      ready: (page) =>
+        expect(page.getByRole("link", { name: "Fern Pet Care" })).toBeVisible(),
+    },
+    {
+      id: "support",
+      path: "/support",
+      ready: (page) => heading(page, "How can we help?"),
+    },
+    {
+      id: "rave",
+      path: "/rave",
+      ready: (page) =>
+        expect(
+          page.getByRole("link", { name: "Browse RAVE offers" }),
+        ).toBeVisible(),
+    },
+    {
+      id: "login",
+      path: "/login",
+      ready: (page) => heading(page, "Sign in to ShelterPawtners"),
+    },
+    {
+      id: "register",
+      path: "/register?type=guardian",
+      ready: (page) => heading(page, "Tell us about your pet"),
+    },
+  ],
+} satisfies Record<string, Screen[]>;
+
+async function installClaimHistory(page: Page) {
+  await page.route(
+    `${MOCK_ORIGIN}/rest/v1/rpc/offer_claim_details`,
+    async (route) => {
+      // Let the context fixture answer CORS preflight.
+      if (route.request().method() !== "POST") return route.fallback();
+      await json(route, [
+        {
+          claim_id: "r5-evidence-claim",
+          pet_id: pet.id,
+          pet_name: pet.name,
+          offer_title: offerTitle,
+          claimed_at: "2026-12-06T12:00:00Z",
+          status: "claimed",
+          offer_terms: "Original terms apply.",
+          offer_open_ended: true,
+          tier_applied: "standard",
+          benefit: { kind: "percent_off", percent_bps: 1000 },
+        },
+      ]);
+    },
+  );
+}
+
+test.describe.configure({ mode: "parallel" });
+test.beforeEach(() => {
+  requireInterceptedConfig();
+  resetBlocked();
+});
+test.afterEach(() => expect(blocked).toEqual([]));
+
+for (const [tag, screens] of Object.entries(batches)) {
+  for (const screen of screens) {
+    for (const width of widths) {
+      test(`${screen.id} at ${width}px`, { tag }, async ({ page }, info) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        if (tag === "@x3") {
+          await installDirectoryFixtures(page);
+        } else {
+          await installFixtures(page);
+          if (screen.id === "offer-as-claimed") await installClaimHistory(page);
+        }
+
+        await page.goto(screen.path);
+        await screen.ready(page);
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+
+        const screenshot = `${screen.id}-${width}.png`;
+        await page.screenshot({
+          path: info.outputPath(screenshot),
+          fullPage: true,
+          animations: "disabled",
+        });
+        await info.attach(screenshot, {
+          path: info.outputPath(screenshot),
+          contentType: "image/png",
+        });
+
+        const overflow = await page.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+        }));
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze();
+        const findings = violations.map(({ id, impact, nodes }) => ({
+          id,
+          impact,
+          nodes: nodes.map(({ target, failureSummary }) => ({
+            target,
+            failureSummary,
+          })),
+        }));
+        await info.attach("responsive evidence", {
+          body: JSON.stringify(
+            { path: screen.path, width, overflow, findings },
+            null,
+            2,
+          ),
+          contentType: "application/json",
+        });
+        expect(
+          overflow.document,
+          "Document scrolls horizontally",
+        ).toBeLessThanOrEqual(overflow.viewport);
+        expect(findings).toEqual([]);
+      });
+    }
+  }
+}
