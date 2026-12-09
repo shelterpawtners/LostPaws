@@ -7608,6 +7608,28 @@ export type Database = {
           summary: string
         }[]
       }
+      public_directory_listing: {
+        Args: { p_listing_id: string }
+        Returns: {
+          category: string
+          city: string
+          display_name: string
+          is_participating: boolean
+          listing_id: string
+          listing_status: string
+          organization_id: string
+          organization_type_code: string
+          postal_code: string
+          public_email: string
+          public_phone: string
+          source_observed_at: string
+          source_reference: string
+          source_system: string
+          state_province: string
+          street_address_1: string
+          website_url: string
+        }[]
+      }
       public_directory_listings: {
         Args: {
           p_category?: string
