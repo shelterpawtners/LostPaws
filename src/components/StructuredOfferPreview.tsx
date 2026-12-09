@@ -26,7 +26,7 @@ export function StructuredOfferPreview({
     (key) => applicabilityNames[key as keyof typeof applicabilityNames] ?? key,
   );
   return (
-    <>
+    <div className="structuredOfferPreview">
       <p className="structuredOfferContext">
         {offer.business_name} · {marketSideNames[offer.market_side]}
       </p>
@@ -124,6 +124,6 @@ export function StructuredOfferPreview({
             </ul>
           </div>
         )}
-    </>
+    </div>
   );
 }
