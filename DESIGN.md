@@ -6,7 +6,7 @@ colors:
   ink-muted: "#4a5878"
   ink-inverse: "#f5f7fc"
   ink-inverse-muted: "#afc0dd"
-  link: "#5e5fce"
+  link: "#4647c7"
   link-inverse: "#d4c6f7"
   surface: "#ffffff"
   surface-subtle: "#f6f7fb"
@@ -42,7 +42,7 @@ colors:
   info-fill: "#7cc6ee"
   brand-fill: "#c9a8f5"
   neutral-fill: "#eef1f7"
-  accent: "#b537b7"
+  accent: "#912c93"
   brand-teal: "#12a0b4"
   brand-blue: "#2a93cc"
   brand-indigo: "#6e6fd3"
@@ -170,7 +170,8 @@ The palette is drawn from the studio mark's gradient stops. Darker functional va
 
 ### Secondary
 
-- **Signal Indigo** (#5e5fce, `--color-link`): inline links on light surfaces (5.24:1). On navy, use pale lavender #d4c6f7 (`--color-link-inverse`, 11.57:1), underlined.
+- **Signal Indigo** (#4647c7, `--color-link`): inline links on light surfaces (7.03:1; A1 palette B, founder 2026-12-09). On navy, use pale lavender #d4c6f7 (`--color-link-inverse`, 11.57:1), underlined.
+- **Highlight Magenta** (#912c93, `--color-accent`): highlight text on light surfaces (7.03:1; A1 palette B, founder 2026-12-09).
 - **Porch-light Teal** (#1198ab, `--color-focus`): the focus ring on light surfaces. On navy, use #3bd6dd (`--color-focus-inverse`).
 
 ### Neutral

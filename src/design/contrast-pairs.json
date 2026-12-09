@@ -35,7 +35,13 @@
       "use": "Inline link",
       "fg": "link",
       "bg": "surface",
-      "min": 4.5
+      "min": 7
+    },
+    {
+      "use": "Highlight text (accent)",
+      "fg": "accent",
+      "bg": "surface",
+      "min": 7
     },
     {
       "use": "Field error",
