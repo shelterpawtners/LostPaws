@@ -1,4 +1,5 @@
-import { ActionButton } from "./ActionButton";
+import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
+import "./redemption-flow.css";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { benefitDescription } from "../lib/offer-benefits";
@@ -182,20 +183,21 @@ export function RedemptionFlow() {
     }
   }
   return (
-    <section className="section shell formPage">
-      <span className="eyebrow">Partner redemption</span>
-      <h1>Validate, then confirm utilization.</h1>
-      <p className="lead">
+    <section className="section shell formPage redemptionPage">
+      <PageHeader
+        title="Validate, then confirm utilization."
+        lead="
         Scan/open → validate → confirm. No customer search or re-entry.
-      </p>
-      <div className="panel">
-        <button
-          className="btn quiet"
+      "
+      />
+      <div className="panel redemptionWorkspace">
+        <Button
+          variant="secondary"
           onClick={scan}
           disabled={scanning || busy || rateLimited}
         >
           Scan QR with camera
-        </button>
+        </Button>
         {scanning && (
           <div>
             <video
@@ -205,19 +207,22 @@ export function RedemptionFlow() {
               playsInline
               aria-label="QR camera preview"
             />
-            <button className="textButton" onClick={stopCamera}>
+            <Button variant="ghost" onClick={stopCamera}>
               Stop camera
-            </button>
+            </Button>
           </div>
         )}
         <form
+          className="redemptionCodeForm"
           onSubmit={(event) => {
             event.preventDefault();
             void validate();
           }}
         >
-          <label>
-            Manual redemption code
+          <Field
+            label="Manual redemption code"
+            help="Enter the code shown by the Guardian. Hyphens and spaces are optional."
+          >
             <input
               value={code}
               disabled={busy || rateLimited}
@@ -226,146 +231,141 @@ export function RedemptionFlow() {
                 clearValidation();
                 setStatus("");
               }}
-              aria-describedby="redemption-code-help"
               autoCapitalize="characters"
               spellCheck={false}
               autoComplete="off"
             />
-          </label>
-          <p id="redemption-code-help">
-            Enter the code shown by the Guardian. Hyphens and spaces are
-            optional.
-          </p>
-          <button
-            className="btn quiet"
+          </Field>
+          <Button
+            variant={claim ? "secondary" : "primary"}
             type="submit"
             disabled={!code.trim() || busy || rateLimited}
           >
             Validate code
-          </button>
+          </Button>
         </form>
+        <p className="redemptionStatus" role="status" aria-live="polite">
+          {status}
+        </p>
         {claim && (
-          <div className="card">
-            <h2>{claim.offer_title}</h2>
-            <p>{claim.business_name}</p>
-            <p>Claim status: {claim.status}</p>
-            {claim.tier_applied && (
+          <Card className="redemptionClaim">
+            <div className="redemptionClaimSummary">
+              <h2>{claim.offer_title}</h2>
+              <p>{claim.business_name}</p>
               <p>
-                Applied tier:{" "}
-                <strong>
-                  {claim.tier_applied === "certified"
-                    ? "Certified"
-                    : "Standard"}
-                </strong>
+                Claim status: <Badge tone="info">{claim.status}</Badge>
               </p>
-            )}
-            {claim.certified_shelter_pet && <p>Certified Shelter Pet: Yes</p>}
-            {benefitDescription(claim.benefit) && (
-              <p>Recorded benefit: {benefitDescription(claim.benefit)}</p>
-            )}
-            <p>Expires {new Date(claim.expires_at).toLocaleString()}</p>
-            <fieldset>
-              <legend>Optional savings and customer context</legend>
-              <p>
-                Capture what was observed at redemption. These values are not
-                labeled or presented as verified savings.
-              </p>
-              <label>
-                Reference/list value in minor units
-                <input
-                  aria-describedby="minor-unit-help"
-                  inputMode="numeric"
-                  min="0"
-                  step="1"
-                  type="number"
-                  value={referenceAmountMinor}
-                  onChange={(e) => setReferenceAmountMinor(e.target.value)}
-                />
-              </label>
-              <label>
-                Amount actually paid in minor units
-                <input
-                  aria-describedby="minor-unit-help"
-                  inputMode="numeric"
-                  min="0"
-                  step="1"
-                  type="number"
-                  value={paidAmountMinor}
-                  onChange={(e) => setPaidAmountMinor(e.target.value)}
-                />
-              </label>
-              <small id="minor-unit-help">
-                Use the currency's smallest unit; for USD, 2500 means $25.00.
-              </small>
-              <label>
-                Currency code
-                <input
-                  maxLength={3}
-                  value={currencyCode}
-                  onChange={(e) =>
-                    setCurrencyCode(e.target.value.toUpperCase())
-                  }
-                />
-              </label>
-              <label>
-                Reference value type
-                <select
-                  value={referenceKind}
-                  onChange={(e) => setReferenceKind(e.target.value)}
-                >
-                  <option value="">Not provided</option>
-                  <option value="list_price">List price</option>
-                  <option value="retail_price">Retail price</option>
-                  <option value="quoted_price">Quoted price</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
-              <label>
-                Reference source
-                <select
-                  value={referenceSource}
-                  onChange={(e) => setReferenceSource(e.target.value)}
-                >
-                  <option value="">Not provided</option>
-                  <option value="partner_attested">Partner attested</option>
-                  <option value="published_price">Published price</option>
-                  <option value="receipt">Receipt</option>
-                  <option value="unknown">Unknown</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
-              <label>
-                Evidence/reference note
-                <input
-                  value={evidenceReference}
-                  onChange={(e) => setEvidenceReference(e.target.value)}
-                />
-              </label>
-              <label>
-                Partner customer attestation
-                <select
-                  value={customerAttestation}
-                  onChange={(e) => setCustomerAttestation(e.target.value)}
-                >
-                  <option value="unknown">Unknown</option>
-                  <option value="new_to_business">New to this business</option>
-                  <option value="existing_customer">Existing customer</option>
-                </select>
-              </label>
-            </fieldset>
-            <ActionButton
+              {claim.tier_applied && (
+                <p>
+                  Applied tier:{" "}
+                  <strong>
+                    {claim.tier_applied === "certified"
+                      ? "Certified"
+                      : "Standard"}
+                  </strong>
+                </p>
+              )}
+              {claim.certified_shelter_pet && <p>Certified Shelter Pet: Yes</p>}
+              {benefitDescription(claim.benefit) && (
+                <p>Recorded benefit: {benefitDescription(claim.benefit)}</p>
+              )}
+              <p>Expires {new Date(claim.expires_at).toLocaleString()}</p>
+            </div>
+            <Button
               variant="publish"
-              className="btn"
               onClick={confirm}
               disabled={busy || rateLimited}
             >
               Confirm utilization
-            </ActionButton>
-          </div>
+            </Button>
+            <details className="redemptionEvidence">
+              <summary>Optional savings and customer context</summary>
+              <div className="redemptionEvidenceFields">
+                <p>
+                  Capture what was observed at redemption. These values are not
+                  labeled or presented as verified savings.
+                </p>
+                <Field label="Reference/list value in minor units">
+                  <input
+                    aria-describedby="minor-unit-help"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    type="number"
+                    value={referenceAmountMinor}
+                    onChange={(e) => setReferenceAmountMinor(e.target.value)}
+                  />
+                </Field>
+                <Field label="Amount actually paid in minor units">
+                  <input
+                    aria-describedby="minor-unit-help"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    type="number"
+                    value={paidAmountMinor}
+                    onChange={(e) => setPaidAmountMinor(e.target.value)}
+                  />
+                </Field>
+                <small id="minor-unit-help">
+                  Use the currency's smallest unit; for USD, 2500 means $25.00.
+                </small>
+                <Field label="Currency code">
+                  <input
+                    maxLength={3}
+                    value={currencyCode}
+                    onChange={(e) =>
+                      setCurrencyCode(e.target.value.toUpperCase())
+                    }
+                  />
+                </Field>
+                <Field label="Reference value type">
+                  <select
+                    value={referenceKind}
+                    onChange={(e) => setReferenceKind(e.target.value)}
+                  >
+                    <option value="">Not provided</option>
+                    <option value="list_price">List price</option>
+                    <option value="retail_price">Retail price</option>
+                    <option value="quoted_price">Quoted price</option>
+                    <option value="other">Other</option>
+                  </select>
+                </Field>
+                <Field label="Reference source">
+                  <select
+                    value={referenceSource}
+                    onChange={(e) => setReferenceSource(e.target.value)}
+                  >
+                    <option value="">Not provided</option>
+                    <option value="partner_attested">Partner attested</option>
+                    <option value="published_price">Published price</option>
+                    <option value="receipt">Receipt</option>
+                    <option value="unknown">Unknown</option>
+                    <option value="other">Other</option>
+                  </select>
+                </Field>
+                <Field label="Evidence/reference note">
+                  <input
+                    value={evidenceReference}
+                    onChange={(e) => setEvidenceReference(e.target.value)}
+                  />
+                </Field>
+                <Field label="Partner customer attestation">
+                  <select
+                    value={customerAttestation}
+                    onChange={(e) => setCustomerAttestation(e.target.value)}
+                  >
+                    <option value="unknown">Unknown</option>
+                    <option value="new_to_business">
+                      New to this business
+                    </option>
+                    <option value="existing_customer">Existing customer</option>
+                  </select>
+                </Field>
+              </div>
+            </details>
+          </Card>
         )}
-        <p role="status" aria-live="polite">
-          {status}
-        </p>
       </div>
     </section>
   );
