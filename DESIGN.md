@@ -7,7 +7,7 @@ colors:
   ink-inverse: "#f5f7fc"
   ink-inverse-muted: "#afc0dd"
   link: "#5e5fce"
-  link-inverse: "#9b6bd8"
+  link-inverse: "#d4c6f7"
   surface: "#ffffff"
   surface-subtle: "#f6f7fb"
   surface-sunken: "#eef1f7"
@@ -30,6 +30,11 @@ colors:
   danger-bg: "#fdeceb"
   info: "#20709b"
   info-bg: "#e8f3fa"
+  success-strong: "#075c4a"
+  warning-strong: "#6b4100"
+  danger-strong: "#8f1a12"
+  info-strong: "#134e6b"
+  action-strong: "#56278d"
   accent: "#b537b7"
   brand-teal: "#12a0b4"
   brand-blue: "#2a93cc"
@@ -158,7 +163,7 @@ The palette is drawn from the studio mark's gradient stops. Darker functional va
 
 ### Secondary
 
-- **Signal Indigo** (#5e5fce, `--color-link`): inline links on light surfaces (5.24:1). On navy, use #9b6bd8 (`--color-link-inverse`, 4.80:1).
+- **Signal Indigo** (#5e5fce, `--color-link`): inline links on light surfaces (5.24:1). On navy, use pale lavender #d4c6f7 (`--color-link-inverse`, 11.57:1), underlined.
 - **Porch-light Teal** (#1198ab, `--color-focus`): the focus ring on light surfaces. On navy, use #3bd6dd (`--color-focus-inverse`).
 
 ### Neutral
@@ -171,7 +176,7 @@ The palette is drawn from the studio mark's gradient stops. Darker functional va
 
 ### Status
 
-Success #0a7861, warning #8a5300, danger #b42318 and info #20709b. Each passes AA on white and on its own tint (`--color-*-bg`). Always pair status colour with a word or an icon.
+Success #0a7861, warning #8a5300, danger #b42318 and info #20709b. Each passes AA on white. Small text on a status tint (badges, pills, tiles, notices) uses the `-strong` shade of the same hue: #075c4a, #6b4100, #8f1a12, #134e6b, and #56278d for the violet brand tint, each 7:1 or more on its tint (`--color-*-strong`). Always pair status colour with a word or an icon.
 
 ### Brand hues (decoration only)
 
@@ -180,6 +185,13 @@ Teal #12a0b4, blue #2a93cc, indigo #6e6fd3, violet #8e57d0, magenta #c23cc4, pur
 ### Named Rules
 
 **The Porch Light Rule.** Iridescence belongs to the mark. Gradients never fill text, never sit behind body copy, and never decorate a button.
+
+**The Readable Text Rule.** (founder, 2026-12-08) Text must read clearly at a glance, not just pass a calculator. Passing WCAG AA (4.5:1) is the floor, not the target.
+
+- **On navy** (header, hero, footer): text, links and labels are white or a pale tint at 7:1 or more. Never a saturated mid-tone (violet, pink, magenta, aqua, blue) as text; it looks blurred on dark. Links on navy are pale lavender and underlined; hover is an underline, not a colour change.
+- **On a coloured fill or tint** (pill, badge, tile, chip, notice): navy ink, white, or the `-strong` shade of that same hue, at 7:1 or more. Never grey text on a colour.
+- **Everything else:** 4.5:1 or more; buttons and text 18.66px bold / 24px and up included.
+- **Enforced:** every text-on-background pair the primitives use is listed in `src/design/contrast-pairs.json`, and `npm run contrast:check` (part of `npm run check` and CI) fails when one drops below its floor. A new colour pairing is added there in the same PR. Page-level axe checks stay as the AA backstop.
 
 **The One Action Rule.** Porch Violet marks the primary action. A screen has one violet button per decision; everything else is secondary or a link.
 
