@@ -62,11 +62,13 @@ test.describe("Issue #125 RAVE Shelter and LostPaws launch surfaces", () => {
     await expect(hero).toBeVisible();
     await expect(hero).toHaveCSS("object-fit", "contain");
 
-    const actionHeights = await page
-      .locator(".lpActions .lpButton")
-      .evaluateAll((buttons) =>
-        buttons.map((button) => button.getBoundingClientRect().height),
-      );
-    expect(actionHeights.every((height) => height >= 44)).toBe(true);
+    const heroRegion = page.getByRole("region", {
+      name: "Discover vendors that support shelter adoption.",
+    });
+    for (const name of ["Browse vendor offers", "Join as a vendor"]) {
+      const action = heroRegion.getByRole("link", { name, exact: true });
+      await expect(action).toBeVisible();
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
   });
 });

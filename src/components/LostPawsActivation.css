@@ -112,7 +112,8 @@
 .lpHero h1 {
   max-width: 900px;
   margin: 0 auto 1rem;
-  font-size: clamp(2.25rem, 6vw, 5rem);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-5xl);
   line-height: 0.96;
 }
 
@@ -131,43 +132,10 @@
   gap: 0.75rem;
 }
 
-.lpButton {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  padding: 0.8rem 1.05rem;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 900;
-  letter-spacing: 0.055em;
-  line-height: 1.15;
-  text-align: center;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.lpButton:hover {
-  transform: translateY(-1px);
-}
-
-.lpButton:focus-visible,
 .lpTextLink:focus-visible,
 .lpCard a:focus-visible {
   outline: 3px solid var(--lp-yellow);
   outline-offset: 3px;
-}
-
-.lpPrimary {
-  border-color: var(--lp-cyan);
-  background: var(--lp-cyan);
-  color: #050507;
-}
-
-.lpSecondary {
-  background: rgba(5, 5, 7, 0.82);
-  color: #fff;
 }
 
 .lpIntro,
@@ -231,21 +199,9 @@
   background: var(--lp-panel);
 }
 
-.lpCard > span {
+.lpCard > .sp-badge {
+  align-self: start;
   margin-bottom: 1rem;
-  color: var(--lp-cyan);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
-
-.lpCard:nth-child(2) > span {
-  color: var(--lp-pink);
-}
-
-.lpCard:nth-child(3) > span {
-  color: var(--lp-yellow);
 }
 
 .lpCard h3 {
@@ -361,10 +317,6 @@
   .lpCard {
     min-height: 0;
   }
-
-  .lpFinalInner .lpButton {
-    justify-self: start;
-  }
 }
 
 @media (max-width: 640px) {
@@ -385,18 +337,8 @@
     padding-top: 1.5rem;
   }
 
-  .lpHero h1 {
-    font-size: clamp(2rem, 11vw, 3rem);
-    line-height: 0.98;
-  }
-
   .lpActions {
     align-items: stretch;
-  }
-
-  .lpButton {
-    width: 100%;
-    min-height: 48px;
   }
 
   .lpIntro,
@@ -484,5 +426,29 @@
   .lpBeatsRow {
     grid-template-columns: 1fr;
     gap: 1.1rem;
+  }
+}
+
+.lpHero .sp-page-header {
+  padding-block: 0;
+}
+.lpPage .sp-btn:focus-visible {
+  outline: 2px solid var(--color-focus-inverse);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.lpVendorStatus {
+  align-self: center;
+  color: var(--color-ink-inverse);
+}
+@media (max-width: 640px) {
+  .lpActions .sp-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lpPage .sp-btn {
+    transition: none;
   }
 }

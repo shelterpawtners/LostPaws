@@ -4,7 +4,7 @@ import {
   horizons,
   type Horizon,
 } from "../lib/adoption-savings";
-import { ActionButton } from "./ActionButton";
+import { Button, Field, PageHeader } from "../design/ui";
 import { FieldHelp } from "./FieldHelp";
 import "./adoption-savings.css";
 
@@ -75,15 +75,11 @@ export function AdoptionSavingsCalculator() {
 
   return (
     <div className="shell adoptionSavings">
-      <div className="adoptionSavingsIntro">
-        <h1>Adoption savings calculator</h1>
-        <p className="lead">
-          Try your own budget and discount assumptions. Participating businesses
-          provide the savings through their offers. A shelter can confirm your
-          adoption for offers that require it. Offer availability and terms
-          vary.
-        </p>
-      </div>
+      <PageHeader
+        className="adoptionSavingsIntro"
+        title="Adoption savings calculator"
+        lead="Try your own budget and discount assumptions. Participating businesses provide the savings through their offers. A shelter can confirm your adoption for offers that require it. Offer availability and terms vary."
+      />
       <div className="adoptionSavingsLayout">
         <form
           aria-labelledby="adoption-assumptions"
@@ -115,8 +111,7 @@ export function AdoptionSavingsCalculator() {
           </FieldHelp>
           <div className="adoptionSavingsFields">
             {fields.map(({ name, label, max }) => (
-              <label key={name}>
-                {label}
+              <Field label={label} key={name}>
                 <input
                   type="number"
                   min="0"
@@ -134,10 +129,9 @@ export function AdoptionSavingsCalculator() {
                     setResults(null);
                   }}
                 />
-              </label>
+              </Field>
             ))}
-            <label>
-              Estimate period
+            <Field label="Estimate period">
               <select
                 value={months}
                 onChange={(event) => {
@@ -151,11 +145,12 @@ export function AdoptionSavingsCalculator() {
                   </option>
                 ))}
               </select>
-            </label>
+            </Field>
           </div>
           <div className="actions">
-            <ActionButton type="submit">Calculate estimates</ActionButton>
-            <ActionButton
+            <Button type="submit">Calculate estimates</Button>
+            <Button
+              variant="secondary"
               onClick={() => {
                 setValues(example);
                 setMonths(1);
@@ -163,7 +158,7 @@ export function AdoptionSavingsCalculator() {
               }}
             >
               Use the worked example
-            </ActionButton>
+            </Button>
           </div>
         </form>
         <section aria-labelledby="adoption-results">

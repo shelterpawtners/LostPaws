@@ -4,13 +4,6 @@
   display: grid;
   gap: 1rem;
 }
-.dirHead h1 {
-  margin-bottom: 0.5rem;
-}
-.dirHead .lead {
-  margin: 0;
-  max-width: 44rem;
-}
 
 .dirToolbar {
   display: grid;
@@ -22,19 +15,19 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid #78859a;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 .dirSearch:focus-within {
-  outline: 3px solid var(--u1-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 .dirSearch svg {
   flex: none;
   width: 18px;
   height: 18px;
-  color: var(--u1-muted);
+  color: var(--color-ink-muted);
 }
 .dirSearch input {
   flex: 1;
@@ -49,10 +42,10 @@
 .dirViews {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border: 1px solid #78859a;
-  border-radius: 12px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-surface);
 }
 .dirViews button {
   display: inline-flex;
@@ -62,9 +55,9 @@
   min-height: 44px;
   padding: 0 0.9rem;
   border: 0;
-  border-left: 1px solid var(--u1-line);
+  border-left: 1px solid var(--color-border);
   background: transparent;
-  color: var(--u1-ink);
+  color: var(--color-ink);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -73,11 +66,11 @@
   border-left: 0;
 }
 .dirViews button[aria-pressed="true"] {
-  background: var(--u1-ink);
-  color: #fff;
+  background: var(--color-ink);
+  color: var(--color-surface);
 }
 .dirViews button:focus-visible {
-  outline: 3px solid var(--u1-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
 .dirViews svg {
@@ -86,9 +79,9 @@
 }
 
 .dirFilters {
-  border: 1px solid var(--u1-line);
-  border-radius: 12px;
-  background: var(--u1-tint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
 }
 .dirFilters summary {
   min-height: 44px;
@@ -97,7 +90,7 @@
   cursor: pointer;
 }
 .dirFilters summary:focus-visible {
-  outline: 3px solid var(--u1-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 .dirFilterFields {
@@ -107,11 +100,6 @@
   align-items: end;
   padding: 0 1rem 1rem;
 }
-.dirFilterFields label {
-  display: grid;
-  gap: 0.25rem;
-  font-weight: 700;
-}
 .dirFilterFields input,
 .dirFilterFields select {
   min-height: 44px;
@@ -120,27 +108,17 @@
 
 .dirCount {
   margin: 0;
-  color: var(--u1-muted);
+  color: var(--color-ink-muted);
   font-weight: 700;
 }
 
-.dirChip {
-  display: inline-block;
-  justify-self: start;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: #e8ecf6;
-  color: var(--u1-ink);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
 .dirMeta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   margin: 0;
-  color: var(--u1-muted);
-  font-size: 0.92rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
 }
 
 /* A card's heading link covers the card, so the whole tile or row opens
@@ -163,7 +141,7 @@
 }
 .dirTile:focus-within,
 .dirRow:focus-within {
-  outline: 3px solid var(--u1-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 .dirTile:hover h2,
@@ -181,23 +159,19 @@
 }
 .dirTile {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 56px minmax(0, 1fr);
   gap: 0.9rem;
   align-items: start;
-  padding: 1rem;
-  border: 1px solid var(--u1-line);
-  border-radius: var(--u1-radius);
-  background: #fff;
 }
 .dirMonogram {
   display: grid;
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 14px;
-  background: var(--u1-business);
-  color: #fff;
-  font-size: 1.2rem;
+  border-radius: var(--radius-md);
+  background: var(--color-side-business);
+  color: var(--color-surface);
+  font-size: var(--text-xl);
   font-weight: 800;
 }
 .dirTileBody {
@@ -206,44 +180,36 @@
   min-width: 0;
 }
 .dirTileBody h2,
-.dirRow h2 {
-  margin: 0;
-  font-size: 1.15rem;
-  overflow-wrap: anywhere;
-}
 .dirTileBody p {
   margin: 0;
 }
 
 .dirList {
   gap: 0;
-  border: 1px solid var(--u1-line);
-  border-radius: var(--u1-radius);
-  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   overflow: hidden;
 }
 .dirRow {
   display: grid;
   gap: 0.3rem;
   padding: 0.75rem 1rem;
-  border-top: 1px solid var(--u1-line);
+  border-top: 1px solid var(--color-border);
 }
 .dirRow:first-child {
   border-top: 0;
-}
-.dirRow h2 {
-  font-size: 1.05rem;
 }
 
 .dirTableWrap {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--u1-line);
-  border-radius: var(--u1-radius);
-  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 .dirTableWrap:focus-visible {
-  outline: 3px solid var(--u1-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 .dirTable {
@@ -254,14 +220,14 @@
 .dirTable th,
 .dirTable td {
   padding: 0.6rem 0.8rem;
-  border-top: 1px solid var(--u1-line);
+  border-top: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
 }
 .dirTable thead th {
   padding: 0;
   border-top: 0;
-  background: var(--u1-tint);
+  background: var(--color-surface-subtle);
 }
 .dirTable thead button {
   display: inline-flex;
@@ -272,14 +238,14 @@
   padding: 0 0.8rem;
   border: 0;
   background: transparent;
-  color: var(--u1-ink);
+  color: var(--color-ink);
   font: inherit;
   font-weight: 800;
   text-align: left;
   cursor: pointer;
 }
 .dirTable thead button:focus-visible {
-  outline: 3px solid var(--u1-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
 .dirTable thead svg {
@@ -290,7 +256,7 @@
   font-weight: 700;
 }
 .dirTable tbody tr:hover {
-  background: var(--u1-tint);
+  background: var(--color-surface-subtle);
 }
 
 @media (min-width: 768px) {
@@ -318,4 +284,14 @@
   .dirTiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.dirPage .sp-page-header {
+  padding-block: 0;
+}
+.dirChip {
+  justify-self: start;
+}
+.dirRow:focus-within {
+  outline-offset: -3px;
 }
