@@ -20,6 +20,7 @@ import {
 } from "../lib/partner-directory";
 import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import "./partner-directory.css";
+import { BusinessLogo, BusinessLogoMark } from "./marketplace/BusinessIdentity";
 import { DirectoryListings } from "./DirectoryListings";
 
 const viewChoices: {
@@ -64,17 +65,6 @@ function profilePath(partner: DirectoryPartner) {
   return `/partners/${partner.organization_id}`;
 }
 
-function initials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase())
-      .join("") || "?"
-  );
-}
-
 function PartnerMeta({ partner }: { partner: DirectoryPartner }) {
   const place = partnerPlace(partner);
   return (
@@ -96,7 +86,10 @@ function Tiles({ items }: { items: DirectoryPartner[] }) {
           className="dirTile"
         >
           <span className="dirMonogram" aria-hidden="true">
-            {initials(partner.business_name)}
+            <BusinessLogoMark
+              name={partner.business_name}
+              logoPath={partner.logo_path}
+            />
           </span>
           <div className="dirTileBody">
             <Badge className="dirChip">{partner.participation_state}</Badge>
@@ -119,6 +112,10 @@ function Rows({ items }: { items: DirectoryPartner[] }) {
     <ul className="dirList">
       {items.map((partner) => (
         <li key={partner.organization_id} className="dirRow">
+          <BusinessLogo
+            name={partner.business_name}
+            logoPath={partner.logo_path}
+          />
           <h2>
             <Link className="dirStretch" to={profilePath(partner)}>
               {partner.business_name}

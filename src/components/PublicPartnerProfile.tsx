@@ -20,6 +20,7 @@ type Impact = {
 };
 type Profile = {
   business_name: string;
+  logo_path: string | null;
   description: string;
   about: string | null;
   website_url: string | null;
@@ -109,7 +110,12 @@ export function PublicPartnerProfile() {
   return (
     <div className="spPartner sp-container">
       <div className="spPartnerHead">
-        <BusinessIdentity name={profile.business_name} size="lg" as="h1" />
+        <BusinessIdentity
+          name={profile.business_name}
+          logoPath={profile.logo_path}
+          size="lg"
+          as="h1"
+        />
         <Badge tone="brand">{profile.participation_state}</Badge>
         <p className="spPartnerLead">{profile.description}</p>
         {profile.about && <p className="spPartnerAbout">{profile.about}</p>}

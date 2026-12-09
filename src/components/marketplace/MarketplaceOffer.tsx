@@ -36,13 +36,13 @@ function OfferProvider({
   const published = usePublishedPartnerIds();
   const id = offer.organization_id;
   return (
-    <p className="marketProvider">
-      {linked && id && published?.has(id) ? (
-        <Link to={`/partners/${id}`}>{offer.business_name}</Link>
-      ) : (
-        offer.business_name
-      )}
-    </p>
+    <div className="marketProvider">
+      <BusinessIdentity
+        name={offer.business_name}
+        logoPath={offer.business_logo_path}
+        organizationId={linked && id && published?.has(id) ? id : undefined}
+      />
+    </div>
   );
 }
 

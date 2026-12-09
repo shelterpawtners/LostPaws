@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   blocked,
   requireInterceptedConfig,
@@ -132,19 +132,64 @@ test("Offer business names link only to published profiles", async ({
     "href",
     `/partners/${partners[0].organization_id}`,
   );
-  await expect(
-    page
-      .locator(".marketProvider", { hasText: "Unpublished Kennel" })
-      .getByRole("link"),
-  ).toHaveCount(0);
+  const unpublished = page.locator(".marketProvider", {
+    hasText: "Unpublished Kennel",
+  });
+  await expect(unpublished.getByRole("link")).toHaveCount(0);
+  await expect(unpublished.locator(".spBizTile")).toHaveText("UK");
+
+  const marketplaceCard = page.locator(".offerCard", {
+    has: page.getByRole("link", { name: /Fern Pet Care savings/ }),
+  });
+  await expectLoadedLogo(marketplaceCard);
 
   await page.getByRole("link", { name: /Fern Pet Care savings/ }).click();
   // The detail page leads with the business identity block (R5 design system).
   const detailLink = page
     .locator(".marketDetailHead")
     .getByRole("link", { name: "Fern Pet Care" });
+  await expectLoadedLogo(page.locator(".marketDetailHead"));
   await detailLink.click();
   await expect(page).toHaveURL(
     new RegExp(`/partners/${partners[0].organization_id}$`),
   );
+  await expectLoadedLogo(page.locator(".spPartnerHead"));
+});
+
+async function expectLoadedLogo(container: Locator) {
+  const image = container.locator(":is(.spBizTile, .dirMonogram) img");
+  await image.scrollIntoViewIfNeeded();
+  await expect(image).toHaveAttribute("alt", "");
+  await expect(image).toHaveCSS("object-fit", "contain");
+  await expect(image).toHaveJSProperty("naturalWidth", 24);
+}
+
+test("Directory tiles and rows display the logo or initials", async ({
+  page,
+}) => {
+  await installDirectoryFixtures(page);
+  await page.goto("/directory");
+
+  for (const view of ["Tiles", "List"]) {
+    const toggle = page.getByRole("button", { name: view, exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expectLoadedLogo(
+      page.getByRole("listitem").filter({
+        has: page.getByRole("link", { name: "Fern Pet Care" }),
+      }),
+    );
+    const noLogo = page.getByRole("listitem").filter({
+      has: page.getByRole("link", { name: "Alder Online Supply" }),
+    });
+    await expect(noLogo.locator(".spBizTile, .dirMonogram")).toHaveText("AO");
+  }
+
+  const name = page.getByRole("link", { name: "Fern Pet Care" });
+  await name.focus();
+  await expect(name).toBeFocused();
+  await name.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Fern Pet Care" }),
+  ).toBeVisible();
 });

@@ -13,16 +13,38 @@ export function businessInitials(name: string) {
   return letters.join("") || "?";
 }
 
-function BusinessLogo({ name, url }: { name: string; url: string }) {
-  const [failed, setFailed] = useState(false);
+export function BusinessLogo({
+  name,
+  logoPath,
+}: {
+  name: string;
+  logoPath?: string | null;
+}) {
   return (
     <span className="spBizTile" aria-hidden="true">
-      {url && !failed ? (
-        <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
-      ) : (
-        businessInitials(name)
-      )}
+      <BusinessLogoMark name={name} logoPath={logoPath} />
     </span>
+  );
+}
+
+/** The containing tile hides this mark from assistive technology. */
+export function BusinessLogoMark({
+  name,
+  logoPath,
+}: {
+  name: string;
+  logoPath?: string | null;
+}) {
+  const url = businessLogoUrl(logoPath);
+  return <BusinessLogoImage key={url} name={name} url={url} />;
+}
+
+function BusinessLogoImage({ name, url }: { name: string; url: string }) {
+  const [failed, setFailed] = useState(false);
+  return url && !failed ? (
+    <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+  ) : (
+    businessInitials(name)
   );
 }
 
@@ -44,7 +66,6 @@ export function BusinessIdentity({
   /** Render the name as this heading element (the partner page h1). */
   as?: "h1";
 }) {
-  const logoUrl = businessLogoUrl(logoPath);
   const label = organizationId ? (
     <Link className="spBizName" to={`/partners/${organizationId}`}>
       {name}
@@ -54,7 +75,7 @@ export function BusinessIdentity({
   );
   return (
     <div className={`spBiz spBiz--${size}`}>
-      <BusinessLogo key={logoUrl} name={name} url={logoUrl} />
+      <BusinessLogo name={name} logoPath={logoPath} />
       <div className="spBizText">
         {Heading ? <Heading className="spBizHeading">{label}</Heading> : label}
         {detail && <span className="spBizDetail">{detail}</span>}
