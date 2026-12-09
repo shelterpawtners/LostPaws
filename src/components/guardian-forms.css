@@ -82,9 +82,9 @@
 }
 
 .gfChoice[aria-pressed="true"] {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: #fff;
+  background: var(--color-surface-inverse);
+  border-color: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
 }
 
 /* Camera-friendly photo picker: a big tappable label hosting a visually
@@ -223,6 +223,7 @@
 
 .pawsPortCover {
   background: var(--color-surface-subtle);
+  color: var(--color-ink);
 }
 
 .pawsPortCover[data-certified="true"] {

@@ -29,7 +29,7 @@
 .accountSectionNavItem[aria-current="true"] {
   background: var(--color-action-bg);
   border-color: var(--color-action);
-  color: var(--color-action-hover);
+  color: var(--color-action-strong);
 }
 
 .accountSectionNavAddRole summary {
