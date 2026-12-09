@@ -2,6 +2,7 @@
 import type { Database } from "../../supabase/types/database";
 import { supabase } from "../lib/supabase";
 import { displayOfferDate } from "../lib/structured-offer";
+import { Button } from "../design/ui";
 import { LoadingState } from "./LoadingState";
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 
@@ -81,9 +82,9 @@ function OfferHistoryEntries({ offerId }: { offerId: string }) {
     return (
       <div role="status">
         <p>Offer history is unavailable.</p>
-        <button type="button" className="btn quiet" onClick={reload}>
+        <Button variant="secondary" onClick={reload}>
           Retry offer history
-        </button>
+        </Button>
       </div>
     );
   if (!data) return null;

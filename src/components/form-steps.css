@@ -18,9 +18,9 @@
 }
 
 .formSteps [aria-current="step"] {
-  background: var(--navy);
-  color: white;
-  border-color: var(--navy);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+  border-color: var(--color-surface-inverse);
 }
 
 .formStep {
