@@ -76,11 +76,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     if (width === 390) {
       await page.getByRole("link", { name: "Sign in to claim" }).click();
       await page
-        .getByLabel("Email", { exact: true })
+        .getByLabel("Email address", { exact: true })
         .fill("owner@example.invalid");
-      await page
-        .getByLabel("Password", { exact: true })
-        .fill("synthetic-password");
+      await page.getByLabel(/^Password/).fill("synthetic-password");
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).toHaveURL(/\/directory\?browse=listings&claim=/);
       await expect(
