@@ -77,6 +77,16 @@
   --color-danger-strong: #8f1a12; /* 7.90:1 on danger-bg */
   --color-info-strong: #134e6b; /* 8.00:1 on info-bg */
   --color-action-strong: #56278d; /* 8.65:1 on action-bg; = action-pressed */
+
+  /* Pills and tags (founder, 2026-12-08: option A): bright fill with
+     near-black text. Ratios are pill-text on the fill. */
+  --color-pill-text: #0b1426;
+  --color-success-fill: #5fd4b0; /* 10.09:1 */
+  --color-warning-fill: #ffc857; /* 11.95:1 */
+  --color-danger-fill: #ff9a8f; /* 8.99:1 */
+  --color-info-fill: #7cc6ee; /* 9.78:1 */
+  --color-brand-fill: #c9a8f5; /* 9.11:1 */
+  --color-neutral-fill: #eef1f7; /* 16.25:1 */
   --color-accent: #b537b7; /* 5.01:1; from magenta, text-safe */
 
   /* Type. Outfit for display and headings, Manrope for reading text (both OFL). */
