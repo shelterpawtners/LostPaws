@@ -1,5 +1,7 @@
 # CL-05: Connected Communities and the Royal Oak pilot
 
+**Built on `integration` by CB13 ([#442](https://github.com/shelterpawtners/LostPaws/issues/442)), following the founder decisions of 2026-12-08 on [#400](https://github.com/shelterpawtners/LostPaws/issues/400):** migrations `20261208170000` and `20261208170100`, pgTAP `cb13_cl05_royal_oak_locals.sql`, read and write contract in [INTERFACES](../engineering/INTERFACES.md#cl-05-community-programs-and-royal-oak-locals). Differences from the design below, all additive: a platform-controlled `community_programs` registry holds the slug, public name, summary and service area (the migration seeds Royal Oak Locals there; a platform administrator provisions the program organization once with `provision_community_program('royal-oak')`, because an organization needs an accountable creator); geography lives on that row instead of `organization_locations`; a `community_program_stewardships` history records stewards; `organization_relationships.initiated_by_side` records who started a participation.
+
 **Status: APPROVED by the founder 2026-12-06 ([#400](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7463433538)), with the proposed defaults below.** Authority to design: [#325 approval](https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7462453479), [#400 activation](https://github.com/shelterpawtners/LostPaws/issues/400#issuecomment-7462461452). Architecture and contract preparation only; no implementation is authorized by this document. Not part of the R4 release candidate.
 
 ## Goal
@@ -49,8 +51,8 @@ Run a local program such as **Royal Oak Locals** inside the existing platform: o
 3. A second synthetic program in tests proves programs are isolated from each other.
 4. `INTERFACES.md` and types in the same PR. Royal Oak public pages (CX-07) do not depend on this; they can launch as static pages first.
 
-## Parked for the founder
+## Founder decisions (2026-12-08, #400)
 
-- **P-CL05-1:** Who administers Royal Oak Locals (ShelterPawtners staff only at first, or a local partner).
-- **P-CL05-2:** Whether participants need roles (host, sponsor, shelter partner) in the pilot. Default proposed: no roles; organization type already says what each participant is.
-- **P-CL05-3:** Any public wording that implies endorsement by the city or a civic body. Default: none without written permission.
+- **P-CL05-1:** ShelterPawtners starts and runs Royal Oak Locals. A local resident or business can later "adopt" it as **steward**: an administrator membership on the program, granted by ShelterPawtners, with a public "Run by" credit. Either side can end stewardship; ShelterPawtners stays an administrator. For now the program is (a) the Royal Oak landing page for everything pet-related in the city and (b) a page listing the Royal Oak businesses that support the mission (active `community_participant` relationships). Existing Royal Oak partners are invited to join.
+- **P-CL05-2:** no participant roles in the pilot.
+- **P-CL05-3:** no wording implying city or civic endorsement without written permission.

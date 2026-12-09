@@ -58,7 +58,7 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('anon','public.public_structured_offers(uuid,text,uuid)','EXECUTE')
+  has_function_privilege('anon','public.public_structured_offers(uuid,text,uuid,uuid)','EXECUTE')
   and has_function_privilege('anon','public.public_partner_directory(text,text,text,text,text)','EXECUTE')
   and has_function_privilege('anon','public.public_partner_profile(uuid)','EXECUTE')
   and has_function_privilege('anon','public.public_partner_profile_details(uuid)','EXECUTE'),

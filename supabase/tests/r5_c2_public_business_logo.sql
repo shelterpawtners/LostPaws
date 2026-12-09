@@ -28,8 +28,8 @@ select ok(has_function_privilege('anon', 'public.public_partner_directory(text,t
   'the directory stays callable by anon and authenticated');
 select ok(has_function_privilege('anon', 'public.public_partner_profile_details(uuid)', 'execute'),
   'profile details stay callable by anon');
-select ok(has_function_privilege('anon', 'public.public_structured_offers(uuid,text,uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.public_structured_offers(uuid,text,uuid)', 'execute'),
+select ok(has_function_privilege('anon', 'public.public_structured_offers(uuid,text,uuid,uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.public_structured_offers(uuid,text,uuid,uuid)', 'execute'),
   'the offer list stays callable by anon and authenticated');
 
 -- Fixture: one published business with a logo and a live offer; one with a bad path.

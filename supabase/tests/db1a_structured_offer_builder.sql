@@ -46,7 +46,7 @@ grant execute on function pg_temp.full_draft() to authenticated;
 -- Privilege envelope --------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'public.create_structured_offer(uuid, text, jsonb, uuid)', 'EXECUTE'), 'anon cannot create offers');
 select ok(not has_function_privilege('anon', 'public.publish_structured_offer(uuid, integer)', 'EXECUTE'), 'anon cannot publish');
-select ok(has_function_privilege('anon', 'public.public_structured_offers(uuid,text,uuid)', 'EXECUTE'), 'anyone can read the public list');
+select ok(has_function_privilege('anon', 'public.public_structured_offers(uuid,text,uuid,uuid)', 'EXECUTE'), 'anyone can read the public list');
 select ok(not has_table_privilege('authenticated', 'public.offer_version_benefits', 'INSERT,UPDATE,DELETE'), 'benefits stay RPC-write only');
 select ok(not has_table_privilege('authenticated', 'public.offers', 'INSERT,UPDATE,DELETE'), 'offers and their side stay RPC-write only');
 select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
