@@ -172,6 +172,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await page
     .getByRole("combobox", { name: "Market side" })
     .selectOption("pets");
+  await page.getByText("Organize items (optional)").click();
   await page
     .getByRole("combobox", { name: "Offer scope" })
     .selectOption("group");
