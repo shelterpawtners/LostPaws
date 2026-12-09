@@ -1,3 +1,4 @@
+import { Button, Field } from "../design/ui";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { BadgeCheck, Clock3, Send } from "lucide-react";
@@ -193,42 +194,35 @@ export function GuardianAdoptionVerification({
 
       {canStart ? (
         <form onSubmit={submit} className="gfFields">
-          <label>
-            Shelter or rescue name
+          <Field label="Shelter or rescue name">
             <input name="shelter_name" required />
-          </label>
-          <label>
-            Contact name
+          </Field>
+          <Field label="Contact name">
             <input name="shelter_contact_name" />
-          </label>
-          <label>
-            Shelter email
+          </Field>
+          <Field label="Shelter email">
             <input name="shelter_email" type="email" />
-          </label>
-          <label>
-            Shelter phone
+          </Field>
+          <Field label="Shelter phone">
             <input name="shelter_phone" type="tel" />
-          </label>
-          <label>
-            Website or social profile
+          </Field>
+          <Field label="Website or social profile">
             <input name="shelter_website_or_social" type="url" />
-          </label>
-          <label>
-            Pet name at adoption
+          </Field>
+          <Field label="Pet name at adoption">
             <input name="pet_name_at_adoption" defaultValue={petName} />
-          </label>
-          <label>
-            Approximate adoption date
+          </Field>
+          <Field label="Approximate adoption date">
             <input name="approximate_adoption_date" type="date" />
-          </label>
+          </Field>
           <label className="check">
             <input name="contact_consent" type="checkbox" required />I authorize
             ShelterPawtners to contact this shelter or rescue about this
             adoption.
           </label>
-          <button className="btn" disabled={saving}>
+          <Button type="submit" variant="primary" disabled={saving}>
             <Send /> {saving ? "Submitting…" : "Request shelter verification"}
-          </button>
+          </Button>
         </form>
       ) : !canEdit && !verification ? (
         <p>Primary Guardian authority is required to start verification.</p>

@@ -1,3 +1,4 @@
+import { Button } from "../../design/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { readPassportLifecycle } from "../../lib/passport-lifecycle";
@@ -100,9 +101,9 @@ function LifecycleDetails({
             message="PawsPort management details are unavailable. Try loading them again."
             isError
           />
-          <button className="btn quiet" type="button" onClick={reload}>
+          <Button variant="secondary" type="button" onClick={reload}>
             Reload PawsPort details
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { Button, Field } from "../../design/ui";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { invitationReturn } from "../../lib/guardianship-invitation-link";
@@ -94,14 +95,14 @@ export function PassportGuardianship({
         <>
           {active ? (
             <div className="lifecycleStack">
-              <button
-                className="btn"
+              <Button
+                variant="primary"
                 type="button"
                 disabled={action.pending || refreshing}
                 onClick={() => create("co_guardian")}
               >
                 Invite a co-Guardian
-              </button>
+              </Button>
               {data.pet.life_status === "living" ? (
                 <ConfirmAction
                   label="Transfer primary guardianship"
@@ -128,10 +129,9 @@ export function PassportGuardianship({
           )}
           {url && shared && (
             <div className="lifecycleInset gfFields">
-              <label>
-                {invitationLabels[shared.kind]} link
+              <Field label={invitationLabels[shared.kind] + " link"}>
                 <input ref={input} readOnly value={url} />
-              </label>
+              </Field>
               <p>
                 Share this private link with the intended recipient. It is shown
                 here when created.
@@ -143,8 +143,8 @@ export function PassportGuardianship({
                 </time>
                 .
               </p>
-              <button
-                className="btn quiet"
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={action.pending || refreshing}
                 onClick={() => {
@@ -161,7 +161,7 @@ export function PassportGuardianship({
                 }}
               >
                 Copy invitation link
-              </button>
+              </Button>
             </div>
           )}
           <h3>Open invitations</h3>

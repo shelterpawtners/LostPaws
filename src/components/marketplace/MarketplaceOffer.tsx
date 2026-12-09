@@ -20,7 +20,7 @@ import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
-import { PoweredBy } from "../../design/ui";
+import { Button, PoweredBy } from "../../design/ui";
 import { usePublishedPartnerIds } from "../../lib/partner-directory";
 
 const certifiedOnly = "Certified shelter pets only";
@@ -220,13 +220,9 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
       <p>The code contains no name, email, or pet information.</p>
       <div className="marketCodeRow">
         <code ref={code}>{claim.redeem_code}</code>
-        <button
-          type="button"
-          className="marketButton marketButtonSecondary"
-          onClick={copy}
-        >
+        <Button type="button" variant="secondary" onClick={copy}>
           Copy code
-        </button>
+        </Button>
       </div>
       {claim.expires_at && (
         <p>Expires {new Date(claim.expires_at).toLocaleString()}.</p>
@@ -489,9 +485,10 @@ function ClaimPanel({
   if (!claimUserId || recoverySession)
     return (
       <StickyAction>
-        <button
+        <Button
           type="button"
-          className="marketButton marketButtonPrimary"
+          variant="primary"
+          block
           disabled={authLoading}
           onClick={getCode}
         >
@@ -500,7 +497,7 @@ function ClaimPanel({
             : exclusive
               ? "Sign in to check eligibility"
               : "Get my code"}
-        </button>
+        </Button>
       </StickyAction>
     );
 
@@ -598,22 +595,18 @@ function ClaimPanel({
         )}
       </div>
       {previewFailed && (
-        <button
+        <Button
           type="button"
-          className="marketButton marketButtonSecondary"
+          variant="secondary"
           onClick={() => refreshPreview()}
         >
           Retry eligibility check
-        </button>
+        </Button>
       )}
       {versionChanged && !previewing && (
-        <button
-          type="button"
-          className="marketButton marketButtonSecondary"
-          onClick={refreshOffer}
-        >
+        <Button type="button" variant="secondary" onClick={refreshOffer}>
           Reload offer details
-        </button>
+        </Button>
       )}
       {!previewing && !previewFailed && exclusive && pets.length === 0 && (
         <Link className="marketSource" to="/pets/new">
@@ -623,9 +616,10 @@ function ClaimPanel({
       {notice && <FormStatus message={notice} />}
       {error && <FormStatus message={error} isError />}
       <StickyAction>
-        <button
+        <Button
           type="button"
-          className="marketButton marketButtonPrimary"
+          variant="primary"
+          block
           disabled={
             busy ||
             previewing ||
@@ -636,7 +630,7 @@ function ClaimPanel({
           onClick={getCode}
         >
           {busy ? "Getting your code…" : "Get my code"}
-        </button>
+        </Button>
       </StickyAction>
     </section>
   );
@@ -666,6 +660,7 @@ export function MarketplaceOfferDetail({
         <div className="marketDetailHead">
           <BusinessIdentity
             name={offer.business_name}
+            logoPath={offer.business_logo_path}
             organizationId={profileId}
             detail="Participating business"
           />

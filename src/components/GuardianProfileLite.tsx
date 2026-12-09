@@ -1,6 +1,5 @@
-import { ActionButton } from "./ActionButton";
+import { Button, Card, Field } from "../design/ui";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { Camera, UserRound } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
@@ -138,7 +137,11 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
 
   return (
     <>
-      <section className="panel" aria-labelledby="guardian-profile-heading">
+      <Card
+        as="section"
+        className="guardianProfileCard"
+        aria-labelledby="guardian-profile-heading"
+      >
         <span className="eyebrow">Private profile</span>
         <h3 id="guardian-profile-heading">Your Guardian details</h3>
         <p>
@@ -177,8 +180,7 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
               </small>
             </div>
             <div className="gfFields">
-              <label>
-                Full name
+              <Field label="Full name">
                 <input
                   value={profile.full_name}
                   onChange={(event) =>
@@ -190,9 +192,8 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
                   autoComplete="name"
                   required
                 />
-              </label>
-              <label>
-                Phone
+              </Field>
+              <Field label="Phone">
                 <input
                   type="tel"
                   value={profile.phone}
@@ -204,9 +205,8 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
                   }
                   autoComplete="tel"
                 />
-              </label>
-              <label>
-                Instagram
+              </Field>
+              <Field label="Instagram">
                 <input
                   value={profile.instagram_handle}
                   onChange={(event) =>
@@ -217,33 +217,28 @@ export function GuardianProfileLite({ session }: { session: Session | null }) {
                   }
                   placeholder="@username"
                 />
-              </label>
+              </Field>
             </div>
-            <ActionButton
-              variant="save"
-              type="submit"
-              className="btn quiet"
-              disabled={saving}
-            >
+            <Button variant="save" type="submit" block disabled={saving}>
               {saving ? "Saving…" : "Save private profile"}
-            </ActionButton>
+            </Button>
             <p role="status" aria-live="polite" aria-atomic="true">
               {status}
             </p>
           </form>
         )}
-      </section>
-      <section className="panel">
+      </Card>
+      <Card as="section" className="guardianProfileCard">
         <span className="eyebrow">Support</span>
         <h3>Need help with something?</h3>
         <p>
           Report a problem, ask a question, or send an idea. Your requests are
           tracked with a reference code.
         </p>
-        <Link className="btn quiet" to="/support">
+        <Button variant="secondary" to="/support">
           Go to Help &amp; support
-        </Link>
-      </section>
+        </Button>
+      </Card>
       <GuardianGivingHistory session={session} />
       <GuardianActivityTimeline session={session} />
     </>
