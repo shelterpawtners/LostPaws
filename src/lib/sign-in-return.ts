@@ -6,9 +6,18 @@ import {
 
 const pendingReturnKey = "sp-pending-offer-sign-in";
 const offerPath = /^\/offers\/(?:structured\/)?[A-Za-z0-9_-]+\/?$/;
+const listingId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function signInReturnPath(next: string | null, hash = ""): string {
   if (next && offerPath.exec(next)?.[0] === next) return next;
+  if (next?.startsWith("/directory?")) {
+    const query = new URLSearchParams(next.slice("/directory?".length));
+    const claim = query.get("claim") ?? "";
+    const name = query.get("name") ?? "";
+    if (query.get("browse") === "listings" && listingId.test(claim) && name) {
+      return `/directory?${new URLSearchParams({ browse: "listings", claim, name })}`;
+    }
+  }
   if (next === invitationPath || next?.startsWith(invitationPath + "#")) {
     const token = invitationToken(
       next === invitationPath ? hash : next.slice(invitationPath.length),
