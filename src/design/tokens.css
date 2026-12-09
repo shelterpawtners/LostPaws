@@ -28,7 +28,7 @@
   --color-ink-inverse: #f5f7fc; /* 17.15:1 on navy */
   --color-ink-inverse-muted: #afc0dd; /* 9.99:1 on navy */
   --color-link: #5e5fce; /* 5.24:1 on white; from indigo */
-  --color-link-inverse: #9b6bd8; /* 4.80:1 on navy */
+  --color-link-inverse: #d4c6f7; /* 11.57:1 on navy, 10.1:1 on raised navy; pale lavender (Readable Text Rule) */
 
   /* Surfaces (PROVISIONAL). */
   --color-surface: #ffffff;
@@ -69,6 +69,14 @@
   --color-danger-bg-hover: #f9d9d6; /* danger text 5.0:1 on it; cancel button hover */
   --color-info: #20709b; /* 5.45:1 on white, 4.84:1 on its tint; from blue */
   --color-info-bg: #e8f3fa;
+
+  /* Readable Text Rule: small text on a tint (badges, pills, tiles, notices)
+     uses the -strong shade of the same hue, 7:1 or more on its tint. */
+  --color-success-strong: #075c4a; /* 7.14:1 on success-bg */
+  --color-warning-strong: #6b4100; /* 8.09:1 on warning-bg */
+  --color-danger-strong: #8f1a12; /* 7.90:1 on danger-bg */
+  --color-info-strong: #134e6b; /* 8.00:1 on info-bg */
+  --color-action-strong: #56278d; /* 8.65:1 on action-bg; = action-pressed */
   --color-accent: #b537b7; /* 5.01:1; from magenta, text-safe */
 
   /* Type. Outfit for display and headings, Manrope for reading text (both OFL). */

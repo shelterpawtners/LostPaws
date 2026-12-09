@@ -23,7 +23,11 @@ header.siteHeader.u1Header {
 }
 header.siteHeader nav#primary-navigation > a:not(.btn):hover,
 header.siteHeader nav#primary-navigation > .navGroup > summary:hover {
-  color: var(--color-brand-aqua-glow);
+  /* Readable Text Rule: text on navy stays light; hover shows by underline. */
+  color: var(--color-ink-inverse);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
 }
 header.siteHeader nav#primary-navigation > a:not(.btn):focus-visible,
 header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
@@ -661,7 +665,7 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
   border: 1px solid color-mix(in srgb, var(--color-info) 25%, transparent);
   border-radius: var(--radius-md);
   background: var(--color-info-bg);
-  color: var(--color-info);
+  color: var(--color-info-strong);
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 700;

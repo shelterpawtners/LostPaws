@@ -117,12 +117,12 @@
 :is(button, a).sp-btn.sp-btn--cancel {
   background: var(--color-danger-bg);
   border-color: var(--color-danger);
-  color: var(--color-danger);
+  color: var(--color-danger-strong);
 }
 :is(button, a).sp-btn.sp-btn--cancel:hover {
   background: var(--color-danger-bg-hover);
   border-color: var(--color-danger);
-  color: var(--color-danger);
+  color: var(--color-danger-strong);
 }
 :is(button, a).sp-btn.sp-btn--publish {
   background: var(--gradient-publish);
@@ -245,23 +245,23 @@
 }
 .sp-badge--success {
   background: var(--color-success-bg);
-  color: var(--color-success);
+  color: var(--color-success-strong);
 }
 .sp-badge--warning {
   background: var(--color-warning-bg);
-  color: var(--color-warning);
+  color: var(--color-warning-strong);
 }
 .sp-badge--danger {
   background: var(--color-danger-bg);
-  color: var(--color-danger);
+  color: var(--color-danger-strong);
 }
 .sp-badge--info {
   background: var(--color-info-bg);
-  color: var(--color-info);
+  color: var(--color-info-strong);
 }
 .sp-badge--brand {
   background: var(--color-action-bg);
-  color: var(--color-action-hover);
+  color: var(--color-action-strong);
 }
 
 /* PageHeader and Section */
