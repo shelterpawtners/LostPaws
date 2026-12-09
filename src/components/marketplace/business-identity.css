@@ -1,9 +1,9 @@
-.spBizTile:has(img) {
+:is(.spBizTile, .dirMonogram):has(img) {
   background: var(--color-surface);
   padding: calc(2 * var(--spacing));
 }
 
-.spBizTile img {
+:is(.spBizTile, .dirMonogram) img {
   display: block;
   width: 100%;
   height: 100%;

@@ -6,10 +6,15 @@ import {
   resetBlocked,
 } from "./intercepted-harness";
 
+const logoPath = "20000000-0000-4000-8000-0000000000a1/logo.png";
+const brokenLogoPath = "20000000-0000-4000-8000-0000000000b9/missing.png";
+const publicLogoPrefix = "/storage/v1/object/public/organization-assets/";
+
 export const partners = [
   {
     organization_id: "20000000-0000-4000-8000-0000000000a1",
     business_name: "Fern Pet Care",
+    logo_path: logoPath,
     description: "Grooming and day care for adopted dogs and cats.",
     city: "Royal Oak",
     state: "MI",
@@ -19,6 +24,7 @@ export const partners = [
   {
     organization_id: "20000000-0000-4000-8000-0000000000a2",
     business_name: "Alder Online Supply",
+    logo_path: null,
     description: "Food and supplies delivered across Michigan.",
     city: null,
     state: null,
@@ -28,6 +34,7 @@ export const partners = [
   {
     organization_id: "20000000-0000-4000-8000-0000000000a3",
     business_name: "Birch Mobile Vet Services With A Long Business Name",
+    logo_path: null,
     description: "Mobile wellness visits.",
     city: "Ferndale",
     state: "MI",
@@ -36,11 +43,17 @@ export const partners = [
   },
 ];
 const unpublishedOrg = "20000000-0000-4000-8000-0000000000b9";
-const offer = (id: string, organization_id: string, business_name: string) => ({
+const offer = (
+  id: string,
+  organization_id: string,
+  business_name: string,
+  business_logo_path: string,
+) => ({
   offer_id: id,
   offer_version_id: id,
   organization_id,
   business_name,
+  business_logo_path,
   market_side: "pets",
   title: `${business_name} savings`,
   summary: "A synthetic marketplace listing.",
@@ -59,6 +72,20 @@ export async function installDirectoryFixtures(page: Page) {
   await mockBackend(
     page,
     async (route, path, method) => {
+      if (method === "GET" && path === publicLogoPrefix + logoPath) {
+        await route.fulfill({
+          contentType: "image/png",
+          body: Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWQ0AAAAASUVORK5CYII=",
+            "base64",
+          ),
+        });
+        return true;
+      }
+      if (method === "GET" && path === publicLogoPrefix + brokenLogoPath) {
+        await route.fulfill({ status: 404 });
+        return true;
+      }
       const endpoint = path.split("/").at(-1);
       if (method !== "POST") return false;
       if (endpoint === "public_partner_directory") {
@@ -74,6 +101,7 @@ export async function installDirectoryFixtures(page: Page) {
           route,
           partner && {
             business_name: partner.business_name,
+            logo_path: partner.logo_path,
             description: partner.description,
             business_model: partner.business_model,
             participation_state: partner.participation_state,
@@ -90,11 +118,13 @@ export async function installDirectoryFixtures(page: Page) {
             "30000000-0000-4000-8000-0000000000a1",
             partners[0].organization_id,
             partners[0].business_name,
+            logoPath,
           ),
           offer(
             "30000000-0000-4000-8000-0000000000b9",
             unpublishedOrg,
             "Unpublished Kennel",
+            brokenLogoPath,
           ),
         ]);
         return true;
