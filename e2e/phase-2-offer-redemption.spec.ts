@@ -266,6 +266,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
     await expect(page.getByText("Valid claim")).toBeVisible();
 
+    await page
+      .getByText("Optional savings and customer context", { exact: true })
+      .click();
     await page.getByLabel("Reference/list value in minor units").fill("2500");
     await page.getByLabel("Amount actually paid in minor units").fill("1800");
     await page.getByLabel("Currency code").fill("usd");

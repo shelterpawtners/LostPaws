@@ -1,6 +1,7 @@
 import { FormStep, FormSteps } from "./FormSteps";
 import { FieldHelp } from "./FieldHelp";
-import { ActionButton } from "./ActionButton";
+import { Badge, Button, Field, PageHeader } from "../design/ui";
+import type { BadgeTone } from "../design/ui/Badge";
 import { useEffect, useRef, useState } from "react";
 import { PartnerGivingPanel } from "./giving/PartnerGivingPanel";
 import type { Session } from "@supabase/supabase-js";
@@ -29,12 +30,12 @@ const publicationNames: Record<string, string> = {
   removed: "Removed",
 };
 
-const publicationTone: Record<string, string> = {
-  draft: "draft",
-  published: "live",
-  unpublished: "ended",
-  suspended: "paused",
-  removed: "paused",
+const publicationTone: Record<string, BadgeTone> = {
+  draft: "brand",
+  published: "success",
+  unpublished: "neutral",
+  suspended: "warning",
+  removed: "danger",
 };
 
 type Org = { id: string; public_name: string; role: string };
@@ -635,8 +636,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
     type = "text",
     disabled = false,
   ) => (
-    <label key={label}>
-      {label}
+    <Field key={label} label={label}>
       <input
         type={type}
         disabled={disabled}
@@ -646,26 +646,21 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         }
         onChange={(e) => set(e.target.value)}
       />
-    </label>
+    </Field>
   );
-  // One primary action: Publish once the profile can be published,
-  // otherwise saving the draft or the live changes.
-  const publishReady =
-    canChangePublication &&
-    !missing.length &&
-    (publication === "draft" || publication === "unpublished");
   const logoUrl =
     logoPath && db
       ? db.storage.from(LOGO_BUCKET).getPublicUrl(logoPath).data.publicUrl
       : "";
   return (
     <section className="section shell formPage partnerProfilePage">
-      <span className="eyebrow">Partner profile</span>
-      <h1>Make your business easy to understand.</h1>
-      <p className="lead">
+      <PageHeader
+        title="Make your business easy to understand."
+        lead="
         Your public profile helps guardians find you. Internal contacts stay
         private and are never shown in the directory.
-      </p>
+      "
+      />
       {ready && (
         <p>
           <Link className="textButton" to={businessCatalogPath}>
@@ -675,8 +670,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
       )}
       <div className="panel">
         <div className="partnerProfileHeader">
-          <label>
-            Organization
+          <Field label="Organization">
             <select
               value={id}
               disabled={saving || logoUploading || loadingSetup}
@@ -688,17 +682,17 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
           {ready && (
-            <span
+            <Badge
               className="partnerProfileStatus"
-              data-tone={publicationTone[publication] ?? "draft"}
+              tone={publicationTone[publication]}
             >
               <span className="partnerProfileStatusLabel">
                 Profile status:{" "}
               </span>
               {publicationNames[publication] ?? publication}
-            </span>
+            </Badge>
           )}
         </div>
         {loadingProfile && (
@@ -720,13 +714,12 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
           />
           <FormStep id="basics" current={step} title="Required details">
             <div className="fields">
-              <label>
-                Public description
+              <Field label="Public description">
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
-              </label>
+              </Field>
               <div>
                 {field(
                   "Public website",
@@ -742,8 +735,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
               </div>
               {field("Public email", email, setEmail, "email", !canManage)}
               {field("Public phone", phone, setPhone, "tel", !canManage)}
-              <label>
-                How customers are served
+              <Field label="How customers are served">
                 <select
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
@@ -754,7 +746,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
                     </option>
                   ))}
                 </select>
-              </label>
+              </Field>
             </div>
 
             <h2>Locations and service context</h2>
@@ -831,8 +823,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
                   alt=""
                 />
               )}
-              <label className="partnerProfileLogoField">
-                Business logo
+              <Field className="partnerProfileLogoField" label="Business logo">
                 <input
                   ref={logoInputRef}
                   type="file"
@@ -840,7 +831,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
                   disabled={!canManage}
                   onChange={(e) => void uploadLogo(e.target.files?.[0])}
                 />
-              </label>
+              </Field>
             </div>
             {logoStatus && (
               <p role="status" aria-live="polite">
@@ -851,13 +842,12 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
             <details className="offerOptionalDetails">
               <summary>More about your business</summary>
               <div className="fields">
-                <label>
-                  About your business
+                <Field label="About your business">
                   <textarea
                     value={about}
                     onChange={(e) => setAbout(e.target.value)}
                   />
-                </label>
+                </Field>
                 {field("Booking URL", booking, setBooking, "url")}
                 {field("Order or ecommerce URL", order, setOrder, "url")}
                 {field("Service area", serviceArea, setServiceArea)}
@@ -954,19 +944,21 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
             </p>
           )}
           <div className="partnerOnboardingSticky actions">
-            <ActionButton
-              variant={publishReady ? "neutral" : "save"}
-              className="btn quiet"
-              disabled={stale}
-              onClick={() => void save()}
-            >
+            <Button variant="save" disabled={stale} onClick={() => void save()}>
               {publication === "draft" || publication === "unpublished"
                 ? "Save draft"
                 : "Save changes"}
-            </ActionButton>
-            <ActionButton
+            </Button>
+            <Button
+              variant="ghost"
+              className="partnerProfileUnpublish"
+              disabled={stale || !canChangePublication}
+              onClick={() => void save("unpublish")}
+            >
+              Unpublish profile
+            </Button>
+            <Button
               variant="publish"
-              className="btn"
               disabled={stale || !canChangePublication || missing.length > 0}
               aria-describedby={
                 missing.length ? "partner-profile-missing" : undefined
@@ -974,14 +966,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
               onClick={() => void save("publish")}
             >
               Publish profile
-            </ActionButton>
-            <button
-              className="textButton partnerProfileUnpublish"
-              disabled={stale || !canChangePublication}
-              onClick={() => void save("unpublish")}
-            >
-              Unpublish profile
-            </button>
+            </Button>
           </div>
         </fieldset>
         <p
@@ -993,16 +978,16 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
           {failure || status}
         </p>
         {setupFailed && (
-          <button
-            className="btn quiet"
+          <Button
+            variant="secondary"
             onClick={() => setSetupAttempt((count) => count + 1)}
           >
             Reload organizations
-          </button>
+          </Button>
         )}
         {!setupFailed && id && failure && (!ready || stale) && (
-          <button
-            className="btn quiet"
+          <Button
+            variant="secondary"
             disabled={loadingProfile}
             onClick={() => {
               if (
@@ -1016,7 +1001,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
             }}
           >
             Reload saved profile
-          </button>
+          </Button>
         )}
       </div>
       {id && <PartnerGivingPanel organizationId={id} />}
