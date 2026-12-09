@@ -218,6 +218,20 @@ Listed only when the version is the offer's current published version, it has st
 - "As claimed" (#355 CLAUDE-23): the offer fields come from the claimed version, which can never change; `tier_applied`, `benefit` and `claimed_item_name` come from the claim-time evidence. Later edits to the offer do not change it. No image is stored; render it from these fields.
 - Current, not frozen: `business_name`, `pet_name` and `pet_photo_path` (pet fields null unless the caller is still the pet's active Guardian). No redemption code (only its digest is stored).
 
+## PP-2: PawsPort offer history
+
+**CB10 (#442, contract [PAWSPORT-HISTORY-PP-2](../data/PAWSPORT-HISTORY-PP-2.md), approved on #398 with P-PP2-1 = own claims only):** on `integration`; production only with founder approval. Migration `20261208140000_cb10_pp2_pawsport_offer_history`. Read-only, no new table. For Codex CX-11 (XB8): render stamps from these rows only.
+
+**`pawsport_offer_history(p_pet_id uuid = null, p_attribution text = null, p_before timestamptz = null, p_limit int = 25, p_before_claim_id uuid = null)`** → every `offer_claim_details` column (identical values, same function underneath), plus `(attribution, display_state, redeemed_at, available_until, business_logo_path)`.
+
+- Signed in (`42501` otherwise). The caller's own claims only, newest first (`claimed_at desc, claim_id`). Co-Guardians and later Guardians of the same pet see none of each other's claims; after a transfer the former Guardian keeps their rows with `pet_name`/`pet_photo_path` null. Businesses and administrators get no rows.
+- Paging: pass the last row's `claimed_at` as `p_before` **and** its `claim_id` as `p_before_claim_id` (claims made in the same instant stay in order). `p_limit` 1–100; `p_attribution` `pet` or `household`; `p_before_claim_id` without `p_before` → `22023`.
+- `attribution`: `pet` when a Pets-side offer was claimed for a pet; otherwise `household` (People-side offers, and claims without a pet). Never both.
+- `display_state`: `claimed` (open), `redeemed` (confirmed redemption), `expired` (expired, no-show, or past `available_until`), `cancelled`, `reversed` (its redemption was reversed), `disputed`. `redeemed_at` is set only when `redeemed`.
+- `available_until`: the earlier of the claim's `expires_at` and the claimed version's end; null when both are open. `business_logo_path`: same guard as R5 C2 (`organization-assets` bucket path or null → initials).
+
+**`pawsport_offer_summary(p_pet_id uuid = null)`** → one row `(open_claims, redeemed, expired, household_redeemed, pet_redeemed)`, integer counts of the caller's own claims. **No money**: OD-003 is open, so show benefit terms ("20% off"), never amounts saved.
+
 ## Claim-time evidence
 
 `offer_claim_evidence_snapshots` is private. No client can read or write it. It is written only by `claim_structured_offer`. IF-05 adds `eligibility_basis` (`standard`, `adoption_record` or `compassionate_transition`), `adoption_record_id` and `transition_id`: why the tier applied, checked against the claim's pet and Guardian at insert.
