@@ -222,6 +222,41 @@
 .sp-field .sp-field__control[aria-invalid="true"] {
   border-color: var(--color-danger);
 }
+/* Trailing in-field control (show password): a 44px square inside the input's right edge. */
+.sp-field__group {
+  position: relative;
+  display: block;
+}
+.sp-field .sp-field__group .sp-field__control {
+  padding-right: 3rem;
+}
+.sp-field__trailing {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.sp-field__trailing:hover {
+  color: var(--color-ink);
+}
+.sp-field__trailing:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.sp-field__trailing svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
 
 /* Badge */
 .sp-badge {

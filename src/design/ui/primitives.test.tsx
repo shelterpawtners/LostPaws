@@ -25,6 +25,21 @@ describe("design primitives", () => {
     expect(markup).toContain('class="sp-field__control"');
   });
 
+  it("keeps the control labelled when a field has a trailing toggle", () => {
+    const markup = renderToStaticMarkup(
+      <Field
+        label="Password"
+        trailing={<button type="button" aria-label="Show password" />}
+      >
+        <input id="pw" type="password" />
+      </Field>,
+    );
+    expect(markup).toContain('for="pw"');
+    expect(markup).toContain(
+      '<span class="sp-field__group"><input id="pw" type="password" class="sp-field__control"/><button type="button" aria-label="Show password"></button></span>',
+    );
+  });
+
   it("renders a router link, an anchor or a button from one Button API", () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter>
