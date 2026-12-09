@@ -694,6 +694,16 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     resetBlocked();
     await page.setViewportSize({ width, height: 900 });
     await blockEverythingElse(page);
+    await mockBackend(
+      page,
+      async (route, path, method) => {
+        if (method !== "POST" || !path.endsWith("/public_community_programs"))
+          return false;
+        await json(route, []);
+        return true;
+      },
+      { mockPasswordSignIn: true },
+    );
     await page.goto("/royal-oak");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Royal Oak Locals",
