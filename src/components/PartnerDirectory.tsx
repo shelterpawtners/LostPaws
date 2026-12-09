@@ -20,6 +20,7 @@ import {
 } from "../lib/partner-directory";
 import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import "./partner-directory.css";
+import { DirectoryListings } from "./DirectoryListings";
 
 const viewChoices: {
   value: DirectoryView;
@@ -210,6 +211,15 @@ function Table({ items }: { items: DirectoryPartner[] }) {
 }
 
 export function PartnerDirectory() {
+  const [params] = useSearchParams();
+  return params.get("browse") === "listings" ? (
+    <DirectoryListings />
+  ) : (
+    <PublishedPartnerDirectory />
+  );
+}
+
+function PublishedPartnerDirectory() {
   const [params, setParams] = useSearchParams();
   const view = directoryViewFromParam(params.get("view"));
   const query = params.get("q") ?? "";
@@ -258,6 +268,11 @@ export function PartnerDirectory() {
         lead="Every business here published its own profile. A listing is not an endorsement or a verification."
       />
 
+      <p>
+        <Link className="dirListingNavigation" to="/directory?browse=listings">
+          Browse directory listings
+        </Link>
+      </p>
       <div className="dirToolbar">
         <label className="dirSearch">
           <Search aria-hidden="true" />

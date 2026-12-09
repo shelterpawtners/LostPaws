@@ -1,0 +1,70 @@
+.dirListingNavigation {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.dirListingFilters,
+.dirClaimForm {
+  display: grid;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.dirListingFilters > button,
+.dirClaimForm > button {
+  justify-self: start;
+}
+
+.dirListingResults {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.dirListingResults h2 {
+  margin-block: 0;
+  overflow-wrap: anywhere;
+}
+
+.dirListingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dirListingClaim {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.dirListingClaim > * {
+  margin: 0;
+}
+
+.dirListingClaim details,
+.dirListingClaim form {
+  width: 100%;
+}
+
+.dirListingClaim summary {
+  cursor: pointer;
+  padding-block: 0.75rem;
+}
+
+.dirClaimForm input[type="file"] {
+  max-inline-size: 100%;
+}
+
+@media (min-width: 768px) {
+  .dirListingFilters,
+  .dirListingResults {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
