@@ -192,7 +192,7 @@ function ClaimHistory({
   const claims = [...(data ?? []).slice(0, pageSize), ...additional];
   const cursor = claims.at(-1);
   const canLoadMore = hasMore ?? (data?.length ?? 0) > pageSize;
-  const heading = petName ? `Offers for ${petName}` : "Household offers";
+  const heading = petName ? "Pet offers" : "Household offers";
   const historyLabel = petName ? "pet offers" : "household offers";
 
   async function loadMore() {

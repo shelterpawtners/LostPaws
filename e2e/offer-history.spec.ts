@@ -213,7 +213,7 @@ test("Guardian history pages by both keys and retries without losing loaded clai
   page,
 }) => {
   await page.goto("/pets/" + petId);
-  const pet = page.getByRole("region", { name: "Offers for Juniper" });
+  const pet = page.getByRole("region", { name: "Pet offers", exact: true });
   await expect(
     pet.getByText(/Available until .*December 31, 2026/).first(),
   ).toBeVisible();
