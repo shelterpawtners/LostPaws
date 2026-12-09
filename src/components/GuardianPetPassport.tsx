@@ -736,9 +736,14 @@ export function GuardianPetPassport({
             id="pawsport-offers"
             aria-labelledby="pawsport-offers-heading"
           >
-            <h2 id="pawsport-offers-heading">Offers and savings</h2>
-            <PawsPortClaims petId={pet.id} petName={pet.name} />
-            <p>Verified savings will appear here when available.</p>
+            <h2 id="pawsport-offers-heading">Offer history</h2>
+            {session && (
+              <PawsPortClaims
+                key={session.user.id + ":" + pet.id}
+                petId={pet.id}
+                petName={pet.name}
+              />
+            )}
           </section>
         </>
       ) : (
