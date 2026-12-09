@@ -1,6 +1,48 @@
 import { expect, test } from "@playwright/test";
+import { blocked, resetBlocked } from "./helpers/intercepted-harness";
+import {
+  installFixtures,
+  offerPath,
+  offerTitle,
+} from "./helpers/r4-responsive-fixtures";
 
 const hosted = process.env.PLAYWRIGHT_HOSTED_QA === "true";
+
+test("structured offers omit the retired third-party source badge", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.config.metadata.interceptedBackend !== true,
+    "Uses the isolated Marketplace fixture.",
+  );
+  resetBlocked();
+  await installFixtures(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/marketplace");
+
+  const marketplace = page.locator('[data-marketplace-concept="compact"]');
+  const offerLink = page.getByRole("link", {
+    name: offerTitle,
+    exact: true,
+  });
+  const card = marketplace.getByRole("article").filter({ has: offerLink });
+  await expect(card.getByText("Pets", { exact: true })).toBeVisible();
+  await expect(
+    card.getByText("Official third-party source", { exact: true }),
+  ).toHaveCount(0);
+
+  await card.getByRole("link", { name: offerTitle, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${offerPath}$`));
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: offerTitle })).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: "Terms", exact: true }),
+  ).toBeVisible();
+  await expect(
+    main.getByText("Official third-party source", { exact: true }),
+  ).toHaveCount(0);
+  expect(blocked).toEqual([]);
+});
 
 test.describe("Premium Marketplace experience", () => {
   test.skip(

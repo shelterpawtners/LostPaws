@@ -30,6 +30,7 @@ export default defineConfig({
     "r4-responsive-layout.spec.ts",
     "r5-responsive-evidence.spec.ts",
     "directory-phase-a.spec.ts",
+    "marketplace-premium.spec.ts",
     "royal-oak-locals.spec.ts",
   ],
   outputDir: "../test-results",
