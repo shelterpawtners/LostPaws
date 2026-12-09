@@ -205,6 +205,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText(`Event: ${eventTitle}`)).toBeVisible();
@@ -231,7 +232,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   });
   expect(earlyPublish.error).toMatchObject({
     code: "23514",
-    details: expect.stringContaining("end_choice_missing"),
+    details: expect.stringContaining("merchant_terms_not_acknowledged"),
   });
 
   await expect(
@@ -368,7 +369,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
       claimPanel.getByText(`${petName} · Certified benefit`, { exact: true }),
     ).toBeVisible();
     await expect(
-      claimPanel.getByText("Buy 3, get 2 free (Nail trim)", { exact: true }),
+      claimPanel.getByText("Buy 3, get 2 free (Nail trim)"),
     ).toBeVisible();
     await claimPanel.getByRole("button", { name: "Get my code" }).click();
     await expect(
@@ -400,7 +401,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     await expect(version).toContainText("Changed: Merchant terms");
     await expect(version.locator("time").first()).toHaveAttribute(
       "datetime",
-      /\\d{4}-\\d{2}-\\d{2}/,
+      /\d{4}-\d{2}-\d{2}/,
     );
 
     await guardian.goto(offerPath);
@@ -412,7 +413,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     await card.getByText("As claimed", { exact: true }).click();
     await expect(card.getByText(originalTerms, { exact: true })).toBeVisible();
     await expect(card.getByText(revisedTerms, { exact: true })).toHaveCount(0);
-    await expect(card.getByText("Certified", { exact: true })).toBeVisible();
+    await expect(card).toContainText("Certified tier");
 
     await page.goto("/redeem");
     await page.getByLabel("Manual redemption code").fill(code);
