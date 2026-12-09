@@ -161,7 +161,7 @@ async function expectLoadedLogo(container: Locator) {
   await image.scrollIntoViewIfNeeded();
   await expect(image).toHaveAttribute("alt", "");
   await expect(image).toHaveCSS("object-fit", "contain");
-  await expect(image).toHaveJSProperty("naturalWidth", 1);
+  await expect(image).toHaveJSProperty("naturalWidth", 24);
 }
 
 test("Directory tiles and rows display the logo or initials", async ({

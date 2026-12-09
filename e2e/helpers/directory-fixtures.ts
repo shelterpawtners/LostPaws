@@ -76,7 +76,7 @@ export async function installDirectoryFixtures(page: Page) {
         await route.fulfill({
           contentType: "image/png",
           body: Buffer.from(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWQ0AAAAASUVORK5CYII=",
+            "iVBORw0KGgoAAAANSUhEUgAAABgAAAAMCAYAAAB4MH11AAAAK0lEQVR4nGNgGDZAWNH6PzXxwFkQf2UDCqabBeji2PDgtmDoRDLNLBiyAADe1hY4imZmIwAAAABJRU5ErkJggg==",
             "base64",
           ),
         });
