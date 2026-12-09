@@ -7204,6 +7204,60 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: string
       }
+      pawsport_offer_history: {
+        Args: {
+          p_attribution?: string
+          p_before?: string
+          p_before_claim_id?: string
+          p_limit?: number
+          p_pet_id?: string
+        }
+        Returns: {
+          applicability: string[]
+          attribution: string
+          available_until: string
+          benefit: Json
+          business_logo_path: string
+          business_name: string
+          claim_id: string
+          claimed_at: string
+          claimed_item_name: string
+          display_state: string
+          expires_at: string
+          offer_details: string
+          offer_disclosure: string
+          offer_ends_at: string
+          offer_id: string
+          offer_open_ended: boolean
+          offer_published_at: string
+          offer_starts_at: string
+          offer_summary: string
+          offer_terms: string
+          offer_title: string
+          offer_version_id: string
+          pet_id: string
+          pet_name: string
+          pet_photo_path: string
+          redeemed_at: string
+          redemption_instructions: string
+          scope_group_name: string
+          scope_item_names: string[]
+          scope_kind: string
+          status: string
+          tier_applied: string
+          version_number: number
+        }[]
+      }
+      pawsport_offer_summary: {
+        Args: { p_pet_id?: string }
+        Returns: {
+          expired: number
+          household_redeemed: number
+          open_claims: number
+          pet_redeemed: number
+          redeemed: number
+        }[]
+      }
       preview_offer_claim: {
         Args: { p_offer_id: string }
         Returns: {
