@@ -10,6 +10,7 @@ import {
 import { installDirectoryFixtures } from "./helpers/directory-fixtures";
 import {
   installFixtures,
+  offerBusinessLogoPath,
   offerPath,
   offerTitle,
   pet,
@@ -35,10 +36,37 @@ const batches = {
     {
       id: "guardian-dashboard",
       path: "/dashboard",
-      ready: (page) =>
+      ready: async (page) => {
+        await expect(
+          page.getByRole("link", { name: "Open " + pet.name }),
+        ).toBeVisible();
+        const roles = page.getByRole("navigation", { name: "Your roles" });
+        await expect(roles).toBeVisible();
+        const intro = page
+          .getByRole("heading", { level: 1, name: /^Welcome,/ })
+          .locator("..");
+        const [introBox, rolesBox] = await Promise.all([
+          intro.boundingBox(),
+          roles.boundingBox(),
+        ]);
         expect(
-          page.getByRole("link", { name: `Open ${pet.name}` }),
-        ).toBeVisible(),
+          rolesBox!.y,
+          "Role chooser overlays the welcome content",
+        ).toBeGreaterThanOrEqual(introBox!.y + introBox!.height);
+        const toggle = roles.locator("button[aria-controls]");
+        if (await toggle.isVisible()) {
+          await toggle.press("Enter");
+          await expect(toggle).toHaveAttribute("aria-expanded", "true");
+          await expect(roles.locator(".accountSectionNavChevron")).toHaveCSS(
+            "transition-duration",
+            "0s",
+          );
+          await toggle.press("Escape");
+          await expect(toggle).toHaveAttribute("aria-expanded", "false");
+          await expect(toggle).toBeFocused();
+          await toggle.blur();
+        }
+      },
     },
     {
       id: "guardian-account",
@@ -58,7 +86,9 @@ const batches = {
       id: "offer-as-claimed",
       path: petPath,
       ready: async (page) => {
-        await page.getByText("As claimed", { exact: true }).press("Enter");
+        const disclosure = page.getByText("As claimed", { exact: true });
+        await disclosure.press("Enter");
+        await expect(disclosure).toBeFocused();
         await expect(page.getByText("Original terms apply.")).toBeVisible();
       },
     },
@@ -75,6 +105,19 @@ const batches = {
       path: offerPath,
       ready: async (page) => {
         await heading(page, offerTitle);
+        const tile = page.locator(".marketDetailHead .spBizTile");
+        if (page.viewportSize()?.width === 390) {
+          await expect(tile).toHaveText("FP");
+        } else {
+          const logo = tile.locator("img");
+          await expect(logo).toHaveAttribute("alt", "");
+          await expect
+            .poll(() =>
+              logo.evaluate((image: HTMLImageElement) => image.naturalWidth),
+            )
+            .toBeGreaterThan(0);
+          await expect(logo).toHaveCSS("object-fit", "contain");
+        }
         await page.getByRole("button", { name: "Get my code" }).press("Enter");
         await expect(
           page.getByRole("heading", { name: "Your private code" }),
@@ -227,7 +270,26 @@ for (const [tag, screens] of Object.entries(batches)) {
         if (tag === "@x3") {
           await installDirectoryFixtures(page);
         } else {
-          await installFixtures(page);
+          if (screen.id === "private-claim-code") {
+            await installFixtures(page, [], false, offerBusinessLogoPath);
+            const logoUrl =
+              MOCK_ORIGIN +
+              "/storage/v1/object/public/organization-assets/" +
+              offerBusinessLogoPath;
+            await page.route(logoUrl, (route) =>
+              width === 390
+                ? route.fulfill({ status: 404 })
+                : route.fulfill({
+                    contentType: "image/png",
+                    body: Buffer.from(
+                      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG3sAAAAASUVORK5CYII=",
+                      "base64",
+                    ),
+                  }),
+            );
+          } else {
+            await installFixtures(page);
+          }
           if (screen.id === "offer-as-claimed") await installClaimHistory(page);
         }
 

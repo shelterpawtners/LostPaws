@@ -1,0 +1,74 @@
+.accountSectionNav,
+.accountSectionNavList {
+  display: grid;
+  min-width: 0;
+  gap: calc(2 * var(--spacing));
+}
+
+.accountSectionNav .accountSectionNavToggle,
+.accountSectionNav .accountSectionNavItem {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.accountSectionNavToggleLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.accountSectionNavChevron {
+  transition: transform 150ms ease;
+}
+
+.accountSectionNavToggle[aria-expanded="true"] .accountSectionNavChevron {
+  transform: rotate(180deg);
+}
+
+.accountSectionNavItem[aria-current="true"] {
+  background: var(--color-action-bg);
+  border-color: var(--color-action);
+  color: var(--color-action-hover);
+}
+
+.accountSectionNavAddRole summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.accountSectionNavAddRoleOption {
+  display: block;
+  padding: calc(3 * var(--spacing)) calc(4 * var(--spacing));
+}
+
+@media (max-width: 639px) {
+  .dashboardWorkspace:has(> .dashboardRoleNav) {
+    padding-block-start: calc(6 * var(--spacing));
+  }
+
+  .dashboardWorkspace > .dashboardRoleNav {
+    margin-block-end: calc(6 * var(--spacing));
+  }
+
+  .accountSectionNavList[data-open="false"] {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .accountSectionNav .accountSectionNavToggle {
+    display: none;
+  }
+
+  .accountSectionNavList {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountSectionNavChevron {
+    transition: none;
+  }
+}

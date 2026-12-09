@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import "../account-nav.css";
+import { Button, buttonClass } from "../design/ui";
+import "./account-section-nav.css";
 
 export type AccountSectionNavItem = {
   id: string;
@@ -40,11 +41,14 @@ export function AccountSectionNav({
   }, [open]);
 
   return (
-    <nav className="accountSectionNav" aria-label={label}>
+    <div className="accountSectionNav" role="navigation" aria-label={label}>
       <button
         type="button"
         ref={toggleRef}
-        className="accountSectionNavToggle"
+        className={buttonClass({
+          variant: "secondary",
+          className: "accountSectionNavToggle",
+        })}
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
@@ -57,14 +61,11 @@ export function AccountSectionNav({
       </button>
       <div className="accountSectionNavList" id={listId} data-open={open}>
         {items.map((item) => (
-          <button
+          <Button
+            variant="secondary"
             key={item.id}
             type="button"
-            className={
-              item.id === activeId
-                ? "accountSectionNavItem active"
-                : "accountSectionNavItem"
-            }
+            className="accountSectionNavItem"
             aria-current={item.id === activeId ? "true" : undefined}
             onClick={() => {
               onSelect(item.id);
@@ -76,10 +77,10 @@ export function AccountSectionNav({
           >
             {item.icon}
             {item.label}
-          </button>
+          </Button>
         ))}
       </div>
       {footer ? <div className="accountSectionNavFooter">{footer}</div> : null}
-    </nav>
+    </div>
   );
 }

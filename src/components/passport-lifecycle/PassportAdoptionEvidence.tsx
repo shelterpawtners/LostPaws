@@ -1,3 +1,4 @@
+import { Button, Field } from "../../design/ui";
 import { useRef, useState } from "react";
 import {
   evidenceAccept,
@@ -119,12 +120,10 @@ export function PassportAdoptionEvidence({
               });
             }}
           >
-            <label>
-              Shelter or rescue name
+            <Field label="Shelter or rescue name">
               <input name="shelter" required maxLength={200} />
-            </label>
-            <label>
-              Evidence type
+            </Field>
+            <Field label="Evidence type">
               <select name="kind" required defaultValue="">
                 <option value="" disabled>
                   Choose an evidence type
@@ -135,13 +134,11 @@ export function PassportAdoptionEvidence({
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              Adoption date (optional)
+            </Field>
+            <Field label="Adoption date (optional)">
               <input name="date" type="date" max={today()} />
-            </label>
-            <label>
-              Evidence file
+            </Field>
+            <Field label="Evidence file">
               <input
                 name="file"
                 type="file"
@@ -152,20 +149,23 @@ export function PassportAdoptionEvidence({
                   setFile(event.currentTarget.files?.[0] ?? null)
                 }
               />
-            </label>
+            </Field>
             <p id="evidence-file-hint" className="gfHint">
               PDF, JPEG or PNG, up to 10 MB. Choose a document that shows the
               adoption.
             </p>
-            <label>
-              Note for the reviewer (optional)
+            <Field label="Note for the reviewer (optional)">
               <textarea name="note" maxLength={1000} />
-            </label>
-            <button className="btn" disabled={action.pending || refreshing}>
+            </Field>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={action.pending || refreshing}
+            >
               {action.pending
                 ? "Submitting evidence…"
                 : "Upload and submit evidence"}
-            </button>
+            </Button>
           </form>
         </details>
       )}
