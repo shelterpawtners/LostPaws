@@ -1,4 +1,5 @@
-import { ActionButton } from "./ActionButton";
+import { Badge, Button, Card } from "../design/ui";
+import type { BadgeTone } from "../design/ui/Badge";
 import { useState } from "react";
 import { marketSideNames, type MarketSide } from "../lib/business-catalog";
 import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
@@ -52,15 +53,15 @@ export function BusinessOfferActions({
       : offer.status === "suspended"
         ? "resume"
         : null;
-  const status = ended
-    ? { label: "Ended", tone: "ended" }
+  const status: { label: string; tone: BadgeTone } = ended
+    ? { label: "Ended", tone: "neutral" }
     : !published
-      ? { label: "Draft", tone: "draft" }
+      ? { label: "Draft", tone: "brand" }
       : offer.status === "suspended"
-        ? { label: "Paused", tone: "paused" }
+        ? { label: "Paused", tone: "warning" }
         : current.status === "scheduled"
-          ? { label: "Scheduled", tone: "scheduled" }
-          : { label: "Live", tone: "live" };
+          ? { label: "Scheduled", tone: "info" }
+          : { label: "Live", tone: "success" };
   const live = published ? current : undefined;
   const endText = live
     ? live.ends_at
@@ -76,26 +77,26 @@ export function BusinessOfferActions({
     (offer.status === "active" || offer.status === "suspended") &&
     canUseSide;
   return (
-    <li className="panel structuredOfferPanel managedOfferCard">
+    <Card as="li" className="structuredOfferPanel managedOfferCard">
       <div className="managedOfferHeader">
         <h3>{title}</h3>
-        <span className="managedOfferStatus" data-tone={status.tone}>
+        <Badge className="managedOfferStatus" tone={status.tone}>
           {status.label}
-        </span>
+        </Badge>
       </div>
-      <p className="managedOfferFacts">
+      <div className="managedOfferFacts">
         <span>{marketSideNames[side]}</span>
         {live && <span>Live version {live.version_number}</span>}
         {endText && <span>{endText}</span>}
         {draft && published && !ended && (
-          <span className="managedOfferPending">Unpublished changes</span>
+          <Badge tone="warning">Unpublished changes</Badge>
         )}
-      </p>
+      </div>
       <div className="managedOfferButtons">
         {draft && !ended && (
-          <button
+          <Button
             type="button"
-            className={canWrite ? "btn managedOfferPrimary" : "btn quiet"}
+            variant="secondary"
             disabled={busy}
             aria-label={
               (canWrite ? "Edit draft " : "Preview draft ") +
@@ -104,33 +105,33 @@ export function BusinessOfferActions({
             onClick={() => open(canWrite ? "edit" : "view", draft.id, side)}
           >
             {canWrite ? "Edit draft" : "Preview draft"}
-          </button>
+          </Button>
         )}
         {canRevise && (
-          <button
+          <Button
             type="button"
-            className="btn managedOfferPrimary"
+            variant="secondary"
             disabled={busy}
             onClick={() => revise(side)}
           >
             Edit offer
-          </button>
+          </Button>
         )}
         {published && (
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="ghost"
             disabled={busy}
             aria-label={"View offer " + current.title}
             onClick={() => open("view", current.id, side)}
           >
             View offer
-          </button>
+          </Button>
         )}
         {canWrite && canUseSide && (draft || current) && (
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="ghost"
             disabled={busy}
             onClick={() => {
               const version = draft ?? current;
@@ -138,27 +139,28 @@ export function BusinessOfferActions({
             }}
           >
             Duplicate as draft
-          </button>
+          </Button>
         )}
         {canWrite && statusAction && (
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="secondary"
             disabled={busy || (statusAction === "resume" && !canUseSide)}
             onClick={() => changeStatus(statusAction)}
           >
             {statusAction === "pause" ? "Pause offer" : "Resume offer"}
-          </button>
+          </Button>
         )}
         {canWrite && !ended && !confirmEnd && (
-          <button
+          <Button
             type="button"
-            className="btn quiet managedOfferEnd"
+            variant="secondary"
+            className="managedOfferEnd"
             disabled={busy}
             onClick={() => setConfirmEnd(true)}
           >
             End offer
-          </button>
+          </Button>
         )}
       </div>
       {canWrite && !ended && confirmEnd && (
@@ -169,24 +171,22 @@ export function BusinessOfferActions({
         >
           <p>Ending this offer is final.</p>
           <div className="managedOfferButtons">
-            <ActionButton
-              variant="publish"
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={() => changeStatus("end")}
-            >
-              Confirm end offer
-            </ActionButton>
-            <ActionButton
+            <Button
               variant="cancel"
               type="button"
-              className="btn quiet"
               disabled={busy}
               onClick={() => setConfirmEnd(false)}
             >
               Cancel
-            </ActionButton>
+            </Button>
+            <Button
+              variant="publish"
+              type="button"
+              disabled={busy}
+              onClick={() => changeStatus("end")}
+            >
+              Confirm end offer
+            </Button>
           </div>
         </div>
       )}
@@ -215,6 +215,6 @@ export function BusinessOfferActions({
           </details>
         )}
       </div>
-    </li>
+    </Card>
   );
 }

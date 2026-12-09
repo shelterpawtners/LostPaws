@@ -11,6 +11,8 @@ import { installDirectoryFixtures } from "./helpers/directory-fixtures";
 import {
   installFixtures,
   offerBusinessLogoPath,
+  offerId,
+  organization,
   offerPath,
   offerTitle,
   pet,
@@ -19,6 +21,9 @@ import {
 // Run a batch with --grep @x1 (Guardian), @x2 (Partner), or @x3 (public):
 // npx playwright test -c e2e/intercepted.config.ts r5-responsive-evidence.spec.ts --grep @x1
 const widths = [360, 390, 768, 1024, 1280, 1440];
+const managedTitle =
+  "Weekend grooming savings for long-haired dogs at the Fern Pet Care grooming studio";
+const expiry = "2098-06-30T23:30:00Z";
 const petPath = `/pets/${pet.id}`;
 
 type Screen = {
@@ -134,16 +139,38 @@ const batches = {
     {
       id: "partner-profile",
       path: "/business",
-      ready: (page) =>
-        expect(page.getByLabel("Public description")).toBeEditable(),
+      ready: async (page) => {
+        await expect(page.getByLabel("Public description")).toBeEditable();
+        const steps = page.getByRole("navigation", {
+          name: "Partner profile steps",
+        });
+        await steps.getByRole("button", { name: "Next step" }).press("Enter");
+        await expect(
+          steps.getByRole("button", { name: "Business hours" }),
+        ).toHaveAttribute("aria-current", "step");
+        await expect(
+          page.getByRole("heading", { name: "Business hours" }),
+        ).toBeFocused();
+        await steps
+          .getByRole("button", { name: "Previous step" })
+          .press("Enter");
+        await expect(page.getByLabel("Public description")).toBeEditable();
+      },
     },
     {
       id: "manage-offers",
       path: "/partner/offers",
-      ready: (page) =>
-        expect(
-          page.getByRole("button", { name: "Create structured offer" }),
-        ).toBeVisible(),
+      ready: async (page) => {
+        const row = page
+          .getByRole("listitem")
+          .filter({ has: page.getByRole("heading", { name: managedTitle }) });
+        await expect(row.getByText("Live", { exact: true })).toBeVisible();
+        await expect(row.getByText("Live version 2")).toBeVisible();
+        const history = row.getByText("Offer change history", { exact: true });
+        await history.press("Enter");
+        await expect(history).toBeFocused();
+        await expect(row.getByText("No activity recorded.")).toBeVisible();
+      },
     },
     {
       id: "offer-builder",
@@ -158,6 +185,45 @@ const batches = {
       },
     },
     {
+      id: "offer-preview",
+      path: "/partner/offers",
+      ready: async (page) => {
+        await page
+          .getByRole("button", { name: "View offer " + managedTitle })
+          .press("Enter");
+        await expect(
+          page.getByRole("heading", { name: "Offer preview" }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: managedTitle }),
+        ).toBeVisible();
+      },
+    },
+    {
+      id: "redemption-entry",
+      path: "/redeem",
+      ready: async (page) => {
+        await expect(
+          page.getByRole("textbox", { name: "Manual redemption code" }),
+        ).toBeEditable();
+        await expect(
+          page.getByRole("button", { name: "Validate code" }),
+        ).toBeDisabled();
+      },
+    },
+    {
+      id: "redemption-link",
+      path: "/redeem/K7QF-9M2X",
+      ready: async (page) => {
+        await expect(
+          page.getByRole("heading", { name: offerTitle }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Confirm utilization" }),
+        ).toBeEnabled();
+      },
+    },
+    {
       id: "validated-redemption",
       path: "/redeem",
       ready: async (page) => {
@@ -166,9 +232,28 @@ const batches = {
         });
         await code.fill("K7QF-9M2X");
         await code.press("Enter");
-        await expect(
-          page.getByRole("button", { name: "Confirm utilization" }),
-        ).toBeVisible();
+        const confirm = page.getByRole("button", {
+          name: "Confirm utilization",
+        });
+        const optional = page.getByText(
+          "Optional savings and customer context",
+          { exact: true },
+        );
+        const evidence = page.getByLabel("Evidence/reference note");
+        await expect(confirm).toBeVisible();
+        await expect(evidence).toBeHidden();
+        expect((await confirm.boundingBox())!.y).toBeLessThan(
+          (await optional.boundingBox())!.y,
+        );
+        await optional.press("Enter");
+        await expect(optional).toBeFocused();
+        await expect(evidence).toBeEditable();
+        await optional.press("Enter");
+        await expect(evidence).toBeHidden();
+        await expect(confirm).toHaveCSS(
+          "transition-duration",
+          /^0s(?:,s*0s)*$/,
+        );
       },
     },
   ],
@@ -307,6 +392,58 @@ test.beforeEach(() => {
 });
 test.afterEach(() => expect(blocked).toEqual([]));
 
+async function installManagedOffer(page: Page) {
+  const mock = MOCK_ORIGIN + "/rest/v1";
+  await page.route(
+    (url) => url.href.startsWith(mock + "/offers?"),
+    (route) =>
+      json(route, [
+        {
+          id: offerId,
+          title: managedTitle,
+          status: "active",
+          image_path: null,
+          market_side: "pets",
+          current_version_id: offerId,
+          scopes: [{ scope_kind: "all" }],
+          versions: [
+            {
+              id: offerId,
+              title: managedTitle,
+              version_number: 2,
+              status: "published",
+              ends_at: expiry,
+            },
+          ],
+        },
+      ]),
+  );
+  await page.route(mock + "/rpc/structured_offer_history", (route) =>
+    json(route, []),
+  );
+  await page.route(mock + "/rpc/structured_offer_change_events", (route) =>
+    json(route, []),
+  );
+  await page.route(mock + "/rpc/preview_structured_offer", (route) =>
+    json(route, [
+      {
+        ready: true,
+        issues: [],
+        offer: {
+          title: managedTitle,
+          business_name: organization.public_name,
+          market_side: "pets",
+          applicability: ["all_organization_locations"],
+          scope_kind: "all",
+          ends_at: expiry,
+          reward_form: "standard_only",
+          standard_benefit: { kind: "percent_off", percent_bps: 1000 },
+        },
+      },
+    ]),
+  );
+}
+
 for (const [tag, screens] of Object.entries(batches)) {
   for (const screen of screens) {
     for (const width of widths) {
@@ -337,6 +474,8 @@ for (const [tag, screens] of Object.entries(batches)) {
             await installFixtures(page);
           }
           if (screen.id === "offer-as-claimed") await installClaimHistory(page);
+          if (tag === "@x2" && screen.path === "/partner/offers")
+            await installManagedOffer(page);
         }
 
         await page.goto(screen.path);
@@ -344,6 +483,8 @@ for (const [tag, screens] of Object.entries(batches)) {
         await page.evaluate(async () => {
           await document.fonts.ready;
         });
+
+        if (tag === "@x2") await page.evaluate(() => window.scrollTo(0, 0));
 
         const screenshot = `${screen.id}-${width}.png`;
         await page.screenshot({
