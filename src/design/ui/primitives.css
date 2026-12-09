@@ -231,8 +231,8 @@
   min-height: 1.6rem;
   padding: 0.125rem 0.625rem;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  color: var(--color-ink);
+  background: var(--color-neutral-fill);
+  color: var(--color-pill-text);
   font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.2;
@@ -244,24 +244,41 @@
   flex: none;
 }
 .sp-badge--success {
-  background: var(--color-success-bg);
-  color: var(--color-success-strong);
+  background: var(--color-success-fill);
+  color: var(--color-pill-text);
 }
 .sp-badge--warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-strong);
+  background: var(--color-warning-fill);
+  color: var(--color-pill-text);
 }
 .sp-badge--danger {
-  background: var(--color-danger-bg);
-  color: var(--color-danger-strong);
+  background: var(--color-danger-fill);
+  color: var(--color-pill-text);
 }
 .sp-badge--info {
-  background: var(--color-info-bg);
-  color: var(--color-info-strong);
+  background: var(--color-info-fill);
+  color: var(--color-pill-text);
 }
 .sp-badge--brand {
-  background: var(--color-action-bg);
-  color: var(--color-action-strong);
+  background: var(--color-brand-fill);
+  color: var(--color-pill-text);
+}
+/* Special occasions only (anniversaries, featured events): the brand
+   gradient as a ring, never behind the text. One per screen. On navy, put
+   the badge inside an element with data-surface="inverse". */
+.sp-badge--special {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    var(--gradient-brand) border-box;
+  color: var(--color-ink);
+}
+[data-surface="inverse"] .sp-badge--special {
+  background:
+    linear-gradient(var(--color-surface-inverse), var(--color-surface-inverse))
+      padding-box,
+    var(--gradient-brand-glow) border-box;
+  color: var(--color-ink-inverse);
 }
 
 /* PageHeader and Section */

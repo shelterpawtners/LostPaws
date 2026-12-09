@@ -95,6 +95,9 @@ describe("design primitives", () => {
     expect(
       renderToStaticMarkup(<Badge tone="success">Verified</Badge>),
     ).toContain("sp-badge sp-badge--success");
+    expect(
+      renderToStaticMarkup(<Badge tone="special">Adoption anniversary</Badge>),
+    ).toContain("sp-badge sp-badge--special");
     const empty = renderToStaticMarkup(
       <EmptyState title="Nothing here" headingLevel={1}>
         Check back later.

@@ -1,7 +1,12 @@
 {
   "$comment": "Readable Text Rule (DESIGN.md). Every text-on-background pair the design system uses. Values are --color-* token names from tokens.css. min: 7 on navy and on coloured fills or tints; 4.5 elsewhere. Add a pair in the same PR as a new pairing.",
   "pairs": [
-    { "use": "Body text", "fg": "ink", "bg": "surface", "min": 7 },
+    {
+      "use": "Body text",
+      "fg": "ink",
+      "bg": "surface",
+      "min": 7
+    },
     {
       "use": "Body text on bands",
       "fg": "ink",
@@ -14,15 +19,30 @@
       "bg": "surface-sunken",
       "min": 7
     },
-    { "use": "Secondary text", "fg": "ink-muted", "bg": "surface", "min": 4.5 },
+    {
+      "use": "Secondary text",
+      "fg": "ink-muted",
+      "bg": "surface",
+      "min": 4.5
+    },
     {
       "use": "Secondary text on bands",
       "fg": "ink-muted",
       "bg": "surface-subtle",
       "min": 4.5
     },
-    { "use": "Inline link", "fg": "link", "bg": "surface", "min": 4.5 },
-    { "use": "Field error", "fg": "danger", "bg": "surface", "min": 4.5 },
+    {
+      "use": "Inline link",
+      "fg": "link",
+      "bg": "surface",
+      "min": 4.5
+    },
+    {
+      "use": "Field error",
+      "fg": "danger",
+      "bg": "surface",
+      "min": 4.5
+    },
     {
       "use": "Text on navy",
       "fg": "ink-inverse",
@@ -53,14 +73,24 @@
       "bg": "surface-inverse-raised",
       "min": 7
     },
-    { "use": "Primary button", "fg": "on-action", "bg": "action", "min": 4.5 },
+    {
+      "use": "Primary button",
+      "fg": "on-action",
+      "bg": "action",
+      "min": 4.5
+    },
     {
       "use": "Primary button hover",
       "fg": "on-action",
       "bg": "action-hover",
       "min": 4.5
     },
-    { "use": "Save button", "fg": "on-action", "bg": "success", "min": 4.5 },
+    {
+      "use": "Save button",
+      "fg": "on-action",
+      "bg": "success",
+      "min": 4.5
+    },
     {
       "use": "Save button hover",
       "fg": "on-action",
@@ -80,35 +110,82 @@
       "min": 4.5
     },
     {
-      "use": "Success badge",
-      "fg": "success-strong",
-      "bg": "success-bg",
-      "min": 7
-    },
-    {
-      "use": "Warning badge",
-      "fg": "warning-strong",
-      "bg": "warning-bg",
-      "min": 7
-    },
-    {
-      "use": "Danger badge",
-      "fg": "danger-strong",
-      "bg": "danger-bg",
-      "min": 7
-    },
-    {
-      "use": "Info badge and business initials tile",
+      "use": "Notice and business initials tile",
       "fg": "info-strong",
       "bg": "info-bg",
       "min": 7
     },
     {
-      "use": "Brand badge",
+      "use": "Success notice",
+      "fg": "success-strong",
+      "bg": "success-bg",
+      "min": 7
+    },
+    {
+      "use": "Warning notice",
+      "fg": "warning-strong",
+      "bg": "warning-bg",
+      "min": 7
+    },
+    {
+      "use": "Danger notice",
+      "fg": "danger-strong",
+      "bg": "danger-bg",
+      "min": 7
+    },
+    {
+      "use": "Brand tile text",
       "fg": "action-strong",
       "bg": "action-bg",
       "min": 7
     },
-    { "use": "Plain badge", "fg": "ink", "bg": "surface-sunken", "min": 7 }
+    {
+      "use": "Neutral pill",
+      "fg": "pill-text",
+      "bg": "neutral-fill",
+      "min": 7
+    },
+    {
+      "use": "Success pill",
+      "fg": "pill-text",
+      "bg": "success-fill",
+      "min": 7
+    },
+    {
+      "use": "Warning pill",
+      "fg": "pill-text",
+      "bg": "warning-fill",
+      "min": 7
+    },
+    {
+      "use": "Danger pill",
+      "fg": "pill-text",
+      "bg": "danger-fill",
+      "min": 7
+    },
+    {
+      "use": "Info pill",
+      "fg": "pill-text",
+      "bg": "info-fill",
+      "min": 7
+    },
+    {
+      "use": "Brand pill",
+      "fg": "pill-text",
+      "bg": "brand-fill",
+      "min": 7
+    },
+    {
+      "use": "Special pill on white (gradient ring)",
+      "fg": "ink",
+      "bg": "surface",
+      "min": 7
+    },
+    {
+      "use": "Special pill on navy (gradient ring)",
+      "fg": "ink-inverse",
+      "bg": "surface-inverse",
+      "min": 7
+    }
   ]
 }

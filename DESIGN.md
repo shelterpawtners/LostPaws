@@ -35,6 +35,13 @@ colors:
   danger-strong: "#8f1a12"
   info-strong: "#134e6b"
   action-strong: "#56278d"
+  pill-text: "#0b1426"
+  success-fill: "#5fd4b0"
+  warning-fill: "#ffc857"
+  danger-fill: "#ff9a8f"
+  info-fill: "#7cc6ee"
+  brand-fill: "#c9a8f5"
+  neutral-fill: "#eef1f7"
   accent: "#b537b7"
   brand-teal: "#12a0b4"
   brand-blue: "#2a93cc"
@@ -190,6 +197,8 @@ Teal #12a0b4, blue #2a93cc, indigo #6e6fd3, violet #8e57d0, magenta #c23cc4, pur
 
 - **On navy** (header, hero, footer): text, links and labels are white or a pale tint at 7:1 or more. Never a saturated mid-tone (violet, pink, magenta, aqua, blue) as text; it looks blurred on dark. Links on navy are pale lavender and underlined; hover is an underline, not a colour change.
 - **On a coloured fill or tint** (pill, badge, tile, chip, notice): navy ink, white, or the `-strong` shade of that same hue, at 7:1 or more. Never grey text on a colour.
+- **Pills and tags** (founder, 2026-12-08, locked): bright fill with near-black text: mint #5fd4b0, amber #ffc857, coral #ff9a8f, sky #7cc6ee, lavender #c9a8f5, mist #eef1f7, all with #0b1426 (9.0 to 16.3:1). Use the `Badge` primitive; do not hand-roll pill colours in page CSS.
+- **Special occasions:** the brand gradient may ring a pill (`Badge tone="special"`), never fill behind its text; a gradient fill tops out near 4.3:1 and is ruled out.
 - **Everything else:** 4.5:1 or more; buttons and text 18.66px bold / 24px and up included.
 - **Enforced:** every text-on-background pair the primitives use is listed in `src/design/contrast-pairs.json`, and `npm run contrast:check` (part of `npm run check` and CI) fails when one drops below its floor. A new colour pairing is added there in the same PR. Page-level axe checks stay as the AA backstop.
 
@@ -246,7 +255,7 @@ Reusable primitives live in [`src/design/ui/`](src/design/ui/) and are styled on
 - **Button** (`primary`, `secondary`, `ghost`, plus the R4 semantic `save`, `cancel`, `publish`, `neutral`; `md` 48px, `sm` 40px): pill, Label type, 2px focus ring with a 2px offset. Disabled buttons keep AA text and show `not-allowed`. Renders an `<a>`/`Link` when given `to`/`href`. It is the only button: `src/components/ActionButton.tsx` is a retiring adapter. See the Primitives contract below.
 - **Card**: Paper, Hairline border, 16px radius, `sm` shadow; `interactive` lifts to `md` on hover and focus-within. Never nest cards.
 - **Field** (label, help, error): visible label above the control, help text in Tagline Slate, error in danger with an icon, linked through `aria-describedby` and `aria-invalid`.
-- **Badge** (`neutral`, `success`, `warning`, `danger`, `info`, `brand`): pill, tint plus text colour, optional leading icon.
+- **Badge** (`neutral`, `success`, `warning`, `danger`, `info`, `brand`, `special`): pill with a bright fill and near-black text (`--color-*-fill`, `--color-pill-text`, 9:1 or more), optional leading icon. `special` is a white pill with a brand-gradient ring, for special occasions only, one per screen; on navy, wrap it in `data-surface="inverse"`.
 - **PageHeader / Section**: the page title block (h1, optional lead and actions) and a vertical rhythm wrapper. PageHeader renders a `<div>`, not `<header>`, because of the legacy global header styles.
 - **EmptyState**: a short heading, one sentence and one action. The marketplace variant shows `sp-anim-04`.
 - **BrandMark**: the A-mark (on dark or light), the D-mark (`currentColor`) or D-small (under 48px).
@@ -296,17 +305,17 @@ Rules:
 
 ### Other primitives
 
-| Component                                 | Props                                                                                 | When to use                                                                                                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Card`                                    | `as` (`div` \| `article` \| `section` \| `aside` \| `li`), `interactive`, `flush`     | A self-contained item in a list or grid: an offer, a pet, a claim. `interactive` when the whole card is a link target. `flush` removes padding for media-first cards. Never nest cards; never use a card as page structure |
-| `Field`                                   | `label` (required), `help`, `error`, `className`; one control as its child            | Every form input, select and textarea. It wires `id`, `aria-describedby` and `aria-invalid`; do not hand-build labels                                                                                                      |
-| `Badge`                                   | `tone` (`neutral` \| `success` \| `warning` \| `danger` \| `info` \| `brand`), `icon` | Short status words: Published, Draft, Claimed, Expired. Always a word, never colour alone. Not for buttons or filters                                                                                                      |
-| `PageHeader`                              | `title` (required), `lead`, `actions`, `before`, `titleId`                            | The h1 block of every page. One per page. No eyebrow above the title                                                                                                                                                       |
-| `Section`                                 | `tone` (`default` \| `subtle`), `contained`                                           | Vertical rhythm between page bands; `subtle` for an alternate band                                                                                                                                                         |
-| `EmptyState`                              | `title` (required), `children` (one sentence), `action`, `art`, `headingLevel`        | No data yet, no results, or nothing claimed. One action. `art={<BreathingMarkArt />}` only on Marketplace-side empty states                                                                                                |
-| `LoadingSpinner`                          | `label`, `visibleLabel`, `delayMs` (300), `center`                                    | Waits over 300ms.                                                                                                                                                                                                          |
-| `BrandMark` / `BrandLockup` / `PoweredBy` | see source                                                                            | Brand placement rules below. `PoweredBy` sits under business-led offer and profile content                                                                                                                                 |
-| `BrandDepth`                              | `intensity`, `label`                                                                  | Home hero only                                                                                                                                                                                                             |
+| Component                                 | Props                                                                                              | When to use                                                                                                                                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Card`                                    | `as` (`div` \| `article` \| `section` \| `aside` \| `li`), `interactive`, `flush`                  | A self-contained item in a list or grid: an offer, a pet, a claim. `interactive` when the whole card is a link target. `flush` removes padding for media-first cards. Never nest cards; never use a card as page structure |
+| `Field`                                   | `label` (required), `help`, `error`, `className`; one control as its child                         | Every form input, select and textarea. It wires `id`, `aria-describedby` and `aria-invalid`; do not hand-build labels                                                                                                      |
+| `Badge`                                   | `tone` (`neutral` \| `success` \| `warning` \| `danger` \| `info` \| `brand` \| `special`), `icon` | Short status words: Published, Draft, Claimed, Expired. Always a word, never colour alone. Not for buttons or filters                                                                                                      |
+| `PageHeader`                              | `title` (required), `lead`, `actions`, `before`, `titleId`                                         | The h1 block of every page. One per page. No eyebrow above the title                                                                                                                                                       |
+| `Section`                                 | `tone` (`default` \| `subtle`), `contained`                                                        | Vertical rhythm between page bands; `subtle` for an alternate band                                                                                                                                                         |
+| `EmptyState`                              | `title` (required), `children` (one sentence), `action`, `art`, `headingLevel`                     | No data yet, no results, or nothing claimed. One action. `art={<BreathingMarkArt />}` only on Marketplace-side empty states                                                                                                |
+| `LoadingSpinner`                          | `label`, `visibleLabel`, `delayMs` (300), `center`                                                 | Waits over 300ms.                                                                                                                                                                                                          |
+| `BrandMark` / `BrandLockup` / `PoweredBy` | see source                                                                                         | Brand placement rules below. `PoweredBy` sits under business-led offer and profile content                                                                                                                                 |
+| `BrandDepth`                              | `intensity`, `label`                                                                               | Home hero only                                                                                                                                                                                                             |
 
 ## Brand placement
 
