@@ -1,4 +1,5 @@
 ﻿import { useRef, type ReactNode } from "react";
+import { Button } from "../design/ui";
 import "./form-steps.css";
 
 export function FormSteps({
@@ -37,38 +38,38 @@ export function FormSteps({
       <ol>
         {steps.map(({ id, label }) => (
           <li key={id}>
-            <button
+            <Button
               type="button"
-              className="btn quiet"
+              variant="secondary"
               aria-current={id === current ? "step" : undefined}
               disabled={disabled}
               onClick={() => go(id)}
             >
               {label}
-            </button>
+            </Button>
           </li>
         ))}
       </ol>
       <div className="formStepNavigation">
         {index > 0 && (
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="secondary"
             disabled={disabled}
             onClick={() => go(steps[index - 1].id)}
           >
             Previous step
-          </button>
+          </Button>
         )}
         {index < steps.length - 1 && (
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="primary"
             disabled={disabled}
             onClick={() => go(steps[index + 1].id)}
           >
             Next step
-          </button>
+          </Button>
         )}
       </div>
     </div>

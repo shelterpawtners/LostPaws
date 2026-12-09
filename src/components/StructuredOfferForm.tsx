@@ -1,5 +1,5 @@
 import { FormStep, FormSteps } from "./FormSteps";
-import { ActionButton } from "./ActionButton";
+import { Button, Field } from "../design/ui";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   marketSideNames,
@@ -352,9 +352,9 @@ export function StructuredOfferForm({
               .
             </p>
           )}
-        <button type="button" className="btn quiet" onClick={finish}>
+        <Button type="button" variant="secondary" onClick={finish}>
           Create another offer
-        </button>
+        </Button>
       </section>
     );
 
@@ -398,8 +398,7 @@ export function StructuredOfferForm({
                       Market side <strong>{marketSideNames[side]}</strong>
                     </p>
                   ) : (
-                    <label>
-                      Market side
+                    <Field label="Market side">
                       <select
                         required
                         value={side}
@@ -416,13 +415,12 @@ export function StructuredOfferForm({
                           </option>
                         ))}
                       </select>
-                    </label>
+                    </Field>
                   )}
                   <p>The market side is fixed when you first save the offer.</p>
                   {side && (
                     <>
-                      <label>
-                        Offer scope
+                      <Field label="Offer scope">
                         <select
                           required
                           value={scope}
@@ -439,7 +437,7 @@ export function StructuredOfferForm({
                           )}
                           <option value="items">Selected catalog items</option>
                         </select>
-                      </label>
+                      </Field>
                       <details
                         open={grouping}
                         onToggle={(event) => {
@@ -459,8 +457,7 @@ export function StructuredOfferForm({
                       </details>
                       {scope === "group" && (
                         <>
-                          <label>
-                            Catalog group
+                          <Field label="Catalog group">
                             <select
                               name="groupId"
                               required
@@ -477,7 +474,7 @@ export function StructuredOfferForm({
                                 </option>
                               ))}
                             </select>
-                          </label>
+                          </Field>
                           {!groups.length && (
                             <p>No active groups on this market side.</p>
                           )}
@@ -524,8 +521,7 @@ export function StructuredOfferForm({
                   <h2 id="structured-benefits-title">
                     Benefits and eligibility
                   </h2>
-                  <label>
-                    Reward form
+                  <Field label="Reward form">
                     <select
                       required
                       value={reward}
@@ -542,10 +538,9 @@ export function StructuredOfferForm({
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </Field>
                   {reward && (
-                    <label>
-                      Benefit type
+                    <Field label="Benefit type">
                       <select
                         required
                         value={kind}
@@ -561,7 +556,7 @@ export function StructuredOfferForm({
                           </option>
                         ))}
                       </select>
-                    </label>
+                    </Field>
                   )}
                   {reward && kind && (
                     <RewardInputs
@@ -613,64 +608,66 @@ export function StructuredOfferForm({
                         No expiration
                       </label>
                     </div>
-                    <label hidden={endChoice !== "date"}>
-                      End date and time
-                      <input
-                        name="end"
-                        type="datetime-local"
-                        defaultValue={localOfferDate(initialData?.ends_at)}
-                      />
-                    </label>
+                    <div hidden={endChoice !== "date"}>
+                      <Field label="End date and time">
+                        <input
+                          name="end"
+                          type="datetime-local"
+                          defaultValue={localOfferDate(initialData?.ends_at)}
+                        />
+                      </Field>
+                    </div>
                     <FieldHelp field="offer expiration">
                       End dates use your device's time zone. Choose No
                       expiration for an offer without a scheduled end.
                     </FieldHelp>
                   </fieldset>
-                  <label>
-                    Offer title
+                  <Field label="Offer title">
                     <input
                       name="title"
                       required
                       maxLength={160}
                       defaultValue={initialData?.title}
                     />
-                  </label>
-                  <label>
-                    Summary
+                  </Field>
+                  <Field label="Summary">
                     <textarea
                       name="summary"
                       required
                       rows={2}
                       defaultValue={initialData?.summary ?? ""}
                     />
-                  </label>
+                  </Field>
                   <div>
-                    <label>
-                      Merchant terms
+                    <Field label="Merchant terms">
                       <textarea
                         name="terms"
                         required
                         rows={3}
                         defaultValue={initialData?.terms ?? ""}
                       />
-                    </label>
+                    </Field>
                     <FieldHelp field="merchant terms">
                       Explain who can use the offer and any purchase,
                       appointment or location requirements.
                     </FieldHelp>
                   </div>
-                  <label>
-                    Redemption instructions
-                    {side === "pets" ? "" : " (optional)"}
+                  <Field
+                    label={
+                      <>
+                        Redemption instructions
+                        {side === "pets" ? "" : " (optional)"}
+                      </>
+                    }
+                  >
                     <textarea
                       name="redemption"
                       required={side === "pets"}
                       rows={2}
                       defaultValue={initialData?.redemption_instructions ?? ""}
                     />
-                  </label>
-                  <label>
-                    Where it applies
+                  </Field>
+                  <Field label="Where it applies">
                     <select
                       name="applicability"
                       defaultValue={
@@ -685,7 +682,7 @@ export function StructuredOfferForm({
                         ),
                       )}
                     </select>
-                  </label>
+                  </Field>
                 </section>
               </div>
             </FormStep>
@@ -707,14 +704,13 @@ export function StructuredOfferForm({
                   </p>
                   <div className="structuredOfferColumns">
                     {claimLimitFields.map(({ key, label }) => (
-                      <label key={key}>
-                        {label} (optional)
+                      <Field key={key} label={<>{label} (optional)</>}>
                         <input
                           name={key}
                           inputMode="numeric"
                           defaultValue={initialData?.[key] ?? ""}
                         />
-                      </label>
+                      </Field>
                     ))}
                   </div>
                 </section>
@@ -723,13 +719,20 @@ export function StructuredOfferForm({
                   aria-labelledby="additional-offer-fields"
                 >
                   <h2 id="additional-offer-fields">Schedule and links</h2>{" "}
-                  <label>
-                    Event (optional)
+                  <Field
+                    label="Event (optional)"
+                    help={
+                      eventRead === "loading"
+                        ? "Loading published events…"
+                        : eventRead === "failed"
+                          ? "Published events couldn’t be loaded."
+                          : "Linked offers appear on the event page while the offer is live."
+                    }
+                  >
                     <select
                       name="eventId"
                       value={eventId}
                       onChange={(event) => setEventId(event.target.value)}
-                      aria-describedby="structured-event-help"
                     >
                       <option value="">No event</option>
                       {eventId && !events.some(({ id }) => id === eventId) && (
@@ -741,48 +744,37 @@ export function StructuredOfferForm({
                         </option>
                       ))}
                     </select>
-                    <small id="structured-event-help">
-                      {eventRead === "loading"
-                        ? "Loading published events…"
-                        : eventRead === "failed"
-                          ? "Published events couldn’t be loaded."
-                          : "Linked offers appear on the event page while the offer is live."}
-                    </small>
-                  </label>
-                  <label>
-                    Details (optional)
+                  </Field>
+                  <Field label="Details (optional)">
                     <textarea
                       name="details"
                       rows={2}
                       defaultValue={initialData?.details ?? ""}
                     />
-                  </label>
-                  <label>
-                    Disclosure (optional)
+                  </Field>
+                  <Field label="Disclosure (optional)">
                     <textarea
                       name="disclosure"
                       rows={2}
                       defaultValue={initialData?.disclosure ?? ""}
                     />
-                  </label>
-                  <label>
-                    Destination link (optional)
+                  </Field>
+                  <Field label="Destination link (optional)">
                     <input
                       name="destination"
                       type="url"
                       maxLength={2048}
                       defaultValue={initialData?.destination_url ?? ""}
                     />
-                  </label>
+                  </Field>
                   <div className="structuredOfferColumns">
-                    <label>
-                      Starts (optional)
+                    <Field label="Starts (optional)">
                       <input
                         name="start"
                         type="datetime-local"
                         defaultValue={localOfferDate(initialData?.starts_at)}
                       />
-                    </label>
+                    </Field>
                   </div>
                   <p>
                     Start dates use your device's time zone. Leave the start
@@ -805,13 +797,13 @@ export function StructuredOfferForm({
               </ul>
             )}
             {error.stale && draft && side && (
-              <button
+              <Button
                 type="button"
-                className="btn quiet"
+                variant="secondary"
                 onClick={() => reloadDraft(draft.offer_version_id, side)}
               >
                 Reload saved draft
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -840,7 +832,7 @@ export function StructuredOfferForm({
             {preview.offer.version_number > 1 && (
               <p>Existing claims keep the terms they were claimed under.</p>
             )}
-            <ActionButton
+            <Button
               variant="publish"
               disabled={
                 !canPublish || !checkedTerms || !!busy || !!error?.stale
@@ -852,7 +844,7 @@ export function StructuredOfferForm({
                 : preview.offer.version_number > 1
                   ? "Publish changes"
                   : "Publish offer"}
-            </ActionButton>
+            </Button>
           </section>
         )}
       </div>
@@ -879,27 +871,27 @@ export function StructuredOfferForm({
           </ul>
         )}
         <div className="structuredOfferSummaryActions">
-          <ActionButton
+          <Button
             variant="save"
             type="submit"
             form={formId}
             disabled={!!busy || !!error?.stale}
           >
             {busy === "preview" ? "Saving…" : "Save and preview"}
-          </ActionButton>
-          <ActionButton
-            className="btn quiet"
+          </Button>
+          <Button
+            variant="secondary"
             disabled={!!busy || !!error?.stale}
             onClick={() => {
               if (editor.current) void saveDraft(editor.current, false);
             }}
           >
             {busy === "draft" ? "Saving…" : "Save draft"}
-          </ActionButton>
+          </Button>
           {!preview && (
-            <ActionButton variant="publish" disabled>
+            <Button variant="publish" disabled>
               Publish offer
-            </ActionButton>
+            </Button>
           )}
         </div>
         <p role="status" className="structuredOfferSummaryStatus">
@@ -951,26 +943,24 @@ function RewardInputs({
     <>
       <div className="structuredOfferColumns">
         {reward !== "certified_only" && (
-          <label>
-            Standard {valueLabel}
+          <Field label={<>Standard {valueLabel}</>}>
             <input
               name="standardValue"
               required
               inputMode={numeric ? "decimal" : "numeric"}
               defaultValue={benefitInputValue(initial?.standard)}
             />
-          </label>
+          </Field>
         )}
         {!derivesCertifiedQuantity && (
-          <label>
-            Certified {valueLabel}
+          <Field label={<>Certified {valueLabel}</>}>
             <input
               name="certifiedValue"
               required
               inputMode={numeric ? "decimal" : "numeric"}
               defaultValue={benefitInputValue(certified)}
             />
-          </label>
+          </Field>
         )}
       </div>
       {reward === "doubled" && (
@@ -982,8 +972,7 @@ function RewardInputs({
       )}
       {kind === "buy_x_get_y" && (
         <div className="structuredOfferColumns">
-          <label>
-            Purchase quantity
+          <Field label="Purchase quantity">
             <input
               name="buyQuantity"
               required
@@ -992,9 +981,8 @@ function RewardInputs({
                 certified?.kind === "buy_x_get_y" ? certified.buy_quantity : 1
               }
             />
-          </label>
-          <label>
-            Reward discount (%)
+          </Field>
+          <Field label="Reward discount (%)">
             <input
               name="rewardDiscount"
               required
@@ -1005,13 +993,12 @@ function RewardInputs({
                   : 100
               }
             />
-          </label>
+          </Field>
         </div>
       )}
       {!numeric && (
         <>
-          <label>
-            Reward item
+          <Field label="Reward item">
             <select
               name="rewardItem"
               value={rewardPick}
@@ -1033,17 +1020,22 @@ function RewardInputs({
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
           {!rewardPick && (
-            <label>
-              Reward item name{kind === "buy_x_get_y" ? " (optional)" : ""}
+            <Field
+              label={
+                <>
+                  Reward item name{kind === "buy_x_get_y" ? " (optional)" : ""}
+                </>
+              }
+            >
               <input
                 name="rewardLabel"
                 maxLength={120}
                 required={kind === "free_item"}
                 defaultValue={initialLabel}
               />
-            </label>
+            </Field>
           )}
         </>
       )}
