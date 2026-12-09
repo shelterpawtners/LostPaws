@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Button, Card, Field } from "../design/ui";
 import { supabase } from "../lib/supabase";
+import { ClaimEmailVerification } from "./ClaimEmailVerification";
 import type { DirectoryListing } from "./DirectoryListings";
 
 type Claim = { id: string; status: string };
@@ -59,6 +66,21 @@ export function DirectoryListingClaim({
   const pending = Array.isArray(claims)
     ? claims.find((claim) => claim.status === "pending")
     : undefined;
+
+  const updateClaimStatus = useCallback(
+    (status: string) => {
+      if (!pending) return;
+      setClaims((current) =>
+        Array.isArray(current)
+          ? current.map((claim) =>
+              claim.id === pending.id ? { ...claim, status } : claim,
+            )
+          : current,
+      );
+      heading.current?.focus();
+    },
+    [pending],
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -159,7 +181,13 @@ export function DirectoryListingClaim({
           <p>
             Claim pending review. You can manage this listing after approval.
           </p>
-          {/* CB14 verification belongs here, between submission and claim management. */}
+          <ClaimEmailVerification
+            key={`email-${pending.id}`}
+            requestId={pending.id}
+            busy={busy}
+            setBusy={setBusy}
+            onClaimStatus={updateClaimStatus}
+          />
           <ClaimEvidence
             key={pending.id}
             requestId={pending.id}
