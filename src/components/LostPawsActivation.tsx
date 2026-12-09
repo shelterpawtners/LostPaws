@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
+import { Badge, Button, PageHeader } from "../design/ui";
 import { EventSpotlight } from "./events/EventSpotlight";
 import { lostPawsVendorRoute } from "../lib/lostpaws-vendor-route";
 import { supabase as db } from "../lib/supabase";
@@ -63,13 +64,13 @@ export function LostPawsActivation({
   });
   const vendorCta =
     authLoading || (session && vendorOrganization === null) ? (
-      <span className="lpButton lpSecondary" aria-live="polite">
+      <span className="lpVendorStatus" role="status">
         Checking vendor access…
       </span>
     ) : (
-      <Link className="lpButton lpSecondary" to={vendorRoute}>
+      <Button variant="secondary" to={vendorRoute}>
         {vendorOrganization ? "Manage vendor offers" : "Join as a vendor"}
-      </Link>
+      </Button>
     );
   const hero = `${base}Lost Paws Logos/LostPaws Logo/lostpaws-hero-16x9.webp`;
   const heroFallback = `${base}Lost Paws Logos/LostPaws Logo/lostpaws-hero-16x9.png`;
@@ -77,7 +78,7 @@ export function LostPawsActivation({
   const logoFallback = `${base}Lost Paws Logos/LostPaws Logo/LostPaws Logo.png`;
 
   return (
-    <div className="lpPage">
+    <div className="lpPage" data-surface="inverse">
       <section className="lpHero" aria-labelledby="lp-title">
         <div className="lpHeroMedia">
           <picture>
@@ -91,16 +92,17 @@ export function LostPawsActivation({
           </picture>
         </div>
         <div className="lpWrap lpHeroContent">
+          <PageHeader
+            titleId="lp-title"
+            title="Discover vendors that support shelter adoption."
+          />
           <p className="lpKicker">A RAVE Shelter initiative for Lost Lands</p>
-          <h1 id="lp-title">Discover vendors that support shelter adoption.</h1>
           <p className="lpLead">
             Meet festival vendors, Etsy sellers, artists, makers, and
             independent businesses that support shelter adoption.
           </p>
           <div className="lpActions">
-            <Link className="lpButton lpPrimary" to="/marketplace?channel=rave">
-              Browse vendor offers
-            </Link>
+            <Button to="/marketplace?channel=rave">Browse vendor offers</Button>
             {vendorCta}
           </div>
           <Link
@@ -138,12 +140,12 @@ export function LostPawsActivation({
           </h2>
           <div className="lpGrid">
             <article className="lpCard">
-              <span>Headbangers</span>
+              <Badge tone="info">Headbangers</Badge>
               <h3>Browse vendor offers</h3>
               <Link to="/marketplace?channel=rave">Browse RAVE offers</Link>
             </article>
             <article className="lpCard lpCardVendor">
-              <span>Vendors and creators</span>
+              <Badge tone="brand">Vendors and creators</Badge>
               <h3>Share your work with the community</h3>
               {authLoading || (session && vendorOrganization === null) ? (
                 <span aria-live="polite">Checking vendor access…</span>
@@ -156,7 +158,7 @@ export function LostPawsActivation({
               )}
             </article>
             <article className="lpCard lpCardShelter">
-              <span>Shelters and rescues</span>
+              <Badge tone="success">Shelters and rescues</Badge>
               <h3>It is free for you</h3>
               <Link to="/register?type=shelter">Register a shelter</Link>
             </article>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { LifeBuoy, Mail, ShieldCheck } from "lucide-react";
+import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
+import { Mail, ShieldCheck } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
 import "./SupportPage.css";
@@ -88,16 +89,11 @@ export function SupportPage({ session }: { session: Session | null }) {
   return (
     <div className="supportPage">
       <section className="supportHero">
-        <div className="supportWrap">
-          <span className="supportEyebrow">
-            <LifeBuoy /> Support
-          </span>
-          <h1>How can we help?</h1>
-          <p className="supportLead">
-            Report a problem, ask a question, or send us an idea. We read every
-            one.
-          </p>
-        </div>
+        <PageHeader
+          className="supportWrap"
+          title="How can we help?"
+          lead="Report a problem, ask a question, or send us an idea. We read every one."
+        />
       </section>
 
       <section className="supportBody">
@@ -105,8 +101,7 @@ export function SupportPage({ session }: { session: Session | null }) {
           {session ? (
             <form className="supportForm" onSubmit={submit}>
               <h2>Send us a request</h2>
-              <label>
-                <span>What can we help with?</span>
+              <Field label="What can we help with?">
                 <select
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
@@ -117,18 +112,16 @@ export function SupportPage({ session }: { session: Session | null }) {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label>
-                <span>Subject</span>
+              </Field>
+              <Field label="Subject">
                 <input
                   value={subject}
                   maxLength={180}
                   onChange={(event) => setSubject(event.target.value)}
                   required
                 />
-              </label>
-              <label>
-                <span>What happened?</span>
+              </Field>
+              <Field label="What happened?">
                 <textarea
                   value={description}
                   maxLength={8000}
@@ -136,10 +129,10 @@ export function SupportPage({ session }: { session: Session | null }) {
                   onChange={(event) => setDescription(event.target.value)}
                   required
                 />
-              </label>
-              <button className="supportSubmit" disabled={submitting}>
+              </Field>
+              <Button type="submit" disabled={submitting}>
                 {submitting ? "Sending…" : "Send request"}
-              </button>
+              </Button>
               <p
                 className="supportStatus"
                 role="status"
@@ -157,9 +150,7 @@ export function SupportPage({ session }: { session: Session | null }) {
                 can follow it. You can also email us directly.
               </p>
               <div className="supportSignedOutActions">
-                <Link className="supportSubmit" to="/login">
-                  Sign in to send a request
-                </Link>
+                <Button to="/login">Sign in to send a request</Button>
                 <a href="mailto:contact@shelterpawtners.com">
                   Email contact@shelterpawtners.com
                 </a>
@@ -168,7 +159,7 @@ export function SupportPage({ session }: { session: Session | null }) {
           )}
 
           <aside className="supportAside">
-            <div className="supportCard">
+            <Card className="supportCard">
               <h2>
                 <ShieldCheck aria-hidden="true" /> Keep these out of your
                 message
@@ -177,9 +168,9 @@ export function SupportPage({ session }: { session: Session | null }) {
                 Never send passwords, authentication codes, payment details, or
                 private medical information. We will never ask for them.
               </p>
-            </div>
+            </Card>
 
-            <div className="supportCard">
+            <Card className="supportCard">
               <h2>
                 <Mail aria-hidden="true" /> Email us instead
               </h2>
@@ -200,9 +191,9 @@ export function SupportPage({ session }: { session: Session | null }) {
                   </a>
                 </li>
               </ul>
-            </div>
+            </Card>
 
-            <div className="supportCard">
+            <Card className="supportCard">
               <h2>Answers without waiting</h2>
               <p>
                 Many questions are already covered, including what things cost
@@ -211,7 +202,7 @@ export function SupportPage({ session }: { session: Session | null }) {
               <Link className="supportAsideLink" to="/faq">
                 Read the FAQ
               </Link>
-            </div>
+            </Card>
           </aside>
         </div>
 
@@ -224,7 +215,9 @@ export function SupportPage({ session }: { session: Session | null }) {
                   <li key={ticket.id}>
                     <strong>{ticket.reference_code}</strong>
                     <span>{ticket.subject}</span>
-                    <em>{ticket.status.replaceAll("_", " ")}</em>
+                    <Badge className="supportTicketStatus">
+                      {ticket.status.replaceAll("_", " ")}
+                    </Badge>
                   </li>
                 ))}
               </ul>

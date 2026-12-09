@@ -5,29 +5,13 @@
 .ecosystemHero {
   display: grid;
   gap: 2rem;
-  border-radius: 1.5rem;
-  background: #eeeaf9;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-subtle);
   padding: clamp(1.25rem, 5vw, 3.5rem);
-}
-
-.ecosystemHero h1 {
-  max-width: 15ch;
-  margin: 0.5rem 0 1rem;
-  font:
-    700 clamp(2.1rem, 6vw, 4.2rem)/1.05 Outfit,
-    system-ui,
-    sans-serif;
 }
 
 .ecosystemHero p {
   max-width: 54ch;
-}
-
-.ecosystemHero aside {
-  padding: 1.25rem;
-  border-radius: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
 }
 
 .ecosystemHero aside img {
@@ -42,12 +26,6 @@
   margin: 0.5rem 0;
 }
 
-.ecosystemPrimary.btn {
-  background: var(--publish-gradient);
-  color: white;
-  border-color: transparent;
-}
-
 .ecosystemSection {
   margin-top: clamp(2rem, 5vw, 4rem);
 }
@@ -60,19 +38,12 @@
   list-style: none;
 }
 
-.ecosystemParticipants li {
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--surface);
-}
-
 .ecosystemParticipants p {
   margin-block: 0.5rem 0.75rem;
 }
 
 .ecosystemLanding a:focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -90,4 +61,11 @@
   .ecosystemParticipants {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.ecosystemHero .sp-page-header {
+  padding-block: 0;
+}
+.ecosystemHero .sp-page-header__title {
+  max-width: 18ch;
 }
