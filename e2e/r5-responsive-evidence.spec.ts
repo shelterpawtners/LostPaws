@@ -1,4 +1,4 @@
-﻿import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_ORIGIN } from "./helpers/intercepted-backend";
 import {
@@ -363,13 +363,20 @@ const batches = {
 
 async function installClaimHistory(page: Page) {
   await page.route(
-    `${MOCK_ORIGIN}/rest/v1/rpc/offer_claim_details`,
+    `${MOCK_ORIGIN}/rest/v1/rpc/pawsport_offer_history`,
     async (route) => {
-      // Let the context fixture answer CORS preflight.
-      if (route.request().method() !== "POST") return route.fallback();
+      // Let the context fixture answer CORS preflight and household reads.
+      if (
+        route.request().method() !== "POST" ||
+        route.request().postDataJSON().p_attribution !== "pet"
+      )
+        return route.fallback();
       await json(route, [
         {
           claim_id: "r5-evidence-claim",
+          attribution: "pet",
+          display_state: "claimed",
+          business_name: "Evidence business",
           pet_id: pet.id,
           pet_name: pet.name,
           offer_title: offerTitle,

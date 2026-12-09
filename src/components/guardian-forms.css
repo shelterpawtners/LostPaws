@@ -355,6 +355,18 @@
   flex: none;
 }
 
+.pawsPortStampPending .spBizTile {
+  filter: grayscale(1);
+}
+
+.pawsPortOfferSections section > h4 {
+  margin-block: calc(4 * var(--spacing)) calc(2 * var(--spacing));
+}
+
+.pawsPortOfferSections section > button {
+  margin-block-start: calc(4 * var(--spacing));
+}
+
 .pawsPort .pawsPortClaim .pawsPortClaimValue {
   margin-top: 0.35rem;
   font-size: 1.05rem;

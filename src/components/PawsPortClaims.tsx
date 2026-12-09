@@ -1,14 +1,17 @@
-﻿import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Badge, Button, Card, type BadgeTone } from "../design/ui";
 import type { Database } from "../../supabase/types/database";
 import { benefitDescription } from "../lib/offer-benefits";
 import { displayOfferDate } from "../lib/structured-offer";
 import { supabase } from "../lib/supabase";
+import { BusinessIdentity } from "./marketplace/BusinessIdentity";
 import { LoadingState } from "./LoadingState";
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 
 type Claim =
-  Database["public"]["Functions"]["offer_claim_details"]["Returns"][number];
+  Database["public"]["Functions"]["pawsport_offer_history"]["Returns"][number];
+
+const pageSize = 25;
 
 const claimStatus: Record<string, string> = {
   claimed: "Claimed",
@@ -16,6 +19,7 @@ const claimStatus: Record<string, string> = {
   expired: "Expired",
   cancelled: "Cancelled",
   reversed: "Reversed",
+  disputed: "Disputed",
 };
 
 const claimTone: Record<string, BadgeTone> = {
@@ -24,6 +28,7 @@ const claimTone: Record<string, BadgeTone> = {
 };
 
 function ClaimCard({ claim }: { claim: Claim }) {
+  const redeemed = claim.display_state === "redeemed";
   const value = benefitDescription(claim.benefit);
   const scope = claim.scope_group_name || claim.scope_item_names?.join(", ");
   const end = claim.offer_ends_at
@@ -44,14 +49,19 @@ function ClaimCard({ claim }: { claim: Claim }) {
           <p className="pawsPortClaimTitle">
             <strong>{claim.offer_title}</strong>
           </p>
-          <p>{claim.business_name}</p>
         </div>
         <Badge
           className="pawsPortClaimStatus"
-          tone={claimTone[claim.status] ?? "neutral"}
+          tone={claimTone[claim.display_state] ?? "neutral"}
         >
-          {claimStatus[claim.status] ?? claim.status.replaceAll("_", " ")}
+          {claimStatus[claim.display_state] ?? "Status unavailable"}
         </Badge>
+      </div>
+      <div className={redeemed ? undefined : "pawsPortStampPending"}>
+        <BusinessIdentity
+          name={claim.business_name}
+          logoPath={claim.business_logo_path}
+        />
       </div>
       {(value || tier) && (
         <p className="pawsPortClaimValue">
@@ -63,6 +73,17 @@ function ClaimCard({ claim }: { claim: Claim }) {
       <p className="pawsPortClaimDate">
         Claimed {displayOfferDate(claim.claimed_at, "Date unavailable")}
       </p>
+      {redeemed && claim.redeemed_at && (
+        <p className="pawsPortClaimDate">
+          Redeemed {displayOfferDate(claim.redeemed_at, "Date unavailable")}
+        </p>
+      )}
+      {claim.display_state === "claimed" && claim.available_until && (
+        <p className="pawsPortClaimDate">
+          Available until{" "}
+          {displayOfferDate(claim.available_until, "Date unavailable")}
+        </p>
+      )}
       <details>
         <summary>As claimed</summary>
         <p className="pawsPortClaimNote">
@@ -141,6 +162,119 @@ function ClaimList({ claims, empty }: { claims: Claim[]; empty: string }) {
   );
 }
 
+function ClaimHistory({
+  petId,
+  petName,
+}: {
+  petId?: string;
+  petName?: string;
+}) {
+  const readPage = useCallback(
+    async (before?: Claim) => {
+      if (!supabase) throw new Error("Offer history unavailable");
+      const { data, error } = await supabase.rpc("pawsport_offer_history", {
+        p_pet_id: petId,
+        p_attribution: petId ? "pet" : "household",
+        p_limit: pageSize + 1,
+        p_before: before?.claimed_at,
+        p_before_claim_id: before?.claim_id,
+      });
+      if (error) throw error;
+      return data ?? [];
+    },
+    [petId],
+  );
+  const { data, loading, failed, reload } = useLifecycleRead(readPage);
+  const [additional, setAdditional] = useState<Claim[]>([]);
+  const [hasMore, setHasMore] = useState<boolean>();
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageFailed, setPageFailed] = useState(false);
+  const claims = [...(data ?? []).slice(0, pageSize), ...additional];
+  const cursor = claims.at(-1);
+  const canLoadMore = hasMore ?? (data?.length ?? 0) > pageSize;
+  const heading = petName ? "Pet offers" : "Household offers";
+  const historyLabel = petName ? "pet offers" : "household offers";
+
+  async function loadMore() {
+    if (loadingMore || !canLoadMore || !cursor) return;
+    setLoadingMore(true);
+    setPageFailed(false);
+    try {
+      const next = await readPage(cursor);
+      setAdditional((previous) => [...previous, ...next.slice(0, pageSize)]);
+      setHasMore(next.length > pageSize);
+    } catch {
+      setPageFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <section aria-label={heading}>
+      <h3>{heading}</h3>
+      {loading ? (
+        <LoadingState>Loading {historyLabel}</LoadingState>
+      ) : failed ? (
+        <>
+          <p role="status">Could not load {historyLabel}.</p>
+          <Button variant="secondary" onClick={reload}>
+            Retry {historyLabel}
+          </Button>
+        </>
+      ) : (
+        <>
+          <h4>Claim history</h4>
+          <ClaimList
+            claims={claims.filter(
+              (claim) => claim.display_state !== "redeemed",
+            )}
+            empty={
+              canLoadMore
+                ? "No claims in the loaded history."
+                : "No other claims yet."
+            }
+          />
+          <h4>Redeemed offers</h4>
+          <ClaimList
+            claims={claims.filter(
+              (claim) => claim.display_state === "redeemed",
+            )}
+            empty={
+              canLoadMore
+                ? "No redemptions in the loaded history."
+                : "No redemptions yet."
+            }
+          />
+          {pageFailed && (
+            <p role="status">Could not load older {historyLabel}.</p>
+          )}
+          {(canLoadMore || hasMore === false) && (
+            <Button
+              variant="secondary"
+              aria-disabled={loadingMore || !canLoadMore}
+              onClick={() => void loadMore()}
+            >
+              {!canLoadMore
+                ? "All offers loaded"
+                : loadingMore
+                  ? "Loading offers…"
+                  : pageFailed
+                    ? `Retry older ${historyLabel}`
+                    : `Load older ${historyLabel}`}
+            </Button>
+          )}
+          {additional.length > 0 && (
+            <p role="status">
+              Showing {claims.length} {historyLabel}.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function PawsPortClaims({
   petId,
   petName,
@@ -148,45 +282,44 @@ export function PawsPortClaims({
   petId: string;
   petName: string;
 }) {
-  const read = useCallback(async (): Promise<Claim[]> => {
-    if (!supabase) throw new Error("Offer history unavailable");
-    const { data, error } = await supabase.rpc("offer_claim_details");
-    if (error) throw error;
-    return data ?? [];
-  }, []);
-  const { data, loading, failed, reload } = useLifecycleRead(read);
-  if (loading) return <LoadingState>Loading claimed offers</LoadingState>;
-  if (failed)
-    return (
-      <div role="status">
-        <p>Claim history is unavailable.</p>
-        <Button variant="secondary" onClick={reload}>
-          Retry claim history
-        </Button>
-      </div>
-    );
-  const petClaims = (data ?? []).filter((claim) => claim.pet_id === petId);
-  const householdClaims = (data ?? []).filter((claim) => claim.pet_id === null);
+  const read = useCallback(async () => {
+    if (!supabase) throw new Error("Offer summary unavailable");
+    const [all, pet] = await Promise.all([
+      supabase.rpc("pawsport_offer_summary"),
+      supabase.rpc("pawsport_offer_summary", { p_pet_id: petId }),
+    ]);
+    if (all.error || pet.error || !all.data?.[0] || !pet.data?.[0]) {
+      throw new Error("Offer summary unavailable");
+    }
+    return {
+      household: all.data[0].household_redeemed,
+      pet: pet.data[0].pet_redeemed,
+    };
+  }, [petId]);
+  const { data, failed, loading, reload } = useLifecycleRead(read);
   return (
-    <div className="pawsPortOfferSections">
-      <section>
-        <h3>Claimed for {petName}</h3>
-        <ClaimList
-          claims={petClaims.filter((claim) => claim.status !== "redeemed")}
-          empty="No claimed offers for this pet."
-        />
-      </section>
-      <section>
-        <h3>Redeemed for {petName}</h3>
-        <ClaimList
-          claims={petClaims.filter((claim) => claim.status === "redeemed")}
-          empty="No redeemed offers for this pet."
-        />
-      </section>
-      <section>
-        <h3>Household offers</h3>
-        <ClaimList claims={householdClaims} empty="No household claims." />
-      </section>
-    </div>
+    <>
+      {loading ? (
+        <LoadingState>Loading offer counts</LoadingState>
+      ) : failed ? (
+        <>
+          <p role="status">Could not load offer counts.</p>
+          <Button variant="secondary" onClick={reload}>
+            Retry offer counts
+          </Button>
+        </>
+      ) : (
+        data && (
+          <p>
+            {data.pet} redeemed for {petName} · {data.household} redeemed for
+            your household
+          </p>
+        )
+      )}
+      <div className="pawsPortOfferSections">
+        <ClaimHistory key={petId} petId={petId} petName={petName} />
+        <ClaimHistory />
+      </div>
+    </>
   );
 }

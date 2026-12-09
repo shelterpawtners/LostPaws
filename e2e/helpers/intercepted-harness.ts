@@ -127,6 +127,18 @@ export async function mockBackend(
     }
     if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
       return json(route, []);
+    if (method === "POST" && path === "/rest/v1/rpc/pawsport_offer_history")
+      return json(route, []);
+    if (method === "POST" && path === "/rest/v1/rpc/pawsport_offer_summary")
+      return json(route, [
+        {
+          open_claims: 0,
+          redeemed: 0,
+          expired: 0,
+          household_redeemed: 0,
+          pet_redeemed: 0,
+        },
+      ]);
     // Offer cards read which profiles are published to link business names.
     if (method === "POST" && path === "/rest/v1/rpc/public_partner_directory")
       return json(route, []);
