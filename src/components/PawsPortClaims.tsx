@@ -1,4 +1,5 @@
 ﻿import { useCallback } from "react";
+import { Badge, Button, Card, type BadgeTone } from "../design/ui";
 import type { Database } from "../../supabase/types/database";
 import { benefitDescription } from "../lib/offer-benefits";
 import { displayOfferDate } from "../lib/structured-offer";
@@ -17,12 +18,9 @@ const claimStatus: Record<string, string> = {
   reversed: "Reversed",
 };
 
-const claimTone: Record<string, string> = {
-  claimed: "live",
-  redeemed: "done",
-  expired: "ended",
-  cancelled: "ended",
-  reversed: "ended",
+const claimTone: Record<string, BadgeTone> = {
+  claimed: "success",
+  redeemed: "brand",
 };
 
 function ClaimCard({ claim }: { claim: Claim }) {
@@ -40,7 +38,7 @@ function ClaimCard({ claim }: { claim: Claim }) {
         ? "Standard"
         : "";
   return (
-    <article className="pawsPortClaim">
+    <Card as="article" className="pawsPortClaim">
       <div className="pawsPortClaimHeader">
         <div>
           <p className="pawsPortClaimTitle">
@@ -48,12 +46,12 @@ function ClaimCard({ claim }: { claim: Claim }) {
           </p>
           <p>{claim.business_name}</p>
         </div>
-        <span
+        <Badge
           className="pawsPortClaimStatus"
-          data-tone={claimTone[claim.status] ?? "ended"}
+          tone={claimTone[claim.status] ?? "neutral"}
         >
           {claimStatus[claim.status] ?? claim.status.replaceAll("_", " ")}
-        </span>
+        </Badge>
       </div>
       {(value || tier) && (
         <p className="pawsPortClaimValue">
@@ -125,7 +123,7 @@ function ClaimCard({ claim }: { claim: Claim }) {
           )}
         </dl>
       </details>
-    </article>
+    </Card>
   );
 }
 
@@ -162,9 +160,9 @@ export function PawsPortClaims({
     return (
       <div role="status">
         <p>Claim history is unavailable.</p>
-        <button type="button" className="btn quiet" onClick={reload}>
+        <Button variant="secondary" onClick={reload}>
           Retry claim history
-        </button>
+        </Button>
       </div>
     );
   const petClaims = (data ?? []).filter((claim) => claim.pet_id === petId);

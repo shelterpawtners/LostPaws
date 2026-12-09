@@ -186,6 +186,12 @@
       "fg": "ink-inverse",
       "bg": "surface-inverse",
       "min": 7
+    },
+    {
+      "use": "Certified PawsPort cover",
+      "fg": "ink",
+      "bg": "action-bg",
+      "min": 7
     }
   ]
 }

@@ -18,6 +18,7 @@ export const organization = {
 export const offerId = "30000000-0000-4000-8000-000000000403";
 export const offerPath = "/offers/structured/" + offerId;
 export const offerTitle = "Weekend grooming savings";
+export const offerBusinessLogoPath = organization.id + "/fixture-logo.png";
 const fixtures: Record<string, unknown[]> = {
   guardianships: [{ relationship: "primary", pets: pet }],
   organizations: [organization],
@@ -39,6 +40,7 @@ export async function installFixtures(
   page: Page,
   saves: unknown[] = [],
   administrator = false,
+  businessLogoPath: string | null = null,
 ) {
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
@@ -73,6 +75,7 @@ export async function installFixtures(
           offer_version_id: offerId,
           business_name: organization.public_name,
           market_side: "pets",
+          business_logo_path: businessLogoPath,
           title: offerTitle,
           summary: "Save on a weekend self-service pet wash.",
           terms: "Show your code at the counter before paying.",
