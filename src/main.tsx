@@ -127,7 +127,7 @@ import {
   AdminQaNavLink,
   QaBanner,
 } from "./components/AdminQaMode";
-import { BrandLockup } from "./design/ui";
+import { BrandLockup, Button, Field } from "./design/ui";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 type Kind = "guardian" | "shelter" | "petbiz" | "rave_vendor";
@@ -291,7 +291,7 @@ function Header() {
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
   return (
     <header
-      className="siteHeader u1Header"
+      className="siteHeader u1Header sp-inverse"
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         const target = event.target;
@@ -360,9 +360,9 @@ function Header() {
           ) : !loading && !signingOut ? (
             <>
               <Link to="/register">Get started</Link>
-              <Link className="btn u1Button u1ButtonSecondary" to="/login">
+              <Button variant="secondary" to="/login">
                 Sign in
-              </Link>
+              </Button>
             </>
           ) : null}
         </nav>
@@ -463,27 +463,28 @@ function PasswordField({
 }) {
   const [visible, setVisible] = useState(false);
   return (
-    <label>
-      {label}
-      <span className="passwordField">
-        <input
-          name={name}
-          type={visible ? "text" : "password"}
-          required={required}
-          minLength={minLength}
-          autoComplete={autoComplete}
-          enterKeyHint={enterKeyHint}
-        />
+    <Field
+      label={label}
+      trailing={
         <button
           type="button"
-          className="passwordToggle"
+          className="sp-field__trailing"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
         >
-          {visible ? <EyeOff /> : <Eye />}
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </button>
-      </span>
-    </label>
+      }
+    >
+      <input
+        name={name}
+        type={visible ? "text" : "password"}
+        required={required}
+        minLength={minLength}
+        autoComplete={autoComplete}
+        enterKeyHint={enterKeyHint}
+      />
+    </Field>
   );
 }
 // headingLevel keeps the document outline sequential: the cards sit under an
@@ -649,12 +650,10 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       <form onSubmit={submit}>
         <Link to="/register">← Choose another account type</Link>
         <h2>Create your free account</h2>
-        <label>
-          Full name
+        <Field label="Full name">
           <input name="name" required autoComplete="name" enterKeyHint="next" />
-        </label>
-        <label>
-          Email address
+        </Field>
+        <Field label="Email address">
           <input
             name="email"
             required
@@ -663,7 +662,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             inputMode="email"
             enterKeyHint="next"
           />
-        </label>
+        </Field>
         <PasswordField
           label="Password"
           name="password"
@@ -684,29 +683,31 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           <input required type="checkbox" />I agree to the Terms and acknowledge
           the Privacy Notice.
         </label>
-        <button className="btn full">Create account</button>
+        <Button type="submit" block>
+          Create account
+        </Button>
         <FormStatus message={status} isError={statusIsError} />
         <hr />
-        <button
-          className="btn google full"
-          type="button"
+        <Button
+          variant="secondary"
+          block
           onClick={google}
           disabled={!googleAuthEnabled}
         >
           {googleAuthEnabled
             ? "Continue with Google"
             : "Google sign-in coming soon"}
-        </button>
-        <button
-          className="btn quiet full"
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          block
           onClick={facebook}
           disabled={!facebookAuthEnabled}
         >
           {facebookAuthEnabled
             ? "Continue with Facebook"
             : "Facebook sign-in coming soon"}
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -1929,8 +1930,7 @@ function Login() {
             </p>
           </aside>
           <form onSubmit={login}>
-            <label>
-              Email address
+            <Field label="Email address">
               <input
                 name="email"
                 required
@@ -1939,7 +1939,7 @@ function Login() {
                 inputMode="email"
                 enterKeyHint="next"
               />
-            </label>
+            </Field>
             <PasswordField
               label="Password"
               name="password"
@@ -1947,30 +1947,32 @@ function Login() {
               autoComplete="current-password"
               enterKeyHint="go"
             />
-            <button className="btn full">Sign in</button>
+            <Button type="submit" block>
+              Sign in
+            </Button>
             <FormStatus message={status} isError={statusIsError} />
             <Link to="/forgot-password">Forgot your password?</Link>
             <hr />
-            <button
-              className="btn google full"
-              type="button"
+            <Button
+              variant="secondary"
+              block
               onClick={google}
               disabled={!googleAuthEnabled}
             >
               {googleAuthEnabled
                 ? "Continue with Google"
                 : "Google sign-in coming soon"}
-            </button>
-            <button
-              className="btn quiet full"
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              block
               onClick={facebook}
               disabled={!facebookAuthEnabled}
             >
               {facebookAuthEnabled
                 ? "Continue with Facebook"
                 : "Facebook sign-in coming soon"}
-            </button>
+            </Button>
           </form>
         </div>
       </section>
@@ -2011,8 +2013,7 @@ function ForgotPassword() {
           <span className="eyebrow">Account recovery</span>
           <h1>Reset your password</h1>
           <p>Enter the email used for your ShelterPawtners account.</p>
-          <label>
-            Email address
+          <Field label="Email address">
             <input
               name="email"
               type="email"
@@ -2021,8 +2022,10 @@ function ForgotPassword() {
               inputMode="email"
               enterKeyHint="go"
             />
-          </label>
-          <button className="btn full">Send recovery email</button>
+          </Field>
+          <Button type="submit" block>
+            Send recovery email
+          </Button>
           <FormStatus message={status} isError={statusIsError} />
           <Link to="/login">Back to sign in</Link>
         </form>
@@ -2098,7 +2101,9 @@ function ResetPassword() {
             autoComplete="new-password"
             enterKeyHint="go"
           />
-          <button className="btn full">Update password</button>
+          <Button type="submit" block>
+            Update password
+          </Button>
           <FormStatus message={status} isError={statusIsError} />
         </form>
       </section>

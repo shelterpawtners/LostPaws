@@ -21,7 +21,7 @@ header.siteHeader.u1Header {
     color-mix(in srgb, var(--color-ink-inverse) 12%, transparent);
   box-shadow: var(--shadow-xs);
 }
-header.siteHeader nav#primary-navigation > a:not(.btn):hover,
+header.siteHeader nav#primary-navigation > a:not(.btn, .sp-btn):hover,
 header.siteHeader nav#primary-navigation > .navGroup > summary:hover {
   /* Readable Text Rule: text on navy stays light; hover shows by underline. */
   color: var(--color-ink-inverse);
@@ -29,7 +29,7 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:hover {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
 }
-header.siteHeader nav#primary-navigation > a:not(.btn):focus-visible,
+header.siteHeader nav#primary-navigation > a:not(.btn, .sp-btn):focus-visible,
 header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
   outline: 2px solid var(--color-focus-inverse);
   outline-offset: 3px;

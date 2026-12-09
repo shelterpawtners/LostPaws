@@ -20,11 +20,20 @@ type FieldProps = {
   error?: ReactNode;
   /** One input, select or textarea. Field wires its id, description and invalid state. */
   children: ReactElement<ControlProps>;
+  /** An in-field control after the input, such as a show-password toggle. */
+  trailing?: ReactNode;
   className?: string;
 };
 
 /** Label above, help below, error with an icon; linked by aria-describedby. */
-export function Field({ label, help, error, children, className }: FieldProps) {
+export function Field({
+  label,
+  help,
+  error,
+  children,
+  trailing,
+  className,
+}: FieldProps) {
   const auto = useId();
   const id =
     (isValidElement(children) && children.props.id) || `sp-field-${auto}`;
@@ -47,7 +56,14 @@ export function Field({ label, help, error, children, className }: FieldProps) {
       <label className="sp-field__label" htmlFor={id}>
         {label}
       </label>
-      {control}
+      {trailing ? (
+        <span className="sp-field__group">
+          {control}
+          {trailing}
+        </span>
+      ) : (
+        control
+      )}
       {help && (
         <p className="sp-field__help" id={helpId}>
           {help}
