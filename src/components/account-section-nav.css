@@ -33,6 +33,8 @@
 }
 
 .accountSectionNavAddRole summary {
+  box-sizing: border-box;
+  min-block-size: calc(11 * var(--spacing));
   width: fit-content;
   padding-block: calc(3 * var(--spacing));
   cursor: pointer;
