@@ -64,3 +64,20 @@
 .royalOakSource a {
   overflow-wrap: anywhere;
 }
+
+.royalOakActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.royalOakResults {
+  margin-block: 1.5rem;
+}
+
+.royalOakBusinesses {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
