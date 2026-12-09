@@ -10,7 +10,7 @@
 --      audit facts never joined on in hot paths, and the append-only
 --      offer_claim_evidence_snapshots, read by id by the service role.
 -- Reviewed and left as they are (recorded on #442):
---   * multiple_permissive_policies on 12 tables: merging RLS policies is a
+--   * multiple_permissive_policies on 4 tables: merging RLS policies is a
 --     security change and needs its own reviewed packet.
 --   * rls_enabled_no_policy on offer_claim_evidence_snapshots: deny-all for
 --     clients is intended (service role only).
@@ -68,24 +68,10 @@ create index if not exists pet_adoption_record_sources_pet_id_fk_idx on public.p
 create index if not exists pet_adoption_record_sources_provenance_code_fk_idx on public.pet_adoption_record_sources(provenance_code);
 create index if not exists pet_adoption_records_date_provenance_code_fk_idx on public.pet_adoption_records(date_provenance_code);
 create index if not exists pet_adoption_records_shelter_organization_id_fk_idx on public.pet_adoption_records(shelter_organization_id);
-create index if not exists pet_allergies_provenance_code_fk_idx on public.pet_allergies(provenance_code);
-create index if not exists pet_care_records_encounter_id_pet_id_fk_idx on public.pet_care_records(encounter_id,pet_id);
-create index if not exists pet_care_records_provenance_code_fk_idx on public.pet_care_records(provenance_code);
-create index if not exists pet_clinical_encounters_provenance_code_fk_idx on public.pet_clinical_encounters(provenance_code);
 create index if not exists pet_compassionate_transitions_guardianship_id_fk_idx on public.pet_compassionate_transitions(guardianship_id);
-create index if not exists pet_conditions_encounter_id_pet_id_fk_idx on public.pet_conditions(encounter_id,pet_id);
-create index if not exists pet_conditions_provenance_code_fk_idx on public.pet_conditions(provenance_code);
 create index if not exists pet_death_records_provenance_code_fk_idx on public.pet_death_records(provenance_code);
 create index if not exists pet_death_records_reporter_guardianship_id_fk_idx on public.pet_death_records(reporter_guardianship_id);
-create index if not exists pet_health_documents_pet_id_encounter_id_fk_idx on public.pet_health_documents(pet_id,encounter_id);
-create index if not exists pet_health_documents_provenance_code_fk_idx on public.pet_health_documents(provenance_code);
-create index if not exists pet_measurements_pet_id_encounter_id_fk_idx on public.pet_measurements(pet_id,encounter_id);
-create index if not exists pet_measurements_provenance_code_fk_idx on public.pet_measurements(provenance_code);
 create index if not exists pet_media_provenance_code_fk_idx on public.pet_media(provenance_code);
-create index if not exists pet_medications_encounter_id_pet_id_fk_idx on public.pet_medications(encounter_id,pet_id);
-create index if not exists pet_medications_provenance_code_fk_idx on public.pet_medications(provenance_code);
-create index if not exists pet_vaccinations_encounter_id_pet_id_fk_idx on public.pet_vaccinations(encounter_id,pet_id);
-create index if not exists pet_vaccinations_provenance_code_fk_idx on public.pet_vaccinations(provenance_code);
 create index if not exists redemption_events_actor_id_fk_idx on public.redemption_events(actor_id);
 create index if not exists redemption_events_redemption_id_fk_idx on public.redemption_events(redemption_id);
 create index if not exists shelter_confirmation_reviews_adoption_record_id_fk_idx on public.shelter_confirmation_reviews(adoption_record_id);
