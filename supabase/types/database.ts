@@ -2819,9 +2819,11 @@ export type Database = {
       }
       organization_access_requests: {
         Row: {
+          claimant_role_title: string | null
           created_at: string
+          directory_listing_id: string | null
           id: string
-          organization_id: string
+          organization_id: string | null
           reason: string | null
           request_type: string
           requester_id: string
@@ -2831,11 +2833,14 @@ export type Database = {
           reviewed_by: string | null
           status: string
           updated_at: string
+          verification_method: string | null
         }
         Insert: {
+          claimant_role_title?: string | null
           created_at?: string
+          directory_listing_id?: string | null
           id?: string
-          organization_id: string
+          organization_id?: string | null
           reason?: string | null
           request_type: string
           requester_id: string
@@ -2845,11 +2850,14 @@ export type Database = {
           reviewed_by?: string | null
           status?: string
           updated_at?: string
+          verification_method?: string | null
         }
         Update: {
+          claimant_role_title?: string | null
           created_at?: string
+          directory_listing_id?: string | null
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           reason?: string | null
           request_type?: string
           requester_id?: string
@@ -2859,6 +2867,7 @@ export type Database = {
           reviewed_by?: string | null
           status?: string
           updated_at?: string
+          verification_method?: string | null
         }
         Relationships: [
           {
@@ -3072,6 +3081,94 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      organization_directory_listings: {
+        Row: {
+          category_code: string | null
+          city: string | null
+          country_code: string
+          created_at: string
+          created_by: string
+          display_name: string
+          id: string
+          import_job_id: string | null
+          is_demo: boolean
+          latitude: number | null
+          listing_status: string
+          longitude: number | null
+          merged_into_listing_id: string | null
+          normalized_name: string | null
+          organization_id: string | null
+          organization_type_code: string
+          postal_code: string | null
+          provenance_code: string
+          public_phone: string | null
+          source_observed_at: string | null
+          source_reference: string | null
+          source_system_id: string
+          state_province: string | null
+          status_reason: string | null
+          street_address_1: string | null
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          category_code?: string | null
+          city?: string | null
+          country_code?: string
+          created_at?: string
+          created_by: string
+          display_name: string
+          id?: string
+          import_job_id?: string | null
+          is_demo?: boolean
+          latitude?: number | null
+          listing_status?: string
+          longitude?: number | null
+          merged_into_listing_id?: string | null
+          organization_id?: string | null
+          organization_type_code: string
+          postal_code?: string | null
+          provenance_code: string
+          public_phone?: string | null
+          source_observed_at?: string | null
+          source_reference?: string | null
+          source_system_id: string
+          state_province?: string | null
+          status_reason?: string | null
+          street_address_1?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          category_code?: string | null
+          city?: string | null
+          country_code?: string
+          created_at?: string
+          created_by?: string
+          display_name?: string
+          id?: string
+          import_job_id?: string | null
+          is_demo?: boolean
+          latitude?: number | null
+          listing_status?: string
+          longitude?: number | null
+          merged_into_listing_id?: string | null
+          organization_id?: string | null
+          organization_type_code?: string
+          postal_code?: string | null
+          provenance_code?: string
+          public_phone?: string | null
+          source_observed_at?: string | null
+          source_reference?: string | null
+          source_system_id?: string
+          state_province?: string | null
+          status_reason?: string | null
+          street_address_1?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: []
       }
       organization_duplicate_review_cases: {
         Row: {
@@ -6805,12 +6902,31 @@ export type Database = {
           storage_path: string
         }[]
       }
+      attach_claim_evidence: {
+        Args: {
+          p_evidence_kind: string
+          p_request_id: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
       cancel_store_request: {
         Args: { p_request_id: string }
         Returns: {
           changed: boolean
           closed_at: string
           status: string
+        }[]
+      }
+      claim_evidence_for_review: {
+        Args: { p_request_id: string }
+        Returns: {
+          evidence_id: string
+          evidence_kind: string
+          notes: string
+          storage_path: string
+          submitted_at: string
+          submitted_by: string
         }[]
       }
       claim_structured_offer: {
@@ -7164,6 +7280,28 @@ export type Database = {
           ready: boolean
         }[]
       }
+      public_directory_listings: {
+        Args: {
+          p_category?: string
+          p_city?: string
+          p_limit?: number
+          p_postal_code?: string
+          p_query?: string
+        }
+        Returns: {
+          category: string
+          city: string
+          display_name: string
+          is_participating: boolean
+          listing_id: string
+          listing_status: string
+          organization_id: string
+          postal_code: string
+          public_phone: string
+          state_province: string
+          website_url: string
+        }[]
+      }
       public_partner_directory: {
         Args: {
           p_category?: string
@@ -7344,6 +7482,21 @@ export type Database = {
           review_status: string
         }[]
       }
+      review_organization_claim: {
+        Args: {
+          p_decision: string
+          p_existing_organization_id?: string
+          p_note?: string
+          p_request_id: string
+          p_verification_method?: string
+        }
+        Returns: {
+          changed: boolean
+          organization_id: string
+          request_id: string
+          status: string
+        }[]
+      }
       review_partner_contribution_evidence: {
         Args: { p_action: string; p_evidence_id: string; p_reason: string }
         Returns: number
@@ -7463,6 +7616,19 @@ export type Database = {
           item_status: string
         }[]
       }
+      set_directory_listing_status: {
+        Args: {
+          p_listing_id: string
+          p_merged_into_listing_id?: string
+          p_reason: string
+          p_status: string
+        }
+        Returns: {
+          changed: boolean
+          listing_id: string
+          listing_status: string
+        }[]
+      }
       set_organization_market_side: {
         Args: {
           p_action: string
@@ -7555,6 +7721,17 @@ export type Database = {
           review_status: string
         }[]
       }
+      submit_organization_claim: {
+        Args: {
+          p_listing_id: string
+          p_message?: string
+          p_role_title: string
+        }
+        Returns: {
+          changed: boolean
+          request_id: string
+        }[]
+      }
       submit_partner_contribution_evidence: {
         Args: { p_evidence: Json; p_organization_id: string }
         Returns: string
@@ -7602,6 +7779,10 @@ export type Database = {
           old_storage_path: string
         }[]
       }
+      upsert_directory_listing: {
+        Args: { p_listing: Json }
+        Returns: string
+      }
       validate_redemption_code: {
         Args: { p_code: string }
         Returns: {
@@ -7613,6 +7794,13 @@ export type Database = {
           offer_title: string
           status: string
           tier_applied: string
+        }[]
+      }
+      withdraw_organization_claim: {
+        Args: { p_request_id: string }
+        Returns: {
+          changed: boolean
+          request_id: string
         }[]
       }
       withdraw_pet_death_report: {
