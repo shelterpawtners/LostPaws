@@ -3,6 +3,15 @@ import { Link, useParams } from "react-router-dom";
 import { supabase as db } from "../lib/supabase";
 import { partnerDayNames } from "../lib/partner-profile";
 import { OfferMarketplace } from "./OfferMarketplace";
+import { BusinessIdentity } from "./marketplace/BusinessIdentity";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  LoadingSpinner,
+  PoweredBy,
+} from "../design/ui";
 
 type Impact = {
   confirmed_redemptions: number;
@@ -52,21 +61,37 @@ function formatMinor(value: number | string, currency: string) {
 export function PublicPartnerProfile() {
   const { id } = useParams();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
   useEffect(() => {
     if (!db || !id) return;
     db.rpc("public_partner_profile_details", { p_organization_id: id })
       .maybeSingle()
-      .then(({ data }) => setProfile(data as Profile | null));
+      .then(({ data }) => {
+        setProfile(data as Profile | null);
+        setLoadedId(id);
+      });
   }, [id]);
+  if (db && id && loadedId !== id)
+    return (
+      <div className="spPartner sp-container">
+        <LoadingSpinner label="Loading business profile" visibleLabel center />
+      </div>
+    );
   if (!profile)
     return (
-      <section className="section shell">
-        <h1>Partner not available</h1>
-        <p>This profile is not published or no longer available.</p>
-        <Link className="btn" to="/directory">
-          Back to directory
-        </Link>
-      </section>
+      <div className="spPartner sp-container">
+        <EmptyState
+          headingLevel={1}
+          title="Partner not available"
+          action={
+            <Button to="/directory" variant="secondary">
+              Back to directory
+            </Button>
+          }
+        >
+          This profile is not published or no longer available.
+        </EmptyState>
+      </div>
     );
 
   const verifiedSupport = Object.entries(
@@ -77,107 +102,150 @@ export function PublicPartnerProfile() {
       formatted: formatMinor(amount, currency),
     }))
     .filter((item) => item.formatted);
+  const locations = profile.locations ?? [];
+  const socialLinks = profile.social_links ?? [];
+  const hours = [...(profile.hours ?? [])].sort((a, b) => a.day - b.day);
 
   return (
-    <section className="section shell formPage">
-      <span className="eyebrow">{profile.participation_state}</span>
-      <h1>{profile.business_name}</h1>
-      <p className="lead">{profile.description}</p>
-      {profile.about && <p>{profile.about}</p>}
-      <div className="panel">
-        <p>
-          <b>How they serve customers:</b>{" "}
-          {profile.business_model.replaceAll("_", " ")}
-        </p>
-        {profile.service_area && (
-          <p>
-            <b>Service area:</b> {profile.service_area}
-          </p>
-        )}
-        <div className="actions">
-          {profile.website_url && (
-            <a className="btn" href={profile.website_url}>
-              Visit website
-            </a>
-          )}
-          {profile.booking_url && (
-            <a className="btn quiet" href={profile.booking_url}>
-              Book or reserve
-            </a>
-          )}
-          {profile.order_url && (
-            <a className="btn quiet" href={profile.order_url}>
-              Order online
-            </a>
-          )}
-        </div>
-        {profile.public_email && (
-          <p>
-            <a href={`mailto:${profile.public_email}`}>Email this business</a>
-          </p>
-        )}
-        {profile.public_phone && (
-          <p>
-            <a href={`tel:${profile.public_phone}`}>{profile.public_phone}</a>
-          </p>
-        )}
-        {profile.locations?.length > 0 && (
-          <p>
-            <b>Locations:</b>{" "}
-            {profile.locations
-              .map((l) =>
-                [l.city, l.state, l.postal].filter(Boolean).join(", "),
-              )
-              .join(" · ")}
-          </p>
-        )}
-        {profile.social_links?.length > 0 && (
-          <p>
-            <b>Social:</b>{" "}
-            {profile.social_links.map((s) => (
-              <a key={s.platform} href={s.url}>
-                {s.label || s.platform}
-              </a>
-            ))}
-          </p>
-        )}
-        {profile.hours?.length > 0 && (
-          <p>
-            <b>Hours:</b>{" "}
-            {profile.hours
-              .sort((a, b) => a.day - b.day)
-              .map((h) =>
-                h.closed
-                  ? `${partnerDayNames[h.day]}: closed`
-                  : `${partnerDayNames[h.day]}: ${h.opens?.slice(0, 5)}–${h.closes?.slice(0, 5)}`,
-              )
-              .join(" · ")}
-          </p>
+    <div className="spPartner sp-container">
+      <div className="spPartnerHead">
+        <BusinessIdentity name={profile.business_name} size="lg" as="h1" />
+        <Badge tone="brand">{profile.participation_state}</Badge>
+        <p className="spPartnerLead">{profile.description}</p>
+        {profile.about && <p className="spPartnerAbout">{profile.about}</p>}
+        {(profile.website_url || profile.booking_url || profile.order_url) && (
+          <div className="spPartnerActions">
+            {profile.website_url && (
+              <Button href={profile.website_url}>Visit website</Button>
+            )}
+            {profile.booking_url && (
+              <Button href={profile.booking_url} variant="secondary">
+                Book or reserve
+              </Button>
+            )}
+            {profile.order_url && (
+              <Button href={profile.order_url} variant="secondary">
+                Order online
+              </Button>
+            )}
+          </div>
         )}
       </div>
-      <div className="panel" data-testid="partner-impact-summary">
-        <h2>Verified impact</h2>
-        <p>
-          <b>Confirmed ShelterPawtners redemptions:</b>{" "}
-          {profile.impact?.confirmed_redemptions ?? 0}
-        </p>
-        {verifiedSupport.length > 0 && (
-          <p>
-            <b>Verified external shelter support:</b>{" "}
-            {verifiedSupport.map((item) => item.formatted).join(" · ")}
+
+      <div className="spPartnerGrid">
+        <Card as="section" aria-labelledby="partner-facts-title">
+          <h2 id="partner-facts-title" className="spCardTitle">
+            About this business
+          </h2>
+          <dl className="spFacts">
+            <div>
+              <dt>How they serve customers</dt>
+              <dd>{profile.business_model.replaceAll("_", " ")}</dd>
+            </div>
+            {profile.service_area && (
+              <div>
+                <dt>Service area</dt>
+                <dd>{profile.service_area}</dd>
+              </div>
+            )}
+            {locations.length > 0 && (
+              <div>
+                <dt>Locations</dt>
+                <dd>
+                  {locations
+                    .map((l) =>
+                      [l.city, l.state, l.postal].filter(Boolean).join(", "),
+                    )
+                    .join(" · ")}
+                </dd>
+              </div>
+            )}
+            {hours.length > 0 && (
+              <div>
+                <dt>Hours</dt>
+                <dd>
+                  {hours
+                    .map((h) =>
+                      h.closed
+                        ? `${partnerDayNames[h.day]}: closed`
+                        : `${partnerDayNames[h.day]}: ${h.opens?.slice(0, 5)}–${h.closes?.slice(0, 5)}`,
+                    )
+                    .join(" · ")}
+                </dd>
+              </div>
+            )}
+            {(profile.public_email || profile.public_phone) && (
+              <div>
+                <dt>Contact</dt>
+                <dd className="spFactLinks">
+                  {profile.public_email && (
+                    <a href={`mailto:${profile.public_email}`}>
+                      Email this business
+                    </a>
+                  )}
+                  {profile.public_phone && (
+                    <a href={`tel:${profile.public_phone}`}>
+                      {profile.public_phone}
+                    </a>
+                  )}
+                </dd>
+              </div>
+            )}
+            {socialLinks.length > 0 && (
+              <div>
+                <dt>Social</dt>
+                <dd className="spFactLinks">
+                  {socialLinks.map((s) => (
+                    <a key={s.platform} href={s.url}>
+                      {s.label || s.platform}
+                    </a>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Card>
+        <Card
+          as="section"
+          aria-labelledby="partner-impact-title"
+          data-testid="partner-impact-summary"
+        >
+          <h2 id="partner-impact-title" className="spCardTitle">
+            Verified impact
+          </h2>
+          <dl className="spFacts">
+            <div>
+              <dt>Confirmed ShelterPawtners redemptions</dt>
+              <dd className="spFactNumber">
+                {profile.impact?.confirmed_redemptions ?? 0}
+              </dd>
+            </div>
+            {verifiedSupport.length > 0 && (
+              <div>
+                <dt>Verified external shelter support</dt>
+                <dd>
+                  {verifiedSupport.map((item) => item.formatted).join(" · ")}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <p className="spCardNote">
+            Public impact includes non-demo confirmed activity and
+            administrator-verified external settlement evidence. Commitments and
+            accrued amounts are not counted as settled support.
           </p>
-        )}
-        <p>
-          Public impact includes non-demo confirmed activity and
-          administrator-verified external settlement evidence. Commitments and
-          accrued amounts are not counted as settled support.
-        </p>
+        </Card>
       </div>
+
       <OfferMarketplace organizationId={id} />
-      <p>
-        Participation states describe activity in ShelterPawtners; they do not
-        imply licensing, quality approval, or endorsement.
-      </p>
-    </section>
+
+      <div className="spPartnerFoot">
+        <p>
+          Participation states describe activity in ShelterPawtners; they do not
+          imply licensing, quality approval, or endorsement.
+        </p>
+        <PoweredBy />
+      </div>
+    </div>
   );
 }

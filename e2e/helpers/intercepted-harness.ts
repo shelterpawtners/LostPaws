@@ -127,6 +127,9 @@ export async function mockBackend(
     }
     if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
       return json(route, []);
+    // Offer cards read which profiles are published to link business names.
+    if (method === "POST" && path === "/rest/v1/rpc/public_partner_directory")
+      return json(route, []);
     if (method === "GET" && emptyReads.has(path)) return json(route, []);
     blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
     return route.abort("blockedbyclient");

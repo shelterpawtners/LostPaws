@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+// Readable Text Rule (DESIGN.md): every declared text-on-background pair must
+// meet its contrast floor. Tokens come from src/design/tokens.css; pairs from
+// src/design/contrast-pairs.json. Fails CI when a pair drops below its floor
+// or names a token that does not exist.
+import { readFileSync } from "node:fs";
+
+const tokensCss = readFileSync(
+  new URL("../src/design/tokens.css", import.meta.url),
+  "utf8",
+);
+const { pairs } = JSON.parse(
+  readFileSync(
+    new URL("../src/design/contrast-pairs.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+const tokens = new Map();
+for (const m of tokensCss.matchAll(
+  /--color-([a-z0-9-]+):\s*(#[0-9a-f]{3,8})\b/gi,
+)) {
+  tokens.set(m[1].toLowerCase(), m[2].toLowerCase());
+}
+
+function luminance(hex) {
+  let h = hex.slice(1);
+  if (h.length === 3) h = [...h].map((c) => c + c).join("");
+  const channels = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = channels.map((c) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+let failures = 0;
+for (const { use, fg, bg, min } of pairs) {
+  const f = tokens.get(fg);
+  const b = tokens.get(bg);
+  if (!f || !b) {
+    console.error(
+      `Contrast: "${use}" names an unknown token (${!f ? fg : bg})`,
+    );
+    failures++;
+    continue;
+  }
+  const ratio = contrast(f, b);
+  if (ratio + 1e-9 < min) {
+    console.error(
+      `Contrast: "${use}" ${fg} ${f} on ${bg} ${b} is ${ratio.toFixed(2)}:1, needs ${min}:1`,
+    );
+    failures++;
+  }
+}
+if (failures) process.exitCode = 1;
+else console.log(`Readable text contrast: PASS (${pairs.length} pairs)`);

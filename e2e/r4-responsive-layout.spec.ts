@@ -9,145 +9,14 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-const pet = {
-  id: "10000000-0000-4000-8000-000000000403",
-  name: "Juniper",
-  species: "dog",
-  breed: "Collie",
-  record_status: "active",
-  life_status: "living",
-};
-const organization = {
-  id: "20000000-0000-4000-8000-000000000403",
-  public_name: "Fern Pet Care",
-  organization_type: "pet_business",
-  status: "active",
-};
-const offerId = "30000000-0000-4000-8000-000000000403";
-const offerPath = "/offers/structured/" + offerId;
-const offerTitle = "Weekend grooming savings";
-const fixtures: Record<string, unknown[]> = {
-  guardianships: [{ relationship: "primary", pets: pet }],
-  organizations: [organization],
-  organization_memberships: [
-    {
-      organization_id: organization.id,
-      organizations: organization,
-      role: "owner",
-    },
-  ],
-  organization_market_sides: [{ market_side: "pets", status: "active" }],
-  organization_partner_profiles: [
-    { public_description: "Pet grooming and care." },
-  ],
-  user_roles: [{ role_code: "guardian" }],
-};
-
-async function installFixtures(
-  page: Page,
-  saves: unknown[] = [],
-  administrator = false,
-) {
-  await blockEverythingElse(page);
-  await mockBackend(page, async (route, path, method) => {
-    const name = path.split("/").at(-1) ?? "";
-    if (method === "POST" && name === "validate_redemption_code") {
-      await json(route, [
-        {
-          claim_id: "fixture-code",
-          offer_title: offerTitle,
-          business_name: organization.public_name,
-          status: "claimed",
-          expires_at: "2098-06-30T23:30:00Z",
-          tier_applied: "certified",
-          certified_shelter_pet: true,
-          benefit: { kind: "percent_off", percent_bps: 2000 },
-        },
-      ]);
-      return true;
-    }
-    if (method === "POST" && name === "save_partner_profile") {
-      saves.push(route.request().postDataJSON());
-      await json(route, {
-        profile_updated_at: "2026-12-06T12:00:00Z",
-        publication_status: "draft",
-      });
-      return true;
-    }
-    if (method === "POST" && name === "public_structured_offers") {
-      await json(route, [
-        {
-          offer_id: offerId,
-          offer_version_id: offerId,
-          business_name: organization.public_name,
-          market_side: "pets",
-          title: offerTitle,
-          summary: "Save on a weekend self-service pet wash.",
-          terms: "Show your code at the counter before paying.",
-          applicability: ["all_organization_locations"],
-          published_at: "2026-01-01T12:00:00Z",
-          ends_at: "2098-06-30T23:30:00Z",
-          scope_kind: "all",
-          scope_item_names: [],
-          reward_form: "standard_only",
-          standard_benefit: { kind: "percent_off", percent_bps: 1000 },
-        },
-      ]);
-      return true;
-    }
-    if (method === "POST" && name === "preview_offer_claim") {
-      await json(route, [
-        {
-          pet_id: null,
-          offer_version_id: offerId,
-          claimable: true,
-          tier: "standard",
-          reason: "no_pet",
-          benefit: { kind: "percent_off", percent_bps: 1000 },
-        },
-      ]);
-      return true;
-    }
-    if (method === "POST" && name === "claim_structured_offer") {
-      await json(route, [
-        { tier_applied: "standard", redeem_code: "1".repeat(64) },
-      ]);
-      return true;
-    }
-    if (method === "POST" && name === "public_partner_impact_summary") {
-      await json(route, null);
-      return true;
-    }
-    if (method === "POST" && name === "guardian_activity_feed") {
-      await json(route, []);
-      return true;
-    }
-    if (method !== "GET" || !path.startsWith("/rest/v1/")) return false;
-    const query = new URL(route.request().url()).searchParams;
-    const values =
-      name === "user_roles" && administrator
-        ? [{ role_code: "platform_admin" }]
-        : name === "shelter_confirmation_reviews" && administrator
-          ? [
-              {
-                id: "50000000-0000-4000-8000-000000000403",
-                shelter_name: "Fixture shelter",
-                shelter_email:
-                  "verification-team-west-region-of-the-synthetic-fixture@example.invalid",
-                responded_at: "2026-12-06T12:00:00Z",
-              },
-            ]
-          : name === "user_roles" && query.has("role_code")
-            ? []
-            : (fixtures[name] ?? []);
-    const acceptsObject = route
-      .request()
-      .headers()
-      .accept?.includes("vnd.pgrst.object");
-    await json(route, acceptsObject ? (values[0] ?? null) : values);
-    return true;
-  });
-}
+import {
+  installFixtures,
+  offerId,
+  offerPath,
+  offerTitle,
+  organization,
+  pet,
+} from "./helpers/r4-responsive-fixtures";
 
 const publicAuditRoutes = {
   mission: [
@@ -497,6 +366,61 @@ async function layoutIssues(page: Page) {
 }
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Connected Ecosystem fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/ecosystem");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Make shelter adoption easier to choose.",
+    );
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`ecosystem-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Connected Ecosystem links to existing registration choices", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Connected Ecosystem" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/ecosystem$/);
+  const main = page.getByRole("main");
+  await expect(main).toBeFocused();
+  await expect(
+    main.getByRole("link", { name: "Choose how to participate" }),
+  ).toHaveAttribute("href", "/register");
+  for (const [name, type] of [
+    ["Create a Guardian account", "guardian"],
+    ["Register a shelter or rescue", "shelter"],
+    ["Register a pet business", "petbiz"],
+    ["Register as a RAVE Shelter vendor", "rave_vendor"],
+  ]) {
+    await expect(main.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      `/register?type=${type}`,
+    );
+  }
+  await main.getByRole("link", { name: "Create a Guardian account" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test(`R4 journeys fit at ${width}px`, async ({ page }, info) => {
     requireInterceptedConfig();
     resetBlocked();
@@ -555,6 +479,70 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   });
 }
 
+const personaRoutes = [
+  "guardians",
+  "shelters-and-rescues",
+  "veterinary-practices",
+  "pet-businesses",
+  "human-businesses",
+  "retailers-and-sponsors",
+  "technology-providers",
+  "animal-welfare-networks",
+  "volunteers-and-community",
+];
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Participation pages fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/participate");
+    const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("Ways to participate");
+    expect.soft(await layoutIssues(page), "persona index").toEqual([]);
+    for (const slug of personaRoutes) {
+      const path = `/participate/${slug}`;
+      await main.locator(`a[href="${path}"]`).click();
+      await expect(heading).not.toHaveText("Ways to participate");
+      expect.soft(await layoutIssues(page), path).toEqual([]);
+      await main.getByRole("link", { name: "All ways to participate" }).click();
+    }
+    await main.getByRole("link", { name: "Guardians", exact: true }).click();
+    if (width === 390 || width === 1280) {
+      await info.attach(`participation-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Participation pages lead to a working role signup", async ({ page }) => {
+  requireInterceptedConfig();
+  await blockEverythingElse(page);
+  await page.goto("/participate");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Pet businesses", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Pet businesses | ShelterPawtners");
+  await expect(main).toBeFocused();
+  await main.getByRole("link", { name: "Register a pet business" }).click();
+  await expect(page).toHaveURL(/\/register\?type=petbiz$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.goto("/participate/unknown");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "That trail does not lead anywhere yet.",
+  );
+});
+
 test("guided profile saves edited hours and gates publication on required details", async ({
   page,
 }) => {
@@ -606,6 +594,53 @@ test("guided profile saves edited hours and gates publication on required detail
 });
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Adoption calculator fits at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/learn/adoption-savings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Adoption savings calculator",
+    );
+    const example = page.getByRole("button", {
+      name: "Use the worked example",
+    });
+    await example.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    const results = page.getByRole("region", {
+      name: "Illustrative potential savings",
+    });
+    const amount = results.getByText("$10.00", { exact: true });
+    await expect(amount).toBeVisible();
+    expect(await layoutIssues(page)).toEqual([]);
+    await page.evaluate(() => window.scrollTo(0, 640));
+    const backToTop = page.getByRole("button", { name: "Back to top" });
+    await expect(backToTop).toBeVisible();
+    const amountBox = await amount.boundingBox();
+    const floatingBox = await backToTop.boundingBox();
+    expect(amountBox!.x + amountBox!.width).toBeLessThanOrEqual(floatingBox!.x);
+    if (width === 390 || width === 1280) {
+      await info.attach(`calculator-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    await page.getByLabel("Estimate period").selectOption("12");
+    await expect(results.getByText("$10.00", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Calculate estimates" }).click();
+    await expect(results.getByText("$120.00", { exact: true })).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test("Secondary R4 workflows fit at " + width + "px", async ({ page }) => {
     requireInterceptedConfig();
     resetBlocked();
@@ -649,6 +684,92 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       page.getByRole("button", { name: "Save event" }),
     ).toBeVisible();
     expect.soft(await layoutIssues(page), "event editor").toEqual([]);
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Royal Oak resources fit at ${width}px`, async ({ page }, info) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    await page.goto("/royal-oak");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Locals",
+    );
+    const main = page.getByRole("main");
+    expect(await layoutIssues(page)).toEqual([]);
+    await expect(
+      main.getByRole("link", { name: "City volunteer opportunities" }),
+    ).toHaveAttribute("href", "https://romi.gov/702/Volunteer");
+    const shelter = main.getByRole("link", {
+      name: "Explore Royal Oak Animal Shelter",
+    });
+    await shelter.focus();
+    await page.keyboard.press("Enter");
+    await expect(main).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Royal Oak Animal Shelter",
+    );
+    await expect(
+      main.getByRole("link", { name: "Official city shelter page" }),
+    ).toHaveAttribute("href", "https://romi.gov/362/Animal-Shelter");
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 390 || width === 1280) {
+      await info.attach(`royal-oak-${width}.png`, {
+        body: await page.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`Support fits with a long request subject at ${width}px`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+    const subject = "imported-reference-".repeat(8);
+    await mockBackend(page, async (route, path, method) => {
+      if (method === "GET" && path === "/rest/v1/support_tickets") {
+        await json(route, [
+          { id: "fixture", reference_code: "SUP-001", subject, status: "open" },
+        ]);
+        return true;
+      }
+      if (method === "GET" && path === "/rest/v1/user_roles") {
+        await json(route, []);
+        return true;
+      }
+      return false;
+    });
+    await page.goto("/support");
+    const title = page.getByText(subject, { exact: true });
+    await expect(title).toBeVisible();
+    const overflows = await title.evaluate(
+      (text) =>
+        text.getBoundingClientRect().right >
+        document.documentElement.clientWidth,
+    );
+    expect(overflows).toBe(false);
+    expect(await layoutIssues(page)).toEqual([]);
+    if (width === 360 || width === 1280) {
+      const audit = await new AxeBuilder({ page })
+        .include("main")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+    }
     expect(blocked).toEqual([]);
   });
 }

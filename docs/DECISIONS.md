@@ -163,7 +163,7 @@ PARTIAL. The direction was approved by the owner on 2026-11-25 (https://github.c
 - Guardians and the founding core accounts stay free;
 - the Store is described as requestability, not live checkout.
 
-Still pending: whether one vendor account may serve both channels, and with which channel-specific eligibility and permissions. The #317 CRM boundary and OD-002, OD-004 and OD-005 are unchanged.
+Updated 2026-12-03: [owner decision](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791) permits one business on both Pets and People sides with separate offers and products/services for each. The product-level dual-listing choice is resolved; channel-specific permission, entitlement, migration and enforcement details remain pending architecture review. RAVE Shelter is a community category within People in the approved experience direction. The #317 CRM boundary and OD-002, OD-004 and OD-005 are unchanged.
 
 ### OD-007 — Donation basis, discount separation, and tax wording
 
@@ -594,7 +594,34 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** The owner asked that Claude be able to start Codex so the owner is not the bottleneck between agents. GitHub mentions only start Codex reviews, and a cloud run would lack the local database stack, so the local CLI is the channel.
 - **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each run uses the owner's ChatGPT Codex allowance and is logged on #355.
 
+### D-047 — Approved and retired brand taglines
+
+- **Status:** Owner-decided 2026-12-08 in chat (design pilot brief); supersedes the 2026-09-15 RAVE Shelter tagline direction recorded on #201
+- **Decision:** The only approved lines are:
+  - ShelterPawtners: "Rewarding Adoption. Everyone Saves."
+  - RAVE Shelter: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The expansion is the descriptor line; RAVE Shelter has no separate tagline for now.
+
+  Retired, and must never appear in product copy, public files or current docs: "You don't have to donate. Just participate.", "Reward Adoption. Change Lives. Save Together.", "Rave with purpose. Browse with impact.", "Rave with purpose. Shop with impact." and "Deals for ravers". Avoid the word "Shop" in messaging. Copy near "Everyone Saves" must not imply guaranteed savings: mention participating businesses and offer terms.
+
+- **Reason:** One short line per brand, consistent across the site, logo lockups and docs, and without "Shop" or a savings guarantee.
+- **Consequence:** `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails when a retired line appears in `src/`, `public/` or `docs/` outside `docs/archive/` and this file. Raster images that still carry an old tagline are not edited by this decision and need regenerated artwork; the D-009 V2 RAVE Shelter PNG and GIFs are among them.
+
 ---
+
+### D-048 — Mandatory Certified Shelter Pet reward
+
+- **Status:** Owner-approved product requirement (2026-12-03; recorded 2026-12-08, first drafted as D-042 in #344). Structured offers enforce it at publish (`certified_benefit_missing`, DB1a/IF-05).
+- **Decision:** All new and future partner offers, including People businesses, must include a Certified Shelter Pet reward. Standard-plus-certified offers give a greater certified benefit. Free-item and buy-one offers may instead be certified-only, or give everyone the standard deal and certified adopters double. Existing demo offers need no conversion.
+- **Reason:** Reward verified adoption across the shared ecosystem.
+- **Consequence:** Versioned benefit and eligibility contracts, server validation, historical compatibility and acceptance tests require approved architecture and bounded implementation. OD-003 remains separate.
+- **Evidence:** [Owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
+
+### D-049 — Participation experience and giving display
+
+- **Status:** Owner-approved direction; not implemented.
+- **Decision:** Approve prototype version 1796283833-d30e and revisions 6–8 as visual direction for mobile-first participation. The owner then had the prototype [updated with the later decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7380320482) as version 1796305478-2c94. One business may serve both marketplace sides with separate items and offers (OD-006). Lead with verified shelter amounts; clearly label any subordinate unverified pledges.
+- **Consequence:** No implied permission change, financial activation, or verified amount without evidence. OD-004 and OD-007 remain gated. Fifth People category delegated to Claude; the updated prototype shows Local Services & Activities, with data mapping pending. Pet photo visibility (owner decision, 2026-12-03): the single profile photo is public; the gallery and other photos stay private unless the Guardian turns on sharing for vets, partners or the general public. Reuse and marketing rights are not granted by viewing; access design and legal upload terms are still required.
+- **Evidence:** [Design approval](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371360837) and [owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
 
 ## Autonomous agent decisions (AD-)
 

@@ -48,7 +48,9 @@ export async function newPrContext(browser, siteUrl, viewport) {
     }
     const structured = url.pathname === "/rest/v1/rpc/public_structured_offers";
     const events = url.pathname === "/rest/v1/events";
-    if (!structured && !events) {
+    // Offer cards read which profiles are published to link business names.
+    const directory = url.pathname === "/rest/v1/rpc/public_partner_directory";
+    if (!structured && !events && !directory) {
       refusals.push(url.pathname);
       return route.abort("blockedbyclient");
     }
@@ -60,6 +62,8 @@ export async function newPrContext(browser, siteUrl, viewport) {
     if (request.method() === "OPTIONS")
       return route.fulfill({ status: 204, headers });
     if (events && request.method() === "GET")
+      return route.fulfill({ json: [], headers });
+    if (directory && request.method() === "POST")
       return route.fulfill({ json: [], headers });
     if (structured && request.method() === "POST") {
       structuredReads++;

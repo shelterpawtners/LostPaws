@@ -1,3 +1,4 @@
+import { Button, Field } from "../../design/ui";
 import { useRef } from "react";
 import {
   copyReview,
@@ -151,19 +152,21 @@ export function PassportLifeStatus({
                 "I’m sorry for your loss. Submitting this report marks your pet as deceased while an administrator reviews it.",
               )}
             </p>
-            <label>
-              {copyReview("Date of death")}
+            <Field label={copyReview("Date of death")}>
               <input name="date" type="date" max={today()} required />
-            </label>
-            <label>
-              {copyReview("Note for the reviewer (optional)")}
+            </Field>
+            <Field label={copyReview("Note for the reviewer (optional)")}>
               <textarea name="note" maxLength={1000} />
-            </label>
-            <button className="btn" disabled={action.pending || refreshing}>
+            </Field>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={action.pending || refreshing}
+            >
               {copyReview(
                 action.pending ? "Submitting report…" : "Submit death report",
               )}
-            </button>
+            </Button>
           </form>
         </details>
       )}

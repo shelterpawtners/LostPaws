@@ -5,7 +5,7 @@ Status: open owner review list.
 ## Already directed by owner
 
 - RAVE Shelter consumer expansion = **Rewarding Adoption with Vendor Exclusives**.
-- Primary RAVE Shelter line = **Rave with purpose. Shop with impact.**
+- Primary RAVE Shelter line = **RAVE Shelter — Rewarding Adoption with Vendor Exclusives** (owner decision 2026-12-08, [D-047](../DECISIONS.md); earlier lines retired).
 - LostPaws is reserved for Lost Lands and other Excision-related festivals/headlining shows owned/run/majority-associated with Excision.
 - Standard pet businesses should not be shown rave/festival content unless they opt into that audience.
 - Events should be a shared cross-audience model with pet/human/both classification and business participation roles.
@@ -54,4 +54,4 @@ These open decisions must not block Track 1 mobile/branding/conversion work, but
 
 ## Brand asset follow-up (found during Track 1, 2026-09-12)
 
-`public/brand/rave-shelter-logo-static-v2.png` (and the `rave-shelter-logo-animated-v2.gif` built from it) has the superseded tagline "Deals for ravers. Support for shelter pets." baked into the image itself. Track 1 corrected the surrounding page copy to "Rave with purpose. Shop with impact." but did not touch this approved logo asset. Needs a regenerated logo lockup with the new tagline from whoever owns brand assets.
+`public/brand/rave-shelter-logo-static-v2.png` (and the `rave-shelter-logo-animated-v2.gif` built from it) has a retired tagline baked into the image itself (see [D-047](../DECISIONS.md)). Track 1 corrected the surrounding page copy but did not touch this approved logo asset. Needs a regenerated logo lockup with the new tagline from whoever owns brand assets.

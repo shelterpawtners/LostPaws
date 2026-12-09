@@ -2,7 +2,8 @@
 .u1Header,
 .u1Footer,
 .u1Home,
-.u1RoleNav {
+.u1RoleNav,
+.dirPage {
   --u1-pets: #7c2db8;
   --u1-people: #0a7874;
   --u1-business: #3354c4;
@@ -190,7 +191,6 @@
   padding: clamp(18px, 4vw, 32px);
   border-radius: var(--u1-radius);
   border: 1px solid var(--u1-line);
-  border-top: 4px solid var(--u1-pets);
   background: #fff;
 }
 .u1PassportIcon {

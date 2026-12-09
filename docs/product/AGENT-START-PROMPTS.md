@@ -21,7 +21,7 @@ Goal: complete Track 1 only — mobile-first RAVE Shelter / LostPaws branding an
 Key requirements:
 
 - RAVE Shelter = **Rewarding Adoption with Vendor Exclusives**.
-- Put **Rave with purpose. Shop with impact.** at the heart/top of the RAVE Shelter experience.
+- Put **RAVE Shelter — Rewarding Adoption with Vendor Exclusives** at the heart/top of the RAVE Shelter experience (approved brand line, [D-047](../DECISIONS.md)).
 - LostPaws is reserved for Lost Lands / Excision-related festival and headlining-show campaigns; do not describe it as the generic festival activation brand.
 - Use the owner-provided brand assets already under `public/brand/`; do not redraw logos.
 - Prioritize flawless mobile Guardian and RAVE Vendor conversion paths.
