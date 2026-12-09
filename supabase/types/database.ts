@@ -3224,6 +3224,7 @@ export type Database = {
         Row: {
           category_code: string | null
           city: string | null
+          contact_changed_at: string
           country_code: string
           created_at: string
           created_by: string
@@ -3240,7 +3241,9 @@ export type Database = {
           organization_type_code: string
           postal_code: string | null
           provenance_code: string
+          public_email: string | null
           public_phone: string | null
+          public_phone_e164: string | null
           source_observed_at: string | null
           source_reference: string | null
           source_system_id: string
@@ -3248,11 +3251,13 @@ export type Database = {
           status_reason: string | null
           street_address_1: string | null
           updated_at: string
+          website_domain: string | null
           website_url: string | null
         }
         Insert: {
           category_code?: string | null
           city?: string | null
+          contact_changed_at?: string
           country_code?: string
           created_at?: string
           created_by: string
@@ -3269,7 +3274,9 @@ export type Database = {
           organization_type_code: string
           postal_code?: string | null
           provenance_code: string
+          public_email?: string | null
           public_phone?: string | null
+          public_phone_e164?: string | null
           source_observed_at?: string | null
           source_reference?: string | null
           source_system_id: string
@@ -3277,11 +3284,13 @@ export type Database = {
           status_reason?: string | null
           street_address_1?: string | null
           updated_at?: string
+          website_domain?: string | null
           website_url?: string | null
         }
         Update: {
           category_code?: string | null
           city?: string | null
+          contact_changed_at?: string
           country_code?: string
           created_at?: string
           created_by?: string
@@ -3298,7 +3307,9 @@ export type Database = {
           organization_type_code?: string
           postal_code?: string | null
           provenance_code?: string
+          public_email?: string | null
           public_phone?: string | null
+          public_phone_e164?: string | null
           source_observed_at?: string | null
           source_reference?: string | null
           source_system_id?: string
@@ -3306,6 +3317,7 @@ export type Database = {
           status_reason?: string | null
           street_address_1?: string | null
           updated_at?: string
+          website_domain?: string | null
           website_url?: string | null
         }
         Relationships: []
@@ -7053,6 +7065,24 @@ export type Database = {
         }
         Returns: string
       }
+      begin_claim_verification: {
+        Args: {
+          p_business_name: string
+          p_channel: string
+          p_domain_mailbox?: string
+          p_postal_code: string
+          p_request_id: string
+          p_street_address: string
+        }
+        Returns: {
+          changed: boolean
+          destination_display: string
+          outcome: string
+          reasons: string[]
+          state: string
+          verification_id: string
+        }[]
+      }
       cancel_store_request: {
         Args: { p_request_id: string }
         Returns: {
@@ -7070,6 +7100,27 @@ export type Database = {
           storage_path: string
           submitted_at: string
           submitted_by: string
+        }[]
+      }
+      claim_review_queue: {
+        Args: never
+        Returns: {
+          channel: string
+          claimant_role_title: string
+          decided_at: string
+          listing_id: string
+          listing_name: string
+          manual_reasons: string[]
+          organization_type_code: string
+          queue: string
+          request_id: string
+          request_status: string
+          requested_at: string
+          requester_id: string
+          verification_id: string
+          verification_method: string
+          verification_status: string
+          verified_at: string
         }[]
       }
       claim_structured_offer: {
@@ -7116,6 +7167,47 @@ export type Database = {
           updated_at: string
         }[]
       }
+      claim_verification_status: {
+        Args: { p_request_id: string }
+        Returns: {
+          attempts_left: number
+          channel: string
+          destination_display: string
+          expires_at: string
+          reason_messages: string[]
+          reasons: string[]
+          request_status: string
+          resend_after: string
+          sends_left: number
+          state: string
+          verification_id: string
+        }[]
+      }
+      claim_verifications_for_review: {
+        Args: { p_request_id: string }
+        Returns: {
+          channel: string
+          close_reason: string
+          closed_at: string
+          code_mode: string
+          created_at: string
+          destination: string
+          destination_kind: string
+          failed_attempts: number
+          last_sent_at: string
+          manual_reasons: string[]
+          match_result: Json
+          pin_expires_at: string
+          pin_issued_at: string
+          provider: string
+          provider_ref: string
+          send_count: number
+          sends: Json
+          status: string
+          verification_id: string
+          verified_at: string
+        }[]
+      }
       complete_support_delivery_candidate: {
         Args: {
           p_delivery_id: string
@@ -7124,6 +7216,15 @@ export type Database = {
           p_lease_token: string
         }
         Returns: boolean
+      }
+      confirm_claim_pin: {
+        Args: { p_pin: string; p_verification_id: string }
+        Returns: {
+          attempts_left: number
+          organization_id: string
+          request_status: string
+          state: string
+        }[]
       }
       confirm_redemption: {
         Args: { p_attribution?: Json; p_code: string; p_location_id?: string }
@@ -7326,6 +7427,17 @@ export type Database = {
         Returns: {
           expires_at: string
           responder_token: string
+        }[]
+      }
+      issue_claim_pin: {
+        Args: { p_code_mode?: string; p_verification_id: string }
+        Returns: {
+          business_name: string
+          channel: string
+          destination: string
+          expires_at: string
+          outcome: string
+          pin: string
         }[]
       }
       offer_claim_details: {
@@ -7620,6 +7732,31 @@ export type Database = {
         Args: { p_next_reminder_at?: string; p_request_id: string }
         Returns: number
       }
+      record_claim_pin_delivery: {
+        Args: {
+          p_error_code?: string
+          p_outcome: string
+          p_provider: string
+          p_provider_ref: string
+          p_verification_id: string
+        }
+        Returns: {
+          state: string
+        }[]
+      }
+      record_provider_check: {
+        Args: {
+          p_passed: boolean
+          p_requester_id: string
+          p_verification_id: string
+        }
+        Returns: {
+          attempts_left: number
+          organization_id: string
+          request_status: string
+          state: string
+        }[]
+      }
       record_redemption_adjustment: {
         Args: {
           p_metadata?: Json
@@ -7669,6 +7806,15 @@ export type Database = {
           p_shelter_website_or_social?: string
         }
         Returns: string
+      }
+      request_claim_pin_resend: {
+        Args: { p_verification_id: string }
+        Returns: {
+          resend_after: string
+          sends_left: number
+          state: string
+          verification_id: string
+        }[]
       }
       request_community_participation: {
         Args: {
