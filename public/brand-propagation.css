@@ -21,8 +21,7 @@
 body {
   background:
     radial-gradient(circle at 0% 20%, #eee8ff55, transparent 28rem),
-    radial-gradient(circle at 100% 42%, #ddf8f255, transparent 30rem),
-    #f8faff;
+    radial-gradient(circle at 100% 42%, #ddf8f255, transparent 30rem), #f8faff;
 }
 
 /* Global shell */
@@ -42,7 +41,13 @@ header::after {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #9e74dc, #57c6d0, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #9e74dc,
+    #57c6d0,
+    transparent
+  );
   opacity: 0.72;
   pointer-events: none;
 }
@@ -67,7 +72,7 @@ header nav {
   gap: 8px;
 }
 
-header nav > a:not(.btn) {
+header nav > a:not(.btn, .sp-btn) {
   min-height: 42px;
   display: inline-flex;
   align-items: center;
@@ -81,7 +86,7 @@ header nav > a:not(.btn) {
     color 160ms ease;
 }
 
-header nav > a:not(.btn):hover {
+header nav > a:not(.btn, .sp-btn):hover {
   color: #ffffff;
   border-color: #40516c;
   background: #ffffff0d;
@@ -520,7 +525,7 @@ footer {
     background: #101d34fa;
   }
 
-  header nav > a:not(.btn) {
+  header nav > a:not(.btn, .sp-btn) {
     min-height: 46px;
     padding-inline: 12px;
   }
