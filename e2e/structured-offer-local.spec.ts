@@ -33,7 +33,8 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     "Run only with the disposable structured-offer configuration.",
   );
   test.slow();
-  const admin = client(fixtureKey!);
+  const fixtures = client(fixtureKey!);
+  const reviewer = client(publicKey!);
   const owner = client(publicKey!);
   const visitor = client(publicKey!);
   const guardianClient = client(publicKey!);
@@ -62,16 +63,28 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   );
   expect(petError).toBeNull();
   if (!petId) throw new Error("Guardian onboarding did not return a pet ID.");
-  const { error: verificationError } = await admin
-    .from("pet_adoption_records")
-    .insert({
-      pet_id: petId,
-      shelter_name: "Disposable fixture shelter",
-      first_verification_path: "administrator_evidence_review",
-      verified_at: new Date(Date.now() - 86_400_000).toISOString(),
-    });
-  expect(verificationError).toBeNull();
-  const createdUser = await admin.auth.admin.createUser({
+  const evidence = await guardianClient
+    .rpc("submit_adoption_evidence", {
+      p_pet_id: petId,
+      p_shelter_name: "Disposable fixture shelter",
+      p_evidence_kind: "adoption_contract",
+    })
+    .single();
+  expect(evidence.error).toBeNull();
+  const reviewerSignIn = await reviewer.auth.signInWithPassword({
+    email: "platform-admin@example.invalid",
+    password: "Demo-only-Platform!",
+  });
+  expect(reviewerSignIn.error).toBeNull();
+  const verification = await reviewer
+    .rpc("review_adoption_evidence", {
+      p_evidence_review_id: evidence.data!.evidence_review_id,
+      p_decision: "verify",
+    })
+    .single();
+  expect(verification.error).toBeNull();
+  expect(verification.data?.review_status).toBe("verified");
+  const createdUser = await fixtures.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
@@ -103,7 +116,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   expect(organization.error).toBeNull();
   const orgId = organization.data!;
   const eventTitle = `Grooming fair ${suffix}`;
-  const event = await admin
+  const event = await fixtures
     .from("events")
     .insert({
       organization_id: orgId,
