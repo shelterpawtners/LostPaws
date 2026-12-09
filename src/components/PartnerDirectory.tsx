@@ -18,7 +18,9 @@ import {
   type DirectoryPartner,
   type DirectoryView,
 } from "../lib/partner-directory";
+import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import "./partner-directory.css";
+import { DirectoryListings } from "./DirectoryListings";
 
 const viewChoices: {
   value: DirectoryView;
@@ -87,12 +89,17 @@ function Tiles({ items }: { items: DirectoryPartner[] }) {
   return (
     <ul className="dirTiles">
       {items.map((partner) => (
-        <li key={partner.organization_id} className="dirTile">
+        <Card
+          as="li"
+          interactive
+          key={partner.organization_id}
+          className="dirTile"
+        >
           <span className="dirMonogram" aria-hidden="true">
             {initials(partner.business_name)}
           </span>
           <div className="dirTileBody">
-            <span className="dirChip">{partner.participation_state}</span>
+            <Badge className="dirChip">{partner.participation_state}</Badge>
             <h2>
               <Link className="dirStretch" to={profilePath(partner)}>
                 {partner.business_name}
@@ -101,7 +108,7 @@ function Tiles({ items }: { items: DirectoryPartner[] }) {
             {partner.description && <p>{partner.description}</p>}
             <PartnerMeta partner={partner} />
           </div>
-        </li>
+        </Card>
       ))}
     </ul>
   );
@@ -118,7 +125,7 @@ function Rows({ items }: { items: DirectoryPartner[] }) {
             </Link>
           </h2>
           <PartnerMeta partner={partner} />
-          <span className="dirChip">{partner.participation_state}</span>
+          <Badge className="dirChip">{partner.participation_state}</Badge>
         </li>
       ))}
     </ul>
@@ -192,7 +199,9 @@ function Table({ items }: { items: DirectoryPartner[] }) {
               <td>{partnerType}</td>
               <td>{partnerPlace(partner)}</td>
               <td>{businessModelLabel(partner.business_model)}</td>
-              <td>{partner.participation_state}</td>
+              <td>
+                <Badge>{partner.participation_state}</Badge>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -202,6 +211,15 @@ function Table({ items }: { items: DirectoryPartner[] }) {
 }
 
 export function PartnerDirectory() {
+  const [params] = useSearchParams();
+  return params.get("browse") === "listings" ? (
+    <DirectoryListings />
+  ) : (
+    <PublishedPartnerDirectory />
+  );
+}
+
+function PublishedPartnerDirectory() {
   const [params, setParams] = useSearchParams();
   const view = directoryViewFromParam(params.get("view"));
   const query = params.get("q") ?? "";
@@ -245,15 +263,16 @@ export function PartnerDirectory() {
 
   return (
     <section className="section shell dirPage">
-      <div className="dirHead">
-        <span className="eyebrow">Directory</span>
-        <h1>Find businesses that support adopted pets.</h1>
-        <p className="lead">
-          Every business here published its own profile. A listing is not an
-          endorsement or a verification.
-        </p>
-      </div>
+      <PageHeader
+        title="Find businesses that support adopted pets."
+        lead="Every business here published its own profile. A listing is not an endorsement or a verification."
+      />
 
+      <p>
+        <Link className="dirListingNavigation" to="/directory?browse=listings">
+          Browse directory listings
+        </Link>
+      </p>
       <div className="dirToolbar">
         <label className="dirSearch">
           <Search aria-hidden="true" />
@@ -285,42 +304,37 @@ export function PartnerDirectory() {
           Filters{activeFilters > 0 ? ` (${activeFilters} active)` : ""}
         </summary>
         <div className="dirFilterFields">
-          <label>
-            Category
+          <Field label="Category">
             <input
               value={filters.category}
               onChange={(event) => setFilter("category", event.target.value)}
               placeholder="Grooming"
             />
-          </label>
-          <label>
-            City
+          </Field>
+          <Field label="City">
             <input
               value={filters.city}
               onChange={(event) => setFilter("city", event.target.value)}
               placeholder="Royal Oak"
               autoComplete="address-level2"
             />
-          </label>
-          <label>
-            State
+          </Field>
+          <Field label="State">
             <input
               value={filters.state}
               onChange={(event) => setFilter("state", event.target.value)}
               placeholder="MI"
               autoComplete="address-level1"
             />
-          </label>
-          <label>
-            Species served
+          </Field>
+          <Field label="Species served">
             <input
               value={filters.species}
               onChange={(event) => setFilter("species", event.target.value)}
               placeholder="dog"
             />
-          </label>
-          <label>
-            How they serve
+          </Field>
+          <Field label="How they serve">
             <select
               value={filters.mode}
               onChange={(event) => setFilter("mode", event.target.value)}
@@ -332,15 +346,14 @@ export function PartnerDirectory() {
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
           {activeFilters > 0 && (
-            <button
-              type="button"
-              className="u1Button u1ButtonSecondary"
+            <Button
+              variant="secondary"
               onClick={() => setFilters(emptyFilters)}
             >
               Clear filters
-            </button>
+            </Button>
           )}
         </div>
       </details>
@@ -352,13 +365,12 @@ export function PartnerDirectory() {
       ) : result.failed ? (
         <div className="panel" role="alert">
           <p>The directory could not load. Check your connection and retry.</p>
-          <button
-            type="button"
-            className="u1Button u1ButtonSecondary"
+          <Button
+            variant="secondary"
             onClick={() => setAttempt((value) => value + 1)}
           >
             Retry
-          </button>
+          </Button>
         </div>
       ) : (
         <>

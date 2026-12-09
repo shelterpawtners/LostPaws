@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Button, Card, PageHeader } from "../design/ui";
 import { accountRegistrationPath } from "../domain";
 import "./connected-ecosystem.css";
 
@@ -46,18 +46,14 @@ export function ConnectedEcosystem() {
     <div className="shell ecosystemLanding">
       <section className="ecosystemHero" aria-labelledby="ecosystem-title">
         <div>
-          <p className="eyebrow">Connected Ecosystem</p>
-          <h1 id="ecosystem-title">Make shelter adoption easier to choose.</h1>
-          <p className="lead">
-            ShelterPawtners brings together Guardians, shelters and businesses
-            to make lifelong care more affordable and help end avoidable shelter
-            euthanasia.
-          </p>
-          <Link className="btn ecosystemPrimary" to="/register">
-            Choose how to participate
-          </Link>
+          <PageHeader
+            titleId="ecosystem-title"
+            title="Make shelter adoption easier to choose."
+            lead="ShelterPawtners brings together Guardians, shelters and businesses to make lifelong care more affordable and help end avoidable shelter euthanasia."
+            actions={<Button to="/register">Choose how to participate</Button>}
+          />
         </div>
-        <aside aria-labelledby="ecosystem-after-adoption">
+        <Card as="aside" aria-labelledby="ecosystem-after-adoption">
           <img src={brandImage} alt="" width="52" height="52" />
           <h2 id="ecosystem-after-adoption">Support after adoption</h2>
           <p>
@@ -65,21 +61,21 @@ export function ConnectedEcosystem() {
             confirm an adoption and find offers for everyday care.
           </p>
           <p>Guardian access to the core platform is free.</p>
-        </aside>
+        </Card>
       </section>
       <section className="ecosystemSection" aria-labelledby="ecosystem-roles">
         <h2 id="ecosystem-roles">Find your place in the ecosystem</h2>
         <ul className="ecosystemParticipants">
           {participants.map(({ title, copy, action, to }) => (
-            <li key={title}>
+            <Card as="li" key={title}>
               <h3>{title}</h3>
               <p>{copy}</p>
               {to && (
-                <Link className="btn" to={to}>
+                <Button variant="secondary" to={to}>
                   {action}
-                </Link>
+                </Button>
               )}
-            </li>
+            </Card>
           ))}
         </ul>
       </section>

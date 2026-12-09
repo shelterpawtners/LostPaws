@@ -77,7 +77,8 @@
 .rsmHero h1 {
   max-width: 18ch;
   margin: 0 0 1rem;
-  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-5xl);
   line-height: 0.98;
   letter-spacing: -0.045em;
   text-transform: uppercase;
@@ -108,40 +109,6 @@
   gap: 0.7rem;
 }
 
-.rsmButton {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 1.35rem;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  font-weight: 800;
-  text-decoration: none;
-  transition: transform 0.15s ease;
-}
-
-.rsmPrimary {
-  background: var(--rsm-yellow);
-  color: #14101f;
-}
-
-.rsmSecondary {
-  border: 1px solid var(--rsm-line);
-  background: transparent;
-  color: var(--rsm-copy);
-}
-
-.rsmPink {
-  background: var(--rsm-pink);
-  /* White on this pink is only 3.07:1; dark ink clears the 4.5 floor. */
-  color: #14101f;
-}
-
-.rsmButton:hover {
-  transform: translateY(-1px);
-}
-
 .rsmTextLink {
   display: inline-flex;
   align-items: center;
@@ -152,7 +119,6 @@
   text-underline-offset: 0.22em;
 }
 
-.rsmButton:focus-visible,
 .rsmTextLink:focus-visible,
 .rsmShelterNote a:focus-visible {
   outline: 3px solid var(--rsm-yellow);
@@ -231,15 +197,6 @@
   background:
     linear-gradient(160deg, rgba(255, 70, 187, 0.1), transparent 55%),
     var(--rsm-panel);
-}
-
-.rsmDoorTag {
-  margin: 0;
-  color: var(--rsm-cyan);
-  font-size: 0.74rem;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .rsmDoor h3 {
@@ -375,14 +332,19 @@
   }
 }
 
-@media (max-width: 640px) {
-  .rsmButton {
-    width: 100%;
-  }
+.rsmHero .sp-page-header {
+  padding-block: 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .rsmButton:hover {
-    transform: none;
+.rsmPage .sp-btn:focus-visible {
+  outline: 2px solid var(--color-focus-inverse);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.rsmDoor > .sp-badge {
+  align-self: start;
+}
+@media (max-width: 640px) {
+  .rsmActions .sp-btn {
+    width: 100%;
   }
 }

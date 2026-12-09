@@ -276,7 +276,16 @@ const batches = {
     {
       id: "adoption-savings",
       path: "/learn/adoption-savings",
-      ready: (page) => heading(page, "Adoption savings calculator"),
+      ready: async (page) => {
+        await heading(page, "Adoption savings calculator");
+        await page
+          .getByRole("button", { name: "Use the worked example" })
+          .press("Enter");
+        await page
+          .getByRole("button", { name: "Calculate estimates" })
+          .press("Enter");
+        await expect(page.getByText(/Estimates calculated for/)).toBeVisible();
+      },
     },
     {
       id: "royal-oak",
@@ -291,8 +300,19 @@ const batches = {
     {
       id: "directory",
       path: "/directory",
-      ready: (page) =>
-        expect(page.getByRole("link", { name: "Fern Pet Care" })).toBeVisible(),
+      ready: async (page) => {
+        await expect(
+          page.getByRole("link", { name: "Fern Pet Care" }),
+        ).toBeVisible();
+        const filters = page.getByText("Filters", { exact: true });
+        await filters.press("Enter");
+        await expect(filters).toBeFocused();
+        await expect(page.getByLabel("City")).toBeEditable();
+        const table = page.getByRole("button", { name: "Table", exact: true });
+        await table.press("Enter");
+        await expect(table).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByRole("table")).toBeVisible();
+      },
     },
     {
       id: "support",
@@ -308,6 +328,17 @@ const batches = {
         ).toBeVisible(),
     },
     {
+      id: "lostpaws",
+      path: "/lostpaws",
+      ready: async (page) => {
+        await heading(page, "Discover vendors that support shelter adoption.");
+        const browse = page.getByRole("link", { name: "Browse vendor offers" });
+        await expect(browse).toBeVisible();
+        expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(browse).toHaveCSS("transition-duration", "0s");
+      },
+    },
+    {
       id: "login",
       path: "/login",
       ready: (page) => heading(page, "Sign in to ShelterPawtners"),
@@ -316,6 +347,16 @@ const batches = {
       id: "register",
       path: "/register?type=guardian",
       ready: (page) => heading(page, "Tell us about your pet"),
+    },
+    {
+      id: "forgot-password",
+      path: "/forgot-password",
+      ready: (page) => heading(page, "Reset your password"),
+    },
+    {
+      id: "expired-recovery",
+      path: "/reset-password",
+      ready: (page) => heading(page, "Recovery link unavailable"),
     },
   ],
 } satisfies Record<string, Screen[]>;
