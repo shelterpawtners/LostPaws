@@ -1,6 +1,6 @@
 # CL-04B: ownership-claim verification by PIN (free v1)
 
-**Status: PROPOSED, design only. Revised 2026-12-08 to the founder's free v1 (CB14 on [#442](https://github.com/shelterpawtners/LostPaws/issues/442)). Founder yes needed before any implementation or merge.** Extends [CL-04](ORGANIZATION-DIRECTORY-CL-04.md) and the backend merged in [PR #453](https://github.com/shelterpawtners/LostPaws/pull/453). Authority: founder decisions on [#400](https://github.com/shelterpawtners/LostPaws/issues/400) (2026-12-08: revised P-CL04-1, then "no paid SMS provider for now"). No provider account, paid service, secret or hosted write is part of this packet.
+**Status: APPROVED 2026-12-08 (founder, #400) and BUILT in CB14 on `integration` ([#442](https://github.com/shelterpawtners/LostPaws/issues/442)): migration `20261209100000_cb14_cl04b_claim_verification`, Edge Function `claim-verification`, pgTAP `cl04b_claim_verification`. Merge, secrets, deploy and enabling email on the hosted project each need the founder's yes.** See [Implementation notes](#implementation-notes-cb14) for where the build refines this design. Extends [CL-04](ORGANIZATION-DIRECTORY-CL-04.md) and the backend merged in [PR #453](https://github.com/shelterpawtners/LostPaws/pull/453). Authority: founder decisions on [#400](https://github.com/shelterpawtners/LostPaws/issues/400) (2026-12-08: revised P-CL04-1, then "no paid SMS provider for now"). No provider account, paid service, secret or hosted write is part of this packet.
 
 ## Founder direction (recorded 2026-12-08)
 
@@ -283,3 +283,23 @@ Plus: Deno unit tests for the Edge Function against the fake (start, resend, con
 2. **PIN-approval scope: decided 2026-12-08.** Local businesses are approved by a correct PIN; shelters and rescues need an administrator's confirmation after the PIN (trigger `organization_type`). Known local shelters are to be pre-loaded as listings by staff so their page is ready to claim (separate backlog item on #442).
 3. **Trigger defaults.** Approve the trigger table and limits above as the initial "special triggers", tunable later by migration.
 4. **Later (not now):** at about 20 claims a month, revisit a managed SMS/voice verification provider (re-check price and US carrier registration then).
+
+## Implementation notes (CB14)
+
+Refinements made while building, none of which widens access or weakens a control:
+
+1. `begin_claim_verification` also returns `state`, and `issue_claim_pin` also returns `outcome` (`send`, `manual_review` when the daily budget is reached, `expired`, `cancelled`), so the Edge Function knows whether to send.
+2. With no provider configured for the channel, the Edge Function answers `manual_review` (reason `channel_unavailable`) without calling the database; the claim stays in today's manual review.
+3. `staff_call` is refused at `begin_claim_verification` (`22023`). `sms` and `voice` are accepted (destination `public_phone_e164`) but have no provider in v1, so the Edge Function routes them to manual review. A paid provider later needs only its implementation and secrets.
+4. New reason `listing_incomplete`: a listing without a street number, street name or five-digit postal code routes to manual review instead of blaming the claimant with `match_failed`.
+5. Names and streets drop apostrophes before other punctuation (`Fern's` matches `Ferns`). The "contains, with two shared tokens" rule accepts `Fern's Pet Grooming` for `Fern's Grooming`, by design.
+6. A claimant counts as a demo account when they actively belong to a demo organization (profiles carry no demo flag).
+7. `shared_destination` compares the listing's email, its own website domain (shared hosts are never compared) and phone against other live listings and all organizations.
+8. Per-destination limits count a curated email by address and a website-domain mailbox by its whole domain, so free-mail domains never share one cap.
+9. Rate-limit errors carry the retry seconds in the error `details`; the Edge Function maps them to `429` with `retry_after` and `Retry-After`.
+10. `contact_changed_at` is set when a listing is created, as designed, so **a new listing waits 30 days before PIN approval** (manual review meanwhile). This matters for CB15 pre-loading; see the owner question on #442.
+11. The approval core copies the listing's curated `public_email` to the new organization.
+12. Administrators cancel an attempt by deciding the claim (`review_organization_claim`); there is no separate cancel RPC.
+13. The shared-host list adds pet directories (`petfinder.com`, `adoptapet.com`, `shelterluv.com`, `petango.com`, `24petconnect.com`, `rescuegroups.org`), common site builders and ISP mail.
+14. The repository runs no Deno tests, so the Edge Function's handler and providers are plain TypeScript with injected dependencies, unit-tested by Vitest (`supabase/functions/claim-verification/handler.test.ts`). The fake provider returns the PIN in an `X-Fake-Pin` header and refuses to run unless `SUPABASE_URL` is loopback or `kong`.
+15. The Playwright CX-08 verification path belongs to Codex (`e2e/**`); the contract it needs is in [INTERFACES](../engineering/INTERFACES.md#cl-04b-claim-verification-by-email-pin).
