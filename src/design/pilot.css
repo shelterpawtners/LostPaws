@@ -47,21 +47,22 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
 }
 /*
  * Current page. Link colour stays light on navy (the header contract);
- * the current page carries a thicker teal underline, distinct from the
- * hover underline in the link colour. aria-current comes from NavLink.
+ * the current page or section carries a thicker teal underline, distinct
+ * from the hover underline in the link colour. aria-current comes from
+ * HeaderLink in main.tsx.
  */
-header.siteHeader nav#primary-navigation > a[aria-current="page"],
+header.siteHeader nav#primary-navigation > a[aria-current],
 header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
   text-decoration: underline;
   text-decoration-color: var(--color-focus-inverse);
   text-decoration-thickness: 3px;
   text-underline-offset: 0.45em;
 }
-.u1Header .navGroupPanel a[aria-current="page"] {
+.u1Header .navGroupPanel a[aria-current] {
   background: var(--color-action-bg);
   color: var(--color-action-strong);
 }
-.u1Header .navGroupPanel a[aria-current="page"]::after {
+.u1Header .navGroupPanel a[aria-current]::after {
   content: "";
   width: 0.45rem;
   height: 0.45rem;

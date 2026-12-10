@@ -11,7 +11,6 @@ import {
   BrowserRouter,
   Link,
   Navigate,
-  NavLink,
   Route,
   Routes,
   useLocation,
@@ -422,6 +421,32 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 function useAuth() {
   return useContext(AuthContext);
 }
+/**
+ * Header link that marks where the visitor is: aria-current="page" on the
+ * exact page, and aria-current="true" on a section link while a page inside
+ * that section is open (for example Learn on /learn/savings-explorer), so a
+ * screen reader never calls a different page the current one.
+ */
+function HeaderLink({
+  to,
+  children,
+}: {
+  to: string;
+  children: React.ReactNode;
+}) {
+  const { pathname } = useLocation();
+  const current =
+    pathname === to
+      ? "page"
+      : pathname.startsWith(`${to}/`)
+        ? "true"
+        : undefined;
+  return (
+    <Link to={to} aria-current={current}>
+      {children}
+    </Link>
+  );
+}
 /** Pages grouped under the RAVE Shelter menu, so the group shows as current. */
 const raveSectionPaths = [
   "/rave",
@@ -483,9 +508,9 @@ function Header() {
           className={open ? "open" : ""}
           aria-label="Primary navigation"
         >
-          <NavLink to="/marketplace">Marketplace</NavLink>
-          <NavLink to="/directory">Directory</NavLink>
-          <NavLink to="/store">Swag</NavLink>
+          <HeaderLink to="/marketplace">Marketplace</HeaderLink>
+          <HeaderLink to="/directory">Directory</HeaderLink>
+          <HeaderLink to="/store">Swag</HeaderLink>
           <details
             className="navGroup"
             key={location.pathname}
@@ -493,19 +518,19 @@ function Header() {
           >
             <summary>RAVE Shelter</summary>
             <div className="navGroupPanel">
-              <NavLink to="/rave">RAVE Shelter mission</NavLink>
-              <NavLink to="/lostpaws">LostPaws</NavLink>
-              <NavLink to="/sevenstars">Seven Star Shelters</NavLink>
+              <HeaderLink to="/rave">RAVE Shelter mission</HeaderLink>
+              <HeaderLink to="/lostpaws">LostPaws</HeaderLink>
+              <HeaderLink to="/sevenstars">Seven Star Shelters</HeaderLink>
               <span className="navGroupDivider">For vendors</span>
-              <NavLink to="/hero-vendor">Hero Vendor program</NavLink>
+              <HeaderLink to="/hero-vendor">Hero Vendor program</HeaderLink>
             </div>
           </details>
-          <NavLink to="/events">Events</NavLink>
-          <NavLink to="/learn">Learn</NavLink>
+          <HeaderLink to="/events">Events</HeaderLink>
+          <HeaderLink to="/learn">Learn</HeaderLink>
           {session && !signingOut && <AdminQaNavLink />}
           {session && !signingOut ? (
             <>
-              <NavLink to="/dashboard">My dashboard</NavLink>
+              <HeaderLink to="/dashboard">My dashboard</HeaderLink>
               <GuardianAccountMenu
                 key={session.user.id}
                 session={session}
