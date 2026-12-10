@@ -26,7 +26,7 @@
 .sevenStarsPathTag {
   margin-bottom: 0.55rem;
   color: var(--sss-coral);
-  font-size: 0.73rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -83,7 +83,7 @@
   justify-content: center;
   padding: 0.75rem 1.15rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 900;
   text-align: center;
 }
@@ -190,7 +190,7 @@
 .sevenStarsPoster small {
   margin-top: 1rem;
   color: #fff1d6;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   letter-spacing: 0.17em;
 }
@@ -259,25 +259,25 @@
   min-height: 215px;
   padding: 1rem;
   border: 1px solid #ffe5af57;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: #fff4dc0a;
 }
 .sevenStarsPillarGrid span,
 .sevenStarsHowGrid span {
   color: var(--sss-gold);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   letter-spacing: 0.1em;
 }
 .sevenStarsPillarGrid h3 {
   margin: 1.2rem 0 0.7rem;
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1.1;
 }
 .sevenStarsPillarGrid p {
   margin: 0;
   color: #eee1de;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 .sevenStarsPaths {
@@ -293,8 +293,8 @@
   flex-direction: column;
   padding: 1.45rem;
   border: 1px solid #dccaaa;
-  border-radius: 18px;
-  background: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 .sevenStarsPathGrid article:nth-child(2) {
   background: #fce0bf;
@@ -302,7 +302,7 @@
 .sevenStarsPathGrid h3 {
   margin: 0 0 0.7rem;
   font-family: Outfit, system-ui, sans-serif;
-  font-size: 1.7rem;
+  font-size: var(--text-2xl);
   line-height: 1;
 }
 .sevenStarsPathGrid article > p:not(.sevenStarsPathTag) {
@@ -339,20 +339,20 @@
   min-height: 200px;
   padding: 1.2rem;
   border: 1px solid #e8d4b74f;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: #fff7e60a;
 }
 .sevenStarsCommunityGrid h3 {
   margin: 0 0 0.8rem;
   color: var(--sss-gold);
   font-family: Outfit, system-ui, sans-serif;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   line-height: 1.05;
 }
 .sevenStarsCommunityGrid p {
   margin: 0;
   color: #e2d9df;
-  font-size: 0.91rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 .sevenStarsHow {

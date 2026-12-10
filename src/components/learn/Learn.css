@@ -2,7 +2,7 @@
   --learn-ink: #17213a;
   --learn-muted: #5f6b82;
   --learn-line: #dfe5ee;
-  --learn-surface: #ffffff;
+  --learn-surface: var(--color-surface);
   --learn-tint: #f6f4fd;
   --learn-primary: #654ab7;
   --learn-accent: #d94fa8;
@@ -24,7 +24,7 @@
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   color: var(--learn-primary);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -40,15 +40,15 @@
   background:
     radial-gradient(
       circle at 12% 20%,
-      rgba(101, 74, 183, 0.1),
+      color-mix(in srgb, var(--color-brand-violet) 10%, transparent),
       transparent 40%
     ),
     radial-gradient(
       circle at 88% 10%,
-      rgba(217, 79, 168, 0.09),
+      color-mix(in srgb, var(--color-brand-magenta) 9%, transparent),
       transparent 42%
     ),
-    #fbfcff;
+    var(--color-surface-subtle);
 }
 
 .learnHero h1 {
@@ -74,9 +74,9 @@
   gap: 0.5rem;
   min-height: 46px;
   padding: 0.7rem 1.2rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--learn-primary);
-  color: #fff;
+  color: var(--color-on-action);
   font-weight: 700;
   text-decoration: none;
 }
@@ -151,7 +151,7 @@
 .learnTile {
   padding: 1.25rem;
   border: 1px solid var(--learn-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--learn-tint);
 }
 
@@ -161,8 +161,8 @@
   width: 2.6rem;
   height: 2.6rem;
   margin-bottom: 0.75rem;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--learn-primary);
 }
 
@@ -175,7 +175,7 @@
   display: block;
   margin-bottom: 0.35rem;
   color: var(--learn-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -218,7 +218,7 @@
   gap: 0.5rem;
   padding: 1.3rem;
   border: 1px solid var(--learn-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--learn-surface);
   color: inherit;
   text-decoration: none;
@@ -230,7 +230,7 @@
 
 .learnIndexCard h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   line-height: 1.25;
 }
 
@@ -247,7 +247,7 @@
   gap: 0.35rem;
   margin-top: auto;
   color: var(--learn-primary);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -259,10 +259,10 @@
 .learnAudienceTag {
   align-self: flex-start;
   padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--learn-tint);
   color: var(--learn-primary);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -311,7 +311,7 @@
   position: relative;
   padding: 1.25rem 1.25rem 1.25rem 3.5rem;
   border: 1px solid var(--learn-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--learn-surface);
   counter-increment: learn-step;
 }
@@ -328,13 +328,13 @@
   border-radius: 50%;
   background: var(--learn-tint);
   color: var(--learn-primary);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 800;
 }
 
 .learnSteps h2 {
   margin: 0 0 0.4rem;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   line-height: 1.3;
 }
 
@@ -369,7 +369,7 @@
   min-height: 44px;
   padding: 0.65rem 1rem;
   border: 1px solid var(--learn-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--learn-primary);
   font-weight: 600;
   text-decoration: none;
@@ -378,7 +378,7 @@
 .learnUpdated {
   margin-top: 1.75rem;
   color: var(--learn-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 /* FAQ */
@@ -398,7 +398,7 @@
   min-height: 44px;
   padding: 0.55rem 1rem;
   border: 1px solid var(--learn-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--learn-surface);
   color: var(--learn-ink);
   font-weight: 600;
@@ -408,7 +408,7 @@
 .learnFaqFilters button.active {
   border-color: var(--learn-primary);
   background: var(--learn-primary);
-  color: #fff;
+  color: var(--color-on-action);
 }
 
 .learnFaqList {
@@ -420,13 +420,13 @@
 .learnFaqItem {
   padding: 1.15rem 1.25rem;
   border: 1px solid var(--learn-line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--learn-surface);
 }
 
 .learnFaqItem summary {
   cursor: pointer;
-  font-size: 1.02rem;
+  font-size: var(--text-base);
   font-weight: 700;
   line-height: 1.35;
   list-style: none;
@@ -440,7 +440,7 @@
   float: right;
   color: var(--learn-primary);
   content: "+";
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   line-height: 1;
 }
 
@@ -505,7 +505,7 @@
   gap: 1rem;
   padding: 1.4rem;
   border: 1px solid var(--learn-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--learn-surface);
 }
 
@@ -515,7 +515,7 @@
 }
 
 .learnCalcForm span {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -523,9 +523,9 @@
   min-height: 46px;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--learn-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-base);
 }
 
 .learnCalcForm input:focus-visible {
@@ -536,7 +536,7 @@
 .learnCalcResults {
   padding: 1.4rem;
   border: 1px solid var(--learn-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--learn-surface);
 }
 
@@ -554,7 +554,7 @@
 .learnCalcTable caption {
   margin-bottom: 0.75rem;
   color: var(--learn-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   text-align: left;
 }
 
@@ -568,7 +568,7 @@
 
 .learnCalcTable thead th {
   color: var(--learn-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -581,7 +581,7 @@
 .learnCalcTable tbody th small {
   display: block;
   color: var(--learn-muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -594,7 +594,7 @@
   gap: 0.6rem;
   margin: 1.25rem 0 0;
   color: var(--learn-muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -630,15 +630,15 @@
 .learnHeroPanel {
   padding: 1.4rem;
   border: 1px solid var(--learn-line);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--learn-surface);
-  box-shadow: 0 22px 65px rgba(29, 35, 68, 0.09);
+  box-shadow: var(--shadow-lg);
 }
 
 .learnHeroPanelTitle {
   margin: 0 0 0.85rem;
   color: var(--learn-primary);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -670,13 +670,13 @@
 .learnHeroPanel li b {
   flex: none;
   color: var(--learn-primary);
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
 }
 
 .learnHeroPanelNote {
   margin: 0;
   color: var(--learn-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
