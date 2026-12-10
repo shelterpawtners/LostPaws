@@ -38,7 +38,7 @@ export function FutureOutline({
 }: FutureOutlineProps) {
   return (
     <article className="futureOutline">
-      <header className="futureOutlineHero">
+      <section className="futureOutlineHero">
         <div className="shell">
           <span className="futureOutlineEyebrow">{eyebrow}</span>
           <h1>{title}</h1>
@@ -62,7 +62,7 @@ export function FutureOutline({
             </div>
           )}
         </div>
-      </header>
+      </section>
       <div className="shell futureOutlineGrid">
         {sections.map(({ heading, summary, items, icon: Icon }) => (
           <section className="futureOutlineCard" key={heading}>

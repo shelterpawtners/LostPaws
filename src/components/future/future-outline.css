@@ -42,8 +42,17 @@
   font-size: var(--text-sm);
 }
 .futureOutlineHero .btn.quiet {
+  background: transparent;
   color: var(--color-ink-inverse);
-  border-color: var(--color-ink-inverse);
+  border: 2px solid var(--color-ink-inverse);
+}
+.futureOutlineHero .btn.quiet:hover {
+  background: var(--color-surface-inverse-raised);
+  color: var(--color-ink-inverse);
+}
+.futureOutlineHero .btn:focus-visible {
+  outline: 3px solid var(--color-focus-inverse);
+  outline-offset: 3px;
 }
 .futureOutlineGrid {
   display: grid;
