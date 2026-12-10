@@ -113,8 +113,10 @@ test.describe("U1 public", () => {
         `horizontal overflow at ${width}px`,
       ).toBeLessThanOrEqual(size.client);
       for (const element of [
-        page.getByText(/Care and savings for life after adoption/),
-        page.getByRole("link", { name: "Add your pet", exact: true }),
+        page.getByText(
+          /Participating businesses can reward Certified Shelter Pets/,
+        ),
+        page.getByRole("link", { name: "See how Guardians save", exact: true }),
         page.getByRole("link", { name: "Browse the Marketplace", exact: true }),
       ]) {
         const box = await element.boundingBox();
@@ -130,7 +132,15 @@ test.describe("U1 public", () => {
       }
       if (width === 390 || width === 1280) await checkAxe(page);
     }
-    await page.getByRole("link", { name: "Add your pet", exact: true }).click();
+    await page
+      .getByRole("link", { name: "See how Guardians save", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/participate\/guardians$/);
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Create my free Guardian account" })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/register\?type=guardian$/);
     await expect(
       page.getByRole("button", { name: "Create account" }),

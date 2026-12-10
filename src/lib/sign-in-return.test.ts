@@ -9,6 +9,17 @@ describe("sign-in return path", () => {
     );
   });
 
+  it("preserves a claim on the same public listing", () => {
+    const id = "20000000-0000-4000-8000-000000000010";
+    const path = `/directory?browse=listings&listing=${id}&claim=${id}`;
+    expect(signInReturnPath(path)).toBe(path);
+    expect(signInReturnPath(`${path}&redirect=//example.invalid`)).toBe(path);
+    expect(signInReturnPath(path.replace("claim=", "other="))).toBe(
+      "/dashboard",
+    );
+    expect(signInReturnPath(`${path}1`)).toBe("/dashboard");
+  });
+
   it.each([
     null,
     "",

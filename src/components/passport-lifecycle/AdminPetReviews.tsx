@@ -1,4 +1,4 @@
-import { ActionButton } from "../ActionButton";
+import { Button } from "../../design/ui";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   copyReview,
@@ -410,14 +410,9 @@ function ReviewForm({
             required={decision === "reject"}
           />
         </label>
-        <ActionButton
-          variant="save"
-          type="submit"
-          className="btn"
-          disabled={action.pending || saved}
-        >
+        <Button variant="save" type="submit" disabled={action.pending || saved}>
           {copy(action.pending ? "Saving review…" : "Save review")}
-        </ActionButton>
+        </Button>
         <ActionFeedback action={action} reload={reload} reviewCopy={death} />
       </form>
     </details>

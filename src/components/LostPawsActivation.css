@@ -45,18 +45,6 @@
   text-transform: uppercase;
 }
 
-.lpDemandCta {
-  max-width: 640px;
-  margin: 1.5rem auto 0;
-  padding: 0.85rem 1.1rem;
-  border: 1px solid var(--lp-line);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--lp-muted);
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
 .lpHero {
   background:
     radial-gradient(
@@ -101,10 +89,7 @@
 }
 
 .lpHero h1,
-.lpIntro h2,
-.lpBenefits h2,
-.lpMovement h2,
-.lpFinal h2 {
+.lpMovement h2 {
   letter-spacing: -0.045em;
   text-transform: uppercase;
 }
@@ -138,48 +123,28 @@
   outline-offset: 3px;
 }
 
-.lpIntro,
-.lpBenefits,
-.lpMovement,
-.lpFinal {
+.lpMovement {
   padding: clamp(3rem, 7vw, 6rem) 0;
   border-top: 1px solid var(--lp-line);
 }
 
-.lpSplit,
-.lpMovementGrid,
-.lpFinalInner {
+.lpMovementGrid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: clamp(2rem, 6vw, 5rem);
   align-items: start;
 }
 
-.lpIntro h2,
-.lpBenefits h2,
-.lpMovement h2,
-.lpFinal h2 {
+.lpMovement h2 {
   margin-bottom: 1rem;
   font-size: clamp(2rem, 4.8vw, 4rem);
   line-height: 0.98;
 }
 
-.lpCopy p,
-.lpMovement p,
-.lpFinal p {
+.lpMovement p {
   color: var(--lp-muted);
   font-size: clamp(0.98rem, 1.5vw, 1.1rem);
   line-height: 1.65;
-}
-
-.lpBenefits {
-  background:
-    radial-gradient(
-      circle at 90% 12%,
-      rgba(255, 70, 187, 0.08),
-      transparent 30%
-    ),
-    #09080c;
 }
 
 .lpGrid {
@@ -250,47 +215,6 @@
   align-items: center;
 }
 
-.lpRaveLogoPanel {
-  padding: clamp(1.25rem, 4vw, 2.5rem);
-  border: 1px solid var(--lp-line);
-  border-radius: 14px;
-  background: rgba(13, 12, 17, 0.88);
-}
-
-.lpRaveLogoPanel img {
-  width: min(100%, 420px);
-  margin: 0 auto 0.8rem;
-}
-
-.lpRaveLogoPanel p {
-  margin-bottom: 0;
-  color: #918999;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.lpFinal {
-  background:
-    linear-gradient(110deg, rgba(53, 233, 255, 0.08), transparent 34%),
-    linear-gradient(290deg, rgba(255, 70, 187, 0.08), transparent 34%), #050507;
-}
-
-.lpFinalInner {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-}
-
-.lpFinalInner > div {
-  max-width: 800px;
-}
-
-.lpFinal p {
-  margin-bottom: 0;
-}
-
 .lpLegal {
   padding: 1.5rem 0 2.2rem;
   border-top: 1px solid var(--lp-line);
@@ -307,9 +231,7 @@
 }
 
 @media (max-width: 900px) {
-  .lpSplit,
   .lpMovementGrid,
-  .lpFinalInner,
   .lpGrid {
     grid-template-columns: 1fr;
   }
@@ -341,10 +263,7 @@
     align-items: stretch;
   }
 
-  .lpIntro,
-  .lpBenefits,
-  .lpMovement,
-  .lpFinal {
+  .lpMovement {
     padding: 3rem 0;
   }
 

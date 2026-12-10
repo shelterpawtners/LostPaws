@@ -1,4 +1,3 @@
-import { ActionButton } from "./components/ActionButton";
 import {
   StrictMode,
   createContext,
@@ -20,6 +19,7 @@ import {
   useParams,
 } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   Camera,
@@ -77,6 +77,7 @@ import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
+import { SignupValue } from "./components/SignupValue";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
@@ -103,6 +104,40 @@ import { BrandLockup, Button, Field } from "./design/ui";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { lazyPage } from "./lib/lazy-page";
+const ShelterReportCardPage = lazyPage(() =>
+  import("./components/future/ShelterReportCardPage").then(
+    (m) => m.ShelterReportCardPage,
+  ),
+);
+const ShelterCardPage = lazyPage(() =>
+  import("./components/future/ShelterCardPage").then((m) => m.ShelterCardPage),
+);
+const HowItWorksPage = lazyPage(() =>
+  import("./components/future/HowItWorksPage").then((m) => m.HowItWorksPage),
+);
+const ImpactPage = lazyPage(() =>
+  import("./components/future/ImpactPage").then((m) => m.ImpactPage),
+);
+const LostFoundPage = lazyPage(() =>
+  import("./components/future/LostFoundPage").then((m) => m.LostFoundPage),
+);
+const CareNetworkPage = lazyPage(() =>
+  import("./components/future/CareNetworkPage").then((m) => m.CareNetworkPage),
+);
+const PressPage = lazyPage(() =>
+  import("./components/future/PressPage").then((m) => m.PressPage),
+);
+const AccessibilityPage = lazyPage(() =>
+  import("./components/future/AccessibilityPage").then(
+    (m) => m.AccessibilityPage,
+  ),
+);
+const GivePage = lazyPage(() =>
+  import("./components/future/GivePage").then((m) => m.GivePage),
+);
+const ContactPage = lazyPage(() =>
+  import("./components/future/ContactPage").then((m) => m.ContactPage),
+);
 
 // Route pages load on demand (CB19). Home and the shell stay in the entry chunk.
 const PartnerDirectory = lazyPage(() =>
@@ -267,6 +302,17 @@ function hasRecoverySession(session: Session | null) {
 function clearRecoverySession() {
   window.sessionStorage.removeItem(recoverySessionStorageKey);
 }
+const signOutPendingStorageKey = "shelterpawtners-sign-out-pending";
+/** Completes a sign-out that a reload or new address interrupted. */
+async function finishPendingSignOut() {
+  try {
+    await db?.auth.signOut();
+  } catch {
+    // The visitor stays signed in and can sign out again.
+  } finally {
+    window.localStorage.removeItem(signOutPendingStorageKey);
+  }
+}
 function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
     session: null,
@@ -294,11 +340,16 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!db || !userId || signingOut) return;
     setSignOutError(false);
     setSigningOutUser(userId);
+    // The stored session is removed only after the logout call returns. Mark
+    // the sign-out as pending so a reload in that gap finishes it first.
+    window.localStorage.setItem(signOutPendingStorageKey, "1");
     navigate("/", { replace: true });
     try {
       const { error } = await db.auth.signOut();
+      window.localStorage.removeItem(signOutPendingStorageKey);
       if (!error) return;
     } catch {
+      window.localStorage.removeItem(signOutPendingStorageKey);
       // Keep the account usable so the visitor can try again.
     }
     setSigningOutUser((pending) => (pending === userId ? null : pending));
@@ -311,9 +362,19 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const persistedClient = adminSupabase;
     let refreshVersion = 0;
+    // A sign-out still marked pending at page load was cut off by a reload.
+    let resumeSignOut = Boolean(
+      window.localStorage.getItem(signOutPendingStorageKey),
+    );
+    let pendingSignOut: Promise<void> | null = null;
     const refresh = async () => {
       const version = ++refreshVersion;
       if (!getActingSupabase()) await restoreActingSupabase();
+      if (resumeSignOut) {
+        resumeSignOut = false;
+        pendingSignOut = finishPendingSignOut();
+      }
+      if (pendingSignOut) await pendingSignOut;
       const { data } = await (
         getActingSupabase() || persistedClient
       ).auth.getSession();
@@ -612,6 +673,12 @@ function Register() {
               <span className="eyebrow">Create your account</span>
               <h1>How would you like to participate?</h1>
               <p>Choose a starting point. You can add another role later.</p>
+              <p>
+                Not sure yet?{" "}
+                <Link className="registerExplore" to="/participate">
+                  See what each role gets
+                </Link>
+              </p>
             </div>
             <Cards headingLevel={2} />
           </>
@@ -697,13 +764,13 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     <div className="signup">
       <aside>
         <I />
-        <span className="eyebrow">{c.title}</span>
         <h1>
           {c.kind === "guardian"
             ? "Tell us about your pet"
             : `Join as a ${c.title}`}
         </h1>
         <p>{c.copy}</p>
+        <SignupValue kind={c.kind} />
         {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
           <small>
             <ShieldCheck /> Add your company name, then make your first offer.
@@ -725,7 +792,9 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         </small>
       </aside>
       <form onSubmit={submit}>
-        <Link to="/register">← Choose another account type</Link>
+        <Link to="/register">
+          <ArrowLeft aria-hidden="true" /> Choose another account type
+        </Link>
         <h2>Create your free account</h2>
         <Field label="Full name">
           <input name="name" required autoComplete="name" enterKeyHint="next" />
@@ -1721,14 +1790,9 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
             </div>
           )}
           <div className="gfStickyBar">
-            <ActionButton
-              variant="save"
-              type="submit"
-              className="btn"
-              disabled={saving}
-            >
+            <Button variant="save" type="submit" disabled={saving}>
               {saving ? "Saving…" : "Save and continue"}
-            </ActionButton>
+            </Button>
             <p role="status" aria-live="polite" aria-atomic="true">
               {status}
             </p>
@@ -2701,9 +2765,7 @@ function HomeAfterSignIn() {
             ? "/pets/new"
             : accountRegistrationPath("guardian")
         }
-      >
-        <Cards />
-      </HomePage>
+      />
     </Page>
   );
 }
@@ -3044,6 +3106,86 @@ function App() {
             }
           />
         ))}
+        <Route
+          path="/shelter-report-card"
+          element={
+            <Page>
+              <ShelterReportCardPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/sheltercard"
+          element={
+            <Page>
+              <ShelterCardPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/how-it-works"
+          element={
+            <Page>
+              <HowItWorksPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/impact"
+          element={
+            <Page>
+              <ImpactPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/lost-and-found"
+          element={
+            <Page>
+              <LostFoundPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/care-network"
+          element={
+            <Page>
+              <CareNetworkPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/press"
+          element={
+            <Page>
+              <PressPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/accessibility"
+          element={
+            <Page>
+              <AccessibilityPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/give"
+          element={
+            <Page>
+              <GivePage />
+            </Page>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <Page>
+              <ContactPage />
+            </Page>
+          }
+        />
         <Route
           path="*"
           element={

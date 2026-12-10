@@ -150,7 +150,7 @@ A navy night frame, with the iridescent house-and-paw mark glowing in it like a 
 
 Density is moderate: generous space between sections, tight groups inside them. Pages are mobile-first. On marketplace, offer and business pages the participating business is the hero and ShelterPawtners steps back to a small "powered by" mark.
 
-The docs reject cartoon animals, excess paw prints, cheap nonprofit templates, purposeless AI-style gradients, glassmorphism and clutter.
+The docs reject cartoon animals, cheap nonprofit templates, purposeless AI-style gradients, glassmorphism and clutter. Pages should feel warm and pet-branded through line art, real pet photography and one or two paw accents (see Pet warmth), never through paws scattered everywhere.
 
 **Key Characteristics:**
 
@@ -253,7 +253,7 @@ Radius 6px (inputs inside dense UI), 10px (fields, small cards), 16px (cards), 2
 
 Reusable primitives live in [`src/design/ui/`](src/design/ui/) and are styled only from tokens in [`src/design/ui/primitives.css`](src/design/ui/primitives.css). The stylesheet uses `sp-` class names rather than Tailwind utilities because the legacy unlayered global rules (`label`, `input`, `header`, `nav`) would otherwise override utilities.
 
-- **Button** (`primary`, `secondary`, `ghost`, plus the R4 semantic `save`, `cancel`, `publish`, `neutral`; `md` 48px, `sm` 40px): pill, Label type, 2px focus ring with a 2px offset. Disabled buttons keep AA text and show `not-allowed`. Renders an `<a>`/`Link` when given `to`/`href`. It is the only button: `src/components/ActionButton.tsx` is a retiring adapter. See the Primitives contract below.
+- **Button** (`primary`, `secondary`, `ghost`, plus the R4 semantic `save`, `cancel`, `publish`, `neutral`; `md` 48px, `sm` 40px): pill, Label type, 2px focus ring with a 2px offset. Disabled buttons keep AA text and show `not-allowed`. Renders an `<a>`/`Link` when given `to`/`href`. It is the only button (`ActionButton` was retired in R5). See the Primitives contract below.
 - **Card**: Paper, Hairline border, 16px radius, `sm` shadow; `interactive` lifts to `md` on hover and focus-within. Never nest cards.
 - **Field** (label, help, error): visible label above the control, help text in Tagline Slate, error in danger with an icon, linked through `aria-describedby` and `aria-invalid`.
 - **Badge** (`neutral`, `success`, `warning`, `danger`, `info`, `brand`, `special`): pill with a bright fill and near-black text (`--color-*-fill`, `--color-pill-text`, 9:1 or more), optional leading icon. `special` is a white pill with a brand-gradient ring, for special occasions only, one per screen; on navy, wrap it in `data-surface="inverse"`.
@@ -318,6 +318,16 @@ Rules:
 | `BrandMark` / `BrandLockup` / `PoweredBy` | see source                                                                                         | Brand placement rules below. `PoweredBy` sits under business-led offer and profile content                                                                                                                                 |
 | `BrandDepth`                              | `intensity`, `label`                                                                               | Home hero only                                                                                                                                                                                                             |
 
+## Pet warmth
+
+Founder direction (2026-12-10): more modern, warmer and more clearly pet-branded, without excess.
+
+- **The Paw Rule.** One or two paw motifs per page at most, not counting the logo. A paw must complement the mark: never overlapping it, never cropped or half-finished, never used as a texture or pattern. The home hero mark already is the page's paw.
+- **Line art.** Illustrations are hand-authored SVG in `src/components/illustrations/`, drawn in the mark's language: round caps and joins, one stroke weight per size (3.5 on plates, 1.75 on 24px spot icons), `currentColor` ink. Colour sits inside the lines as a soft offset wash from `--plate-wash` and `--plate-accent`, never as a flat fill under a thin outline. Objects only (PawsPort booklet, ID tag, bowl, leash, storefront, booth); no faces and no cartoon animals.
+- **Photography.** Real pets with real people in warm natural light. Current photos are free-licence placeholders in `public/images/placeholder/` (see its CREDITS.md) until ShelterPawtners has its own.
+- **Audience hues.** Each signup audience owns one hue for its landing page, home tab and plate wash: Pet Guardians violet (`--color-brand-fill`), shelters and rescues teal (`--color-success-fill`), pet businesses blue (`--color-info-fill`), RAVE Shelter vendors indigo. The hue tints whole regions; text on it stays navy ink.
+- **Value before forms.** Public entry points send each audience to its value page (`/participate/<audience>`) first: what they get, a labelled example, how it works, questions, then the account form. The form repeats a short "What you get" recap.
+
 ## Brand placement
 
 - **ShelterPawtners leads site-wide:** the name-only outlined lockup in the header (dark option, approved 2026-12-08), the A-mark on mobile, and D-small under 48px. The favicon and app icons come from `public/brand/sp/`.
@@ -358,4 +368,4 @@ The only approved lines ([D-047](docs/DECISIONS.md)) are ShelterPawtners "Reward
 - **Don't** put an eyebrow or kicker above a heading.
 - **Don't** use a retired tagline or the word "Shop" in messaging.
 - **Don't** imply guaranteed savings, verified savings totals, ratings, urgency or partnerships the data does not support.
-- **Don't** use cartoon animals, extra paw prints or emoji as icons; icons come from lucide-react or the studio SVGs.
+- **Don't** use cartoon animals, more than two paw motifs on a page, or emoji as icons; icons come from lucide-react, the studio SVGs or `src/components/illustrations/`.

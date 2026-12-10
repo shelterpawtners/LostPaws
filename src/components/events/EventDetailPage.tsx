@@ -20,6 +20,7 @@ import {
 import { OfferMarketplace } from "../OfferMarketplace";
 import { LoadingState } from "../LoadingState";
 import { mediaPublicUrl } from "../../lib/offer-media";
+import { EventDateBadge } from "./EventSpotlight";
 import "./Events.css";
 
 type ParticipantOrg = {
@@ -131,14 +132,19 @@ export function EventDetailPage({ session }: { session: Session | null }) {
       <div className="evPage">
         <section className="evBody">
           <div className="evWrap">
-            <h1>Event not found</h1>
-            <p>
-              This event may have been removed, is not yet published, or has
-              ended.
-            </p>
-            <Link className="evBackLink" to="/events">
-              <ArrowLeft aria-hidden="true" /> Back to events
-            </Link>
+            <div className="evEmpty evNotFound">
+              <span className="evEmptyIcon" aria-hidden="true">
+                <CalendarDays />
+              </span>
+              <h1>Event not found</h1>
+              <p>
+                This event may have been removed, is not yet published, or has
+                ended.
+              </p>
+              <Link className="evBackLink" to="/events">
+                <ArrowLeft aria-hidden="true" /> Back to events
+              </Link>
+            </div>
           </div>
         </section>
       </div>
@@ -161,7 +167,10 @@ export function EventDetailPage({ session }: { session: Session | null }) {
             <CalendarDays aria-hidden="true" />{" "}
             {eventAudienceLabels[event.audience]}
           </span>
-          <h1>{event.title}</h1>
+          <div className="evDetailTitle">
+            <EventDateBadge startsAt={event.starts_at} />
+            <h1>{event.title}</h1>
+          </div>
           <p className="evLead">{event.summary}</p>
           <dl className="evCardMeta evDetailMeta">
             <div>

@@ -291,7 +291,7 @@ function BusinessOffers({
               disabled={actionBusy}
               onClick={() => select({ kind: "new" })}
             >
-              <Plus aria-hidden="true" className="actionButtonIcon" />
+              <Plus aria-hidden="true" />
               Create structured offer
             </Button>
           )}

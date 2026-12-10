@@ -509,7 +509,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       expect.soft(await layoutIssues(page), path).toEqual([]);
       await main.getByRole("link", { name: "All ways to participate" }).click();
     }
-    await main.getByRole("link", { name: "Guardians", exact: true }).click();
+    await main
+      .getByRole("link", { name: "Pet Guardians", exact: true })
+      .click();
     if (width === 390 || width === 1280) {
       await info.attach(`participation-${width}.png`, {
         body: await page.screenshot({ animations: "disabled" }),
@@ -525,18 +527,88 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   });
 }
 
-test("Participation pages lead to a working role signup", async ({ page }) => {
+const signupJourneys = [
+  {
+    role: "Pet Guardians",
+    pageTitle: "Guardians",
+    slug: "guardians",
+    action: "Create my free Guardian account",
+    type: "guardian",
+    heading: "Tell us about your pet",
+  },
+  {
+    role: "Shelters and rescues",
+    pageTitle: "Shelters and rescues",
+    slug: "shelters-and-rescues",
+    action: "Register my shelter or rescue",
+    type: "shelter",
+    heading: "Join as a Shelter or Rescue",
+  },
+  {
+    role: "Pet businesses",
+    pageTitle: "Pet businesses",
+    slug: "pet-businesses",
+    action: "Register my pet business",
+    type: "petbiz",
+    heading: "Join as a Pet Business",
+  },
+  {
+    role: "RAVE Shelter vendors",
+    pageTitle: "Human businesses",
+    slug: "human-businesses",
+    action: "Register as a vendor",
+    type: "rave_vendor",
+    heading: "Join as a RAVE Shelter Vendor",
+  },
+];
+
+for (const journey of signupJourneys) {
+  test(`${journey.role} can explore their role and return to signup by keyboard`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await blockEverythingElse(page);
+    await page.goto("/register");
+    const main = page.getByRole("main");
+
+    await main
+      .getByRole("link", { name: "See what each role gets" })
+      .press("Enter");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+      "Ways to participate",
+    );
+    await main
+      .getByRole("link", { name: journey.role, exact: true })
+      .press("Enter");
+    await expect(page).toHaveURL(`/participate/${journey.slug}`);
+    await expect(page).toHaveTitle(`${journey.pageTitle} | ShelterPawtners`);
+    await expect(main).toBeFocused();
+
+    const hero = main.getByRole("region").filter({
+      has: page.getByRole("heading", { level: 1 }),
+    });
+    await hero
+      .getByRole("link", { name: journey.action, exact: true })
+      .press("Enter");
+    await expect(page).toHaveURL(`/register?type=${journey.type}`);
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+      journey.heading,
+    );
+    await expect(main.getByLabel("Email address")).toBeVisible();
+    await expect(
+      main.getByRole("button", { name: "Create account" }),
+    ).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("Unknown participation routes show the not-found page", async ({
+  page,
+}) => {
   requireInterceptedConfig();
   await blockEverythingElse(page);
-  await page.goto("/participate");
-  const main = page.getByRole("main");
-  await main.getByRole("link", { name: "Pet businesses", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveTitle("Pet businesses | ShelterPawtners");
-  await expect(main).toBeFocused();
-  await main.getByRole("link", { name: "Register a pet business" }).click();
-  await expect(page).toHaveURL(/\/register\?type=petbiz$/);
-  await expect(page.getByLabel("Email")).toBeVisible();
   await page.goto("/participate/unknown");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "That trail does not lead anywhere yet.",

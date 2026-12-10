@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import { Button, Card, Field } from "../design/ui";
+import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { ClaimEmailVerification } from "./ClaimEmailVerification";
 import type { DirectoryListing } from "./DirectoryListings";
@@ -26,9 +27,15 @@ const rejectionMessages: Record<string, string> = {
 export function DirectoryListingClaim({
   listing,
   userId,
+  returnPath,
+  existingClaimOnly = false,
+  shelterClaim = false,
 }: {
   listing: DirectoryListing;
   userId: string | null | undefined;
+  returnPath?: string;
+  existingClaimOnly?: boolean;
+  shelterClaim?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [claims, setClaims] = useState<Claim[] | "error">();
@@ -84,8 +91,9 @@ export function DirectoryListingClaim({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !userId || busy) return;
-    const fields = new FormData(event.currentTarget);
+    if (!supabase || !userId || busy || existingClaimOnly) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
     const role = String(fields.get("role")).trim();
     if (!role) return setError("Enter your role at this business.");
     setBusy(true);
@@ -107,6 +115,7 @@ export function DirectoryListingClaim({
           ? "Claim submitted for review."
           : "You already submitted this claim.",
       );
+      if (form.contains(document.activeElement)) heading.current?.focus();
     } catch {
       setError(fallback);
     } finally {
@@ -142,7 +151,8 @@ export function DirectoryListingClaim({
     claim: listing.listing_id,
     name: listing.display_name,
   });
-  const signIn = `/login?next=${encodeURIComponent(`/directory?${returnQuery}`)}`;
+  const signIn = `/login?next=${encodeURIComponent(returnPath ?? `/directory?${returnQuery}`)}`;
+  const organization = shelterClaim ? "organization" : "business";
   return (
     <Card
       as="section"
@@ -160,6 +170,15 @@ export function DirectoryListingClaim({
           <Button to={signIn} variant="secondary">
             Sign in to claim
           </Button>
+          {returnPath && (
+            <p>
+              Need an account?{" "}
+              <Link to="/register?type=guardian">
+                Create a free Guardian account
+              </Link>
+              , then return to this listing to claim it.
+            </p>
+          )}
         </>
       ) : claims === "error" ? (
         <>
@@ -210,20 +229,24 @@ export function DirectoryListingClaim({
             ? messages.approved
             : rejectionMessages.already_claimed}
         </p>
+      ) : existingClaimOnly ? (
+        <p role="status">A claim on this page is being reviewed.</p>
       ) : (
         <form className="dirClaimForm" onSubmit={submit}>
           {latest && !notice && <p>{messages[latest.status]}</p>}
           <p>
-            Tell us your role at this business. We’ll review your request before
-            granting access.
+            Tell us your role at this {organization}.{" "}
+            {shelterClaim
+              ? "A ShelterPawtners administrator will review your claim after email verification."
+              : "We’ll review your request before granting access."}
           </p>
-          <Field label="Your role at the business">
+          <Field label={`Your role at the ${organization}`}>
             <input name="role" required maxLength={120} />
           </Field>
           <Field label="Message (optional)">
             <textarea name="message" rows={3} maxLength={1000} />
           </Field>
-          <Button type="submit" variant="secondary" disabled={busy}>
+          <Button type="submit" variant="secondary" aria-disabled={busy}>
             {busy ? "Submitting…" : "Submit claim"}
           </Button>
         </form>

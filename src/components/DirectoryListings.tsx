@@ -4,6 +4,7 @@ import type { Database } from "../../supabase/types/database";
 import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import { supabase } from "../lib/supabase";
 import { DirectoryListingClaim } from "./DirectoryListingClaim";
+import { directoryListingPath } from "./DirectoryListingDetail";
 import "./directory-listings.css";
 
 export type DirectoryListing =
@@ -156,7 +157,11 @@ export function DirectoryListings() {
                     .join(", ");
                   return (
                     <Card as="li" key={listing.listing_id}>
-                      <h2>{listing.display_name}</h2>
+                      <h2>
+                        <Link to={directoryListingPath(listing.listing_id)}>
+                          {listing.display_name}
+                        </Link>
+                      </h2>
                       <p>
                         {[listing.category, place].filter(Boolean).join(" · ")}
                       </p>
