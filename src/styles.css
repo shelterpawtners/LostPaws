@@ -1775,3 +1775,164 @@ header .guardianAccountPanel {
   border-radius: 14px;
   background: #000;
 }
+
+/* Global chrome polish: header, nav, footer, buttons and focus.
+   Colours stay within the site-header contract (white on navy, teal accent
+   #8ce3d8 for hover/active). Active state uses an underline bar, not a colour
+   change, so link text keeps 7:1 contrast on the navy header. */
+header.siteHeader.u1Header {
+  box-shadow:
+    0 1px 0 #ffffff14,
+    0 10px 28px #07102047;
+}
+header.siteHeader .head {
+  gap: 20px;
+}
+header.siteHeader .brand {
+  flex: none;
+  gap: 12px;
+}
+header.siteHeader nav#primary-navigation > a:not(.btn),
+header.siteHeader nav#primary-navigation > .navGroup > summary {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 10px;
+}
+header.siteHeader nav#primary-navigation > a:not(.btn):hover,
+header.siteHeader nav#primary-navigation > .navGroup > summary:hover {
+  text-decoration-color: #8ce3d8;
+}
+header.siteHeader nav#primary-navigation > a[aria-current="page"]:not(.btn),
+header.siteHeader nav#primary-navigation > .navGroup[data-active] > summary {
+  text-decoration-color: #8ce3d8;
+}
+header.siteHeader .navGroupPanel a[aria-current="page"] {
+  background: #f4f2fb;
+  color: #5b21b6;
+  box-shadow: inset 3px 0 0 #5b21b6;
+}
+header.siteHeader .navGroupPanel a:hover {
+  color: #5b21b6;
+}
+header.siteHeader nav#primary-navigation > a.btn {
+  margin-inline-start: 4px;
+}
+header.siteHeader .menu {
+  border-radius: 10px;
+}
+header.siteHeader .menu:hover {
+  background: #ffffff14;
+}
+header.siteHeader .menu[aria-expanded="true"]:hover {
+  background: #fff2f0;
+}
+.btn:focus-visible,
+.btn.quiet:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.btn.quiet:not(:disabled):hover {
+  background: #eceff7;
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  header.siteHeader nav#primary-navigation > a:not(.btn),
+  header.siteHeader nav#primary-navigation > .navGroup > summary,
+  header.siteHeader .navGroupPanel a,
+  header.siteHeader .menu,
+  .btn,
+  .u1Footer .foot a {
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      text-decoration-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+}
+@media (max-width: 1023px) {
+  header.siteHeader nav#primary-navigation > a:not(.btn),
+  header.siteHeader nav#primary-navigation > .navGroup > summary {
+    text-underline-offset: 6px;
+  }
+  header.siteHeader nav#primary-navigation > a.btn {
+    margin: 8px 0 0;
+  }
+}
+
+/* Footer: brand column, clearer headings, and a bottom bar. */
+.u1Footer .foot {
+  row-gap: 28px;
+}
+.u1Footer .foot > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.footBrandName {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+.footBrandName .u1BrandTile {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffffff2e;
+}
+.footBrandName .u1BrandTile img {
+  width: 32px;
+  height: 32px;
+}
+.u1Footer .footBrand p {
+  max-width: 28ch;
+  margin-top: 10px;
+  color: #d5dbe7;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.u1Footer .footHeading {
+  margin-bottom: 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+}
+.u1Footer .foot a {
+  color: #e3e8f1;
+  font-size: 0.88rem;
+  text-underline-offset: 4px;
+}
+.footBottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff24;
+}
+.footBottom p {
+  margin: 0;
+  color: #d5dbe7;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+@media (max-width: 900px) and (min-width: 701px) {
+  .foot {
+    grid-template-columns: 1fr 1fr 1fr;
+    row-gap: 24px;
+  }
+  .foot > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .footBottom {
+    flex-direction: column;
+  }
+}

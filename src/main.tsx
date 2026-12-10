@@ -12,6 +12,7 @@ import {
   BrowserRouter,
   Link,
   Navigate,
+  NavLink,
   Route,
   Routes,
   useLocation,
@@ -276,12 +277,17 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 function useAuth() {
   return useContext(AuthContext);
 }
+const RAVE_GROUP_ROUTES = ["/rave", "/lostpaws", "/sevenstars", "/hero-vendor"];
 function Header() {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
   const base = import.meta.env.BASE_URL;
+  const raveGroupActive = RAVE_GROUP_ROUTES.some(
+    (route) =>
+      location.pathname === route || location.pathname.startsWith(`${route}/`),
+  );
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
   return (
     <header
@@ -332,24 +338,28 @@ function Header() {
           className={open ? "open" : ""}
           aria-label="Primary navigation"
         >
-          <Link to="/marketplace">Marketplace</Link>
-          <Link to="/store">Swag</Link>
-          <details className="navGroup" key={location.pathname}>
+          <NavLink to="/marketplace">Marketplace</NavLink>
+          <NavLink to="/store">Swag</NavLink>
+          <details
+            className="navGroup"
+            key={location.pathname}
+            data-active={raveGroupActive || undefined}
+          >
             <summary>RAVE Shelter</summary>
             <div className="navGroupPanel">
-              <Link to="/rave">RAVE Shelter mission</Link>
-              <Link to="/lostpaws">LostPaws</Link>
-              <Link to="/sevenstars">Seven Star Shelters</Link>
+              <NavLink to="/rave">RAVE Shelter mission</NavLink>
+              <NavLink to="/lostpaws">LostPaws</NavLink>
+              <NavLink to="/sevenstars">Seven Star Shelters</NavLink>
               <span className="navGroupDivider">For vendors</span>
-              <Link to="/hero-vendor">Hero Vendor program</Link>
+              <NavLink to="/hero-vendor">Hero Vendor program</NavLink>
             </div>
           </details>
-          <Link to="/events">Events</Link>
-          <Link to="/learn">Learn</Link>
+          <NavLink to="/events">Events</NavLink>
+          <NavLink to="/learn">Learn</NavLink>
           {session && !signingOut && <AdminQaNavLink />}
           {session && !signingOut ? (
             <>
-              <Link to="/dashboard">My dashboard</Link>
+              <NavLink to="/dashboard">My dashboard</NavLink>
               <GuardianAccountMenu
                 key={session.user.id}
                 session={session}
@@ -358,7 +368,7 @@ function Header() {
             </>
           ) : !loading && !signingOut ? (
             <>
-              <Link to="/register">Get started</Link>
+              <NavLink to="/register">Get started</NavLink>
               <Link className="btn u1Button u1ButtonSecondary" to="/login">
                 Sign in
               </Link>
@@ -379,8 +389,16 @@ function Footer({ hasDock }: { hasDock: boolean }) {
   return (
     <footer className="u1Footer" data-role-dock={hasDock || undefined}>
       <div className="shell foot">
-        <div>
-          <b>ShelterPawtners</b>
+        <div className="footBrand">
+          <span className="footBrandName">
+            <span className="u1BrandTile" aria-hidden="true">
+              <img
+                src={`${base}brand/ShelterPawtners/shelterpawtners.png`}
+                alt=""
+              />
+            </span>
+            <b>ShelterPawtners</b>
+          </span>
           <p>Care, savings, and community supporting shelter adoption.</p>
         </div>
         <div>
@@ -422,6 +440,13 @@ function Footer({ hasDock }: { hasDock: boolean }) {
           <Link to="/terms">Terms of service</Link>
           <Link to="/data-deletion">Data deletion</Link>
         </div>
+      </div>
+      <div className="shell footBottom">
+        <p>© {new Date().getFullYear()} ShelterPawtners</p>
+        <p>
+          Core platform access is free for pet guardians. Offers are subject to
+          availability and terms.
+        </p>
       </div>
     </footer>
   );
