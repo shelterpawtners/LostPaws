@@ -33,9 +33,13 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     "Run only with the disposable structured-offer configuration.",
   );
   test.slow();
-  const admin = client(fixtureKey!);
+  const fixtures = client(fixtureKey!);
+  const reviewer = client(publicKey!);
   const owner = client(publicKey!);
   const visitor = client(publicKey!);
+  const guardianClient = client(publicKey!);
+  const guardianEmail = "guardian-a@example.invalid";
+  const guardianPassword = "Demo-only-Guardian-A!";
   const suffix = randomUUID().slice(0, 8);
   const email = `offer-${suffix}@example.invalid`;
   const password = `LocalOffer${randomUUID()}!`;
@@ -44,35 +48,43 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   const originalTerms = "Book a grooming appointment before checkout.";
   const revisedTerms = "Book a grooming appointment at least a day ahead.";
   const petName = `Certified dog ${suffix}`;
-  const guardianId = "10000000-0000-0000-0000-000000000001";
-  const petId = randomUUID();
-  const { error: petError } = await admin.from("pets").insert({
-    id: petId,
-    created_by: guardianId,
-    name: petName,
-    species: "dog",
-    is_demo: false,
+  const guardianSignIn = await guardianClient.auth.signInWithPassword({
+    email: guardianEmail,
+    password: guardianPassword,
   });
+  expect(guardianSignIn.error).toBeNull();
+  const { data: petId, error: petError } = await guardianClient.rpc(
+    "save_guardian_onboarding_pet",
+    {
+      p_submission_id: randomUUID(),
+      p_name: petName,
+      p_species: "dog",
+    },
+  );
   expect(petError).toBeNull();
-  const { error: guardianshipError } = await admin
-    .from("guardianships")
-    .insert({
-      pet_id: petId,
-      guardian_id: guardianId,
-      relationship: "primary",
-      status: "active",
-    });
-  expect(guardianshipError).toBeNull();
-  const { error: verificationError } = await admin
-    .from("pet_adoption_records")
-    .insert({
-      pet_id: petId,
-      shelter_name: "Disposable fixture shelter",
-      first_verification_path: "administrator_evidence_review",
-      verified_at: new Date(Date.now() - 86_400_000).toISOString(),
-    });
-  expect(verificationError).toBeNull();
-  const createdUser = await admin.auth.admin.createUser({
+  if (!petId) throw new Error("Guardian onboarding did not return a pet ID.");
+  const evidence = await guardianClient
+    .rpc("submit_adoption_evidence", {
+      p_pet_id: petId,
+      p_shelter_name: "Disposable fixture shelter",
+      p_evidence_kind: "adoption_contract",
+    })
+    .single();
+  expect(evidence.error).toBeNull();
+  const reviewerSignIn = await reviewer.auth.signInWithPassword({
+    email: "platform-admin@example.invalid",
+    password: "Demo-only-Platform!",
+  });
+  expect(reviewerSignIn.error).toBeNull();
+  const verification = await reviewer
+    .rpc("review_adoption_evidence", {
+      p_evidence_review_id: evidence.data!.evidence_review_id,
+      p_decision: "verify",
+    })
+    .single();
+  expect(verification.error).toBeNull();
+  expect(verification.data?.review_status).toBe("verified");
+  const createdUser = await fixtures.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
@@ -104,7 +116,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   expect(organization.error).toBeNull();
   const orgId = organization.data!;
   const eventTitle = `Grooming fair ${suffix}`;
-  const event = await admin
+  const event = await fixtures
     .from("events")
     .insert({
       organization_id: orgId,
@@ -160,6 +172,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await page
     .getByRole("combobox", { name: "Market side" })
     .selectOption("pets");
+  await page.getByText("Organize items (optional)").click();
   await page
     .getByRole("combobox", { name: "Offer scope" })
     .selectOption("group");
@@ -192,6 +205,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
+  await page.getByRole("radio", { name: "No expiration" }).check();
   await page.getByRole("button", { name: "Save and preview" }).click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText(`Event: ${eventTitle}`)).toBeVisible();
@@ -218,7 +232,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   });
   expect(earlyPublish.error).toMatchObject({
     code: "23514",
-    details: expect.stringContaining("end_choice_missing"),
+    details: expect.stringContaining("merchant_terms_not_acknowledged"),
   });
 
   await expect(
@@ -339,12 +353,10 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     });
     const guardian = await guardianContext.newPage();
     await guardian.goto("/login?next=" + encodeURIComponent(offerPath));
-    await guardian
-      .getByLabel("Email address")
-      .fill("guardian-a@example.invalid");
+    await guardian.getByLabel("Email address").fill(guardianEmail);
     await guardian
       .getByLabel("Password", { exact: true })
-      .fill("Demo-only-Guardian-A!");
+      .fill(guardianPassword);
     await guardian
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
@@ -357,7 +369,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
       claimPanel.getByText(`${petName} · Certified benefit`, { exact: true }),
     ).toBeVisible();
     await expect(
-      claimPanel.getByText("Buy 3, get 2 free (Nail trim)", { exact: true }),
+      claimPanel.getByText("Buy 3, get 2 free (Nail trim)"),
     ).toBeVisible();
     await claimPanel.getByRole("button", { name: "Get my code" }).click();
     await expect(
@@ -389,7 +401,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     await expect(version).toContainText("Changed: Merchant terms");
     await expect(version.locator("time").first()).toHaveAttribute(
       "datetime",
-      /\\d{4}-\\d{2}-\\d{2}/,
+      /\d{4}-\d{2}-\d{2}/,
     );
 
     await guardian.goto(offerPath);
@@ -401,7 +413,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     await card.getByText("As claimed", { exact: true }).click();
     await expect(card.getByText(originalTerms, { exact: true })).toBeVisible();
     await expect(card.getByText(revisedTerms, { exact: true })).toHaveCount(0);
-    await expect(card.getByText("Certified", { exact: true })).toBeVisible();
+    await expect(card).toContainText("Certified tier");
 
     await page.goto("/redeem");
     await page.getByLabel("Manual redemption code").fill(code);

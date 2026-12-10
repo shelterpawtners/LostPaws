@@ -4,6 +4,8 @@
 // one implementation and its secrets here, with no schema change.
 // Plain TypeScript with injected env and fetch, so Deno and Vitest both run it.
 
+import { type FetchLike, sendResendEmail } from "./resend-email.ts";
+
 export type ClaimPinChannel = "email" | "sms" | "voice";
 
 export interface ClaimPinSendInput {
@@ -36,7 +38,7 @@ export interface ClaimPinProvider {
 }
 
 export type EnvGetter = (name: string) => string | undefined;
-export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+export type { FetchLike };
 
 export class ClaimPinConfigError extends Error {}
 
@@ -109,42 +111,13 @@ export class ResendClaimPinProvider implements ClaimPinProvider {
       };
     }
     const message = claimPinEmail(input.businessName, input.pin);
-    let response: Response;
-    try {
-      response = await this.options.fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.options.apiKey}`,
-          "Content-Type": "application/json",
-          // One send per issued PIN, even if the function is retried.
-          "Idempotency-Key": `claim-pin-${input.verificationId}-${input.expiresAt}`,
-        },
-        body: JSON.stringify({
-          from: this.options.from,
-          to: [input.destination],
-          subject: message.subject,
-          text: message.text,
-        }),
-      });
-    } catch {
-      return {
-        accepted: false,
-        providerRef: null,
-        errorCode: "transport_unavailable",
-      };
-    }
-    if (!response.ok) {
-      return {
-        accepted: false,
-        providerRef: null,
-        errorCode: `resend_${response.status}`,
-      };
-    }
-    const body = (await response.json().catch(() => ({}))) as { id?: unknown };
-    return {
-      accepted: true,
-      providerRef: typeof body.id === "string" ? body.id : null,
-    };
+    return sendResendEmail(this.options, {
+      to: input.destination,
+      subject: message.subject,
+      text: message.text,
+      // One send per issued PIN, even if the function is retried.
+      idempotencyKey: `claim-pin-${input.verificationId}-${input.expiresAt}`,
+    });
   }
 }
 

@@ -70,20 +70,13 @@ import {
 import "./styles.css";
 import "./components/guardian-forms.css";
 import "./site-header.css";
-import { PartnerDirectory } from "./components/PartnerDirectory";
 import { selectedOrgStorageKey } from "./lib/organization-selection";
-import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
-import { BusinessCatalog } from "./components/BusinessCatalog";
 import { businessCatalogPath } from "./lib/business-catalog";
-import { StructuredOffers } from "./components/StructuredOffers";
 import { structuredOfferPath } from "./lib/structured-offer";
-import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
-import { OfferMarketplace } from "./components/OfferMarketplace";
 import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
-import { ConnectedEcosystem } from "./components/ConnectedEcosystem";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
@@ -91,36 +84,15 @@ import {
 } from "./components/MobileRoleNavigation";
 import "./components/u1-shell.css";
 import "./desktop-layout.css";
-import { LearnHub } from "./components/learn/LearnHub";
-import { LearnArticlePage } from "./components/learn/LearnArticlePage";
-import { FaqPage } from "./components/learn/FaqPage";
-import { SavingsExplorer } from "./components/learn/SavingsExplorer";
-import { AdoptionSavingsCalculator } from "./components/AdoptionSavingsCalculator";
-import { HeroVendorProgram } from "./components/learn/HeroVendorProgram";
-import { RedemptionFlow } from "./components/RedemptionFlow";
-import { GuardianProfileLite } from "./components/GuardianProfileLite";
 import { AccountSectionNav } from "./components/AccountSectionNav";
-import { GuardianPetPassport } from "./components/GuardianPetPassport";
-import { GuardianshipInvitation } from "./components/passport-lifecycle/GuardianshipInvitation";
-import { AdminPetReviews } from "./components/passport-lifecycle/AdminPetReviews";
 import {
   invitationPath,
   invitationToken,
 } from "./lib/guardianship-invitation-link";
-import { SupportPage } from "./components/SupportPage";
-import { ParticipationPages } from "./components/ParticipationPages";
-import { EventsPage } from "./components/events/EventsPage";
-import { EventDetailPage } from "./components/events/EventDetailPage";
-import { RoyalOakPages } from "./components/RoyalOakPages";
 import { EventAttendancePrompt } from "./components/events/EventAttendancePrompt";
-import { StorePage } from "./components/store/StorePage";
-import { StoreProductDetail } from "./components/store/StoreProductDetail";
 import { RouteFocus } from "./components/RouteFocus";
 import { BackToTop } from "./components/BackToTop";
 import { LoadingState } from "./components/LoadingState";
-import { AdoptionVerificationResponder } from "./components/AdoptionVerificationResponder";
-import { RaveShelterMission } from "./components/RaveShelterMission";
-import { SevenStarSheltersPage } from "./components/SevenStarSheltersPage";
 import { NotFoundPage } from "./components/NotFoundPage";
 import {
   AdminQaMode,
@@ -130,6 +102,111 @@ import {
 import { BrandLockup, Button, Field } from "./design/ui";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
+import { lazyPage } from "./lib/lazy-page";
+
+// Route pages load on demand (CB19). Home and the shell stay in the entry chunk.
+const PartnerDirectory = lazyPage(() =>
+  import("./components/PartnerDirectory").then((m) => m.PartnerDirectory),
+);
+const PartnerProfileEditor = lazyPage(() =>
+  import("./components/PartnerProfileEditor").then(
+    (m) => m.PartnerProfileEditor,
+  ),
+);
+const BusinessCatalog = lazyPage(() =>
+  import("./components/BusinessCatalog").then((m) => m.BusinessCatalog),
+);
+const StructuredOffers = lazyPage(() =>
+  import("./components/StructuredOffers").then((m) => m.StructuredOffers),
+);
+const PublicPartnerProfile = lazyPage(() =>
+  import("./components/PublicPartnerProfile").then(
+    (m) => m.PublicPartnerProfile,
+  ),
+);
+const OfferMarketplace = lazyPage(() =>
+  import("./components/OfferMarketplace").then((m) => m.OfferMarketplace),
+);
+const ConnectedEcosystem = lazyPage(() =>
+  import("./components/ConnectedEcosystem").then((m) => m.ConnectedEcosystem),
+);
+const LearnHub = lazyPage(() =>
+  import("./components/learn/LearnHub").then((m) => m.LearnHub),
+);
+const LearnArticlePage = lazyPage(() =>
+  import("./components/learn/LearnArticlePage").then((m) => m.LearnArticlePage),
+);
+const FaqPage = lazyPage(() =>
+  import("./components/learn/FaqPage").then((m) => m.FaqPage),
+);
+const SavingsExplorer = lazyPage(() =>
+  import("./components/learn/SavingsExplorer").then((m) => m.SavingsExplorer),
+);
+const AdoptionSavingsCalculator = lazyPage(() =>
+  import("./components/AdoptionSavingsCalculator").then(
+    (m) => m.AdoptionSavingsCalculator,
+  ),
+);
+const HeroVendorProgram = lazyPage(() =>
+  import("./components/learn/HeroVendorProgram").then(
+    (m) => m.HeroVendorProgram,
+  ),
+);
+const RedemptionFlow = lazyPage(() =>
+  import("./components/RedemptionFlow").then((m) => m.RedemptionFlow),
+);
+const GuardianProfileLite = lazyPage(() =>
+  import("./components/GuardianProfileLite").then((m) => m.GuardianProfileLite),
+);
+const GuardianPetPassport = lazyPage(() =>
+  import("./components/GuardianPetPassport").then((m) => m.GuardianPetPassport),
+);
+const GuardianshipInvitation = lazyPage(() =>
+  import("./components/passport-lifecycle/GuardianshipInvitation").then(
+    (m) => m.GuardianshipInvitation,
+  ),
+);
+const AdminPetReviews = lazyPage(() =>
+  import("./components/passport-lifecycle/AdminPetReviews").then(
+    (m) => m.AdminPetReviews,
+  ),
+);
+const SupportPage = lazyPage(() =>
+  import("./components/SupportPage").then((m) => m.SupportPage),
+);
+const ParticipationPages = lazyPage(() =>
+  import("./components/ParticipationPages").then((m) => m.ParticipationPages),
+);
+const EventsPage = lazyPage(() =>
+  import("./components/events/EventsPage").then((m) => m.EventsPage),
+);
+const EventDetailPage = lazyPage(() =>
+  import("./components/events/EventDetailPage").then((m) => m.EventDetailPage),
+);
+const RoyalOakPages = lazyPage(() =>
+  import("./components/RoyalOakPages").then((m) => m.RoyalOakPages),
+);
+const StorePage = lazyPage(() =>
+  import("./components/store/StorePage").then((m) => m.StorePage),
+);
+const StoreProductDetail = lazyPage(() =>
+  import("./components/store/StoreProductDetail").then(
+    (m) => m.StoreProductDetail,
+  ),
+);
+const AdoptionVerificationResponder = lazyPage(() =>
+  import("./components/AdoptionVerificationResponder").then(
+    (m) => m.AdoptionVerificationResponder,
+  ),
+);
+const RaveShelterMission = lazyPage(() =>
+  import("./components/RaveShelterMission").then((m) => m.RaveShelterMission),
+);
+const SevenStarSheltersPage = lazyPage(() =>
+  import("./components/SevenStarSheltersPage").then(
+    (m) => m.SevenStarSheltersPage,
+  ),
+);
 type Kind = "guardian" | "shelter" | "petbiz" | "rave_vendor";
 const choices: { kind: Kind; title: string; copy: string }[] = [
   {
