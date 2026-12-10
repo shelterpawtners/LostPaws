@@ -5,7 +5,7 @@
 -- platform admin 10..05, business owner 10..06, second shelter member 10..07.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(87);
+select plan(89);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -59,7 +59,7 @@ begin
   return n;
 end $$;
 create function pg_temp.sent(p_k text) returns boolean language sql as $$
-  select public.complete_adoption_activation_delivery(delivery, lease, true) from t_tok where k = p_k $$;
+  select public.complete_adoption_activation_delivery(delivery, lease, true) = 'sent' from t_tok where k = p_k $$;
 grant execute on all functions in schema pg_temp to authenticated, anon, service_role;
 
 -- Offer for the IF-05 preview (certified only).
@@ -171,16 +171,18 @@ select set_config('request.jwt.claim.role', 'service_role', true);
 select is(pg_temp.claim_all('-bad'), 1, 'the mailer claims the due invitation');
 select is((select count(*)::integer from public.claim_adoption_activation_deliveries(50, 300) where activation_id = pg_temp.id('a1')), 0,
   'a leased delivery is not claimed twice');
-select ok((select public.complete_adoption_activation_delivery(delivery, lease, false, 'transport_timeout') from t_tok where k = 'a1-bad'),
-  'the mailer reports a failure');
-select throws_ok($$select public.complete_adoption_activation_delivery(gen_random_uuid(), gen_random_uuid(), false, 'smtp said no')$$,
-  '22023', null, 'only allow-listed error codes are recorded');
+select is((select public.complete_adoption_activation_delivery(delivery, lease, false, 'Provider Said: No!') from t_tok where k = 'a1-bad'),
+  'retry_scheduled', 'a reported failure releases the lease for retry');
+select is(public.complete_adoption_activation_delivery(gen_random_uuid(), gen_random_uuid(), false, null),
+  'stale_lease', 'an unknown or stale lease changes nothing');
 select is(pg_temp.claim_all(''), 1, 'a failed delivery is claimed again, with a new token');
 select ok(pg_temp.sent('a1'), 'the mailer marks it sent');
 select ok(not pg_temp.sent('a1'), 'a delivery is marked sent once');
 reset role;
 select ok((select t.revoked_at is not null from private.secure_tokens t
            where t.token_digest = private.cl07_token_digest(pg_temp.tok('a1-bad'))), 'the failed attempt''s token is revoked');
+select ok((select count(*) = 1 from private.audit_events e where e.target_id = pg_temp.id('a1')
+           and e.context ->> 'error_code' = 'transport_failed'), 'an unsafe provider error code is kept only as transport_failed');
 select ok((select count(*) = 0 from private.secure_tokens t where t.token_digest in (pg_temp.tok('a1'), pg_temp.tok('a1-bad'))),
   'raw tokens are never stored, only their digests');
 select ok((select invited_at is not null and expires_at between now() + interval '29 days 23 hours' and now() + interval '30 days 1 minute'
@@ -313,6 +315,20 @@ select is((select status || '/' || changed from public.withdraw_adoption_activat
   'withdrawn/true', 'the shelter withdraws an invitation');
 select pg_temp.as_user('01');
 select is((select result from public.accept_adoption_activation(pg_temp.tok('wd'))), 'unavailable', 'a withdrawn invitation cannot be accepted');
+-- Withdrawn while the mailer holds the lease.
+select pg_temp.as_user('04');
+insert into t_ids select 'leased', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001', pg_temp.payload('ADOPT-11'));
+select public.send_adoption_activation(pg_temp.id('leased'));
+set local role service_role;
+select pg_temp.claim_all('');
+set local role authenticated;
+select pg_temp.as_user('04');
+select public.withdraw_adoption_activation(pg_temp.id('leased'), 'Adopter asked us not to');
+set constraints all immediate;
+set local role service_role;
+select is((select public.complete_adoption_activation_delivery(delivery, lease, true) from t_tok where k = 'leased'),
+  'state_changed', 'a delivery completed after a withdrawal reports state_changed');
+set local role authenticated;
 reset role;
 update private.adoption_activations set expires_at = now() - interval '1 minute' where id = pg_temp.id('exp');
 set local role authenticated;

@@ -7115,13 +7115,13 @@ export type Database = {
           attempt_count: number
           delivery_id: string
           delivery_kind: string
-          expires_at: string
           invitation_token: string
           is_demo: boolean
           lease_token: string
           pet_name: string
           shelter_name: string
           species: string
+          token_expires_at: string
         }[]
       }
       claim_evidence_for_review: {
@@ -7243,12 +7243,12 @@ export type Database = {
       }
       complete_adoption_activation_delivery: {
         Args: {
+          p_delivered: boolean
           p_delivery_id: string
-          p_delivery_succeeded: boolean
           p_error_code?: string
           p_lease_token: string
         }
-        Returns: boolean
+        Returns: string
       }
       complete_support_delivery_candidate: {
         Args: {

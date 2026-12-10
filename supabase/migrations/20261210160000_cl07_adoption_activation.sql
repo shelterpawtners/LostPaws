@@ -150,8 +150,7 @@ create table private.adoption_activation_deliveries (
   lease_expires_at timestamptz,
   attempt_count integer not null default 0 check (attempt_count >= 0),
   last_attempt_at timestamptz,
-  last_error_code text check (last_error_code is null or last_error_code in
-    ('transport_unavailable', 'transport_rejected', 'transport_timeout', 'transport_failed')),
+  last_error_code text check (last_error_code is null or last_error_code ~ '^[a-z0-9_]{1,40}$'),
   sent_at timestamptz,
   created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default clock_timestamp(),
@@ -294,7 +293,7 @@ begin
   where t.purpose = 'adoption_activation' and t.target_id = p_activation_id
     and t.used_at is null and t.revoked_at is null;
   update private.adoption_activation_deliveries d
-  set status = 'cancelled', lease_token = null, lease_expires_at = null
+  set status = 'cancelled', lease_expires_at = null
   where d.activation_id = p_activation_id and d.status = 'pending';
 end $$;
 
@@ -886,17 +885,18 @@ end $$;
 -------------------------------------------------------------------------------
 -- 7. Delivery (service role only; the mailer Edge Function)
 -------------------------------------------------------------------------------
--- Same lease contract as claim_support_delivery_candidates: bounded, leased,
--- retryable. A fresh single-use token is minted for each claim and returned
--- once, raw, for the email link; only its digest is stored. Demo rows are
--- returned with is_demo so the mailer never sends them to a real provider.
+-- Same lease contract as J1's claim_adoption_verification_outreach (#484):
+-- bounded (limits clamped, not refused), leased, retryable. A fresh
+-- single-use token is minted for each claim and returned once, raw, for the
+-- email link; only its digest is stored. Demo rows are returned with is_demo
+-- so the mailer never sends them to a real provider.
 create function public.claim_adoption_activation_deliveries(
   p_limit integer default 25,
   p_lease_seconds integer default 300
 )
 returns table(delivery_id uuid, lease_token uuid, delivery_kind text, activation_id uuid,
               adopter_email text, adopter_name text, shelter_name text, pet_name text, species text,
-              adoption_date date, invitation_token text, expires_at timestamptz, attempt_count integer, is_demo boolean)
+              adoption_date date, invitation_token text, token_expires_at timestamptz, attempt_count integer, is_demo boolean)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -905,13 +905,9 @@ declare
   v_token uuid;
   v_lease uuid;
   v_expires timestamptz;
+  v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 100);
+  v_lease_for interval := make_interval(secs => least(greatest(coalesce(p_lease_seconds, 300), 60), 3600));
 begin
-  if p_limit is null or p_limit < 1 or p_limit > 50 then
-    raise exception 'p_limit must be between 1 and 50' using errcode = '22023';
-  end if;
-  if p_lease_seconds is null or p_lease_seconds < 60 or p_lease_seconds > 900 then
-    raise exception 'p_lease_seconds must be between 60 and 900' using errcode = '22023';
-  end if;
 
   for v_row in
     select d.id as delivery_id, d.delivery_kind, d.attempt_count, a.id as activation_id, a.adopter_email,
@@ -929,7 +925,7 @@ begin
                       where i.activation_id = a.id and i.delivery_kind = 'invitation' and i.status = 'sent'))
       and o.status = 'active'
     order by d.created_at, d.id
-    limit p_limit
+    limit v_limit
     for update of d skip locked
   loop
     v_raw := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
@@ -939,7 +935,7 @@ begin
     values ('adoption_activation', private.cl07_token_digest(v_raw), 'adoption_activation', v_row.activation_id, v_expires)
     returning id into v_token;
     update private.adoption_activation_deliveries d
-    set lease_token = v_lease, lease_expires_at = now() + make_interval(secs => p_lease_seconds),
+    set lease_token = v_lease, lease_expires_at = now() + v_lease_for,
         attempt_count = d.attempt_count + 1, last_attempt_at = now(), last_error_code = null, token_id = v_token
     where d.id = v_row.delivery_id;
     update private.adoption_activations a set token_id = v_token where a.id = v_row.activation_id;
@@ -947,47 +943,55 @@ begin
     delivery_id := v_row.delivery_id; lease_token := v_lease; delivery_kind := v_row.delivery_kind;
     activation_id := v_row.activation_id; adopter_email := v_row.adopter_email; adopter_name := v_row.adopter_name;
     shelter_name := v_row.public_name; pet_name := v_row.pet_name; species := v_row.species;
-    adoption_date := v_row.adoption_date; invitation_token := v_raw; expires_at := v_expires;
+    adoption_date := v_row.adoption_date; invitation_token := v_raw; token_expires_at := v_expires;
     attempt_count := v_row.attempt_count + 1; is_demo := v_row.is_demo;
     return next;
   end loop;
 end $$;
 
--- Sent / failed marker. Same arguments and error codes as
--- complete_support_delivery_candidate. A failure revokes that attempt's token
--- and releases the lease for retry; after five attempts the delivery is
--- marked failed and the shelter may queue it again.
+-- Sent / failed marker, same arguments and outcome vocabulary as J1's
+-- complete_adoption_verification_outreach (#484). Returns sent |
+-- retry_scheduled | delivery_failed | state_changed | stale_lease. An error
+-- code is kept only if it matches ^[a-z0-9_]{1,40}$, else transport_failed.
+-- A failure revokes that attempt's token and releases the lease; after five
+-- attempts the delivery is failed and the shelter may queue it again.
 create function public.complete_adoption_activation_delivery(
   p_delivery_id uuid,
   p_lease_token uuid,
-  p_delivery_succeeded boolean,
+  p_delivered boolean,
   p_error_code text default null
-) returns boolean
+) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   v_d private.adoption_activation_deliveries;
+  v_delivered boolean := coalesce(p_delivered, false);
+  v_error text := case
+    when coalesce(p_delivered, false) then null
+    when p_error_code ~ '^[a-z0-9_]{1,40}$' then p_error_code
+    else 'transport_failed'
+  end;
+  v_outcome text;
 begin
-  if p_delivery_succeeded is null then
-    raise exception 'p_delivery_succeeded is required' using errcode = '22023';
+  if p_delivery_id is null or p_lease_token is null then
+    raise exception 'Delivery and lease are required' using errcode = '22023';
   end if;
-  if p_delivery_succeeded and p_error_code is not null then
-    raise exception 'successful delivery cannot include an error code' using errcode = '22023';
+  select d.* into v_d from private.adoption_activation_deliveries d where d.id = p_delivery_id for update;
+  if v_d.id is null or v_d.lease_token is distinct from p_lease_token then
+    return 'stale_lease';
   end if;
-  if not p_delivery_succeeded and (p_error_code is null or p_error_code not in
-      ('transport_unavailable', 'transport_rejected', 'transport_timeout', 'transport_failed')) then
-    raise exception 'failed delivery requires a safe error code' using errcode = '22023';
+  if v_d.status <> 'pending' then
+    -- Withdrawn, accepted, declined or expired while the mailer held the lease.
+    update private.adoption_activation_deliveries d set lease_token = null where d.id = v_d.id;
+    if not v_delivered then
+      update private.secure_tokens t set revoked_at = clock_timestamp()
+      where t.id = v_d.token_id and t.used_at is null and t.revoked_at is null;
+    end if;
+    return 'state_changed';
   end if;
 
-  select d.* into v_d from private.adoption_activation_deliveries d
-  where d.id = p_delivery_id and d.lease_token = p_lease_token and d.status = 'pending'
-  for update;
-  if v_d.id is null then
-    return false;
-  end if;
-
-  if p_delivery_succeeded then
+  if v_delivered then
     update private.adoption_activation_deliveries d
-    set status = 'sent', sent_at = now(), lease_token = null, lease_expires_at = null
+    set status = 'sent', sent_at = now(), lease_token = null, lease_expires_at = null, last_error_code = null
     where d.id = v_d.id;
     if v_d.delivery_kind = 'invitation' then
       update private.adoption_activations a
@@ -998,19 +1002,22 @@ begin
       update private.adoption_activations a set reminder_sent_at = coalesce(a.reminder_sent_at, now())
       where a.id = v_d.activation_id;
     end if;
-    perform private.cl07_audit(null, 'adoption_activation.' || v_d.delivery_kind || '_sent', v_d.activation_id,
-                               'success', '{}'::jsonb);
+    v_outcome := 'sent';
   else
+    -- The link never reached anyone: retire it.
     update private.secure_tokens t set revoked_at = clock_timestamp()
     where t.id = v_d.token_id and t.used_at is null and t.revoked_at is null;
+    v_outcome := case when v_d.attempt_count >= private.cl07_max_delivery_attempts() then 'delivery_failed'
+                      else 'retry_scheduled' end;
     update private.adoption_activation_deliveries d
-    set status = case when d.attempt_count >= private.cl07_max_delivery_attempts() then 'failed' else 'pending' end,
-        lease_token = null, lease_expires_at = now(), last_error_code = p_error_code
+    set status = case when v_outcome = 'delivery_failed' then 'failed' else 'pending' end,
+        lease_token = null, lease_expires_at = now(), last_error_code = v_error
     where d.id = v_d.id;
-    perform private.cl07_audit(null, 'adoption_activation.' || v_d.delivery_kind || '_failed', v_d.activation_id,
-                               'failure', jsonb_build_object('error_code', p_error_code, 'attempt', v_d.attempt_count));
   end if;
-  return true;
+  perform private.cl07_audit(null, 'adoption_activation.' || v_d.delivery_kind || '_delivery', v_d.activation_id,
+    case when v_delivered then 'success' else 'failure' end,
+    jsonb_strip_nulls(jsonb_build_object('outcome', v_outcome, 'error_code', v_error, 'attempt', v_d.attempt_count)));
+  return v_outcome;
 end $$;
 
 -------------------------------------------------------------------------------
@@ -1110,4 +1117,4 @@ grant execute on function public.complete_adoption_activation_delivery(uuid, uui
 comment on function public.claim_adoption_activation_deliveries(integer, integer) is
   'Service-role-only claim for CL-07 invitation and reminder emails. Leased, bounded, retryable. Returns the adopter''s email and a raw single-use token once; only the digest is stored.';
 comment on function public.complete_adoption_activation_delivery(uuid, uuid, boolean, text) is
-  'Service-role-only sent/failed marker for a claimed CL-07 delivery. Failure records only an allow-listed error code and revokes that attempt''s token.';
+  'Service-role-only sent/failed marker for a claimed CL-07 delivery (same shape as complete_adoption_verification_outreach). Returns the outcome; a failure keeps only a safe error code and revokes that attempt''s token.';
