@@ -271,11 +271,18 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
 
 test("a claimant can submit, retry a private attachment and withdraw", async ({
   page,
-}) => {
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   let status = "";
   let storagePath = "";
   let uploads = 0;
   let attachments = 0;
+  let submissions = 0;
+  let releaseFirstSubmission: () => void = () => {};
+  const firstSubmission = new Promise<void>((resolve) => {
+    releaseFirstSubmission = resolve;
+  });
   await mockBackend(page, async (route, routePath, method) => {
     const endpoint = routePath.split("/").at(-1);
     if (endpoint === "public_directory_listings") {
@@ -295,11 +302,17 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
         { state: "none", request_status: "pending", reason_messages: [] },
       ]);
     } else if (endpoint === "submit_organization_claim") {
+      submissions++;
       expect(route.request().postDataJSON()).toEqual({
         p_listing_id: listingId,
         p_role_title: "Manager",
         p_message: "I manage this location.",
       });
+      if (submissions === 1) {
+        await firstSubmission;
+        await json(route, { message: "Try again" }, 503);
+        return true;
+      }
       status = "pending";
       await json(route, [{ request_id: requestId, changed: true }]);
     } else if (
@@ -336,9 +349,33 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
   await page.getByRole("button", { name: "Search listings" }).click();
   await page.getByRole("button", { name: "Claim Fern Pet Services" }).click();
   await page.getByLabel("Your role at the business").fill("Manager");
-  await page.getByLabel("Message (optional)").fill("I manage this location.");
-  await page.getByRole("button", { name: "Submit claim" }).click();
+  const message = page.getByLabel("Message (optional)");
+  await message.fill("I manage this location.");
+  await message.press("Tab");
+  const submit = page.getByRole("button", { name: "Submit claim" });
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
+  try {
+    const submitting = page.getByRole("button", { name: "Submitting…" });
+    await expect(submitting).toBeDisabled();
+    await expect(submitting).toBeFocused();
+    await expect(submitting).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await page.screenshot({ path: info.outputPath("claim-submitting.png") });
+    expect(submissions).toBe(1);
+  } finally {
+    releaseFirstSubmission();
+  }
+  await expect(
+    page.getByText("Your claim could not be submitted. Try again."),
+  ).toBeVisible();
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByText("Claim submitted for review.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Claim Fern Pet Services" }),
+  ).toBeFocused();
+  expect(submissions).toBe(2);
   await page
     .getByText("Add private evidence (optional)", { exact: true })
     .click();

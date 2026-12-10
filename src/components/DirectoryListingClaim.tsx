@@ -92,7 +92,8 @@ export function DirectoryListingClaim({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !userId || busy || existingClaimOnly) return;
-    const fields = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const fields = new FormData(form);
     const role = String(fields.get("role")).trim();
     if (!role) return setError("Enter your role at this business.");
     setBusy(true);
@@ -114,6 +115,7 @@ export function DirectoryListingClaim({
           ? "Claim submitted for review."
           : "You already submitted this claim.",
       );
+      if (form.contains(document.activeElement)) heading.current?.focus();
     } catch {
       setError(fallback);
     } finally {
@@ -244,7 +246,7 @@ export function DirectoryListingClaim({
           <Field label="Message (optional)">
             <textarea name="message" rows={3} maxLength={1000} />
           </Field>
-          <Button type="submit" variant="secondary" disabled={busy}>
+          <Button type="submit" variant="secondary" aria-disabled={busy}>
             {busy ? "Submitting…" : "Submit claim"}
           </Button>
         </form>
