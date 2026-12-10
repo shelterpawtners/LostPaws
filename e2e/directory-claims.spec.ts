@@ -22,11 +22,187 @@ const listing = {
   is_participating: false,
 };
 const path = "/directory?browse=listings";
+const detailPath = `${path}&listing=${listingId}`;
+const shelter = {
+  ...listing,
+  display_name: "Fern Animal Shelter",
+  category: "Animal welfare",
+  organization_type_code: "shelter",
+  street_address_1: "10 Sample Road",
+  postal_code: "48067",
+  website_url: "https://shelter.example.invalid/",
+  public_email: "hello@shelter.example.invalid",
+  source_reference: "https://shelter.example.invalid/about",
+  source_observed_at: "2026-12-09T00:00:00Z",
+};
 
 test.beforeEach(async ({ page }) => {
   requireInterceptedConfig();
   resetBlocked();
   await blockEverythingElse(page);
+});
+
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`public shelter listing and claim entry at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockBackend(
+      page,
+      async (route, routePath) => {
+        switch (routePath) {
+          case "/rest/v1/rpc/public_directory_listings":
+            await json(route, [shelter]);
+            return true;
+          case "/rest/v1/rpc/public_directory_listing":
+            expect(route.request().postDataJSON()).toEqual({
+              p_listing_id: listingId,
+            });
+            await json(route, [shelter]);
+            return true;
+          case "/rest/v1/organization_access_requests":
+            await json(route, []);
+            return true;
+          default:
+            return false;
+        }
+      },
+      { mockPasswordSignIn: true },
+    );
+    await page.goto(path);
+    await page
+      .getByRole("link", { name: shelter.display_name, exact: true })
+      .click();
+    await expect(page).toHaveURL(detailPath);
+    await expect(
+      page.getByRole("heading", { name: shelter.display_name, level: 1 }),
+    ).toBeFocused();
+    const detail = page.locator(".dirListingDetail");
+    await expect(detail).toContainText(
+      "This page was prepared by ShelterPawtners from information this organization publishes. It has not been claimed yet.",
+    );
+    await expect(detail).toContainText("10 Sample Road");
+    await expect(detail).toContainText("December 9, 2026");
+    await expect(
+      detail.getByRole("link", { name: "Source information" }),
+    ).toHaveAttribute("href", shelter.source_reference);
+    await expect(
+      detail.getByRole("link", { name: "Contact us" }),
+    ).toHaveAttribute("href", "/support");
+    await expect(detail).not.toContainText(
+      /\b(partner|member|joined|participating|certified|verified|approved|endorsed)\b/i,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath("claimable-listing.png"),
+      fullPage: true,
+    });
+    const claim = detail.getByRole("link", {
+      name: "Is this your organization? Claim this page",
+    });
+    await claim.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      detail.getByRole("heading", { name: `Claim ${shelter.display_name}` }),
+    ).toBeFocused();
+
+    if (width === 390) {
+      await detail.getByRole("link", { name: "Sign in to claim" }).click();
+      await page
+        .getByLabel("Email address", { exact: true })
+        .fill("owner@example.invalid");
+      await page.getByLabel(/^Password/).fill("synthetic-password");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(page).toHaveURL(`${detailPath}&claim=${listingId}`);
+      await expect(
+        detail.getByLabel("Your role at the organization"),
+      ).toBeVisible();
+      await expect(detail).toContainText(
+        "A ShelterPawtners administrator will review your claim after email verification.",
+      );
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
+test("a pending public listing offers correction and a hidden listing is not found", async ({
+  page,
+}) => {
+  let visible = true;
+  await mockBackend(page, async (route, routePath) => {
+    if (!routePath.endsWith("/public_directory_listing")) return false;
+    await json(
+      route,
+      visible ? [{ ...shelter, listing_status: "claim_pending" }] : [],
+    );
+    return true;
+  });
+  await page.goto(detailPath);
+  await expect(
+    page.getByText("A claim on this page is being reviewed."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", {
+      name: "Is this your organization? Claim this page",
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".dirListingDetail").getByRole("link", { name: "Contact us" }),
+  ).toBeVisible();
+  visible = false;
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      name: "That trail does not lead anywhere yet.",
+    }),
+  ).toBeVisible();
+  expect(blocked).toEqual([]);
+});
+
+test("only an active manager sees the claimed listing's management link", async ({
+  page,
+}) => {
+  const organizationId = "20000000-0000-4000-8000-000000000012";
+  let hasMembership = true;
+  await mockBackend(page, async (route, routePath) => {
+    if (routePath.endsWith("/public_directory_listing")) {
+      await json(route, [
+        {
+          ...shelter,
+          listing_status: "claimed",
+          organization_id: organizationId,
+        },
+      ]);
+    } else if (routePath.endsWith("/organization_memberships")) {
+      const filters = new URL(route.request().url()).searchParams;
+      expect(filters.get("user_id")).toBe(`eq.${userId}`);
+      expect(filters.get("status")).toBe("eq.active");
+      expect(filters.get("organization_id")).toBe(`eq.${organizationId}`);
+      await json(route, hasMembership ? [{ role: "owner" }] : []);
+    } else {
+      return false;
+    }
+    return true;
+  });
+  await page.goto(detailPath);
+  const management = page.getByRole("link", { name: "Manage this page" });
+  await expect(management).toHaveAttribute(
+    "href",
+    `/business?organization=${organizationId}`,
+  );
+  hasMembership = false;
+  await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().includes("/organization_memberships"),
+    ),
+    page.reload(),
+  ]);
+  await expect(management).toHaveCount(0);
+  expect(blocked).toEqual([]);
 });
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
