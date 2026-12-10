@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { PartnerGivingPanel } from "./giving/PartnerGivingPanel";
 import type { Session } from "@supabase/supabase-js";
 import type { Database } from "../../supabase/types/database";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { businessCatalogPath } from "../lib/business-catalog";
 import { supabase as db } from "../lib/supabase";
 import {
@@ -127,10 +127,24 @@ const LOGO_TYPES: Record<string, string> = {
 };
 
 export function PartnerProfileEditor({ session }: { session: Session | null }) {
-  return <PartnerProfileForm key={session?.user.id} session={session} />;
+  const [params] = useSearchParams();
+  const requestedOrgId = params.get("organization");
+  return (
+    <PartnerProfileForm
+      key={`${session?.user.id}:${requestedOrgId}`}
+      session={session}
+      requestedOrgId={requestedOrgId}
+    />
+  );
 }
 
-function PartnerProfileForm({ session }: { session: Session | null }) {
+function PartnerProfileForm({
+  session,
+  requestedOrgId,
+}: {
+  session: Session | null;
+  requestedOrgId: string | null;
+}) {
   // Shared with OfferManager so a vendor with more than one organization
   // sees the same one selected on both /business and /partner/offers.
   const selectionKey = session ? selectedOrgStorageKey(session.user.id) : "";
@@ -232,9 +246,12 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
         const storedOrgId = selectionKey
           ? localStorage.getItem(selectionKey)
           : null;
-        const selectedOrgId = next.some((org) => org.id === storedOrgId)
-          ? storedOrgId || ""
-          : next[0]?.id || "";
+        const selectedOrgId =
+          [requestedOrgId, storedOrgId].find((candidate) =>
+            next.some((org) => org.id === candidate),
+          ) ??
+          next[0]?.id ??
+          "";
         setOrgs(next);
         setId(selectedOrgId);
         setCategories((c.data || []) as any);
@@ -254,7 +271,7 @@ function PartnerProfileForm({ session }: { session: Session | null }) {
     return () => {
       cancelled = true;
     };
-  }, [selectionKey, setupAttempt, userId]);
+  }, [requestedOrgId, selectionKey, setupAttempt, userId]);
   useEffect(() => {
     if (!selectionKey || !id) return;
     localStorage.setItem(selectionKey, id);

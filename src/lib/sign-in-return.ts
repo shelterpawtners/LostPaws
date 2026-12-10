@@ -14,6 +14,13 @@ export function signInReturnPath(next: string | null, hash = ""): string {
     const query = new URLSearchParams(next.slice("/directory?".length));
     const claim = query.get("claim") ?? "";
     const name = query.get("name") ?? "";
+    if (
+      query.get("browse") === "listings" &&
+      listingId.test(claim) &&
+      query.get("listing") === claim
+    ) {
+      return `/directory?${new URLSearchParams({ browse: "listings", listing: claim, claim })}`;
+    }
     if (query.get("browse") === "listings" && listingId.test(claim) && name) {
       return `/directory?${new URLSearchParams({ browse: "listings", claim, name })}`;
     }

@@ -190,6 +190,6 @@ test("Directory tiles and rows display the logo or initials", async ({
   await expect(name).toBeFocused();
   await name.press("Enter");
   await expect(
-    page.getByRole("heading", { name: "Fern Pet Care" }),
+    page.getByRole("heading", { name: "Fern Pet Care", exact: true }),
   ).toBeVisible();
 });
