@@ -1,0 +1,98 @@
+import {
+  BadgeCheck,
+  Building2,
+  HandHeart,
+  Heart,
+  IdCard,
+  Store,
+} from "lucide-react";
+import { FutureOutline, type OutlineSection } from "./FutureOutline";
+
+const sections: OutlineSection[] = [
+  {
+    heading: "1. Adopt from a shelter",
+    icon: Heart,
+    summary:
+      "Every journey starts with a shelter adoption. Adoption is what makes a pet a Certified Shelter Pet.",
+    items: [
+      "Guardian adopts a pet from a participating shelter or rescue",
+      "Shelter records the adoption in its normal process",
+      "One pet identity is created and shared across the platform",
+    ],
+  },
+  {
+    heading: "2. Confirm the adoption",
+    icon: BadgeCheck,
+    summary:
+      "The shelter confirms the adoption so eligibility comes from a verified record, not a self-claim.",
+    items: [
+      "Shelter confirms the Guardian and pet through a secure link",
+      "Confirmation is recorded with its source and date",
+      "Guardian sees a clear confirmed or pending status",
+    ],
+  },
+  {
+    heading: "3. PawsPort, the Digital Pet Passport",
+    icon: IdCard,
+    summary:
+      "One passport per pet keeps key details in one place, controlled by the Guardian.",
+    items: [
+      "Pet profile, adoption record and Shelter Report Card in one view",
+      "Guardian decides who can see what",
+      "Clinical history stays private and out of marketing",
+    ],
+  },
+  {
+    heading: "4. ShelterCARD and offers",
+    icon: Store,
+    summary:
+      "A confirmed adoption makes the Guardian eligible for ShelterCARD and adoption-exclusive offers, subject to availability and terms.",
+    items: [
+      "Guardians browse offers from PetBiz partners in the Marketplace",
+      "Each offer shows its value, eligibility, dates and terms",
+      "Redemption is tracked so partners and Guardians see the same record",
+    ],
+  },
+  {
+    heading: "5. Giving back to shelters",
+    icon: HandHeart,
+    summary:
+      "Planned: a way for partner activity to support the shelters that made the adoption possible.",
+    items: [
+      "Giving options are planned and not live yet",
+      "Any amounts shown will come from recorded activity only",
+      "Shelters will see how support connects to their adoptions",
+    ],
+  },
+  {
+    heading: "Three lanes, one platform",
+    icon: Building2,
+    summary: "Each role has its own path and only sees what it needs.",
+    items: [
+      "Guardians: adopt, confirm, keep a PawsPort and use eligible offers. Core access is free",
+      "Shelters: confirm adoptions, share Report Card details and follow outcomes",
+      "PetBiz partners: publish adoption-exclusive offers and track redemptions",
+    ],
+  },
+];
+
+export function HowItWorksPage() {
+  return (
+    <FutureOutline
+      eyebrow="How it works"
+      title="From adoption to lifelong rewards"
+      lead="ShelterPawtners connects Guardians, shelters and PetBiz partners around one verified adoption, so adopting a shelter pet can come with real, clearly stated benefits."
+      status="Planned"
+      sections={sections}
+      primary={{ label: "Create a free account", to: "/register" }}
+      secondary={{ label: "Browse the Marketplace", to: "/marketplace" }}
+      related={[
+        { label: "Learn", to: "/learn" },
+        { label: "For shelters", to: "/shelters" },
+        { label: "For businesses", to: "/business" },
+        { label: "FAQ", to: "/faq" },
+        { label: "Support", to: "/support" },
+      ]}
+    />
+  );
+}
