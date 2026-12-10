@@ -31,6 +31,17 @@ const routes = [
   "/login",
   "/forgot-password",
   "/directory",
+  // Outline pages for planned features (#507 P7).
+  "/how-it-works",
+  "/sheltercard",
+  "/shelter-report-card",
+  "/impact",
+  "/lost-and-found",
+  "/care-network",
+  "/give",
+  "/press",
+  "/accessibility",
+  "/contact",
 ];
 const responsiveWidths = [375, 390, 414, 768, 1280];
 
