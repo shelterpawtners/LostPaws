@@ -29,6 +29,7 @@ export default defineConfig({
     "redemption-entry.spec.ts",
     "r4-responsive-layout.spec.ts",
     "r5-responsive-evidence.spec.ts",
+    "support-keyboard.spec.ts",
     "directory-phase-a.spec.ts",
     "marketplace-premium.spec.ts",
     "royal-oak-locals.spec.ts",

@@ -62,7 +62,7 @@ export function SupportPage({ session }: { session: Session | null }) {
       return;
     }
     setSubmitting(true);
-    setStatus("");
+    setStatus("Sending your request…");
     const { data, error } = await db
       .from("support_tickets")
       .insert({
@@ -99,8 +99,12 @@ export function SupportPage({ session }: { session: Session | null }) {
       <section className="supportBody">
         <div className="supportWrap supportGrid">
           {session ? (
-            <form className="supportForm" onSubmit={submit}>
-              <h2>Send us a request</h2>
+            <form
+              aria-labelledby="support-request-heading"
+              className="supportForm"
+              onSubmit={submit}
+            >
+              <h2 id="support-request-heading">Send us a request</h2>
               <Field label="What can we help with?">
                 <select
                   value={category}
@@ -130,8 +134,8 @@ export function SupportPage({ session }: { session: Session | null }) {
                   required
                 />
               </Field>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? "Sending…" : "Send request"}
+              <Button type="submit" aria-disabled={submitting}>
+                Send request
               </Button>
               <p
                 className="supportStatus"
