@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { LifeBuoy, Mail, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  HelpCircle,
+  LifeBuoy,
+  Mail,
+  PawPrint,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
 import "./SupportPage.css";
@@ -13,6 +22,32 @@ const categoryLabels: Record<string, string> = {
   feedback: "Feedback or an idea",
   other: "Something else",
 };
+
+const contactChannels: {
+  title: string;
+  detail: string;
+  email: string;
+  Icon: LucideIcon;
+}[] = [
+  {
+    title: "General questions",
+    detail: "Accounts, the Pet Passport, or anything else.",
+    email: "contact@shelterpawtners.com",
+    Icon: Mail,
+  },
+  {
+    title: "Adoption support",
+    detail: "Adoption verification and shelter pet records.",
+    email: "adoptions@shelterpawtners.com",
+    Icon: PawPrint,
+  },
+  {
+    title: "Businesses and vendors",
+    detail: "Listing offers or partnering with us.",
+    email: "petbiz@shelterpawtners.com",
+    Icon: Store,
+  },
+];
 
 type TicketSummary = {
   id: string;
@@ -90,13 +125,38 @@ export function SupportPage({ session }: { session: Session | null }) {
       <section className="supportHero">
         <div className="supportWrap">
           <span className="supportEyebrow">
-            <LifeBuoy /> Support
+            <LifeBuoy aria-hidden="true" /> Support
           </span>
           <h1>How can we help?</h1>
           <p className="supportLead">
             Report a problem, ask a question, or send us an idea. We read every
             one.
           </p>
+        </div>
+      </section>
+
+      <section
+        className="supportContactsBand"
+        aria-labelledby="supportContactsTitle"
+      >
+        <div className="supportWrap">
+          <h2 id="supportContactsTitle" className="supportSectionTitle">
+            Email the right team
+          </h2>
+          <ul className="supportContactGrid">
+            {contactChannels.map(({ title, detail, email, Icon }) => (
+              <li key={email}>
+                <a className="supportContactCard" href={`mailto:${email}`}>
+                  <span className="supportContactIcon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <strong>{title}</strong>
+                  <span className="supportContactDetail">{detail}</span>
+                  <span className="supportContactEmail">{email}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -181,35 +241,14 @@ export function SupportPage({ session }: { session: Session | null }) {
 
             <div className="supportCard">
               <h2>
-                <Mail aria-hidden="true" /> Email us instead
+                <HelpCircle aria-hidden="true" /> Answers without waiting
               </h2>
-              <ul className="supportContacts">
-                <li>
-                  <a href="mailto:contact@shelterpawtners.com">
-                    General questions
-                  </a>
-                </li>
-                <li>
-                  <a href="mailto:adoptions@shelterpawtners.com">
-                    Adoption support
-                  </a>
-                </li>
-                <li>
-                  <a href="mailto:petbiz@shelterpawtners.com">
-                    Businesses and vendors
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="supportCard">
-              <h2>Answers without waiting</h2>
               <p>
                 Many questions are already covered, including what things cost
                 and what is not built yet.
               </p>
               <Link className="supportAsideLink" to="/faq">
-                Read the FAQ
+                Read the FAQ <ArrowRight aria-hidden="true" />
               </Link>
             </div>
           </aside>
