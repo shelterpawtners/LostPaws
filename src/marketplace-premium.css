@@ -72,7 +72,7 @@
 }
 
 .marketplaceHeroActions > span {
-  color: #95a7bf;
+  color: #c8d3e0;
   font-size: 0.74rem;
   font-weight: 700;
 }
@@ -328,7 +328,7 @@
 .marketOfferProviderContext {
   display: block;
   margin-top: 2px;
-  color: #a9b4c6;
+  color: #46556e;
   font-size: 0.72rem;
   font-weight: 650;
 }
@@ -340,7 +340,7 @@
 
 .marketplacePremium .marketOfferSummary {
   min-height: 0;
-  color: #59667c;
+  color: #46556e;
   font-size: 0.9rem;
   line-height: 1.58;
 }
@@ -356,7 +356,7 @@
 }
 
 .marketOfferEligibilityPreview > span {
-  color: #647087;
+  color: #46556e;
   font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.07em;
@@ -529,4 +529,18 @@
   color: #b9c2d4;
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marketplacePremium .marketOfferCard {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .marketplacePremium .marketOfferCard:hover,
+  .marketplacePremium .marketOfferCard:focus-within {
+    transform: translateY(-3px);
+    box-shadow: 0 24px 52px #06102052;
+  }
 }

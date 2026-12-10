@@ -664,3 +664,152 @@
 .marketUnavailablePets li + li {
   margin-top: 0.5rem;
 }
+
+/* Sprint polish: offer hierarchy, chips, empty state, hover */
+.marketJ1 .marketListing.offerCard {
+  position: relative;
+  border-top: 4px solid var(--market-accent);
+}
+.marketJ1 .marketListing.offerCard:hover,
+.marketJ1 .marketListing.offerCard:focus-within {
+  border-color: var(--market-control-line);
+  border-top-color: var(--market-accent);
+  box-shadow: 0 10px 28px #13213b1f;
+}
+.marketListingBody {
+  gap: 9px;
+  padding: 16px 16px 18px;
+}
+.marketListing h3 a {
+  line-height: 1.2;
+}
+.marketListing h3 a svg {
+  color: var(--market-accent);
+}
+.marketProvider {
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+.marketBenefitTiers {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  margin: 6px 0 2px;
+}
+.marketBenefitTiers > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.marketBenefitTiers dt {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--market-muted);
+}
+.marketBenefitTiers dd {
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--market-ink);
+}
+.marketBenefitTiers .marketBenefitTierCertified {
+  border-color: var(--market-accent);
+  border-width: 2px;
+  background: var(--market-paper);
+}
+.marketBenefitTiers .marketBenefitTierCertified dt {
+  color: var(--market-ink);
+}
+.marketFacts {
+  color: var(--market-ink);
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--market-tint);
+  width: fit-content;
+  max-width: 100%;
+}
+.marketFacts svg {
+  width: 15px;
+  height: 15px;
+  color: var(--market-muted);
+}
+.marketListing .marketOfferTerms {
+  color: var(--market-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  border-top: 1px solid var(--market-line);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+.marketStatusChip {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Filter chips */
+.marketCategoryRail button {
+  cursor: pointer;
+}
+.marketCategoryRail button:hover {
+  border-color: var(--market-ink);
+  background: var(--market-tint);
+}
+.marketCategoryRail button[aria-pressed="true"],
+.marketCategoryRail button[aria-pressed="true"]:hover {
+  border-color: var(--market-accent);
+  background: var(--market-accent);
+  color: #ffffff;
+}
+.marketCategoryRail button:focus-visible {
+  outline: 3px solid var(--market-focus);
+  outline-offset: 2px;
+}
+.marketChannel label:hover input:not(:checked) + span {
+  background: var(--market-paper);
+}
+.marketResultCount {
+  font-weight: 700;
+}
+
+/* Empty and loading states */
+.marketState {
+  justify-items: center;
+  text-align: center;
+  padding: clamp(24px, 5vw, 44px) clamp(16px, 4vw, 32px);
+  border-style: dashed;
+  border-color: var(--market-control-line);
+  background: var(--market-paper);
+}
+.marketState h2,
+.marketState h3 {
+  max-width: 34ch;
+}
+.marketState p {
+  max-width: 48ch;
+  color: var(--market-muted);
+  line-height: 1.5;
+}
+.marketState [role="alert"] {
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marketJ1 .marketListing.offerCard {
+    transition:
+      box-shadow 180ms ease,
+      transform 180ms ease,
+      border-color 180ms ease;
+  }
+  .marketJ1 .marketListing.offerCard:hover {
+    transform: translateY(-2px);
+  }
+  .marketCategoryRail button,
+  .marketChannel span {
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+}
