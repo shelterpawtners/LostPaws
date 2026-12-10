@@ -11,6 +11,7 @@ import {
   BrowserRouter,
   Link,
   Navigate,
+  NavLink,
   Route,
   Routes,
   useLocation,
@@ -421,12 +422,24 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 function useAuth() {
   return useContext(AuthContext);
 }
+/** Pages grouped under the RAVE Shelter menu, so the group shows as current. */
+const raveSectionPaths = [
+  "/rave",
+  "/lostpaws",
+  "/sevenstars",
+  "/hero-vendor",
+  "/hero-vendors",
+];
 function Header() {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
+  const inRaveSection = raveSectionPaths.some(
+    (path) =>
+      location.pathname === path || location.pathname.startsWith(`${path}/`),
+  );
   return (
     <header
       className="siteHeader u1Header sp-inverse"
@@ -470,25 +483,29 @@ function Header() {
           className={open ? "open" : ""}
           aria-label="Primary navigation"
         >
-          <Link to="/marketplace">Marketplace</Link>
-          <Link to="/directory">Directory</Link>
-          <Link to="/store">Swag</Link>
-          <details className="navGroup" key={location.pathname}>
+          <NavLink to="/marketplace">Marketplace</NavLink>
+          <NavLink to="/directory">Directory</NavLink>
+          <NavLink to="/store">Swag</NavLink>
+          <details
+            className="navGroup"
+            key={location.pathname}
+            data-current={inRaveSection || undefined}
+          >
             <summary>RAVE Shelter</summary>
             <div className="navGroupPanel">
-              <Link to="/rave">RAVE Shelter mission</Link>
-              <Link to="/lostpaws">LostPaws</Link>
-              <Link to="/sevenstars">Seven Star Shelters</Link>
+              <NavLink to="/rave">RAVE Shelter mission</NavLink>
+              <NavLink to="/lostpaws">LostPaws</NavLink>
+              <NavLink to="/sevenstars">Seven Star Shelters</NavLink>
               <span className="navGroupDivider">For vendors</span>
-              <Link to="/hero-vendor">Hero Vendor program</Link>
+              <NavLink to="/hero-vendor">Hero Vendor program</NavLink>
             </div>
           </details>
-          <Link to="/events">Events</Link>
-          <Link to="/learn">Learn</Link>
+          <NavLink to="/events">Events</NavLink>
+          <NavLink to="/learn">Learn</NavLink>
           {session && !signingOut && <AdminQaNavLink />}
           {session && !signingOut ? (
             <>
-              <Link to="/dashboard">My dashboard</Link>
+              <NavLink to="/dashboard">My dashboard</NavLink>
               <GuardianAccountMenu
                 key={session.user.id}
                 session={session}
@@ -518,8 +535,8 @@ function Footer({ hasDock }: { hasDock: boolean }) {
   return (
     <footer className="u1Footer" data-role-dock={hasDock || undefined}>
       <div className="shell foot">
-        <div>
-          <b>ShelterPawtners</b>
+        <div className="footBrand">
+          <BrandLockup tone="dark" size={36} responsive={false} />
           <p>Care, savings, and community supporting shelter adoption.</p>
           <Link to="/ecosystem">Connected Ecosystem</Link>
         </div>
@@ -565,6 +582,13 @@ function Footer({ hasDock }: { hasDock: boolean }) {
           <Link to="/terms">Terms of service</Link>
           <Link to="/data-deletion">Data deletion</Link>
         </div>
+      </div>
+      <div className="shell footBase">
+        <p>© {new Date().getFullYear()} ShelterPawtners</p>
+        <p>
+          Offers come from participating businesses and follow each offer’s
+          terms.
+        </p>
       </div>
     </footer>
   );

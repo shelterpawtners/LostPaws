@@ -45,6 +45,53 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
   outline: 2px solid var(--color-focus-inverse);
   outline-offset: 3px;
 }
+/*
+ * Current page. Link colour stays light on navy (the header contract);
+ * the current page carries a thicker teal underline, distinct from the
+ * hover underline in the link colour. aria-current comes from NavLink.
+ */
+header.siteHeader nav#primary-navigation > a[aria-current="page"],
+header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
+  text-decoration: underline;
+  text-decoration-color: var(--color-focus-inverse);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.45em;
+}
+.u1Header .navGroupPanel a[aria-current="page"] {
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+}
+.u1Header .navGroupPanel a[aria-current="page"]::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+.u1Header .navGroupPanel a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* The header lifts once the page scrolls under it. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    header.siteHeader.u1Header {
+      animation: spHeaderLift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 140px;
+    }
+  }
+}
+@keyframes spHeaderLift {
+  from {
+    box-shadow: var(--shadow-xs);
+  }
+  to {
+    box-shadow: var(--shadow-lg);
+  }
+}
 
 /* ---------- Home ---------- */
 .spHome {
