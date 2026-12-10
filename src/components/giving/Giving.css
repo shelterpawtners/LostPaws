@@ -181,24 +181,6 @@
   font: inherit;
 }
 
-.givingSubmit {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--gv-primary);
-  color: #fff;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.givingSubmit:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
 .givingStatusLine {
   min-height: 1.2rem;
   margin: 8px 0 0;
@@ -208,7 +190,6 @@
 
 .givingForm input:focus-visible,
 .givingForm select:focus-visible,
-.givingSubmit:focus-visible,
 .givingCommitmentList button:focus-visible {
   outline: 3px solid #14b8a6;
   outline-offset: 2px;
