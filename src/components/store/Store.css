@@ -5,18 +5,18 @@
  */
 .stPage {
   --st-ink: #17213a;
-  --st-navy: #0b1f3a;
-  --st-muted: #4a5568;
+  --st-navy: var(--color-surface-inverse);
+  --st-muted: var(--color-ink-muted);
   --st-line: #dfe5ee;
-  --st-line-strong: #c6d0de;
+  --st-line-strong: var(--color-border);
   --st-surface: #ffffff;
   --st-tint: #f3f6ff;
-  --st-primary: #1d4bb5;
-  --st-accent: #7a3209;
-  --st-requestable: #065238;
-  --st-requestable-tint: #e8f6ef;
-  --st-focus: #14b8a6;
-  --st-radius: 18px;
+  --st-primary: var(--color-side-business);
+  --st-accent: var(--color-warning-strong);
+  --st-requestable: var(--color-success-strong);
+  --st-requestable-tint: var(--color-success-bg);
+  --st-focus: var(--color-focus);
+  --st-radius: var(--radius-lg);
   --st-shadow:
     0 1px 2px rgba(11, 31, 58, 0.06), 0 6px 18px rgba(11, 31, 58, 0.06);
   --st-shadow-hover:
@@ -40,10 +40,10 @@
   margin-bottom: 0.85rem;
   padding: 0.35rem 0.75rem;
   border: 1px solid rgba(29, 75, 181, 0.2);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.85);
   color: var(--st-primary);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -71,7 +71,7 @@
       rgba(226, 118, 43, 0.12),
       transparent 44%
     ),
-    linear-gradient(180deg, #fbfcff 0%, #f6f8fd 100%);
+    var(--color-surface-subtle);
 }
 
 .stHero h1 {
@@ -110,11 +110,11 @@
   min-height: 44px;
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--st-line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--st-surface);
   color: var(--st-ink);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
   font-weight: 650;
   cursor: pointer;
 }
@@ -127,7 +127,7 @@
 .stFilters button.active {
   border-color: var(--st-navy);
   background: var(--st-navy);
-  color: #ffffff;
+  color: var(--color-on-action);
 }
 
 .stFilters button:focus-visible {
@@ -212,7 +212,7 @@
   aspect-ratio: 1;
   border: 2px solid rgba(29, 75, 181, 0.22);
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--color-surface);
   color: var(--st-primary);
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 800;
@@ -270,7 +270,7 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.3rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -287,13 +287,13 @@
 .stBadgeFeatured {
   left: 0.75rem;
   background: var(--st-navy);
-  color: #ffffff;
+  color: var(--color-on-action);
 }
 
 .stBadgePromo {
   right: 0.75rem;
   background: var(--st-accent);
-  color: #ffffff;
+  color: var(--color-on-action);
 }
 
 .stBadgeRequestable {
@@ -301,7 +301,7 @@
   bottom: 0.75rem;
   left: 0.75rem;
   background: var(--st-requestable);
-  color: #ffffff;
+  color: var(--color-on-action);
 }
 
 /* Card body */
@@ -325,7 +325,7 @@
 .stCardBody h2 {
   margin: 0;
   color: var(--st-navy);
-  font-size: 1.12rem;
+  font-size: var(--text-lg);
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
@@ -333,7 +333,7 @@
 .stCardBody > p {
   margin: 0;
   color: var(--st-muted);
-  font-size: 0.93rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   flex: 1;
 }
@@ -351,7 +351,7 @@
 
 .stPrice {
   color: var(--st-navy);
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -362,7 +362,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--st-tint);
   color: var(--st-muted);
   font-size: 0.8rem;
@@ -415,14 +415,14 @@
 .stMission h2 {
   margin: 0 0 0.5rem;
   color: var(--st-navy);
-  font-size: 1.12rem;
+  font-size: var(--text-lg);
 }
 
 .stMission p {
   margin: 0;
   max-width: 72ch;
   color: var(--st-ink);
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
   line-height: 1.65;
 }
 
@@ -432,7 +432,7 @@
   margin: 0;
   max-width: 80ch;
   color: var(--st-muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -453,7 +453,7 @@
   min-height: 44px;
   margin-bottom: 1.25rem;
   padding: 0 0.25rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--st-primary);
   font-weight: 700;
   text-decoration: none;
@@ -524,7 +524,7 @@
   margin: 0.5rem 0 0;
   max-width: 65ch;
   color: var(--st-ink);
-  font-size: 1.02rem;
+  font-size: var(--text-base);
   line-height: 1.7;
 }
 
@@ -532,7 +532,7 @@
   margin: 0.75rem 0;
   padding: 0.95rem 1.1rem;
   border: 1px solid var(--st-line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--st-tint);
 }
 
@@ -560,13 +560,13 @@
 .stRequestForm h2 {
   margin: 0;
   color: var(--st-navy);
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 .stRequestForm > p {
   margin: 0;
   color: var(--st-muted);
-  font-size: 0.93rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -576,7 +576,7 @@
 
 .stRequestForm > p[role="status"]:not(:empty) {
   padding: 0.75rem 0.9rem;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--st-tint);
   color: var(--st-ink);
 }
@@ -585,7 +585,7 @@
   display: grid;
   gap: 0.35rem;
   color: var(--st-ink);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   font-weight: 650;
 }
 
@@ -595,8 +595,8 @@
   min-height: 44px;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--st-line-strong);
-  border-radius: 10px;
-  background: #ffffff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--st-ink);
   font: inherit;
   font-weight: 400;
