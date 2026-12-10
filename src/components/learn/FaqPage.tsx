@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, HelpCircle } from "lucide-react";
+import { ArrowRight, ChevronDown, HelpCircle } from "lucide-react";
 import {
   faqEntries,
   type LearnAudience,
@@ -61,10 +61,20 @@ export function FaqPage() {
             ))}
           </div>
 
+          <p className="learnFaqCount" aria-live="polite">
+            Showing {visible.length} of {faqEntries.length}{" "}
+            {faqEntries.length === 1 ? "question" : "questions"}
+          </p>
+
           <div className="learnFaqList">
             {visible.map((entry) => (
               <details className="learnFaqItem" key={entry.question}>
-                <summary>{entry.question}</summary>
+                <summary>
+                  {entry.question}
+                  <span className="learnFaqChevron" aria-hidden="true">
+                    <ChevronDown />
+                  </span>
+                </summary>
                 <p>{entry.answer}</p>
               </details>
             ))}
