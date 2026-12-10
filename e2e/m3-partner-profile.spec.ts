@@ -459,6 +459,9 @@ test.describe.serial("M3 atomic profile editor with pinned L3", () => {
       "Mobile publication fixture.",
     );
     await page.unroute(saveEndpoint);
+    await page
+      .getByRole("button", { name: "Optional details", exact: true })
+      .click();
     await page.getByLabel("Business logo").setInputFiles({
       name: "m3-synthetic.png",
       mimeType: "image/png",
@@ -479,10 +482,13 @@ test.describe.serial("M3 atomic profile editor with pinned L3", () => {
     expect(visible.error).toBeNull();
     expect(visible.data?.description).toBe("Mobile publication fixture.");
     await page.reload();
-    await expect(page.locator(".partnerProfileLogoPreview")).toBeVisible();
     await expect(page.getByLabel("Public description")).toHaveValue(
       "Mobile publication fixture.",
     );
+    await page
+      .getByRole("button", { name: "Optional details", exact: true })
+      .click();
+    await expect(page.locator(".partnerProfileLogoPreview")).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);

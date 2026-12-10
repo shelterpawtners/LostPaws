@@ -1,9 +1,8 @@
-import { ActionButton } from "../ActionButton";
 import { useId, useRef, type ReactNode } from "react";
 import { AlertCircle, Tag } from "lucide-react";
 import type { MarketplaceAudience } from "../../lib/marketplace-audience";
 import { LoadingState } from "../LoadingState";
-import { BreathingMarkArt } from "../../design/ui";
+import { Button, BreathingMarkArt } from "../../design/ui";
 import "./marketplace-j1.css";
 
 const channels = [
@@ -85,13 +84,9 @@ export function ChoiceSheet({
         <div className="marketSheetHeading">
           <h2 id={titleId}>{label}</h2>
           <form method="dialog">
-            <ActionButton
-              variant="cancel"
-              type="submit"
-              className="marketButton marketButtonSecondary"
-            >
+            <Button variant="cancel" type="submit">
               Close
-            </ActionButton>
+            </Button>
           </form>
         </div>
         {children}

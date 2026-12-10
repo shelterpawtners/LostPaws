@@ -10,7 +10,6 @@ import {
   LoadingSpinner,
 } from ".";
 import { businessInitials } from "../../components/marketplace/BusinessIdentity";
-import { ActionButton } from "../../components/ActionButton";
 
 describe("design primitives", () => {
   it("wires a field's label, help and error to its control", () => {
@@ -80,15 +79,6 @@ describe("design primitives", () => {
     );
     expect(markup).toContain(
       '<button class="sp-btn sp-btn--secondary" type="button">Back</button>',
-    );
-  });
-
-  it("keeps the retiring ActionButton on the one Button", () => {
-    const markup = renderToStaticMarkup(
-      <ActionButton type="submit">Calculate</ActionButton>,
-    );
-    expect(markup).toContain(
-      '<button class="sp-btn sp-btn--secondary" type="submit" data-action-variant="neutral">Calculate</button>',
     );
   });
 

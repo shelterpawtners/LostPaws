@@ -30,6 +30,48 @@
   overflow-wrap: anywhere;
 }
 
+.dirListingDetail {
+  overflow-wrap: anywhere;
+}
+
+.dirListingDetail h1 {
+  margin-block: 0;
+}
+
+.dirListingDetail > p,
+.dirListingDetail > dl {
+  max-inline-size: 68ch;
+  margin: 0;
+}
+
+.dirListingDetail > .sp-btn,
+.dirListingDetail > .sp-badge {
+  justify-self: start;
+}
+
+.dirListingDetail > .sp-btn--primary {
+  background: var(--color-action-hover);
+}
+
+.dirListingDetail > .sp-btn--primary:is(:hover, :active) {
+  background: var(--color-action-strong);
+}
+
+.dirListingDetail a:not(.sp-btn) {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.dirListingDetail dt {
+  font-weight: 700;
+}
+
+.dirListingDetail dd {
+  margin-inline-start: 0;
+  margin-block-end: 0.75rem;
+}
+
 .dirListingActions {
   display: flex;
   flex-wrap: wrap;

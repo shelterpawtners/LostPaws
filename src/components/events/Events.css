@@ -132,11 +132,6 @@
   background: var(--color-action-strong);
 }
 
-.evSubmit:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
 .evFilters button:focus-visible,
 .evAddButton:focus-visible,
 .evSubmit:focus-visible,
@@ -220,7 +215,7 @@
     border-top: 1px solid var(--ev-line);
   }
 
-  .evFormActions .evSubmit {
+  .evFormActions > .sp-btn {
     width: 100%;
   }
 }
@@ -317,7 +312,6 @@
 }
 
 .evEditButton,
-.evPublishButton,
 .evUnpublishButton,
 .evDeleteButton {
   display: inline-flex;
@@ -340,12 +334,6 @@
   height: 0.9rem;
 }
 
-.evPublishButton {
-  border-color: #0f8a5f;
-  background: #0f8a5f;
-  color: var(--color-on-action);
-}
-
 .evUnpublishButton {
   border-color: var(--ev-line);
   color: var(--ev-muted);
@@ -357,7 +345,6 @@
 }
 
 .evEditButton:disabled,
-.evPublishButton:disabled,
 .evUnpublishButton:disabled,
 .evDeleteButton:disabled {
   opacity: 0.6;

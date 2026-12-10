@@ -89,7 +89,7 @@ export function HowItWorksPage() {
       related={[
         { label: "Learn", to: "/learn" },
         { label: "For shelters", to: "/shelters" },
-        { label: "For businesses", to: "/business" },
+        { label: "For businesses", to: "/partners" },
         { label: "FAQ", to: "/faq" },
         { label: "Support", to: "/support" },
       ]}

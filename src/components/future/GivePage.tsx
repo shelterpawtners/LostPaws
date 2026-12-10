@@ -88,9 +88,9 @@ export function GivePage() {
       primary={{ label: "Become a Hero Vendor", to: "/hero-vendor" }}
       secondary={{ label: "Learn how it works", to: "/learn" }}
       related={[
-        { label: "Hero Vendors", to: "/hero-vendors" },
+        { label: "Hero Vendors", to: "/hero-vendor" },
         { label: "Shelters", to: "/shelters" },
-        { label: "For businesses", to: "/business" },
+        { label: "For businesses", to: "/partners" },
         { label: "Support", to: "/support" },
       ]}
     />

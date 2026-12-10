@@ -1,0 +1,636 @@
+/*
+ * Persona landing template (/participate/:persona for the four signup
+ * audiences). Tokens only. Each audience owns one hue (approved 2026-12-03:
+ * purple pets, teal people, blue business; indigo for RAVE Shelter). The hue
+ * tints whole regions and the line art; text stays navy ink for 7:1+.
+ */
+.pl {
+  --pl-strong: var(--color-side-pets);
+  --pl-wash: var(--color-brand-fill);
+  --pl-accent: var(--color-info-fill);
+  --pl-tint: color-mix(in srgb, var(--pl-wash) 16%, var(--color-surface));
+  --pl-tint-deep: color-mix(in srgb, var(--pl-wash) 30%, var(--color-surface));
+  --plate-wash: var(--pl-wash);
+  --plate-accent: var(--pl-accent);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+.pl[data-tone="people"] {
+  --pl-strong: var(--color-side-people);
+  --pl-wash: var(--color-success-fill);
+  --pl-accent: var(--color-brand-fill);
+}
+.pl[data-tone="business"] {
+  --pl-strong: var(--color-side-business);
+  --pl-wash: var(--color-info-fill);
+  --pl-accent: var(--color-success-fill);
+}
+.pl[data-tone="rave"] {
+  --pl-strong: var(--color-link);
+  --pl-tint: color-mix(in srgb, var(--pl-wash) 24%, var(--color-surface));
+  --pl-wash: color-mix(
+    in srgb,
+    var(--color-brand-indigo) 62%,
+    var(--color-surface)
+  );
+  --pl-accent: var(--color-brand-fill);
+}
+.pl h1,
+.pl h2,
+.pl h3 {
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.pl a:not(.sp-btn):focus-visible,
+.pl summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Hero: the audience's colour field ---------- */
+.plHero {
+  background: var(--pl-tint);
+  border-bottom: 1px solid var(--color-border);
+}
+.plHeroGrid {
+  display: grid;
+  gap: 2.25rem;
+  padding-block: 1.5rem 3rem;
+}
+.plCrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.plCrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.plCrumbs [aria-current] {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.plHero h1 {
+  max-width: 16ch;
+  margin: 0;
+  font-size: var(--text-5xl);
+  line-height: var(--text-5xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.plLead {
+  max-width: 48ch;
+  margin: 1.25rem 0 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.plActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+.plHeroMedia {
+  position: relative;
+  margin: 0 0 2.5rem;
+}
+.plPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  background: var(--pl-tint-deep);
+}
+.plPlateStamp {
+  position: absolute;
+  inset: auto auto -2.5rem 0.75rem;
+  display: grid;
+  place-items: center;
+  width: clamp(7.5rem, 30%, 11rem);
+  aspect-ratio: 1;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-ink);
+}
+.plPlate {
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 900px) {
+  .plHeroGrid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 4rem;
+    padding-block: 2rem 5rem;
+  }
+  .plHeroMedia {
+    margin: 0;
+  }
+  .plPlateStamp {
+    inset: auto auto -2rem -2.5rem;
+  }
+}
+
+/* ---------- Shared section rhythm ---------- */
+.plSection {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+}
+.plH2 {
+  margin: 0;
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.plSectionLead {
+  max-width: 46ch;
+  margin: 1rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.plSplit {
+  display: grid;
+  gap: 2rem;
+}
+@media (min-width: 900px) {
+  .plSplit {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    gap: 4rem;
+    align-items: start;
+  }
+  .plSplit > .plH2 {
+    position: sticky;
+    top: 6rem;
+    max-width: 14ch;
+  }
+}
+
+/* ---------- Benefits: a ruled list, not a card grid ---------- */
+.plBenefitList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plBenefitList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+.plBenefitList li:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+.plBenefitIcon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--pl-tint-deep);
+  color: var(--color-ink);
+}
+.plIcon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.plBenefitList h3 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 600;
+}
+.plBenefitList p {
+  max-width: 60ch;
+  margin: 0.4rem 0 0;
+  color: var(--color-ink-muted);
+}
+
+/* ---------- Example band ---------- */
+.plExampleBand {
+  background: var(--color-surface-subtle);
+  scroll-margin-top: 5rem;
+}
+.plExampleGrid {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+.plExampleIntro .spTextLink {
+  margin-top: 1rem;
+}
+@media (min-width: 900px) {
+  .plExampleGrid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 4rem;
+  }
+}
+.plNotice {
+  max-width: 30rem;
+  margin: 0.5rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.plExampleBand figure {
+  margin: 0;
+}
+.plExampleBand figcaption {
+  margin-top: 1rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Savings receipt */
+.plReceipt {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.plReceiptRows {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px dashed var(--color-border-control);
+}
+.plReceiptRows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.plReceiptRows dt {
+  color: var(--color-ink-muted);
+}
+.plReceiptRows dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.plCompare {
+  display: grid;
+  gap: 1.25rem;
+}
+.plCompareRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "bar bar";
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+}
+.plCompareLabel {
+  grid-area: label;
+}
+.plCompareRow strong {
+  grid-area: value;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+.plBar {
+  grid-area: bar;
+  display: block;
+  height: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  transform-origin: left center;
+}
+.plCompareRow[data-certified="true"] .plBar {
+  background: var(--pl-strong);
+}
+.plCompareRow[data-certified="true"] .plCompareLabel {
+  font-weight: 700;
+}
+.plReceiptTotal {
+  margin: 1.5rem 0 0;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--pl-tint-deep);
+  color: var(--color-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Bars wait small until the receipt scrolls into view, then grow once.
+     Without JS there is no data-anim and the bars rest at full width. */
+  .plReceipt[data-anim="pending"] .plBar {
+    transform: scaleX(0.08);
+  }
+  .plReceipt[data-anim="in"] .plBar {
+    animation: plGrow 900ms var(--ease-out) both;
+  }
+  .plCompareRow[data-certified="true"] .plBar {
+    animation-delay: 150ms;
+  }
+}
+@keyframes plGrow {
+  from {
+    transform: scaleX(0.08);
+  }
+}
+
+/* Shelter timeline */
+.plTimeline {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0 0 0 2rem;
+  list-style: none;
+}
+.plTimeline::before {
+  content: "";
+  position: absolute;
+  inset: 0.6rem auto 0.6rem 0.55rem;
+  border-left: 2px dashed var(--pl-strong);
+}
+.plTimeline li {
+  position: relative;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.plTimeline li::before {
+  content: "";
+  position: absolute;
+  top: 1.35rem;
+  left: -1.95rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 3px solid var(--pl-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.plTimeline li:last-child::before {
+  background: var(--pl-strong);
+}
+.plTimelineWho {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.plTimeline p {
+  margin: 0.2rem 0 0;
+}
+
+/* Sample offer ticket */
+.plOfferTicket {
+  position: relative;
+  max-width: 30rem;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.plOfferBusiness {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.plOfferService {
+  margin: 0.25rem 0 1rem;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 700;
+}
+.plOfferTicket ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1rem 0;
+  border-block: 1px dashed var(--color-border-control);
+  list-style: none;
+}
+.plOfferTicket li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+.plOfferTicket li[data-certified="true"] {
+  font-weight: 700;
+}
+.plOfferPill {
+  display: inline-block;
+  min-width: 5.75rem;
+  padding: 0.15rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-fill);
+  color: var(--color-pill-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: center;
+}
+li[data-certified="true"] .plOfferPill {
+  background: var(--pl-wash);
+}
+.plOfferTerms {
+  margin: 0.85rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Steps: a sequence, so the numbers carry meaning ---------- */
+.plSteps {
+  display: grid;
+  gap: 1.75rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.plSteps li {
+  position: relative;
+}
+.plStepNumber {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+  border: 2px solid var(--pl-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.plSteps h3 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 600;
+}
+.plSteps p {
+  max-width: 34ch;
+  margin: 0.4rem 0 0;
+  color: var(--color-ink-muted);
+}
+@media (min-width: 768px) {
+  .plSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+  .plSteps li:not(:last-child)::after {
+    /* The path between steps: a dotted line from one number to the next. */
+    content: "";
+    position: absolute;
+    top: 1.375rem;
+    left: 3.5rem;
+    right: -1.75rem;
+    border-top: 2px dotted
+      color-mix(in srgb, var(--pl-strong) 55%, var(--color-surface));
+  }
+}
+
+/* ---------- FAQ ---------- */
+.plFaq {
+  padding-top: 0;
+}
+.plFaqList details {
+  border-top: 1px solid var(--color-border);
+}
+.plFaqList details:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+.plFaqList summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+  padding-block: 1.1rem;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.plFaqList summary::-webkit-details-marker {
+  display: none;
+}
+.plFaqList summary svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.plFaqList details[open] summary svg {
+  transform: rotate(180deg);
+}
+.plFaqList details p {
+  max-width: 62ch;
+  margin: 0 0 1.25rem;
+  color: var(--color-ink-muted);
+}
+
+/* ---------- Closing ---------- */
+.plClosing {
+  padding-block: clamp(3rem, 7vw, 4.5rem) 2rem;
+  background: var(--pl-tint);
+  border-top: 1px solid var(--color-border);
+}
+.plClosingGrid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+}
+.plClosingPaw {
+  width: 3rem;
+  height: 3rem;
+  color: var(--pl-strong);
+}
+.plClosing h2 {
+  margin: 0;
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.plClosing p {
+  margin: 0.5rem 0 0;
+  color: var(--color-ink-muted);
+}
+@media (min-width: 900px) {
+  .plClosingGrid {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2rem;
+  }
+}
+.plOthers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  font-size: var(--text-sm);
+}
+.plOthers span {
+  color: var(--color-ink-muted);
+}
+.plOthers a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  text-underline-offset: 0.25em;
+}
+.plOthers a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The legacy global `nav` rule (styles.css) styles every <nav> as the site
+   menu; these in-page navs opt out of it. */
+.pl .plCrumbs,
+.pl .plOthers {
+  position: static;
+  z-index: auto;
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-ink);
+  font-weight: 400;
+}
+.pl .plCrumbs {
+  display: flex;
+  padding-block: 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+.pl .plOthers {
+  display: flex;
+  padding-block: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  font-size: var(--text-sm);
+}

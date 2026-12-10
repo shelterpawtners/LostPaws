@@ -90,7 +90,10 @@ export function CareNetworkPage() {
       status="Planned"
       sections={sections}
       primary={{ label: "Register your adopted pet", to: "/register" }}
-      secondary={{ label: "List your care business", to: "/business" }}
+      secondary={{
+        label: "List your care business",
+        to: "/register?type=petbiz",
+      }}
       related={[
         { label: "Digital Pet Passport", to: "/passport" },
         { label: "Discounted Marketplace", to: "/marketplace" },

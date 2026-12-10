@@ -271,7 +271,8 @@ const batches = {
     {
       id: "guardian-participation",
       path: "/participate/guardians",
-      ready: (page) => heading(page, "Give your pet’s history a home"),
+      ready: (page) =>
+        heading(page, "Your shelter adoption should keep paying off."),
     },
     {
       id: "adoption-savings",

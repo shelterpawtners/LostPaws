@@ -90,7 +90,7 @@ export function ContactPage() {
       secondary={{ label: "Read the FAQ", to: "/faq" }}
       related={[
         { label: "About ShelterPawtners", to: "/about" },
-        { label: "For businesses", to: "/business" },
+        { label: "For businesses", to: "/partners" },
         { label: "Learn", to: "/learn" },
         { label: "Data deletion", to: "/data-deletion" },
       ]}

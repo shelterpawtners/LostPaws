@@ -87,7 +87,7 @@ export function ImpactPage() {
       secondary={{ label: "Learn how it works", to: "/learn" }}
       related={[
         { label: "Shelters", to: "/shelters" },
-        { label: "Businesses", to: "/business" },
+        { label: "Businesses", to: "/partners" },
         { label: "Marketplace", to: "/marketplace" },
         { label: "Support", to: "/support" },
       ]}

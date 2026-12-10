@@ -1,4 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Outfit:wght@600;700&display=swap");
+/* Fonts are served from our own domain (no third-party font requests). */
+@import "@fontsource/manrope/latin-400.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
+@import "@fontsource/manrope/latin-800.css";
+@import "@fontsource/outfit/latin-600.css";
+@import "@fontsource/outfit/latin-700.css";
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./design/tokens.css";
@@ -252,12 +258,6 @@ nav > a:not(.btn, .sp-btn):hover {
 }
 .btn:not(:disabled):hover {
   border-color: var(--muted);
-}
-/* Legacy icon sizing for hand-built buttons; Button sizes its own icons. */
-.actionButtonIcon {
-  width: 1em;
-  height: 1em;
-  flex: none;
 }
 .fieldHelp {
   display: inline-flex;
