@@ -8,6 +8,17 @@ const appOrigin = "http://127.0.0.1:5366";
 const backend = "http://127.0.0.1:56821";
 const claimantAuth = { persistSession: false, autoRefreshToken: false };
 
+test.beforeEach(({}, info) => {
+  test.skip(
+    info.config.metadata.disposableJourneys !== true ||
+      info.project.use.baseURL !== appOrigin ||
+      process.env.STRUCTURED_OFFER_LOCAL_URL !== backend ||
+      !process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY ||
+      !process.env.STRUCTURED_OFFER_LOCAL_FIXTURE_KEY,
+    "Run only with e2e/journeys-local.config.ts on the disposable stack.",
+  );
+});
+
 function agePinFixtures(listingId: string, claimantId: string) {
   const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
   if (!uuid.test(listingId) || !uuid.test(claimantId)) {
@@ -57,14 +68,6 @@ for (const method of ["email PIN", "manual review"] as const) {
   }, info) => {
     const publicKey = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
     const fixtureKey = process.env.STRUCTURED_OFFER_LOCAL_FIXTURE_KEY;
-    test.skip(
-      info.config.metadata.disposableJourneys !== true ||
-        info.project.use.baseURL !== appOrigin ||
-        process.env.STRUCTURED_OFFER_LOCAL_URL !== backend ||
-        !publicKey ||
-        !fixtureKey,
-      "Run only with e2e/journeys-local.config.ts on the disposable stack.",
-    );
     if (!publicKey || !fixtureKey)
       throw new Error("Missing local fixture keys.");
 
