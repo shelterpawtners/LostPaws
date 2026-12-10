@@ -1,12 +1,26 @@
+/*
+ * Store (first-party swag) styles.
+ * Readable Text Rule: every coloured fill carrying text uses #ffffff at 7:1+
+ * (navy, deep amber, deep green). Body copy on white/tint stays at 7:1+.
+ */
 .stPage {
   --st-ink: #17213a;
-  --st-muted: #5f6b82;
+  --st-navy: var(--color-surface-inverse);
+  --st-muted: var(--color-ink-muted);
   --st-line: #dfe5ee;
+  --st-line-strong: var(--color-border);
   --st-surface: #ffffff;
   --st-tint: #f3f6ff;
-  --st-primary: #2a5fd6;
-  --st-accent: #aa4c12;
-  --st-requestable: #0c7853;
+  --st-primary: var(--color-side-business);
+  --st-accent: var(--color-warning-strong);
+  --st-requestable: var(--color-success-strong);
+  --st-requestable-tint: var(--color-success-bg);
+  --st-focus: var(--color-focus);
+  --st-radius: var(--radius-lg);
+  --st-shadow:
+    0 1px 2px rgba(11, 31, 58, 0.06), 0 6px 18px rgba(11, 31, 58, 0.06);
+  --st-shadow-hover:
+    0 2px 4px rgba(11, 31, 58, 0.08), 0 16px 36px rgba(11, 31, 58, 0.12);
   color: var(--st-ink);
 }
 
@@ -15,7 +29,7 @@
 }
 
 .stWrap {
-  width: min(1100px, calc(100% - 2rem));
+  width: min(1140px, calc(100% - 2rem));
   margin: 0 auto;
 }
 
@@ -23,9 +37,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgba(29, 75, 181, 0.2);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.85);
   color: var(--st-primary);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -36,82 +54,109 @@
   height: 1rem;
 }
 
+/* Hero */
+
 .stHero {
-  padding: clamp(2.25rem, 5vw, 3.75rem) 0 clamp(1.5rem, 3vw, 2.25rem);
+  position: relative;
+  padding: clamp(2.5rem, 6vw, 4.25rem) 0 clamp(1.75rem, 3.5vw, 2.75rem);
+  border-bottom: 1px solid var(--st-line);
   background:
-    radial-gradient(circle at 14% 20%, rgba(42, 95, 214, 0.1), transparent 40%),
     radial-gradient(
-      circle at 86% 12%,
-      rgba(226, 118, 43, 0.1),
+      circle at 12% 18%,
+      rgba(29, 75, 181, 0.11),
       transparent 42%
     ),
-    #fbfcff;
+    radial-gradient(
+      circle at 88% 10%,
+      rgba(226, 118, 43, 0.12),
+      transparent 44%
+    ),
+    var(--color-surface-subtle);
 }
 
 .stHero h1 {
-  max-width: 26ch;
-  margin: 0 0 0.85rem;
-  font-size: clamp(1.9rem, 5vw, 3rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  max-width: 24ch;
+  margin: 0 0 0.9rem;
+  color: var(--st-navy);
+  font-size: clamp(2rem, 5.2vw, 3.2rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .stLead {
-  max-width: 62ch;
+  max-width: 64ch;
   margin: 0;
   color: var(--st-muted);
   font-size: clamp(1rem, 1.9vw, 1.15rem);
-  line-height: 1.6;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .stBody {
-  padding: clamp(1.75rem, 4vw, 2.75rem) 0 clamp(2.5rem, 5vw, 4rem);
+  padding: clamp(1.75rem, 4vw, 2.75rem) 0 clamp(2.75rem, 6vw, 4.5rem);
 }
+
+/* Category filters */
 
 .stFilters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: clamp(1.25rem, 3vw, 1.75rem);
 }
 
 .stFilters button {
   min-height: 44px;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--st-line);
-  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--st-line-strong);
+  border-radius: var(--radius-pill);
   background: var(--st-surface);
   color: var(--st-ink);
   font: inherit;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 650;
   cursor: pointer;
 }
 
-.stFilters button.active {
+.stFilters button:hover {
   border-color: var(--st-primary);
-  background: var(--st-primary);
-  color: #fff;
+  color: var(--st-primary);
+}
+
+.stFilters button.active {
+  border-color: var(--st-navy);
+  background: var(--st-navy);
+  color: var(--color-on-action);
 }
 
 .stFilters button:focus-visible {
-  outline: 3px solid #14b8a6;
+  outline: 3px solid var(--st-focus);
   outline-offset: 2px;
 }
 
+/* Product grid */
+
 .stGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1.1rem;
-  margin: 0 0 2.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: clamp(0.9rem, 2vw, 1.35rem);
+  margin: 0 0 clamp(2rem, 5vw, 3rem);
   padding: 0;
   list-style: none;
 }
 
 .stCard {
   border: 1px solid var(--st-line);
-  border-radius: 18px;
+  border-radius: var(--st-radius);
   background: var(--st-surface);
+  box-shadow: var(--st-shadow);
   overflow: hidden;
+}
+
+.stCard:hover {
+  border-color: var(--st-line-strong);
+  box-shadow: var(--st-shadow-hover);
 }
 
 .stCardLink {
@@ -123,9 +168,12 @@
 }
 
 .stCardLink:focus-visible {
-  outline: 3px solid #14b8a6;
+  outline: 3px solid var(--st-focus);
   outline-offset: -3px;
+  border-radius: var(--st-radius);
 }
+
+/* Product imagery frame: fixed ratio so mixed artwork lines up */
 
 .stCardVisual,
 .stDetailVisual {
@@ -133,44 +181,102 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 160px;
-  padding: 1.5rem;
-  background: var(--st-tint);
+  aspect-ratio: 4 / 3;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background:
+    radial-gradient(circle at 50% 38%, #ffffff 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(160deg, #eef3ff 0%, #e6edfb 100%);
   color: var(--st-primary);
-  font-size: 1.6rem;
-  font-weight: 800;
+  overflow: hidden;
+}
+
+.stCardVisual {
+  border-bottom: 1px solid var(--st-line);
 }
 
 .stCardVisual img,
 .stDetailVisual img {
+  display: block;
   width: 100%;
   height: 100%;
-  max-height: 160px;
   object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(11, 31, 58, 0.14));
+}
+
+/* Monogram placeholder when no product image exists */
+.stCardVisual > span[aria-hidden="true"],
+.stDetailVisual > span[aria-hidden="true"] {
+  display: grid;
+  place-items: center;
+  width: clamp(4.5rem, 30%, 6.5rem);
+  aspect-ratio: 1;
+  border: 2px solid rgba(29, 75, 181, 0.22);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--st-primary);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgba(11, 31, 58, 0.1);
 }
 
 .stDetailVisual {
-  min-height: 240px;
-  border-radius: 18px;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
   margin-bottom: 1.25rem;
 }
 
-.stDetailVisual img {
-  max-height: 240px;
+.stDetailVisual > span[aria-hidden="true"] {
+  width: clamp(6rem, 36%, 9rem);
+  font-size: clamp(2rem, 6vw, 3rem);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stCard {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .stCard:hover {
+    transform: translateY(-3px);
+  }
+
+  .stCardVisual img {
+    transition: transform 260ms ease;
+  }
+
+  .stCard:hover .stCardVisual img {
+    transform: scale(1.04);
+  }
+
+  .stFilters button {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+}
+
+/* Badges: white text on deep fills (7:1+) */
 
 .stBadge {
   position: absolute;
   top: 0.75rem;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-pill);
   font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
   text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.18);
 }
 
 .stBadge svg {
@@ -180,14 +286,14 @@
 
 .stBadgeFeatured {
   left: 0.75rem;
-  background: var(--st-primary);
-  color: #fff;
+  background: var(--st-navy);
+  color: var(--color-on-action);
 }
 
 .stBadgePromo {
   right: 0.75rem;
   background: var(--st-accent);
-  color: #fff;
+  color: var(--color-on-action);
 }
 
 .stBadgeRequestable {
@@ -195,36 +301,40 @@
   bottom: 0.75rem;
   left: 0.75rem;
   background: var(--st-requestable);
-  color: #fff;
+  color: var(--color-on-action);
 }
+
+/* Card body */
 
 .stCardBody {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
   flex: 1;
-  padding: 1.1rem 1.25rem 1.3rem;
+  padding: 1.1rem 1.25rem 1.25rem;
 }
 
 .stCardBrand {
   color: var(--st-muted);
   font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .stCardBody h2 {
   margin: 0;
-  font-size: 1.1rem;
+  color: var(--st-navy);
+  font-size: var(--text-lg);
   line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .stCardBody > p {
   margin: 0;
   color: var(--st-muted);
-  font-size: 0.92rem;
-  line-height: 1.5;
+  font-size: var(--text-sm);
+  line-height: 1.55;
   flex: 1;
 }
 
@@ -233,78 +343,103 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.35rem;
-  padding-top: 0.75rem;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.6rem;
+  padding-top: 0.85rem;
   border-top: 1px solid var(--st-line);
 }
 
 .stPrice {
-  font-size: 1.05rem;
+  color: var(--st-navy);
+  font-size: var(--text-lg);
   font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 .stAvailability {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--st-tint);
   color: var(--st-muted);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .stAvailability svg {
+  flex: none;
   width: 0.9rem;
   height: 0.9rem;
 }
 
 .stAvailabilityRequestable {
+  background: var(--st-requestable-tint);
   color: var(--st-requestable);
   font-weight: 800;
 }
 
 .stEmpty {
   padding: clamp(1.5rem, 4vw, 2.5rem);
-  border: 1px dashed var(--st-line);
-  border-radius: 18px;
+  border: 1px dashed var(--st-line-strong);
+  border-radius: var(--st-radius);
   background: var(--st-surface);
   color: var(--st-muted);
   line-height: 1.6;
+  text-align: center;
 }
 
+/* Mission and reference notes */
+
 .stMission {
+  position: relative;
   padding: clamp(1.25rem, 3vw, 1.75rem);
+  padding-left: clamp(1.5rem, 3.5vw, 2rem);
   border: 1px solid var(--st-line);
-  border-radius: 18px;
+  border-radius: var(--st-radius);
   background: var(--st-tint);
   margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+
+.stMission::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--st-primary);
 }
 
 .stMission h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.1rem;
+  color: var(--st-navy);
+  font-size: var(--text-lg);
 }
 
 .stMission p {
   margin: 0;
+  max-width: 72ch;
   color: var(--st-ink);
-  font-size: 0.94rem;
-  line-height: 1.6;
+  font-size: var(--text-sm);
+  line-height: 1.65;
 }
 
 .stComingSoonNote {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.65rem;
   margin: 0;
+  max-width: 80ch;
   color: var(--st-muted);
-  font-size: 0.9rem;
-  line-height: 1.55;
+  font-size: var(--text-sm);
+  line-height: 1.6;
 }
 
 .stComingSoonNote svg {
   flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.15rem;
+  height: 1.15rem;
   margin-top: 0.2rem;
   color: var(--st-primary);
 }
@@ -317,9 +452,21 @@
   gap: 0.4rem;
   min-height: 44px;
   margin-bottom: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-md);
   color: var(--st-primary);
   font-weight: 700;
   text-decoration: none;
+}
+
+.stBackLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stBackLink:focus-visible {
+  outline: 3px solid var(--st-focus);
+  outline-offset: 2px;
 }
 
 .stBackLink svg {
@@ -330,17 +477,20 @@
 .stDetail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.75rem;
+  gap: clamp(1.5rem, 4vw, 2.75rem);
   max-width: 720px;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 760px) {
   .stDetail {
-    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
     max-width: none;
   }
 
   .stDetailVisual {
+    position: sticky;
+    top: 5.5rem;
     margin-bottom: 0;
   }
 }
@@ -348,53 +498,141 @@
 .stDetailBody {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.6rem;
 }
 
-.stRequestForm {
-  display: grid;
-  gap: 0.8rem;
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line, #d9d9e3);
-  border-radius: 0.75rem;
-}
-.stRequestForm label {
-  display: grid;
-  gap: 0.35rem;
-  font-weight: 600;
-}
-.stRequestForm input,
-.stRequestForm textarea {
-  width: 100%;
+.stDetailBody > * {
+  max-width: 100%;
 }
 
 .stDetailBody h1 {
   margin: 0;
-  font-size: clamp(1.6rem, 4vw, 2.1rem);
-  line-height: 1.15;
+  color: var(--st-navy);
+  font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 .stDetailBody > .stPrice {
-  margin: 0.1rem 0 0;
-  font-size: 1.3rem;
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.5rem, 3.5vw, 1.85rem);
 }
 
 .stDetailDescription {
   margin: 0.5rem 0 0;
+  max-width: 65ch;
   color: var(--st-ink);
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: var(--text-base);
+  line-height: 1.7;
 }
 
 .stDetailBody .stComingSoonNote {
   margin: 0.75rem 0;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1.1rem;
   border: 1px solid var(--st-line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--st-tint);
 }
 
 .stDetailBody .stMission {
+  width: 100%;
   margin-bottom: 0;
+}
+
+/* Request form */
+
+.stRequestForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  background: var(--st-surface);
+  box-shadow: var(--st-shadow);
+}
+
+.stRequestForm h2 {
+  margin: 0;
+  color: var(--st-navy);
+  font-size: var(--text-lg);
+}
+
+.stRequestForm > p {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.stRequestForm > p:empty {
+  display: none;
+}
+
+.stRequestForm > p[role="status"]:not(:empty) {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-lg);
+  background: var(--st-tint);
+  color: var(--st-ink);
+}
+
+.stRequestForm label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--st-ink);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.stRequestForm input,
+.stRequestForm textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--st-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--st-ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.stRequestForm textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.stRequestForm input:focus-visible,
+.stRequestForm textarea:focus-visible {
+  border-color: var(--st-primary);
+  outline: 3px solid var(--st-focus);
+  outline-offset: 1px;
+}
+
+.stRequestForm button {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.stRequestForm button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+@media (min-width: 560px) {
+  .stRequestForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stRequestForm > h2,
+  .stRequestForm > p,
+  .stRequestForm > button,
+  .stRequestForm > label:has(textarea) {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Database } from "../../../supabase/types/database";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarClock,
+  CalendarDays,
+} from "lucide-react";
 import { isSafeHttpsUrl, mediaPublicUrl } from "../../lib/offer-media";
 import { marketSideNames } from "../../lib/business-catalog";
 import { benefitDescription } from "../../lib/offer-benefits";
@@ -76,11 +81,13 @@ function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
       <div className="marketFacts">
         {offer.starts_at && (
           <span>
+            <CalendarDays aria-hidden="true" />
             Starts{" "}
             <time dateTime={offer.starts_at}>{date(offer.starts_at)}</time>
           </span>
         )}
-        <span>
+        <span className="marketFactEnds">
+          <CalendarClock aria-hidden="true" />
           {offer.ends_at ? (
             <>
               Ends <time dateTime={offer.ends_at}>{date(offer.ends_at)}</time>
@@ -106,7 +113,7 @@ function StructuredBenefits({ offer }: { offer: PublicStructuredOffer }) {
           </dd>
         </div>
       )}
-      <div>
+      <div className="marketBenefitTierCertified">
         <dt>{exclusive ? certifiedOnly : "Certified shelter pet benefit"}</dt>
         <dd>
           {benefitDescription(offer.certified_benefit) || "Value unavailable"}

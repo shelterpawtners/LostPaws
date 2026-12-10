@@ -104,6 +104,40 @@ import { BrandLockup, Button, Field } from "./design/ui";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { lazyPage } from "./lib/lazy-page";
+const ShelterReportCardPage = lazyPage(() =>
+  import("./components/future/ShelterReportCardPage").then(
+    (m) => m.ShelterReportCardPage,
+  ),
+);
+const ShelterCardPage = lazyPage(() =>
+  import("./components/future/ShelterCardPage").then((m) => m.ShelterCardPage),
+);
+const HowItWorksPage = lazyPage(() =>
+  import("./components/future/HowItWorksPage").then((m) => m.HowItWorksPage),
+);
+const ImpactPage = lazyPage(() =>
+  import("./components/future/ImpactPage").then((m) => m.ImpactPage),
+);
+const LostFoundPage = lazyPage(() =>
+  import("./components/future/LostFoundPage").then((m) => m.LostFoundPage),
+);
+const CareNetworkPage = lazyPage(() =>
+  import("./components/future/CareNetworkPage").then((m) => m.CareNetworkPage),
+);
+const PressPage = lazyPage(() =>
+  import("./components/future/PressPage").then((m) => m.PressPage),
+);
+const AccessibilityPage = lazyPage(() =>
+  import("./components/future/AccessibilityPage").then(
+    (m) => m.AccessibilityPage,
+  ),
+);
+const GivePage = lazyPage(() =>
+  import("./components/future/GivePage").then((m) => m.GivePage),
+);
+const ContactPage = lazyPage(() =>
+  import("./components/future/ContactPage").then((m) => m.ContactPage),
+);
 
 // Route pages load on demand (CB19). Home and the shell stay in the entry chunk.
 const PartnerDirectory = lazyPage(() =>
@@ -3072,6 +3106,86 @@ function App() {
             }
           />
         ))}
+        <Route
+          path="/shelter-report-card"
+          element={
+            <Page>
+              <ShelterReportCardPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/sheltercard"
+          element={
+            <Page>
+              <ShelterCardPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/how-it-works"
+          element={
+            <Page>
+              <HowItWorksPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/impact"
+          element={
+            <Page>
+              <ImpactPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/lost-and-found"
+          element={
+            <Page>
+              <LostFoundPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/care-network"
+          element={
+            <Page>
+              <CareNetworkPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/press"
+          element={
+            <Page>
+              <PressPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/accessibility"
+          element={
+            <Page>
+              <AccessibilityPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/give"
+          element={
+            <Page>
+              <GivePage />
+            </Page>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <Page>
+              <ContactPage />
+            </Page>
+          }
+        />
         <Route
           path="*"
           element={

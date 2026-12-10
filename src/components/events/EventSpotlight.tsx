@@ -10,6 +10,35 @@ import {
 import "./Events.css";
 
 /**
+ * Calendar-style month/day badge for an event start. Decorative only: the
+ * full date is always rendered as text alongside it, so it is hidden from
+ * assistive technology to avoid announcing the date twice.
+ */
+export function EventDateBadge({ startsAt }: { startsAt: string | null }) {
+  const start = startsAt ? new Date(startsAt) : null;
+  const valid = start && !Number.isNaN(start.getTime());
+  return (
+    <span
+      className={`evDateBadge${valid ? "" : " evDateBadgeTba"}`}
+      aria-hidden="true"
+    >
+      {valid ? (
+        <>
+          <span className="evDateBadgeMonth">
+            {start.toLocaleDateString(undefined, { month: "short" })}
+          </span>
+          <span className="evDateBadgeDay">
+            {start.toLocaleDateString(undefined, { day: "numeric" })}
+          </span>
+        </>
+      ) : (
+        <span className="evDateBadgeMonth">TBA</span>
+      )}
+    </span>
+  );
+}
+
+/**
  * A single upcoming event whose title/category/summary matches this
  * activation, for the LostPaws and Seven Star Shelters pilot integrations
  * (Issue #154). Deliberately a substring match on real event content rather
@@ -65,9 +94,12 @@ export function EventSpotlight({
         </span>
         {event ? (
           <>
-            <h2 id="event-spotlight-heading">
-              <Link to={`/events/${event.id}`}>{event.title}</Link>
-            </h2>
+            <div className="evSpotlightHead">
+              <EventDateBadge startsAt={event.starts_at} />
+              <h2 id="event-spotlight-heading">
+                <Link to={`/events/${event.id}`}>{event.title}</Link>
+              </h2>
+            </div>
             <p>{event.summary}</p>
             <div className="evSpotlightMeta">
               <span>
