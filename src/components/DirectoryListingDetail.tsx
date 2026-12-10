@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Database } from "../../supabase/types/database";
 import { Badge, Button, PageHeader } from "../design/ui";
+import {
+  listingCopy,
+  welfareKindFromCode,
+  welfareKindLabel,
+} from "../lib/directory-listings";
 import { isHttpUrl } from "../lib/partner-profile";
 import { supabase } from "../lib/supabase";
 import { DirectoryListingClaim } from "./DirectoryListingClaim";
@@ -16,8 +21,6 @@ const checkedDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "long",
   timeZone: "UTC",
 });
-const preparationNotice =
-  "This page was prepared by ShelterPawtners from information this organization publishes.";
 
 export function directoryListingPath(listingId: string, claim = false) {
   const params = new URLSearchParams({
@@ -92,6 +95,7 @@ function ListingContent({ listing }: { listing: Listing }) {
     listing.listing_status === "claimed" && listing.is_participating;
   const showClaim = claimOpen && (unclaimed || (pending && Boolean(userId)));
   const title = useRef<HTMLHeadingElement>(null);
+  const kind = welfareKindFromCode(listing.organization_type_code);
 
   useEffect(() => {
     if (!showClaim) title.current?.focus();
@@ -150,13 +154,22 @@ function ListingContent({ listing }: { listing: Listing }) {
       {participating ? (
         <Badge>Participating business</Badge>
       ) : (
-        <p>
-          {preparationNotice}
-          {(unclaimed || pending) && " It has not been claimed yet."}
-        </p>
+        <>
+          {(unclaimed || pending) && <Badge>{listingCopy.sourceBadge}</Badge>}
+          <p>
+            {listingCopy.notice}
+            {(unclaimed || pending) && ` ${listingCopy.notClaimed}`}
+          </p>
+        </>
       )}
       {pending && <p>A claim on this page is being reviewed.</p>}
       <dl>
+        {kind && (
+          <>
+            <dt>Type</dt>
+            <dd>{welfareKindLabel[kind]}</dd>
+          </>
+        )}
         {listing.category && (
           <>
             <dt>Category</dt>
@@ -236,8 +249,7 @@ function ListingContent({ listing }: { listing: Listing }) {
         />
       )}
       <p>
-        Something wrong or want this page removed?{" "}
-        <Link to="/support">Contact us</Link>
+        {listingCopy.removal} <Link to="/support">Contact us</Link>
       </p>
     </section>
   );

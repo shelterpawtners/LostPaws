@@ -1,0 +1,174 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  blocked,
+  blockEverythingElse,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
+
+// #507 P5: shelters and rescues as one category with a type filter, and the
+// "Listed from public sources" state with a Claim this page call to action.
+const id = (n: number) => `20000000-0000-4000-8000-0000000001${n}0`;
+const row = (n: number, name: string, extra: object = {}) => ({
+  listing_id: id(n),
+  display_name: name,
+  category: "Animal welfare",
+  city: "Royal Oak",
+  state_province: "MI",
+  postal_code: "48067",
+  website_url: "https://example.invalid/" + n,
+  listing_status: "unclaimed",
+  is_participating: false,
+  ...extra,
+});
+const rows = [
+  row(1, "Fern Animal Shelter"),
+  row(2, "Oak Street Rescue", { website_url: "" }),
+  row(3, "Fern Pet Services"),
+  row(4, "Maple County Shelter", { listing_status: "claim_pending" }),
+];
+const types: Record<string, string> = {
+  [id(1)]: "shelter",
+  [id(2)]: "rescue",
+  [id(3)]: "pet_business",
+  [id(4)]: "shelter",
+};
+
+async function install(page: Page) {
+  await mockBackend(page, async (route, routePath) => {
+    if (routePath.endsWith("/public_directory_listings")) {
+      await json(route, rows);
+      return true;
+    }
+    if (routePath.endsWith("/public_directory_listing")) {
+      const { p_listing_id } = route.request().postDataJSON();
+      const found = rows.find((r) => r.listing_id === p_listing_id);
+      await json(
+        route,
+        found
+          ? [{ ...found, organization_type_code: types[p_listing_id] }]
+          : [],
+      );
+      return true;
+    }
+    return false;
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await blockEverythingElse(page);
+});
+
+for (const width of [390, 768, 1280]) {
+  for (const route of ["/shelters", "/directory?category=shelters-rescues"]) {
+    test(`${route} separates shelters and rescues at ${width}px`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await install(page);
+      await page.goto(route);
+
+      const status = page.getByRole("status").first();
+      await expect(status).toHaveText("3 shelters and rescues");
+      const list = page.locator(".dirWelfareView");
+      // Businesses are not shelters or rescues.
+      await expect(list).not.toContainText("Fern Pet Services");
+
+      const group = page.getByRole("group", { name: "Organization type" });
+      await expect(group.getByRole("button", { name: /^Shelters/ })).toHaveText(
+        "Shelters (2)",
+      );
+      await group.getByRole("button", { name: /^Rescues/ }).click();
+      await expect(status).toHaveText("1 rescue");
+      await expect(list).toContainText("Oak Street Rescue");
+      await expect(list).not.toContainText("Fern Animal Shelter");
+      await expect(page).toHaveURL(/kind=rescue/);
+      await group.getByRole("button", { name: /^Shelters/ }).click();
+      await expect(status).toHaveText("2 shelters");
+
+      // Unclaimed: public-source state and a claim call to action.
+      const card = list.locator("li", { hasText: "Fern Animal Shelter" });
+      await expect(card).toContainText("Listed from public sources");
+      await expect(card).toContainText("Shelter");
+      const claim = card.getByRole("link", {
+        name: "Claim this page for Fern Animal Shelter",
+      });
+      await expect(claim).toHaveAttribute(
+        "href",
+        `/directory?browse=listings&listing=${id(1)}&claim=${id(1)}`,
+      );
+      // Pending: no claim button, a review note instead.
+      const pending = list.locator("li", { hasText: "Maple County Shelter" });
+      await expect(pending).toContainText(
+        "A claim on this page is being reviewed",
+      );
+      await expect(
+        pending.getByRole("link", { name: /Claim this page/ }),
+      ).toHaveCount(0);
+      // Copy rule: never imply the organizations have joined.
+      await expect(list).not.toContainText(
+        /\b(partner|member|joined|participating|certified|verified|approved|endorsed)\b/i,
+      );
+
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.screenshot({
+        path: info.outputPath(`shelters-${width}.png`),
+        fullPage: true,
+      });
+
+      // Keyboard: the claim link is reachable and opens the claim flow.
+      await claim.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`claim=${id(1)}`));
+      expect(blocked).toEqual([]);
+    });
+  }
+}
+
+test("the directory category switch moves between businesses and shelters", async ({
+  page,
+}) => {
+  await install(page);
+  await page.route("**/rest/v1/rpc/public_partner_directory", (route) =>
+    json(route, []),
+  );
+  await page.goto("/directory");
+  const nav = page.getByRole("navigation", { name: "Directory category" });
+  await expect(nav.getByRole("link", { name: "Businesses" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await nav.getByRole("link", { name: "Shelters and rescues" }).click();
+  await expect(page).toHaveURL(/category=shelters-rescues/);
+  await expect(page.getByRole("status").first()).toHaveText(
+    "3 shelters and rescues",
+  );
+  await expect(
+    nav.getByRole("link", { name: "Shelters and rescues" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("an empty list says so and invites a tip", async ({ page }) => {
+  await mockBackend(page, async (route, routePath) => {
+    if (!routePath.endsWith("/public_directory_listings")) return false;
+    await json(route, []);
+    return true;
+  });
+  await page.goto("/shelters");
+  await expect(
+    page.getByText("No shelters or rescues are listed yet."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tell us" })).toHaveAttribute(
+    "href",
+    "/support",
+  );
+});

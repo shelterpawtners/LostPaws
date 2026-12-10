@@ -24,7 +24,7 @@ const exactTitles: Record<string, string> = {
   "/hero-vendor": "RAVE Shelter Hero Vendor program",
   "/passport": "PawsPort",
   "/partners": "PetBiz and community partners",
-  "/shelters": "For shelters and rescues",
+  "/shelters": "Michigan shelters and rescues",
   "/about": "About ShelterPawtners",
   "/ecosystem": "Connected Ecosystem",
   "/terms": "Terms of service",
