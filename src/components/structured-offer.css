@@ -187,10 +187,6 @@
   border: 0;
 }
 
-.structuredOfferEditorActions {
-  margin-block: 1rem;
-}
-
 /* D8 (#403): Manage Offers density, status and action hierarchy. */
 .managedOfferBusiness {
   max-inline-size: 28rem;
