@@ -1,6 +1,18 @@
-import { ArrowRight, MapPin, PawPrint, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarHeart,
+  Fingerprint,
+  HeartHandshake,
+  Lock,
+  MapPin,
+  PawPrint,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import "./home-polish.css";
 
 export function HomePage({
   petPath,
@@ -14,8 +26,13 @@ export function HomePage({
       <section className="u1Hero" aria-labelledby="u1-home-title">
         <div className="shell u1HeroLayout">
           <div className="u1HeroCopy">
+            <p className="hpEyebrow">
+              <HeartHandshake aria-hidden="true" />
+              Free for Pet Guardians
+            </p>
             <h1 id="u1-home-title">
-              Better pet care starts with a connected community.
+              Better pet care starts with a{" "}
+              <span className="hpMark">connected community.</span>
             </h1>
             <p className="u1Lead">
               Care and savings for life after adoption. Keep your pet’s story
@@ -44,6 +61,20 @@ export function HomePage({
               Start a private record of your pet’s identity and adoption story.
               Core features are free for Pet Guardians.
             </p>
+            <ul className="hpPassportList">
+              <li>
+                <Fingerprint aria-hidden="true" />
+                One identity for your pet
+              </li>
+              <li>
+                <CalendarHeart aria-hidden="true" />
+                Their adoption story, kept together
+              </li>
+              <li>
+                <Lock aria-hidden="true" />
+                Kept as a private record
+              </li>
+            </ul>
             <Link className="u1TextLink" to="/passport">
               Learn about the PawsPort <ArrowRight aria-hidden="true" />
             </Link>
@@ -52,6 +83,10 @@ export function HomePage({
       </section>
 
       <section className="u1Paths shell" aria-labelledby="u1-paths-title">
+        <p className="hpEyebrow hpEyebrowQuiet">
+          <BadgeCheck aria-hidden="true" />
+          Guardians, shelters and pet businesses
+        </p>
         <h2 id="u1-paths-title">Get involved</h2>
         <p>
           Choose the role that fits you today. You can add another role later
@@ -84,7 +119,7 @@ export function HomePage({
                 className="u1Button u1ButtonSecondary"
                 to="/marketplace?channel=rave"
               >
-                Browse RAVE offers
+                Browse RAVE offers <Store aria-hidden="true" />
               </Link>
             </div>
           </div>

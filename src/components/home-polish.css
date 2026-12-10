@@ -1,0 +1,348 @@
+/* Home page polish. Scoped to .u1Home so it layers on u1-shell.css. */
+
+.u1Home {
+  --hp-people-strong: #065652;
+  --hp-shadow-sm: 0 1px 2px rgb(19 33 59 / 6%), 0 2px 6px rgb(19 33 59 / 5%);
+  --hp-shadow-md:
+    0 2px 4px rgb(19 33 59 / 6%), 0 12px 28px -8px rgb(19 33 59 / 16%);
+  --hp-shadow-lg:
+    0 4px 8px rgb(19 33 59 / 6%), 0 24px 48px -16px rgb(76 29 128 / 24%);
+}
+
+/* Hero */
+.u1Home .u1Hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 0% 0%,
+      rgb(124 45 184 / 10%),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 60% at 100% 100%,
+      rgb(10 120 116 / 10%),
+      transparent 70%
+    ),
+    linear-gradient(160deg, #fbf9ff, #f6f7fb 55%, #f2faf8);
+  padding-block: clamp(28px, 6vw, 96px) clamp(36px, 7vw, 104px);
+}
+.u1Home .u1Hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(124 45 184 / 35%),
+    rgb(10 120 116 / 35%),
+    transparent
+  );
+}
+
+.u1Home .hpEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid #e4d6f3;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b1f8a;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: var(--hp-shadow-sm);
+}
+.u1Home .hpEyebrow svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.u1Home .hpEyebrowQuiet {
+  border-color: #d3dcf3;
+  color: #233d96;
+}
+
+.u1Home .u1Hero h1 {
+  max-width: 17ch;
+  font-size: clamp(2.125rem, 5.4vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.u1Home .hpMark {
+  background-image: linear-gradient(
+    transparent 62%,
+    rgb(124 45 184 / 18%) 62%,
+    rgb(10 120 116 / 18%) 92%,
+    transparent 92%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.u1Home .u1Lead {
+  max-width: 46ch;
+  margin: 18px 0 24px;
+  color: #3a4860;
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  line-height: 1.6;
+}
+
+.u1Home .u1Actions {
+  gap: 12px;
+}
+.u1Home .u1Button {
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  box-shadow: var(--hp-shadow-sm);
+}
+.u1Home .u1Button[data-side="pets"] {
+  box-shadow:
+    var(--hp-shadow-sm),
+    0 10px 22px -10px rgb(124 45 184 / 60%);
+}
+.u1Home .u1Button[data-side="people"] {
+  background: var(--hp-people-strong);
+  box-shadow:
+    var(--hp-shadow-sm),
+    0 10px 22px -10px rgb(6 86 82 / 55%);
+}
+.u1Home .u1Button.u1ButtonSecondary {
+  border-color: #9aa6b8;
+}
+.u1Home .u1Button.u1ButtonSecondary:hover {
+  border-color: var(--u1-ink);
+}
+.u1Home .u1Launch {
+  margin-top: 20px;
+  color: #3a4860;
+}
+
+/* PawsPort card */
+.u1Home .u1Passport {
+  position: relative;
+  padding: clamp(22px, 4vw, 36px);
+  border: 1px solid #e2d8ee;
+  border-top: 4px solid var(--u1-pets);
+  border-radius: 20px;
+  box-shadow: var(--hp-shadow-lg);
+}
+.u1Home .u1PassportIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f7effd, #ece0fa);
+  box-shadow: inset 0 0 0 1px #e0cdf4;
+}
+.u1Home .u1PassportIcon svg {
+  width: 26px;
+  height: 26px;
+}
+.u1Home .u1Passport h2 {
+  font-size: clamp(1.5rem, 2.6vw, 1.875rem);
+}
+.u1Home .u1Passport p {
+  margin: 10px 0 0;
+  color: #3a4860;
+}
+.u1Home .hpPassportList {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 8px;
+  padding: 16px 0 0;
+  border-top: 1px solid #ece6f3;
+  list-style: none;
+}
+.u1Home .hpPassportList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--u1-ink);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.u1Home .hpPassportList svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--u1-pets);
+}
+
+/* Get involved */
+.u1Home .u1Paths {
+  padding-block: clamp(44px, 7vw, 88px);
+}
+.u1Home .u1Paths > h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+.u1Home .u1Paths > p:not(.hpEyebrow) {
+  max-width: 60ch;
+  margin: 12px 0 0;
+  color: #3a4860;
+  font-size: 1.0625rem;
+}
+.u1Home .u1Paths .cards {
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 32px;
+}
+@media (min-width: 640px) {
+  .u1Home .u1Paths .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .u1Home .u1Paths .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.u1Home .u1Paths .card {
+  --hp-role: var(--u1-business);
+  --hp-role-tint: #eef1fc;
+  position: relative;
+  overflow: hidden;
+  padding: 24px;
+  border: 1px solid var(--u1-line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--u1-ink);
+  box-shadow: var(--hp-shadow-sm);
+  transition: none;
+}
+.u1Home .u1Paths .card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--hp-role);
+}
+.u1Home .u1Paths .card[href*="type=guardian"] {
+  --hp-role: var(--u1-pets);
+  --hp-role-tint: #f5ecfc;
+}
+.u1Home .u1Paths .card[href*="type=shelter"] {
+  --hp-role: var(--hp-people-strong);
+  --hp-role-tint: #e8f5f3;
+}
+.u1Home .u1Paths .card[href*="type=petbiz"] {
+  --hp-role: var(--u1-business);
+  --hp-role-tint: #eef1fc;
+}
+.u1Home .u1Paths .card[href*="type=rave_vendor"] {
+  --hp-role: #9c1f6e;
+  --hp-role-tint: #fcebf5;
+}
+.u1Home .u1Paths .card > svg {
+  box-sizing: content-box;
+  width: 24px;
+  height: 24px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--hp-role-tint);
+  color: var(--hp-role);
+}
+.u1Home .u1Paths .card h3 {
+  margin: 18px 0 8px;
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+}
+.u1Home .u1Paths .card p {
+  margin: 0 0 18px;
+  color: #3a4860;
+  font-size: 0.9375rem;
+}
+.u1Home .u1Paths .card b {
+  gap: 6px;
+  color: var(--hp-role);
+  font-size: 0.9375rem;
+}
+.u1Home .u1Paths .card:hover {
+  transform: none;
+  border-color: var(--hp-role);
+  box-shadow: var(--hp-shadow-md);
+}
+.u1Home .u1Paths .card:hover b {
+  text-decoration: underline;
+}
+.u1Home .u1Paths .card:focus-visible {
+  outline: 3px solid var(--u1-focus);
+  outline-offset: 3px;
+}
+
+/* RAVE teaser */
+.u1Home .u1Rave {
+  padding-block: clamp(44px, 7vw, 88px);
+  background:
+    radial-gradient(
+      ellipse 45% 80% at 100% 0%,
+      rgb(10 120 116 / 9%),
+      transparent 70%
+    ),
+    var(--u1-tint);
+}
+.u1Home .u1Rave .u1RaveLabel {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e2f2f0;
+  color: var(--hp-people-strong);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+}
+.u1Home .u1Rave h2 {
+  max-width: 22ch;
+  margin-bottom: 12px;
+  text-wrap: balance;
+}
+.u1Home .u1Rave p {
+  color: #3a4860;
+}
+.u1Home .u1RaveLinks {
+  gap: 4px;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid var(--u1-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--hp-shadow-sm);
+}
+.u1Home .u1RaveLinks .u1TextLink {
+  width: 100%;
+  justify-content: space-between;
+  border-bottom: 1px solid #edf0f5;
+}
+.u1Home .u1RaveLinks p {
+  margin: 10px 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .u1Home .u1Button,
+  .u1Home .u1Paths .card,
+  .u1Home .u1TextLink svg,
+  .u1Home .u1Button svg,
+  .u1Home .u1Paths .card b svg {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      border-color 180ms ease;
+  }
+  .u1Home .u1Button:hover {
+    transform: translateY(-1px);
+  }
+  .u1Home .u1Paths .card:hover {
+    transform: translateY(-3px);
+  }
+  .u1Home .u1Button:hover svg,
+  .u1Home .u1TextLink:hover svg,
+  .u1Home .u1Paths .card:hover b svg {
+    transform: translateX(3px);
+  }
+}
