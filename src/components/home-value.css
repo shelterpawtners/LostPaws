@@ -1,6 +1,5 @@
 /*
- * Home value sections: the audience switcher and the Adopt / Confirm / Save
- * path. Tokens only. Audience hues follow the persona landing pages.
+ * Home audience switcher. Tokens only. Audience hues follow the persona landing pages.
  */
 .hvH2 {
   margin: 0;
@@ -207,93 +206,5 @@
   }
   .hvPanelMedia img {
     aspect-ratio: 5 / 4;
-  }
-}
-
-/* ---------- Adopt / Confirm / Save ---------- */
-.hvPath {
-  --plate-wash: var(--color-brand-fill);
-  --plate-accent: var(--color-success-fill);
-  padding-block: clamp(3.5rem, 8vw, 5.5rem) clamp(2.5rem, 5vw, 3.5rem);
-  background: var(--color-surface-subtle);
-  border-top: 1px solid var(--color-border);
-}
-.hvPathHead {
-  max-width: 40rem;
-}
-.hvPathPlate {
-  display: none;
-  width: 100%;
-  max-width: 56rem;
-  height: auto;
-  margin: 1rem auto -1rem;
-  color: var(--color-ink);
-}
-@media (min-width: 640px) {
-  .hvPathPlate {
-    display: block;
-  }
-}
-.hvPathSteps {
-  display: grid;
-  gap: 1.5rem;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.hvPathSteps h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  line-height: var(--text-2xl--line-height);
-}
-.hvPathSteps p {
-  max-width: 34ch;
-  margin: 0.35rem 0 0;
-  color: var(--color-ink-muted);
-}
-@media (min-width: 768px) {
-  .hvPathSteps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 56rem;
-    margin-inline: auto;
-    text-align: center;
-  }
-  .hvPathSteps p {
-    margin-inline: auto;
-  }
-}
-.hvPath + .spPassportBand .spPassportLayout {
-  border-top: 1px solid var(--color-border);
-}
-/* Phones: each step carries its own line icon in place of the wide plate. */
-.hvPathSteps li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 1rem;
-  align-items: start;
-}
-.hvPathSteps li > :not(.hvStepIcon) {
-  grid-column: 2;
-}
-.hvStepIcon {
-  grid-row: 1 / span 2;
-  width: 3.25rem;
-  height: 3.25rem;
-  padding: 0.65rem;
-  border-radius: var(--radius-pill);
-  background: color-mix(
-    in srgb,
-    var(--color-brand-fill) 30%,
-    var(--color-surface)
-  );
-  color: var(--color-ink);
-}
-@media (min-width: 640px) {
-  .hvPathSteps li {
-    display: block;
-  }
-  .hvStepIcon {
-    display: none;
   }
 }
