@@ -7,7 +7,7 @@ import {
   reviewPageSize,
 } from "../../lib/passport-lifecycle";
 import { supabase } from "../../lib/supabase";
-import { ActionButton } from "../ActionButton";
+import { Button } from "../../design/ui";
 import { ActionFeedback, useLifecycleAction } from "./LifecycleForms";
 
 type ShelterConfirmation = Pick<
@@ -114,20 +114,20 @@ export function ShelterConfirmationReview({
         </span>
       </label>
       <div className="lifecycleActions">
-        <ActionButton
+        <Button
           variant="save"
           disabled={action.pending}
           onClick={() => review("verify")}
         >
           Approve adoption verification
-        </ActionButton>
-        <ActionButton
+        </Button>
+        <Button
           variant="cancel"
           disabled={action.pending}
           onClick={() => review("reject")}
         >
           Decline confirmation
-        </ActionButton>
+        </Button>
       </div>
       <ActionFeedback action={action} reload={reload} />
     </>

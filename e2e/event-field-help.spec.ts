@@ -53,7 +53,7 @@ for (const width of [390, 768, 1280]) {
     const form = page.locator(".evForm");
     await expect(form.locator(".evCheckbox")).toHaveCSS("display", "flex");
     const save = form.getByRole("button", { name: "Save event" });
-    await expect(save).toHaveAttribute("data-action-variant", "save");
+    await expect(save).toHaveClass(/\bsp-btn--save\b/);
     await expect(save).toHaveCSS("background-image", "none");
     await expect(save.locator("svg")).toHaveAttribute("aria-hidden", "true");
     const help = form.getByRole("button", { name: "Help with event audience" });
