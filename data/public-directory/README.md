@@ -19,5 +19,9 @@ fields, `public_phone`, `public_email`, `website_url`, `source_url` →
 `source_reference`, `checked_on` → `source_observed_at`. Columns
 `mdard_*`, `ein`, `confidence` and `outreach_priority` are research-only.
 
+`events.csv` `status`: `upcoming`, `past`, or `unverified` (found through search
+only; the page was not opened, so `checked_on` is blank). A blank `checked_on` in
+`news.csv` means the same. Verify before any public use.
+
 Outreach status (who was contacted, replies) is **not** kept here; it stays in
 private storage until a CRM decision is made.
