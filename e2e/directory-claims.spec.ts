@@ -114,6 +114,10 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
       expect(params.get("requester_id")).toBe(`eq.${userId}`);
       expect(params.get("directory_listing_id")).toBe(`eq.${listingId}`);
       await json(route, status ? [{ id: requestId, status }] : []);
+    } else if (endpoint === "claim_verification_status") {
+      await json(route, [
+        { state: "none", request_status: "pending", reason_messages: [] },
+      ]);
     } else if (endpoint === "submit_organization_claim") {
       expect(route.request().postDataJSON()).toEqual({
         p_listing_id: listingId,
@@ -180,3 +184,200 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
   ).toBeVisible();
   expect(blocked).toEqual([]);
 });
+
+for (const scenario of [
+  { width: 390, result: "approved" },
+  { width: 768, result: "pending" },
+  { width: 1280, result: "manual" },
+] as const) {
+  test(`claim email verification reaches ${scenario.result} at ${scenario.width}px`, async ({
+    page,
+  }, info) => {
+    const verificationId = "20000000-0000-4000-8000-000000000012";
+    const destination = "o***@fern.example";
+    const mockStatus = {
+      verification_id: null as string | null,
+      state: "none",
+      destination_display: null as string | null,
+      expires_at: null as string | null,
+      attempts_left: 5,
+      sends_left: null as number | null,
+      resend_after: null as string | null,
+      reason_messages: [] as string[],
+      request_status: "pending",
+    };
+    let checks = 0;
+    let resends = 0;
+    await page.setViewportSize({ width: scenario.width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockBackend(page, async (route, routePath) => {
+      switch (routePath) {
+        case "/rest/v1/rpc/public_directory_listings":
+          await json(route, [listing]);
+          break;
+        case "/rest/v1/organization_access_requests":
+          await json(route, [
+            { id: requestId, status: mockStatus.request_status },
+          ]);
+          break;
+        case "/rest/v1/rpc/claim_verification_status":
+          expect(route.request().postDataJSON()).toEqual({
+            p_request_id: requestId,
+          });
+          await json(route, [mockStatus]);
+          break;
+        case "/functions/v1/claim-verification/start":
+          expect(route.request().headers().authorization).toBe(
+            "Bearer mock-access-token",
+          );
+          expect(route.request().postDataJSON()).toEqual({
+            request_id: requestId,
+            channel: "email",
+            business_name: "Fern Pet Services",
+            street_address: "100 Test Street",
+            postal_code: "48067",
+            domain_mailbox: null,
+          });
+          if (scenario.result === "manual") {
+            await json(route, {
+              state: "none",
+              outcome: "manual_review",
+              reasons: ["channel_unavailable"],
+            });
+            break;
+          }
+          Object.assign(mockStatus, {
+            verification_id: verificationId,
+            state: "awaiting_pin",
+            destination_display: destination,
+            expires_at: new Date(Date.now() + 600_000).toISOString(),
+            sends_left: 2,
+            resend_after: new Date(Date.now() - 1000).toISOString(),
+          });
+          await json(route, { state: "awaiting_pin", outcome: "sent" });
+          break;
+        case "/functions/v1/claim-verification/resend":
+          resends++;
+          expect(route.request().postDataJSON()).toEqual({
+            verification_id: verificationId,
+          });
+          mockStatus.sends_left = 1;
+          mockStatus.resend_after = new Date(Date.now() + 60_000).toISOString();
+          await json(route, { state: "awaiting_pin", outcome: "sent" });
+          break;
+        case "/functions/v1/claim-verification/confirm": {
+          checks++;
+          const pin = checks === 1 ? "000000" : "012345";
+          expect(route.request().postDataJSON()).toEqual({
+            verification_id: verificationId,
+            pin,
+          });
+          if (checks === 1) {
+            mockStatus.attempts_left = 4;
+            await json(route, {
+              state: "wrong",
+              attempts_left: 4,
+              request_status: "pending",
+            });
+          } else {
+            mockStatus.state = "verified";
+            mockStatus.request_status = scenario.result;
+            if (scenario.result === "pending")
+              mockStatus.reason_messages = [
+                "Shelter claims require administrator confirmation.",
+              ];
+            await json(route, {
+              state: "verified",
+              request_status: scenario.result,
+            });
+          }
+          break;
+        }
+        default:
+          return false;
+      }
+      return true;
+    });
+    await page.goto(path + `&claim=${listingId}`);
+    const verification = page.getByRole("region", { name: "Verify by email" });
+    await verification
+      .getByLabel("Business or organization name")
+      .fill("Fern Pet Services");
+    await verification.getByLabel("Street address").fill("100 Test Street");
+    await verification.getByLabel("Postal code").fill("48067");
+    await verification
+      .getByRole("button", { name: "Send verification code" })
+      .click();
+
+    if (scenario.result === "manual") {
+      await expect(
+        verification.getByText("Your claim will be reviewed manually."),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Withdraw claim" }),
+      ).toBeEnabled();
+    } else {
+      const code = verification.getByLabel("Six-digit code");
+      await expect(code).toBeFocused();
+      await expect(
+        verification.getByText(destination, { exact: false }),
+      ).toBeVisible();
+      await page.reload();
+      await expect(code).toBeVisible();
+      await verification.getByRole("button", { name: "Resend code" }).click();
+      await expect(
+        verification.getByRole("button", { name: "Resend code" }),
+      ).toBeDisabled();
+      await expect(code).toBeFocused();
+      await code.fill("000000");
+      await code.press("Enter");
+      await expect(verification.getByRole("alert")).toHaveText(
+        "That code did not match. Try again.",
+      );
+      await expect(
+        verification.getByText("4 attempts remaining."),
+      ).toBeVisible();
+      await expect(code).toBeFocused();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await info.attach("claim-code-entry", {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: "image/png",
+      });
+      await code.fill("012345");
+      await code.press("Enter");
+      if (scenario.result === "approved") {
+        await expect(
+          page.getByText("Claim approved.", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "Claim Fern Pet Services" }),
+        ).toBeFocused();
+        await expect(
+          page.getByRole("button", { name: "Withdraw claim" }),
+        ).toHaveCount(0);
+      } else {
+        await expect(
+          verification.getByText(
+            "Email verified. An administrator will review your claim.",
+          ),
+        ).toBeVisible();
+        await expect(
+          verification.getByText(
+            "Shelter claims require administrator confirmation.",
+          ),
+        ).toBeVisible();
+      }
+      expect(resends).toBe(1);
+      expect(checks).toBe(2);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(scenario.width);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath("claim-verification.png"),
+      fullPage: true,
+    });
+    expect(blocked).toEqual([]);
+  });
+}
