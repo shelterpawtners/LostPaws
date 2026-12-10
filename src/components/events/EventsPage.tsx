@@ -1,7 +1,14 @@
 import { ActionButton } from "../ActionButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, MapPin, Pencil, Plus, Users } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarPlus,
+  MapPin,
+  Pencil,
+  Plus,
+  Users,
+} from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../../lib/supabase";
 import {
@@ -19,6 +26,7 @@ import { LoadingState } from "../LoadingState";
 import { MediaUpload } from "../MediaUpload";
 import { FieldHelp } from "../FieldHelp";
 import { mediaPublicUrl } from "../../lib/offer-media";
+import { EventDateBadge } from "./EventSpotlight";
 import "./Events.css";
 
 type ManageableOrg = { organization_id: string; public_name: string };
@@ -308,7 +316,7 @@ export function EventsPage({ session }: { session: Session | null }) {
       <section className="evHero">
         <div className="evWrap">
           <span className="evEyebrow">
-            <CalendarDays /> Events
+            <CalendarDays aria-hidden="true" /> Events
           </span>
           <h1>Adoption days, festivals, and markets in one place.</h1>
           <p className="evLead">
@@ -608,6 +616,9 @@ export function EventsPage({ session }: { session: Session | null }) {
             <p className="evEmpty">{loadError}</p>
           ) : events.length === 0 ? (
             <div className="evEmpty">
+              <span className="evEmptyIcon" aria-hidden="true">
+                <CalendarPlus />
+              </span>
               <p>
                 <strong>No published events yet.</strong>
               </p>
@@ -633,10 +644,13 @@ export function EventsPage({ session }: { session: Session | null }) {
                       loading="lazy"
                     />
                   )}
-                  <span className="evCardTags">
-                    <em>{eventAudienceLabels[item.audience]}</em>
-                    <span>{item.category}</span>
-                  </span>
+                  <div className="evCardHead">
+                    <EventDateBadge startsAt={item.starts_at} />
+                    <span className="evCardTags">
+                      <em>{eventAudienceLabels[item.audience]}</em>
+                      <span>{item.category}</span>
+                    </span>
+                  </div>
                   <h2>
                     <Link to={`/events/${item.id}`}>{item.title}</Link>
                   </h2>
