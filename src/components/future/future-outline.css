@@ -1,0 +1,92 @@
+.futureOutline {
+  padding-bottom: 3rem;
+}
+.futureOutlineHero {
+  background: #0b1f3a;
+  color: #ffffff;
+  padding: 3.5rem 0 2.75rem;
+}
+.futureOutlineHero h1 {
+  color: #ffffff;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  line-height: 1.08;
+  max-width: 20ch;
+  margin: 0.5rem 0 1rem;
+}
+.futureOutlineEyebrow {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  color: #ffffff;
+}
+.futureOutlineLead {
+  font-size: 1.15rem;
+  max-width: 60ch;
+  color: #ffffff;
+}
+.futureOutlineStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1.25rem 0;
+  color: #ffffff;
+}
+.futureOutlineBadge {
+  background: #ffffff;
+  color: #0b1f3a;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.futureOutlineHero .btn.quiet {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+.futureOutlineGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  margin-top: 2rem;
+}
+.futureOutlineCard {
+  background: #ffffff;
+  border: 1px solid #d6dde8;
+  border-radius: 1rem;
+  padding: 1.35rem 1.4rem;
+  color: #14213d;
+}
+.futureOutlineCard h2 {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+  color: #0b1f3a;
+}
+.futureOutlineCard h2 svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.futureOutlineCard ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.futureOutlineRelated {
+  margin-top: 2rem;
+}
+.futureOutlineRelated h2 {
+  font-size: 1rem;
+}
+.futureOutlineRelated ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  list-style: none;
+  padding: 0;
+}
