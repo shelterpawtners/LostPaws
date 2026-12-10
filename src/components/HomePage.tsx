@@ -123,7 +123,7 @@ function WhyWeExist() {
               Read why we started <ArrowRight aria-hidden="true" />
             </Link>
             <Link className="spTextLink" to="/ecosystem">
-              See the connected ecosystem <ArrowRight aria-hidden="true" />
+              How the pieces fit together <ArrowRight aria-hidden="true" />
             </Link>
           </div>
         </div>
