@@ -359,7 +359,7 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
     const submitting = page.getByRole("button", { name: "Submitting…" });
     await expect(submitting).toBeDisabled();
     await expect(submitting).toBeFocused();
-    await expect(submitting).toHaveCSS("outline-style", "solid");
+    await expect(submitting).not.toHaveCSS("box-shadow", "none");
     await page.keyboard.press("Enter");
     await page.screenshot({ path: info.outputPath("claim-submitting.png") });
     expect(submissions).toBe(1);
