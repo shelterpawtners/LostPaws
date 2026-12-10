@@ -62,6 +62,12 @@
       "min": 7
     },
     {
+      "use": "Footer links on raised navy",
+      "fg": "ink-inverse",
+      "bg": "surface-inverse-raised",
+      "min": 7
+    },
+    {
       "use": "Secondary text on raised navy",
       "fg": "ink-inverse-muted",
       "bg": "surface-inverse-raised",

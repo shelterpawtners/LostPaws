@@ -421,12 +421,50 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 function useAuth() {
   return useContext(AuthContext);
 }
+/**
+ * Header link that marks where the visitor is: aria-current="page" on the
+ * exact page, and aria-current="true" on a section link while a page inside
+ * that section is open (for example Learn on /learn/savings-explorer), so a
+ * screen reader never calls a different page the current one.
+ */
+function HeaderLink({
+  to,
+  children,
+}: {
+  to: string;
+  children: React.ReactNode;
+}) {
+  const { pathname } = useLocation();
+  const current =
+    pathname === to
+      ? "page"
+      : pathname.startsWith(`${to}/`)
+        ? "true"
+        : undefined;
+  return (
+    <Link to={to} aria-current={current}>
+      {children}
+    </Link>
+  );
+}
+/** Pages grouped under the RAVE Shelter menu, so the group shows as current. */
+const raveSectionPaths = [
+  "/rave",
+  "/lostpaws",
+  "/sevenstars",
+  "/hero-vendor",
+  "/hero-vendors",
+];
 function Header() {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
+  const inRaveSection = raveSectionPaths.some(
+    (path) =>
+      location.pathname === path || location.pathname.startsWith(`${path}/`),
+  );
   return (
     <header
       className="siteHeader u1Header sp-inverse"
@@ -470,25 +508,29 @@ function Header() {
           className={open ? "open" : ""}
           aria-label="Primary navigation"
         >
-          <Link to="/marketplace">Marketplace</Link>
-          <Link to="/directory">Directory</Link>
-          <Link to="/store">Swag</Link>
-          <details className="navGroup" key={location.pathname}>
+          <HeaderLink to="/marketplace">Marketplace</HeaderLink>
+          <HeaderLink to="/directory">Directory</HeaderLink>
+          <HeaderLink to="/store">Swag</HeaderLink>
+          <details
+            className="navGroup"
+            key={location.pathname}
+            data-current={inRaveSection || undefined}
+          >
             <summary>RAVE Shelter</summary>
             <div className="navGroupPanel">
-              <Link to="/rave">RAVE Shelter mission</Link>
-              <Link to="/lostpaws">LostPaws</Link>
-              <Link to="/sevenstars">Seven Star Shelters</Link>
+              <HeaderLink to="/rave">RAVE Shelter mission</HeaderLink>
+              <HeaderLink to="/lostpaws">LostPaws</HeaderLink>
+              <HeaderLink to="/sevenstars">Seven Star Shelters</HeaderLink>
               <span className="navGroupDivider">For vendors</span>
-              <Link to="/hero-vendor">Hero Vendor program</Link>
+              <HeaderLink to="/hero-vendor">Hero Vendor program</HeaderLink>
             </div>
           </details>
-          <Link to="/events">Events</Link>
-          <Link to="/learn">Learn</Link>
+          <HeaderLink to="/events">Events</HeaderLink>
+          <HeaderLink to="/learn">Learn</HeaderLink>
           {session && !signingOut && <AdminQaNavLink />}
           {session && !signingOut ? (
             <>
-              <Link to="/dashboard">My dashboard</Link>
+              <HeaderLink to="/dashboard">My dashboard</HeaderLink>
               <GuardianAccountMenu
                 key={session.user.id}
                 session={session}
@@ -518,8 +560,8 @@ function Footer({ hasDock }: { hasDock: boolean }) {
   return (
     <footer className="u1Footer" data-role-dock={hasDock || undefined}>
       <div className="shell foot">
-        <div>
-          <b>ShelterPawtners</b>
+        <div className="footBrand">
+          <BrandLockup tone="dark" size={36} responsive={false} />
           <p>Care, savings, and community supporting shelter adoption.</p>
           <Link to="/ecosystem">Connected Ecosystem</Link>
         </div>
@@ -565,6 +607,13 @@ function Footer({ hasDock }: { hasDock: boolean }) {
           <Link to="/terms">Terms of service</Link>
           <Link to="/data-deletion">Data deletion</Link>
         </div>
+      </div>
+      <div className="shell footBase">
+        <p>© {new Date().getFullYear()} ShelterPawtners</p>
+        <p>
+          Offers come from participating businesses and follow each offer’s
+          terms.
+        </p>
       </div>
     </footer>
   );
