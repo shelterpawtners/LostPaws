@@ -3,7 +3,7 @@
   --sss-night: #21173f;
   --sss-plum: #513166;
   --sss-gold: #ffc85a;
-  --sss-coral: #9c3629;
+  --sss-coral: #8a2c22;
   --sss-cream: #fff6de;
   --sss-mist: #f7e8cf;
   color: var(--sss-ink);
@@ -228,7 +228,7 @@
   background: var(--sss-plum);
 }
 .sevenStarsPillars .sevenStarsEyebrow {
-  color: var(--sss-gold);
+  color: #ffdc8f;
 }
 .sevenStarsSectionHeading {
   display: flex;
@@ -242,7 +242,7 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  color: var(--sss-gold);
+  color: #ffdc8f;
   font-weight: 900;
   text-decoration: underline;
   text-underline-offset: 0.24em;
@@ -264,7 +264,7 @@
 }
 .sevenStarsPillarGrid span,
 .sevenStarsHowGrid span {
-  color: var(--sss-gold);
+  color: #ffdc8f;
   font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -306,7 +306,7 @@
   line-height: 1;
 }
 .sevenStarsPathGrid article > p:not(.sevenStarsPathTag) {
-  color: #5b5365;
+  color: #463e52;
   line-height: 1.6;
 }
 .sevenStarsPathGrid a {
@@ -356,10 +356,10 @@
   line-height: 1.55;
 }
 .sevenStarsHow {
-  background: #ed735e;
+  background: #f59a86;
 }
 .sevenStarsAmplify .sevenStarsEyebrow {
-  color: #f18c7a;
+  color: #f7a89a;
 }
 .sevenStarsHow .sevenStarsEyebrow {
   color: var(--sss-ink);
@@ -371,7 +371,7 @@
 }
 .sevenStarsHowGrid article {
   padding: 1.25rem 0;
-  border-top: 2px solid #63264f;
+  border-top: 3px solid var(--sss-ink);
 }
 .sevenStarsHowGrid span {
   color: var(--sss-ink);
@@ -383,7 +383,7 @@
 }
 .sevenStarsHowGrid p {
   margin: 0;
-  color: #48213e;
+  color: var(--sss-ink);
   line-height: 1.6;
 }
 .sevenStarsEarly {
@@ -416,6 +416,183 @@
 .sevenStarsPage a:focus-visible {
   outline: 3px solid var(--sss-gold);
   outline-offset: 3px;
+}
+/* Polish layer (2026-12 UI sprint): star criteria, card depth, rhythm. */
+
+.sevenStarsHero {
+  position: relative;
+  isolation: isolate;
+}
+.sevenStarsHero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(#fff6de 1px, transparent 1.4px),
+    radial-gradient(#ffc85a 1px, transparent 1.6px);
+  background-position:
+    0 0,
+    37px 53px;
+  background-size:
+    91px 83px,
+    127px 113px;
+  content: "";
+  opacity: 0.28;
+  mask-image: linear-gradient(180deg, #000, transparent 85%);
+}
+.sevenStarsKicker {
+  display: inline-block;
+  font-size: 1.05rem;
+  text-shadow: 0 0 14px rgba(255, 200, 90, 0.7);
+}
+.sevenStarsPrimary {
+  box-shadow: 0 6px 0 #b25159;
+}
+.sevenStarsPoster {
+  box-shadow:
+    18px 20px 0 #c6595b,
+    0 40px 80px -30px rgba(0, 0, 0, 0.6);
+}
+.sevenStarsIntroGrid > p {
+  padding-left: 1.25rem;
+  border-left: 3px solid var(--sss-gold);
+}
+.sevenStarsPillars {
+  background:
+    radial-gradient(circle at 85% 0%, #5e3570 0, transparent 45%),
+    var(--sss-plum);
+}
+.sevenStarsPillarGrid li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-color: #ffe5af40;
+  border-radius: 18px;
+  background: linear-gradient(170deg, #fff4dc1c, #fff4dc05 60%);
+}
+.sevenStarsPillarGrid li::after {
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  right: 1rem;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--sss-gold), #f58c62);
+  content: "";
+}
+.sevenStarsPillarStar {
+  margin-bottom: 0.9rem;
+  color: var(--sss-gold);
+  fill: var(--sss-gold);
+  filter: drop-shadow(0 0 8px rgba(255, 200, 90, 0.55));
+}
+.sevenStarsPillarGrid span {
+  font-size: 0.72rem;
+}
+.sevenStarsPillarGrid h3 {
+  margin-top: 0.4rem;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+}
+.sevenStarsPillarGrid p {
+  color: #fff6de;
+}
+.sevenStarsPathGrid article {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 1px 0 #dccaaa,
+    0 18px 40px -28px rgba(33, 23, 63, 0.45);
+}
+.sevenStarsPathGrid article::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f58c62, var(--sss-gold));
+  content: "";
+}
+.sevenStarsPathGrid article:nth-child(2)::before {
+  background: linear-gradient(90deg, var(--sss-plum), #be627c);
+}
+.sevenStarsPathGrid article:nth-child(3)::before {
+  background: linear-gradient(90deg, var(--sss-night), var(--sss-plum));
+}
+.sevenStarsPathGrid article:nth-child(2) .sevenStarsPathTag {
+  color: #6c294e;
+}
+.sevenStarsCommunityGrid a {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.sevenStarsCommunityGrid a:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sevenStarsHowGrid span {
+  display: inline-grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sss-ink);
+  color: #ffdc8f;
+  font-size: 0.8rem;
+}
+.sevenStarsEarlyInner {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid #fff3d533;
+  border-radius: 28px;
+  background: #ffffff08;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sevenStarsButton,
+  .sevenStarsPathGrid article,
+  .sevenStarsCommunityGrid a,
+  .sevenStarsPillarGrid li {
+    transition:
+      transform 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      background-color 0.18s ease;
+  }
+  .sevenStarsPrimary:hover {
+    transform: translateY(2px);
+    box-shadow: 0 4px 0 #b25159;
+  }
+  .sevenStarsOutline:hover {
+    background-color: #fff6de14;
+  }
+  .sevenStarsPathGrid article:hover,
+  .sevenStarsPillarGrid li:hover {
+    transform: translateY(-3px);
+  }
+  .sevenStarsCommunityGrid a:hover {
+    border-color: var(--sss-gold);
+    transform: translateY(-3px);
+  }
+  .sevenStarsKicker {
+    animation: sevenStarsTwinkle 3.6s ease-in-out infinite;
+  }
+  @keyframes sevenStarsTwinkle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+}
+@media (max-width: 1100px) {
+  .sevenStarsPillarGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 @media (max-width: 960px) {
   .sevenStarsPillarGrid {

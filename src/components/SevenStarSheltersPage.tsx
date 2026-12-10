@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Star } from "lucide-react";
 import { EventSpotlight } from "./events/EventSpotlight";
 import "./SevenStarSheltersPage.css";
 
@@ -128,6 +129,11 @@ export function SevenStarSheltersPage() {
           <ol className="sevenStarsPillarGrid">
             {pillars.map(([title, copy], index) => (
               <li key={title}>
+                <Star
+                  className="sevenStarsPillarStar"
+                  aria-hidden="true"
+                  size={20}
+                />
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <h3>{title}</h3>
                 <p>{copy}</p>

@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
+import { BadgePercent, Check, HeartHandshake, ShoppingBag } from "lucide-react";
 import { LostPawsActivation } from "./LostPawsActivation";
 import "./RaveShelterMission.css";
 
@@ -74,16 +75,27 @@ export function RaveShelterMission({
       <section className="rsmBeats" aria-label="How RAVE Shelter works">
         <div className="rsmWrap rsmBeatsRow">
           <div className="rsmBeat">
+            <ShoppingBag className="rsmBeatIcon" aria-hidden="true" size={22} />
             <span>01</span>
             <h2>You shop</h2>
             <p>Gear you actually want, from independent vendors.</p>
           </div>
           <div className="rsmBeat">
+            <BadgePercent
+              className="rsmBeatIcon"
+              aria-hidden="true"
+              size={22}
+            />
             <span>02</span>
             <h2>You save</h2>
             <p>Participating offers, on each vendor's own terms.</p>
           </div>
           <div className="rsmBeat">
+            <HeartHandshake
+              className="rsmBeatIcon"
+              aria-hidden="true"
+              size={22}
+            />
             <span>03</span>
             <h2>Shelters gain</h2>
             <p>Vendors send a share of eligible sales to a shelter.</p>
@@ -141,14 +153,17 @@ export function RaveShelterMission({
           <h2 id="rsm-straight-title">Straight answers</h2>
           <ul className="rsmStraightList">
             <li>
+              <Check className="rsmCheck" aria-hidden="true" size={18} />
               <b>Free for shoppers and vendors.</b> No subscription to
               participate.
             </li>
             <li>
+              <Check className="rsmCheck" aria-hidden="true" size={18} />
               <b>Vendors set their own offers.</b> We do not promise them
               traffic or sales.
             </li>
             <li>
+              <Check className="rsmCheck" aria-hidden="true" size={18} />
               <b>Giving tools are not live yet.</b> Nothing here moves money,
               and no total is reported as donated.
             </li>

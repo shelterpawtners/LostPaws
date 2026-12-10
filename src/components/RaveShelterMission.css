@@ -118,7 +118,6 @@
   font-size: 0.95rem;
   font-weight: 800;
   text-decoration: none;
-  transition: transform 0.15s ease;
 }
 
 .rsmPrimary {
@@ -136,10 +135,6 @@
   background: var(--rsm-pink);
   /* White on this pink is only 3.07:1; dark ink clears the 4.5 floor. */
   color: #14101f;
-}
-
-.rsmButton:hover {
-  transform: translateY(-1px);
 }
 
 .rsmTextLink {
@@ -349,7 +344,7 @@
 .rsmLegal p {
   max-width: 86ch;
   margin: 0 0 0.6rem;
-  color: #9a93a6;
+  color: #aaa3b5;
   font-size: 0.85rem;
   line-height: 1.6;
 }
@@ -378,6 +373,148 @@
 @media (max-width: 640px) {
   .rsmButton {
     width: 100%;
+  }
+}
+
+/* Polish layer (2026-12 UI sprint): texture, iconography, card depth. */
+
+.rsmHero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.rsmHero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  content: "";
+  mask-image: radial-gradient(ellipse at 40% 40%, #000 20%, transparent 75%);
+}
+
+.rsmHero h1 span {
+  display: block;
+  background: linear-gradient(90deg, var(--rsm-yellow), #fff3a8 60%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: var(--rsm-yellow);
+  -webkit-text-fill-color: transparent;
+}
+
+.rsmHero .rsmEyebrow {
+  display: inline-flex;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgba(53, 233, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(53, 233, 255, 0.06);
+  line-height: 1.35;
+}
+
+.rsmPrimary {
+  box-shadow:
+    0 0 0 1px rgba(255, 226, 74, 0.4),
+    0 10px 30px -10px rgba(255, 226, 74, 0.55);
+}
+
+.rsmSecondary:hover {
+  border-color: var(--rsm-cyan);
+}
+
+.rsmBeat {
+  position: relative;
+  padding: 1.25rem 1.25rem 1.35rem;
+  border: 1px solid var(--rsm-line);
+  border-radius: 18px;
+  background: var(--rsm-panel);
+}
+
+.rsmBeatIcon {
+  display: block;
+  margin-bottom: 0.9rem;
+  padding: 0.55rem;
+  box-sizing: content-box;
+  border-radius: 12px;
+  background: rgba(255, 226, 74, 0.12);
+  color: var(--rsm-yellow);
+}
+
+.rsmBeat span {
+  position: absolute;
+  top: 1.15rem;
+  right: 1.25rem;
+  margin: 0;
+  color: rgba(255, 226, 74, 0.85);
+}
+
+.rsmDoor {
+  position: relative;
+  overflow: hidden;
+}
+
+.rsmDoor::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rsm-yellow), var(--rsm-cyan));
+  content: "";
+}
+
+.rsmDoorVendor::before {
+  background: linear-gradient(90deg, var(--rsm-pink), var(--rsm-yellow));
+}
+
+.rsmCardActions {
+  align-items: center;
+  margin-top: auto;
+}
+
+.rsmStraightList li {
+  position: relative;
+  padding: 0.9rem 1rem 0.9rem 2.75rem;
+  border: 1px solid var(--rsm-line);
+  border-left: 3px solid var(--rsm-yellow);
+  border-radius: 12px;
+  background: var(--rsm-panel);
+}
+
+.rsmCheck {
+  position: absolute;
+  top: 1.05rem;
+  left: 0.9rem;
+  color: var(--rsm-yellow);
+}
+
+@media (forced-colors: active) {
+  .rsmHero h1 span {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rsmButton,
+  .rsmDoor,
+  .rsmBeat {
+    transition:
+      transform 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .rsmButton:hover {
+    transform: translateY(-1px);
+  }
+
+  .rsmDoor:hover,
+  .rsmBeat:hover {
+    border-color: rgba(255, 226, 74, 0.35);
+    transform: translateY(-2px);
   }
 }
 
