@@ -45,8 +45,9 @@ export function RaveShelterMission({
               }
             />
             <p className="rsmLead">
-              Festival gear, art, and everyday finds from vendors who put part
-              of every sale behind shelter pets.
+              Browse festival gear, art, and everyday finds from participating
+              vendors. Shelter contributions apply to eligible sales under each
+              offer's terms.
             </p>
             <div className="rsmActions">
               <Button to="/marketplace?channel=rave">
