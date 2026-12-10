@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   blocked,
   blockEverythingElse,
@@ -21,42 +21,94 @@ const org = {
 const when = "2026-12-06T12:00:00Z";
 
 async function install(page: Page) {
+  let pageAttempts = 0;
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
     if (method === "POST") {
-      if (name === "offer_claim_details") {
+      const respond = async (rows: unknown, status = 200) => {
+        await json(route, rows, status);
+        return true;
+      };
+      if (name === "pawsport_offer_history") {
+        const args = route.request().postDataJSON();
         const claim = {
           claimed_at: when,
           status: "claimed",
+          display_state: "claimed",
+          business_name: "Synthetic business",
           offer_terms: "Original terms are still honored.",
           offer_open_ended: true,
           offer_ends_at: null,
+          available_until: "2026-12-31T12:00:00Z",
           tier_applied: "standard",
           benefit: { kind: "percent_off", percent_bps: 1000 },
         };
-        await json(route, [
+        if (args.p_attribution === "household") {
+          expect(args.p_pet_id).toBeUndefined();
+          return respond([
+            {
+              ...claim,
+              claim_id: "household-claim",
+              pet_id: otherPetId,
+              attribution: "household",
+              offer_title: "Household offer",
+            },
+          ]);
+        }
+        expect(args.p_attribution).toBe("pet");
+        expect(args.p_pet_id).toBe(petId);
+        expect(args.p_limit).toBe(26);
+        const petClaim = {
+          ...claim,
+          attribution: "pet",
+          pet_id: petId,
+          pet_name: "Juniper",
+        };
+        if (args.p_before) {
+          expect(args.p_before).toBe(when);
+          expect(args.p_before_claim_id).toBe("claim-24");
+          pageAttempts += 1;
+          if (pageAttempts === 1) {
+            return respond({ message: "Synthetic paging failure" }, 400);
+          }
+          return respond([
+            {
+              ...petClaim,
+              claim_id: "claim-25",
+              display_state: "disputed",
+              offer_title: "Older disputed offer",
+            },
+          ]);
+        }
+        return respond(
+          Array.from({ length: 26 }, (_, index) => ({
+            ...petClaim,
+            claim_id: `claim-${index}`,
+            offer_title:
+              index === 0
+                ? "Original pet offer"
+                : index === 1
+                  ? "Redeemed pet offer"
+                  : `Pet offer ${index}`,
+            ...(index === 1
+              ? { display_state: "redeemed", redeemed_at: when }
+              : {}),
+          })),
+        );
+      }
+      if (name === "pawsport_offer_summary") {
+        const args = route.request().postDataJSON();
+        if (args.p_pet_id) expect(args.p_pet_id).toBe(petId);
+        return respond([
           {
-            ...claim,
-            claim_id: "pet-claim",
-            pet_id: petId,
-            pet_name: "Juniper",
-            offer_title: "Original pet offer",
-          },
-          {
-            ...claim,
-            claim_id: "household-claim",
-            pet_id: null,
-            offer_title: "Household offer",
-          },
-          {
-            ...claim,
-            claim_id: "other-pet-claim",
-            pet_id: otherPetId,
-            offer_title: "Other pet only",
+            open_claims: 25,
+            redeemed: 3,
+            expired: 0,
+            household_redeemed: 2,
+            pet_redeemed: 1,
           },
         ]);
-        return true;
       }
       if (name === "structured_offer_history") {
         await json(route, [
@@ -155,6 +207,39 @@ test("Guardian sees frozen terms for this pet and separate household claims", as
   await expect(
     page.getByText("Household offer", { exact: true }),
   ).toBeVisible();
+});
+
+test("Guardian history pages by both keys and retries without losing loaded claims", async ({
+  page,
+}) => {
+  await page.goto("/pets/" + petId);
+  const pet = page.getByRole("region", { name: "Pet offers", exact: true });
+  await expect(
+    pet.getByText(/Available until .*December 31, 2026/).first(),
+  ).toBeVisible();
+  const redemption = pet
+    .getByRole("article")
+    .filter({ hasText: "Redeemed pet offer" });
+  await expect(redemption.getByText("Redeemed", { exact: true })).toBeVisible();
+  await expect(
+    redemption.getByText(/Redeemed .*December 6, 2026/),
+  ).toBeVisible();
+  await expect(
+    page.getByText("1 redeemed for Juniper · 2 redeemed for your household"),
+  ).toBeVisible();
+  await pet
+    .getByRole("button", { name: "Load older pet offers" })
+    .press("Enter");
+  await expect(pet.getByText("Could not load older pet offers.")).toBeVisible();
+  await expect(pet.getByText("Original pet offer")).toBeVisible();
+  await pet
+    .getByRole("button", { name: "Retry older pet offers" })
+    .press("Enter");
+  const older = pet
+    .getByRole("article")
+    .filter({ hasText: "Older disputed offer" });
+  await expect(older.getByText("Disputed", { exact: true })).toBeVisible();
+  await expect(pet.getByRole("article")).toHaveCount(26);
 });
 
 test("Business can read version changes and dated activity", async ({

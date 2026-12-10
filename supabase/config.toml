@@ -391,6 +391,15 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# CL-04B ownership-claim PIN (#442). Called by signed-in claimants. With
+# CLAIM_PIN_EMAIL_PROVIDER unset it routes every claim to manual review; do
+# not set secrets or deploy until the founder approves enabling it.
+[functions.claim-verification]
+verify_jwt = true
+
+[functions.adoption-verification-outreach]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

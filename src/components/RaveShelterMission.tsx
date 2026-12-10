@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
+import { Badge, Button, PageHeader } from "../design/ui";
 import { LostPawsActivation } from "./LostPawsActivation";
 import "./RaveShelterMission.css";
 
@@ -25,38 +26,35 @@ export function RaveShelterMission({
     return <LostPawsActivation session={session} authLoading={authLoading} />;
 
   const base = import.meta.env.BASE_URL;
-  // Mark-only lockup: the full lockup bakes in the tagline, which the h1
-  // already says, so the hero would print the same sentence twice.
+  // Mark-only lockup: the full lockup bakes in a retired tagline (D-047),
+  // and the h1 already states the brand line.
   const raveLogo = `${base}brand/RAVE Shelter/rave-shelter-logo-mark.svg`;
 
   return (
-    <div className="rsmPage">
+    <div className="rsmPage" data-surface="inverse">
       <section className="rsmHero" aria-labelledby="rsm-title">
         <div className="rsmWrap rsmHeroGrid">
           <div className="rsmHeroCopy">
-            <p className="rsmEyebrow">
-              RAVE Shelter — Rewarding Adoption with Vendor Exclusives
-            </p>
-            <h1 id="rsm-title">
-              Rave with purpose. <span>Browse with impact.</span>
-            </h1>
+            <PageHeader
+              titleId="rsm-title"
+              title={
+                <>
+                  RAVE Shelter{" "}
+                  <span>— Rewarding Adoption with Vendor Exclusives</span>
+                </>
+              }
+            />
             <p className="rsmLead">
               Festival gear, art, and everyday finds from vendors who put part
               of every sale behind shelter pets.
             </p>
             <div className="rsmActions">
-              <Link
-                className="rsmButton rsmPrimary"
-                to="/marketplace?channel=rave"
-              >
+              <Button to="/marketplace?channel=rave">
                 Browse RAVE Shelter offers
-              </Link>
-              <Link
-                className="rsmButton rsmSecondary"
-                to="/register?type=rave_vendor"
-              >
+              </Button>
+              <Button variant="secondary" to="/register?type=rave_vendor">
                 Join as a vendor
-              </Link>
+              </Button>
             </div>
           </div>
           <div className="rsmHeroMark">
@@ -98,15 +96,12 @@ export function RaveShelterMission({
           </h2>
           <div className="rsmDoorGrid">
             <article className="rsmDoor">
-              <p className="rsmDoorTag">Shopping</p>
+              <Badge tone="info">Shopping</Badge>
               <h3>Find offers worth using</h3>
               <div className="rsmCardActions">
-                <Link
-                  className="rsmButton rsmPrimary"
-                  to="/marketplace?channel=rave"
-                >
+                <Button variant="secondary" to="/marketplace?channel=rave">
                   Browse RAVE offers
-                </Link>
+                </Button>
                 <Link className="rsmTextLink" to="/register?type=guardian">
                   Create a Guardian account
                 </Link>
@@ -114,15 +109,12 @@ export function RaveShelterMission({
             </article>
 
             <article className="rsmDoor rsmDoorVendor">
-              <p className="rsmDoorTag">Selling</p>
+              <Badge tone="info">Selling</Badge>
               <h3>Reach people already looking</h3>
               <div className="rsmCardActions">
-                <Link
-                  className="rsmButton rsmPink"
-                  to="/register?type=rave_vendor"
-                >
+                <Button variant="secondary" to="/register?type=rave_vendor">
                   Join RAVE Shelter
-                </Link>
+                </Button>
                 <Link className="rsmTextLink" to="/hero-vendor">
                   Hero Vendor program
                 </Link>

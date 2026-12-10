@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
+import { Button, EmptyState, Field, PageHeader } from "../design/ui";
 import {
   businessCatalogPath,
   catalogPermissions,
@@ -73,24 +74,27 @@ export function StructuredOffers({ userId }: { userId: string }) {
       <Link className="structuredOfferLink" to="/business">
         Back to business profile
       </Link>
-      <h1 id="structured-offer-title">Structured offer builder</h1>
-      <p>
+      <PageHeader
+        titleId="structured-offer-title"
+        title="Structured offer builder"
+        lead="
         Set the benefit, eligibility and catalog scope, then review the offer
         before publishing.
-      </p>
+      "
+      />
       {failed && (
         <div className="notice" role="alert">
           <p>We couldn’t load your businesses.</p>
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="secondary"
             onClick={() => {
               setFailed(false);
               setAttempt(attempt + 1);
             }}
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
       {!account && !failed && <p role="status">Loading businesses…</p>}
@@ -99,8 +103,7 @@ export function StructuredOffers({ userId }: { userId: string }) {
       )}
       {account && org && (
         <>
-          <label className="managedOfferBusiness">
-            Business
+          <Field className="managedOfferBusiness" label="Business">
             <select
               value={orgId}
               disabled={editorOpen}
@@ -120,7 +123,7 @@ export function StructuredOffers({ userId }: { userId: string }) {
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
           <BusinessOffers
             key={org.id}
             organizationId={org.id}
@@ -254,9 +257,9 @@ function BusinessOffers({
     return loadFailed ? (
       <div className="notice" role="alert">
         <p>We couldn’t load the catalog and structured offers.</p>
-        <button type="button" className="btn quiet" onClick={refresh}>
+        <Button type="button" variant="secondary" onClick={refresh}>
           Try again
-        </button>
+        </Button>
       </div>
     ) : (
       <p role="status">Loading catalog and offers…</p>
@@ -282,15 +285,15 @@ function BusinessOffers({
             )}
           </h2>
           {canWrite && activeSides.length > 0 && (
-            <button
+            <Button
               type="button"
-              className="btn managedOfferPrimary"
+              variant="primary"
               disabled={actionBusy}
               onClick={() => select({ kind: "new" })}
             >
               <Plus aria-hidden="true" className="actionButtonIcon" />
               Create structured offer
-            </button>
+            </Button>
           )}
         </div>
         {canWrite && !activeSides.length && (
@@ -349,14 +352,14 @@ function BusinessOffers({
             ))}
           </ul>
         ) : (
-          <p>No structured offers yet.</p>
+          <EmptyState title="No structured offers yet." headingLevel={3} />
         )}
         {loadFailed && (
           <div role="alert">
             <p>We couldn’t refresh your offers.</p>
-            <button type="button" className="btn quiet" onClick={refresh}>
+            <Button type="button" variant="secondary" onClick={refresh}>
               Try again
-            </button>
+            </Button>
           </div>
         )}
       </section>
@@ -365,22 +368,22 @@ function BusinessOffers({
 
   return (
     <>
-      <button type="button" className="btn quiet" onClick={() => select()}>
+      <Button type="button" variant="secondary" onClick={() => select()}>
         Back to structured offers
-      </button>
+      </Button>
       {openFailed && (
         <div className="notice" role="alert">
           <p>
             This offer version couldn’t be opened. Its status or your access may
             have changed.
           </p>
-          <button
+          <Button
             type="button"
-            className="btn quiet"
+            variant="secondary"
             onClick={() => reload(selection)}
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
       {!openFailed &&

@@ -224,7 +224,11 @@ export function OfferMarketplace({
           (offers?.length ? (
             <div className="marketplaceCardGrid marketplaceEmbeddedGrid">
               {offers.map((offer) => (
-                <MarketplaceOfferCard key={offer.offer_id} offer={offer} />
+                <MarketplaceOfferCard
+                  key={offer.offer_id}
+                  offer={offer}
+                  linkProvider={!organizationId}
+                />
               ))}
             </div>
           ) : (

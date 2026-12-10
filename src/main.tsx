@@ -70,15 +70,9 @@ import {
 import "./styles.css";
 import "./components/guardian-forms.css";
 import "./site-header.css";
-import { PartnerDirectory } from "./components/PartnerDirectory";
 import { selectedOrgStorageKey } from "./lib/organization-selection";
-import { PartnerProfileEditor } from "./components/PartnerProfileEditor";
-import { BusinessCatalog } from "./components/BusinessCatalog";
 import { businessCatalogPath } from "./lib/business-catalog";
-import { StructuredOffers } from "./components/StructuredOffers";
 import { structuredOfferPath } from "./lib/structured-offer";
-import { PublicPartnerProfile } from "./components/PublicPartnerProfile";
-import { OfferMarketplace } from "./components/OfferMarketplace";
 import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
@@ -90,39 +84,129 @@ import {
 } from "./components/MobileRoleNavigation";
 import "./components/u1-shell.css";
 import "./desktop-layout.css";
-import { LearnHub } from "./components/learn/LearnHub";
-import { LearnArticlePage } from "./components/learn/LearnArticlePage";
-import { FaqPage } from "./components/learn/FaqPage";
-import { SavingsExplorer } from "./components/learn/SavingsExplorer";
-import { HeroVendorProgram } from "./components/learn/HeroVendorProgram";
-import { RedemptionFlow } from "./components/RedemptionFlow";
-import { GuardianProfileLite } from "./components/GuardianProfileLite";
 import { AccountSectionNav } from "./components/AccountSectionNav";
-import { GuardianPetPassport } from "./components/GuardianPetPassport";
-import { GuardianshipInvitation } from "./components/passport-lifecycle/GuardianshipInvitation";
-import { AdminPetReviews } from "./components/passport-lifecycle/AdminPetReviews";
 import {
   invitationPath,
   invitationToken,
 } from "./lib/guardianship-invitation-link";
-import { SupportPage } from "./components/SupportPage";
-import { EventsPage } from "./components/events/EventsPage";
-import { EventDetailPage } from "./components/events/EventDetailPage";
 import { EventAttendancePrompt } from "./components/events/EventAttendancePrompt";
-import { StorePage } from "./components/store/StorePage";
-import { StoreProductDetail } from "./components/store/StoreProductDetail";
 import { RouteFocus } from "./components/RouteFocus";
 import { BackToTop } from "./components/BackToTop";
 import { LoadingState } from "./components/LoadingState";
-import { AdoptionVerificationResponder } from "./components/AdoptionVerificationResponder";
-import { RaveShelterMission } from "./components/RaveShelterMission";
-import { SevenStarSheltersPage } from "./components/SevenStarSheltersPage";
 import { NotFoundPage } from "./components/NotFoundPage";
 import {
   AdminQaMode,
   AdminQaNavLink,
   QaBanner,
 } from "./components/AdminQaMode";
+import { BrandLockup, Button, Field } from "./design/ui";
+// Pilot page styles load after every other stylesheet so tokens win.
+import "./design/pilot.css";
+import { lazyPage } from "./lib/lazy-page";
+
+// Route pages load on demand (CB19). Home and the shell stay in the entry chunk.
+const PartnerDirectory = lazyPage(() =>
+  import("./components/PartnerDirectory").then((m) => m.PartnerDirectory),
+);
+const PartnerProfileEditor = lazyPage(() =>
+  import("./components/PartnerProfileEditor").then(
+    (m) => m.PartnerProfileEditor,
+  ),
+);
+const BusinessCatalog = lazyPage(() =>
+  import("./components/BusinessCatalog").then((m) => m.BusinessCatalog),
+);
+const StructuredOffers = lazyPage(() =>
+  import("./components/StructuredOffers").then((m) => m.StructuredOffers),
+);
+const PublicPartnerProfile = lazyPage(() =>
+  import("./components/PublicPartnerProfile").then(
+    (m) => m.PublicPartnerProfile,
+  ),
+);
+const OfferMarketplace = lazyPage(() =>
+  import("./components/OfferMarketplace").then((m) => m.OfferMarketplace),
+);
+const ConnectedEcosystem = lazyPage(() =>
+  import("./components/ConnectedEcosystem").then((m) => m.ConnectedEcosystem),
+);
+const LearnHub = lazyPage(() =>
+  import("./components/learn/LearnHub").then((m) => m.LearnHub),
+);
+const LearnArticlePage = lazyPage(() =>
+  import("./components/learn/LearnArticlePage").then((m) => m.LearnArticlePage),
+);
+const FaqPage = lazyPage(() =>
+  import("./components/learn/FaqPage").then((m) => m.FaqPage),
+);
+const SavingsExplorer = lazyPage(() =>
+  import("./components/learn/SavingsExplorer").then((m) => m.SavingsExplorer),
+);
+const AdoptionSavingsCalculator = lazyPage(() =>
+  import("./components/AdoptionSavingsCalculator").then(
+    (m) => m.AdoptionSavingsCalculator,
+  ),
+);
+const HeroVendorProgram = lazyPage(() =>
+  import("./components/learn/HeroVendorProgram").then(
+    (m) => m.HeroVendorProgram,
+  ),
+);
+const RedemptionFlow = lazyPage(() =>
+  import("./components/RedemptionFlow").then((m) => m.RedemptionFlow),
+);
+const GuardianProfileLite = lazyPage(() =>
+  import("./components/GuardianProfileLite").then((m) => m.GuardianProfileLite),
+);
+const GuardianPetPassport = lazyPage(() =>
+  import("./components/GuardianPetPassport").then((m) => m.GuardianPetPassport),
+);
+const GuardianshipInvitation = lazyPage(() =>
+  import("./components/passport-lifecycle/GuardianshipInvitation").then(
+    (m) => m.GuardianshipInvitation,
+  ),
+);
+const AdminPetReviews = lazyPage(() =>
+  import("./components/passport-lifecycle/AdminPetReviews").then(
+    (m) => m.AdminPetReviews,
+  ),
+);
+const SupportPage = lazyPage(() =>
+  import("./components/SupportPage").then((m) => m.SupportPage),
+);
+const ParticipationPages = lazyPage(() =>
+  import("./components/ParticipationPages").then((m) => m.ParticipationPages),
+);
+const EventsPage = lazyPage(() =>
+  import("./components/events/EventsPage").then((m) => m.EventsPage),
+);
+const EventDetailPage = lazyPage(() =>
+  import("./components/events/EventDetailPage").then((m) => m.EventDetailPage),
+);
+const RoyalOakPages = lazyPage(() =>
+  import("./components/RoyalOakPages").then((m) => m.RoyalOakPages),
+);
+const StorePage = lazyPage(() =>
+  import("./components/store/StorePage").then((m) => m.StorePage),
+);
+const StoreProductDetail = lazyPage(() =>
+  import("./components/store/StoreProductDetail").then(
+    (m) => m.StoreProductDetail,
+  ),
+);
+const AdoptionVerificationResponder = lazyPage(() =>
+  import("./components/AdoptionVerificationResponder").then(
+    (m) => m.AdoptionVerificationResponder,
+  ),
+);
+const RaveShelterMission = lazyPage(() =>
+  import("./components/RaveShelterMission").then((m) => m.RaveShelterMission),
+);
+const SevenStarSheltersPage = lazyPage(() =>
+  import("./components/SevenStarSheltersPage").then(
+    (m) => m.SevenStarSheltersPage,
+  ),
+);
 type Kind = "guardian" | "shelter" | "petbiz" | "rave_vendor";
 const choices: { kind: Kind; title: string; copy: string }[] = [
   {
@@ -281,11 +365,10 @@ function Header() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
-  const base = import.meta.env.BASE_URL;
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
   return (
     <header
-      className="siteHeader u1Header"
+      className="siteHeader u1Header sp-inverse"
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         const target = event.target;
@@ -307,14 +390,8 @@ function Header() {
       }}
     >
       <div className="shell head">
-        <Link className="brand" to="/">
-          <span className="u1BrandTile">
-            <img
-              src={`${base}brand/ShelterPawtners/shelterpawtners.png`}
-              alt=""
-            />
-          </span>
-          ShelterPawtners
+        <Link className="brand spBrandLink" to="/">
+          <BrandLockup tone="dark" size={40} />
         </Link>
         <button
           className="menu"
@@ -333,6 +410,7 @@ function Header() {
           aria-label="Primary navigation"
         >
           <Link to="/marketplace">Marketplace</Link>
+          <Link to="/directory">Directory</Link>
           <Link to="/store">Swag</Link>
           <details className="navGroup" key={location.pathname}>
             <summary>RAVE Shelter</summary>
@@ -359,9 +437,9 @@ function Header() {
           ) : !loading && !signingOut ? (
             <>
               <Link to="/register">Get started</Link>
-              <Link className="btn u1Button u1ButtonSecondary" to="/login">
+              <Button variant="secondary" to="/login">
                 Sign in
-              </Link>
+              </Button>
             </>
           ) : null}
         </nav>
@@ -382,16 +460,19 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         <div>
           <b>ShelterPawtners</b>
           <p>Care, savings, and community supporting shelter adoption.</p>
+          <Link to="/ecosystem">Connected Ecosystem</Link>
         </div>
         <div>
           <span className="footHeading">Learn</span>
           <Link to="/learn">Learn how it works</Link>
           <Link to="/faq">FAQ</Link>
           <Link to="/learn/savings-explorer">Savings explorer</Link>
+          <Link to="/learn/adoption-savings">Adoption savings calculator</Link>
           <Link to="/events">Events</Link>
         </div>
         <div>
           <span className="footHeading">Get started</span>
+          <Link to="/participate">Ways to participate</Link>
           <Link to={accountRegistrationPath("guardian")}>Pet guardians</Link>
           <Link to={accountRegistrationPath("shelter")}>
             Shelters &amp; rescues
@@ -411,6 +492,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         </div>
         <div>
           <span className="footHeading">Support</span>
+          <Link to="/royal-oak">Royal Oak Locals</Link>
           <Link to="/support">Help &amp; support</Link>
           <a href="mailto:contact@shelterpawtners.com">General questions</a>
           <a href="mailto:adoptions@shelterpawtners.com">Adoption support</a>
@@ -458,27 +540,28 @@ function PasswordField({
 }) {
   const [visible, setVisible] = useState(false);
   return (
-    <label>
-      {label}
-      <span className="passwordField">
-        <input
-          name={name}
-          type={visible ? "text" : "password"}
-          required={required}
-          minLength={minLength}
-          autoComplete={autoComplete}
-          enterKeyHint={enterKeyHint}
-        />
+    <Field
+      label={label}
+      trailing={
         <button
           type="button"
-          className="passwordToggle"
+          className="sp-field__trailing"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
         >
-          {visible ? <EyeOff /> : <Eye />}
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </button>
-      </span>
-    </label>
+      }
+    >
+      <input
+        name={name}
+        type={visible ? "text" : "password"}
+        required={required}
+        minLength={minLength}
+        autoComplete={autoComplete}
+        enterKeyHint={enterKeyHint}
+      />
+    </Field>
   );
 }
 // headingLevel keeps the document outline sequential: the cards sit under an
@@ -644,12 +727,10 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       <form onSubmit={submit}>
         <Link to="/register">← Choose another account type</Link>
         <h2>Create your free account</h2>
-        <label>
-          Full name
+        <Field label="Full name">
           <input name="name" required autoComplete="name" enterKeyHint="next" />
-        </label>
-        <label>
-          Email address
+        </Field>
+        <Field label="Email address">
           <input
             name="email"
             required
@@ -658,7 +739,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             inputMode="email"
             enterKeyHint="next"
           />
-        </label>
+        </Field>
         <PasswordField
           label="Password"
           name="password"
@@ -679,29 +760,31 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           <input required type="checkbox" />I agree to the Terms and acknowledge
           the Privacy Notice.
         </label>
-        <button className="btn full">Create account</button>
+        <Button type="submit" block>
+          Create account
+        </Button>
         <FormStatus message={status} isError={statusIsError} />
         <hr />
-        <button
-          className="btn google full"
-          type="button"
+        <Button
+          variant="secondary"
+          block
           onClick={google}
           disabled={!googleAuthEnabled}
         >
           {googleAuthEnabled
             ? "Continue with Google"
             : "Google sign-in coming soon"}
-        </button>
-        <button
-          className="btn quiet full"
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          block
           onClick={facebook}
           disabled={!facebookAuthEnabled}
         >
           {facebookAuthEnabled
             ? "Continue with Facebook"
             : "Facebook sign-in coming soon"}
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -1924,8 +2007,7 @@ function Login() {
             </p>
           </aside>
           <form onSubmit={login}>
-            <label>
-              Email address
+            <Field label="Email address">
               <input
                 name="email"
                 required
@@ -1934,7 +2016,7 @@ function Login() {
                 inputMode="email"
                 enterKeyHint="next"
               />
-            </label>
+            </Field>
             <PasswordField
               label="Password"
               name="password"
@@ -1942,30 +2024,32 @@ function Login() {
               autoComplete="current-password"
               enterKeyHint="go"
             />
-            <button className="btn full">Sign in</button>
+            <Button type="submit" block>
+              Sign in
+            </Button>
             <FormStatus message={status} isError={statusIsError} />
             <Link to="/forgot-password">Forgot your password?</Link>
             <hr />
-            <button
-              className="btn google full"
-              type="button"
+            <Button
+              variant="secondary"
+              block
               onClick={google}
               disabled={!googleAuthEnabled}
             >
               {googleAuthEnabled
                 ? "Continue with Google"
                 : "Google sign-in coming soon"}
-            </button>
-            <button
-              className="btn quiet full"
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              block
               onClick={facebook}
               disabled={!facebookAuthEnabled}
             >
               {facebookAuthEnabled
                 ? "Continue with Facebook"
                 : "Facebook sign-in coming soon"}
-            </button>
+            </Button>
           </form>
         </div>
       </section>
@@ -2006,8 +2090,7 @@ function ForgotPassword() {
           <span className="eyebrow">Account recovery</span>
           <h1>Reset your password</h1>
           <p>Enter the email used for your ShelterPawtners account.</p>
-          <label>
-            Email address
+          <Field label="Email address">
             <input
               name="email"
               type="email"
@@ -2016,8 +2099,10 @@ function ForgotPassword() {
               inputMode="email"
               enterKeyHint="go"
             />
-          </label>
-          <button className="btn full">Send recovery email</button>
+          </Field>
+          <Button type="submit" block>
+            Send recovery email
+          </Button>
           <FormStatus message={status} isError={statusIsError} />
           <Link to="/login">Back to sign in</Link>
         </form>
@@ -2093,7 +2178,9 @@ function ResetPassword() {
             autoComplete="new-password"
             enterKeyHint="go"
           />
-          <button className="btn full">Update password</button>
+          <Button type="submit" block>
+            Update password
+          </Button>
           <FormStatus message={status} isError={statusIsError} />
         </form>
       </section>
@@ -2640,6 +2727,14 @@ function App() {
       <BackToTop />
       <Routes>
         <Route path="/" element={<HomeAfterSignIn />} />
+        <Route
+          path="/ecosystem"
+          element={
+            <Page>
+              <ConnectedEcosystem />
+            </Page>
+          }
+        />
         <Route path="/rave" element={<RaveMissionPage />} />
         <Route
           path="/sevenstars"
@@ -2667,6 +2762,14 @@ function App() {
         <Route
           path="/data-deletion"
           element={<LegalPlaceholderPage name="data-deletion" />}
+        />
+        <Route
+          path="/participate/:persona?"
+          element={
+            <Page>
+              <ParticipationPages />
+            </Page>
+          }
         />
         <Route path="/register" element={<Register />} />
         <Route
@@ -2766,6 +2869,14 @@ function App() {
           }
         />
         <Route
+          path="/learn/adoption-savings"
+          element={
+            <Page>
+              <AdoptionSavingsCalculator />
+            </Page>
+          }
+        />
+        <Route
           path="/learn/savings-explorer"
           element={
             <Page>
@@ -2792,6 +2903,22 @@ function App() {
         <Route path="/support" element={<SupportRoute />} />
         <Route path="/events" element={<EventsRoute />} />
         <Route path="/events/:id" element={<EventDetailRoute />} />
+        <Route
+          path="/royal-oak"
+          element={
+            <Page>
+              <RoyalOakPages />
+            </Page>
+          }
+        />
+        <Route
+          path="/royal-oak/animal-shelter"
+          element={
+            <Page>
+              <RoyalOakPages shelter />
+            </Page>
+          }
+        />
         <Route
           path="/hero-vendor"
           element={

@@ -1,5 +1,5 @@
 import { PawsPortClaims } from "./PawsPortClaims";
-import { ActionButton } from "./ActionButton";
+import { Badge, Button, Field, PageHeader } from "../design/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -344,10 +344,10 @@ export function GuardianPetPassport({
                 }
                 alt="ShelterPawtners"
               />
-              <span className="eyebrow">
+              <PageHeader title={pet.name} />
+              <Badge tone={certified ? "brand" : "neutral"}>
                 {certified ? "Shelter Certified PawsPort" : "Pet PawsPort"}
-              </span>
-              <h1>{pet.name}</h1>
+              </Badge>
               <p>
                 {[
                   pet.species,
@@ -372,8 +372,7 @@ export function GuardianPetPassport({
 
           <div className="pawsPortNavigation">
             {pets.length > 1 && (
-              <label>
-                Choose a pet
+              <Field label="Choose a pet">
                 <select
                   value={pet.id}
                   disabled={saving}
@@ -385,7 +384,7 @@ export function GuardianPetPassport({
                     </option>
                   ))}
                 </select>
-              </label>
+              </Field>
             )}
             <div role="navigation" aria-label="PawsPort sections">
               <a href="#pawsport-today">Today</a>
@@ -404,8 +403,7 @@ export function GuardianPetPassport({
             <h2 id="pawsport-basics">PawsPort basics</h2>
             <form id="pawsport-form" onSubmit={save} noValidate>
               <fieldset className="gfFields" disabled={saving}>
-                <label>
-                  Pet name
+                <Field label="Pet name">
                   <input
                     value={form.name}
                     onChange={(event) =>
@@ -417,9 +415,8 @@ export function GuardianPetPassport({
                     required
                     disabled={!canEdit}
                   />
-                </label>
-                <label>
-                  Species
+                </Field>
+                <Field label="Species">
                   <select
                     value={form.species}
                     onChange={(event) =>
@@ -435,7 +432,7 @@ export function GuardianPetPassport({
                     <option value="cat">Cat</option>
                     <option value="other">Other</option>
                   </select>
-                </label>
+                </Field>
               </fieldset>
               <div className="notice">
                 <p>
@@ -472,9 +469,9 @@ export function GuardianPetPassport({
               <fieldset className="gfFields" disabled={saving}>
                 {canEdit &&
                   (!hasBreed || !hasBirthDate || !hasAlteredStatus) && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn quiet"
+                      variant="secondary"
                       aria-expanded={showEmptyBasics}
                       aria-controls="pawsport-optional-basics"
                       onClick={() => setShowEmptyBasics((shown) => !shown)}
@@ -482,12 +479,11 @@ export function GuardianPetPassport({
                       {showEmptyBasics
                         ? "Hide optional basics"
                         : "Add optional basics"}
-                    </button>
+                    </Button>
                   )}
                 <div className="gfFields" id="pawsport-optional-basics">
                   {(hasBreed || (canEdit && showEmptyBasics)) && (
-                    <label>
-                      Breed
+                    <Field label="Breed">
                       <input
                         form="pawsport-form"
                         value={form.breed}
@@ -499,11 +495,10 @@ export function GuardianPetPassport({
                         }
                         disabled={!canEdit}
                       />
-                    </label>
+                    </Field>
                   )}
                   {(hasBirthDate || (canEdit && showEmptyBasics)) && (
-                    <label>
-                      Birth date
+                    <Field label="Birth date">
                       <input
                         form="pawsport-form"
                         type="date"
@@ -516,11 +511,10 @@ export function GuardianPetPassport({
                         }
                         disabled={!canEdit}
                       />
-                    </label>
+                    </Field>
                   )}
                   {(hasAlteredStatus || (canEdit && showEmptyBasics)) && (
-                    <label>
-                      Spay/neuter status
+                    <Field label="Spay/neuter status">
                       <select
                         form="pawsport-form"
                         value={form.altered_status}
@@ -537,7 +531,7 @@ export function GuardianPetPassport({
                         <option value="spayed">Spayed</option>
                         <option value="neutered">Neutered</option>
                       </select>
-                    </label>
+                    </Field>
                   )}
                 </div>
                 {(canEdit || pet.weight_minor !== null) && (
@@ -554,8 +548,7 @@ export function GuardianPetPassport({
                       <p>Track the weight from your pet's last vet visit.</p>
                       {canEdit ? (
                         <div className="gfFields">
-                          <label>
-                            Weight
+                          <Field label="Weight">
                             <input
                               form="pawsport-form"
                               type="number"
@@ -567,7 +560,7 @@ export function GuardianPetPassport({
                                 setWeightValue(event.target.value)
                               }
                             />
-                          </label>
+                          </Field>
                           <div
                             className="gfChoiceRow"
                             role="group"
@@ -639,10 +632,13 @@ export function GuardianPetPassport({
                       )}
                       {canEdit && !microchipLoading && !microchipStatus ? (
                         <div className="gfFields">
-                          <label>
-                            {microchip
-                              ? "Add a corrected microchip number"
-                              : "Microchip number"}
+                          <Field
+                            label={
+                              microchip
+                                ? "Add a corrected microchip number"
+                                : "Microchip number"
+                            }
+                          >
                             <input
                               form="pawsport-form"
                               name="identifier_value"
@@ -650,16 +646,15 @@ export function GuardianPetPassport({
                               autoComplete="off"
                               inputMode="numeric"
                             />
-                          </label>
-                          <label>
-                            Manufacturer or issuer (optional)
+                          </Field>
+                          <Field label="Manufacturer or issuer (optional)">
                             <input
                               form="pawsport-form"
                               name="issuer_manufacturer"
 
                               autoComplete="off"
                             />
-                          </label>
+                          </Field>
                         </div>
                       ) : (
                         <p>
@@ -673,14 +668,14 @@ export function GuardianPetPassport({
               </fieldset>
               {canEdit && (
                 <div className="pawsPortSave">
-                  <ActionButton
+                  <Button
                     variant="save"
                     type="submit"
                     form="pawsport-form"
                     disabled={saving}
                   >
                     {saving ? "Saving…" : "Save PawsPort"}
-                  </ActionButton>
+                  </Button>
                   <p role="status" aria-live="polite" aria-atomic="true">
                     {status}
                   </p>
@@ -732,23 +727,28 @@ export function GuardianPetPassport({
           >
             <h2 id="pawsport-today-heading">Today</h2>
             <p>Review your pet’s care details or browse Marketplace offers.</p>
-            <Link className="btn quiet" to="/marketplace?channel=pet">
+            <Button variant="secondary" to="/marketplace?channel=pet">
               Browse pet offers
-            </Link>
+            </Button>
           </section>
           <section
-            className="panel pawsPortOffers"
+            className="pawsPortOffers"
             id="pawsport-offers"
             aria-labelledby="pawsport-offers-heading"
           >
-            <h2 id="pawsport-offers-heading">Offers and savings</h2>
-            <PawsPortClaims petId={pet.id} petName={pet.name} />
-            <p>Verified savings will appear here when available.</p>
+            <h2 id="pawsport-offers-heading">Offer history</h2>
+            {session && (
+              <PawsPortClaims
+                key={session.user.id + ":" + pet.id}
+                petId={pet.id}
+                petName={pet.name}
+              />
+            )}
           </section>
         </>
       ) : (
         <div className="panel">
-          <h1>Pet unavailable</h1>
+          <PageHeader title="Pet unavailable" />
           <p>This pet is not available under your active guardianships.</p>
           {status && <p role="status">{status}</p>}
         </div>

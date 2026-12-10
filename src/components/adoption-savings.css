@@ -1,0 +1,92 @@
+.adoptionSavings {
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+.adoptionSavingsIntro {
+  max-width: 65ch;
+  margin-bottom: 1.5rem;
+  padding-block: 0;
+}
+
+.adoptionSavingsLayout,
+.adoptionSavingsFields {
+  display: grid;
+  gap: 1rem;
+}
+
+.adoptionSavingsLayout > form,
+.adoptionSavingsLayout > section {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.adoptionSavingsLayout > section {
+  background: var(--color-surface-subtle);
+}
+
+.adoptionSavingsFields {
+  margin-block: 1rem;
+}
+
+.adoptionSavingsFields .sp-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.adoptionSavings :is(input, select, button):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.adoptionScenario {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--color-border-control);
+}
+
+.adoptionScenario h3 {
+  margin: 0;
+}
+
+.adoptionScenario dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-bottom: 0;
+}
+
+.adoptionScenario dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.adoptionWorkedExample {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border-control);
+}
+
+/* Keep totals clear of the shared floating Back to top button. */
+@media (max-width: 1200px) {
+  .adoptionScenario dl {
+    padding-inline-end: 2rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .adoptionSavingsFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .adoptionSavingsLayout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

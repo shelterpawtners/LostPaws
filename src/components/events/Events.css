@@ -2,7 +2,7 @@
   --ev-ink: #17213a;
   --ev-muted: #5f6b82;
   --ev-line: #dfe5ee;
-  --ev-surface: #ffffff;
+  --ev-surface: var(--color-surface);
   --ev-tint: #f6f4fd;
   --ev-primary: #654ab7;
   --ev-teal: #0e9f9a;
@@ -24,7 +24,7 @@
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   color: var(--ev-primary);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -40,15 +40,15 @@
   background:
     radial-gradient(
       circle at 14% 20%,
-      rgba(14, 159, 154, 0.12),
+      color-mix(in srgb, var(--ev-teal) 12%, transparent),
       transparent 40%
     ),
     radial-gradient(
       circle at 86% 12%,
-      rgba(101, 74, 183, 0.1),
+      color-mix(in srgb, var(--color-brand-violet) 10%, transparent),
       transparent 42%
     ),
-    #fbfcff;
+    var(--color-surface-subtle);
 }
 
 .evHero h1 {
@@ -90,7 +90,7 @@
   min-height: 44px;
   padding: 0.55rem 1rem;
   border: 1px solid var(--ev-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ev-surface);
   color: var(--ev-ink);
   font: inherit;
@@ -101,7 +101,7 @@
 .evFilters button.active {
   border-color: var(--ev-primary);
   background: var(--ev-primary);
-  color: #fff;
+  color: var(--color-on-action);
 }
 
 .evAddButton,
@@ -113,9 +113,9 @@
   min-height: 44px;
   padding: 0.6rem 1.2rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ev-primary);
-  color: #fff;
+  color: var(--color-on-action);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
@@ -153,14 +153,14 @@
   margin-bottom: 1.75rem;
   padding: clamp(1.2rem, 3vw, 1.6rem);
   border: 1px solid var(--ev-line);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--ev-surface);
-  box-shadow: 0 18px 50px rgba(29, 35, 68, 0.07);
+  box-shadow: var(--shadow-lg);
 }
 
 .evForm h2 {
   margin: 0 0 1rem;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .evFormGrid {
@@ -177,7 +177,7 @@
 }
 
 .evForm label > span {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -189,9 +189,9 @@
   min-height: 46px;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--ev-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-base);
 }
 
 .evForm textarea {
@@ -248,7 +248,7 @@
   margin: 0 0 1.75rem;
   padding: 1.2rem;
   border: 1px solid var(--ev-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--ev-tint);
 }
 
@@ -278,13 +278,13 @@
   gap: 1rem;
   padding: 0.75rem;
   border: 1px solid var(--ev-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--ev-surface);
 }
 
 .evDrafts li span {
   color: var(--ev-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .evMyEventInfo {
@@ -302,7 +302,7 @@
 
 .evStatusBadge {
   padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ev-tint);
   color: var(--ev-primary);
   font-size: 0.68rem;
@@ -313,7 +313,7 @@
 
 .evStatusBadgeLive {
   background: #0f8a5f;
-  color: #fff;
+  color: var(--color-on-action);
 }
 
 .evEditButton,
@@ -326,11 +326,11 @@
   min-height: 38px;
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--ev-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ev-surface);
   color: var(--ev-ink);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -343,7 +343,7 @@
 .evPublishButton {
   border-color: #0f8a5f;
   background: #0f8a5f;
-  color: #fff;
+  color: var(--color-on-action);
 }
 
 .evUnpublishButton {
@@ -381,7 +381,7 @@
   gap: 0.55rem;
   padding: 1.3rem;
   border: 1px solid var(--ev-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--ev-surface);
 }
 
@@ -389,7 +389,7 @@
   width: 100%;
   height: 140px;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   margin-bottom: 0.2rem;
 }
 
@@ -397,7 +397,7 @@
   width: 100%;
   max-height: 320px;
   object-fit: cover;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   margin: 0.75rem 0;
 }
 
@@ -410,8 +410,8 @@
 .evCardTags em,
 .evCardTags span {
   padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
   font-weight: 800;
   font-style: normal;
   letter-spacing: 0.05em;
@@ -420,7 +420,7 @@
 
 .evCardTags em {
   background: var(--ev-primary);
-  color: #fff;
+  color: var(--color-on-action);
 }
 
 .evCardTags span {
@@ -430,7 +430,7 @@
 
 .evCard h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   line-height: 1.25;
 }
 
@@ -467,7 +467,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--ev-muted);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -486,7 +486,7 @@
 .evEmpty {
   padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px dashed var(--ev-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--ev-surface);
   color: var(--ev-muted);
   line-height: 1.6;
@@ -505,7 +505,7 @@
   gap: 0.6rem;
   margin: 1.75rem 0 0;
   color: var(--ev-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -583,9 +583,9 @@
   min-height: 44px;
   padding: 0.6rem 1.3rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ev-primary);
-  color: #fff;
+  color: var(--color-on-action);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -615,13 +615,13 @@
   gap: 0.35rem;
   padding: 1.1rem;
   border: 1px solid var(--ev-line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--ev-surface);
 }
 
 .evVendorRole {
   color: var(--ev-primary);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -638,7 +638,7 @@
 
 .evVendorContactHint {
   color: var(--ev-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .evOffersSection {
@@ -653,7 +653,7 @@
   --ev-ink: #17213a;
   --ev-muted: #5f6b82;
   --ev-line: #dfe5ee;
-  --ev-surface: #ffffff;
+  --ev-surface: var(--color-surface);
   --ev-primary: #654ab7;
   color: var(--ev-ink);
   padding: clamp(1.5rem, 4vw, 2.5rem) 0;
@@ -664,9 +664,9 @@
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 2rem);
   border: 1px solid var(--ev-line);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--ev-surface);
-  box-shadow: 0 18px 50px rgba(29, 35, 68, 0.07);
+  box-shadow: var(--shadow-lg);
 }
 
 .evSpotlightInner h2 {
@@ -695,7 +695,7 @@
   gap: 0.5rem 1.25rem;
   margin-bottom: 1rem;
   color: var(--ev-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .evSpotlightMeta span {
@@ -722,7 +722,7 @@
   margin: 1.25rem 0;
   padding: 1.1rem 1.25rem;
   border: 1px solid var(--ev-line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--ev-tint);
 }
 
@@ -748,5 +748,5 @@
 .evAttendPromptStatus {
   margin-top: 0.5rem;
   color: var(--ev-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }

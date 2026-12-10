@@ -28,10 +28,10 @@
   width: 100%;
   min-height: 44px;
   padding: 12px 14px;
-  border: 1px solid #cbd3df;
-  border-radius: 12px;
-  background: #fff;
-  font-size: 16px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-base);
   box-sizing: border-box;
 }
 
@@ -49,8 +49,9 @@
 .gfFields input:focus,
 .gfFields select:focus,
 .gfFields textarea:focus {
-  outline: 3px solid #7854ce22;
-  border-color: #7854ce;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-color: var(--color-border-control);
 }
 
 .gfHint {
@@ -73,17 +74,17 @@
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid #cbd3df;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--text-base);
   cursor: pointer;
 }
 
 .gfChoice[aria-pressed="true"] {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: #fff;
+  background: var(--color-surface-inverse);
+  border-color: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
 }
 
 /* Camera-friendly photo picker: a big tappable label hosting a visually
@@ -130,11 +131,11 @@
   bottom: 0;
   margin-top: 8px;
   padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
-  background: #fff;
+  background: var(--color-surface);
   border-top: 1px solid var(--line);
 }
 
-.gfStickyBar .btn {
+.gfStickyBar :is(.btn, .sp-btn) {
   width: 100%;
 }
 
@@ -153,7 +154,7 @@
 .gfAccordion {
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--color-surface);
   padding: 0 20px;
 }
 
@@ -221,12 +222,13 @@
 }
 
 .pawsPortCover {
-  background: #edf1e4;
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
 }
 
 .pawsPortCover[data-certified="true"] {
-  background: linear-gradient(120deg, #e9defb, #d9f1ee);
-  border-color: #a786cf;
+  background: var(--color-action-bg);
+  border-color: var(--color-border-control);
 }
 
 .pawsPortBrand {
@@ -239,6 +241,10 @@
 
 .pawsPortCover[data-certified="true"] .pawsPortBrand {
   filter: none;
+}
+
+.pawsPortCover .sp-page-header {
+  padding-block: 0 calc(2 * var(--spacing));
 }
 
 .pawsPortCover .passportLeadCopy p {
@@ -254,7 +260,7 @@
   width: min(12rem, 100%);
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
 }
 
 .pawsPortNavigation,
@@ -296,15 +302,16 @@
   margin: 0;
 }
 
+.pawsPortOffers {
+  padding-block: calc(4 * var(--spacing));
+}
+
 .pawsPortClaimList {
   list-style: none;
   padding: 0;
 }
 
 .pawsPortClaim {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
   overflow-wrap: anywhere;
 }
 
@@ -314,12 +321,6 @@
 
 .pawsPortClaim p {
   margin: 0 0 0.35rem;
-}
-
-.pawsPortClaim summary {
-  padding-block: 0.5rem;
-  cursor: pointer;
-  font-weight: 800;
 }
 
 /* D8 (#403): claim details. Status chip and the claimed benefit stay visible;
@@ -352,27 +353,18 @@
 
 .pawsPortClaimStatus {
   flex: none;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.4;
 }
 
-.pawsPortClaimStatus[data-tone="live"] {
-  color: var(--success);
-  background: #eaf6f1;
+.pawsPortStampPending .spBizTile {
+  filter: grayscale(1);
 }
 
-.pawsPortClaimStatus[data-tone="done"] {
-  color: var(--primary);
-  background: #f0ecfb;
+.pawsPortOfferSections section > h4 {
+  margin-block: calc(4 * var(--spacing)) calc(2 * var(--spacing));
 }
 
-.pawsPortClaimStatus[data-tone="ended"] {
-  color: var(--muted-text);
-  background: #f2f4f8;
+.pawsPortOfferSections section > button {
+  margin-block-start: calc(4 * var(--spacing));
 }
 
 .pawsPort .pawsPortClaim .pawsPortClaimValue {
@@ -390,7 +382,18 @@
 .pawsPortClaim summary {
   box-sizing: border-box;
   min-height: 44px;
-  padding-block: 0.6rem;
+  padding-block: calc(2 * var(--spacing));
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.pawsPortClaim summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.pawsPortClaim details[open] summary {
+  color: var(--color-action-hover);
 }
 
 .petDetail .pawsPortClaim dl {
@@ -458,4 +461,8 @@
   .petDetail.pawsPort > .passportBasicsPanel > :not(.gfChecklist) {
     grid-column: 1;
   }
+}
+
+.guardianProfileCard + .guardianProfileCard {
+  margin-block-start: calc(4 * var(--spacing));
 }

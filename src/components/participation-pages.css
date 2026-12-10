@@ -1,0 +1,67 @@
+.participationPage {
+  max-width: 64rem;
+  padding-block: clamp(2rem, 6vw, 5rem);
+}
+
+.participationHero {
+  border-radius: var(--radius-xl);
+  padding: clamp(1.25rem, 5vw, 3rem);
+  background: var(--color-surface-subtle);
+}
+
+.participationSteps {
+  max-width: 65ch;
+}
+
+.participationDirectory {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.participationDirectory a {
+  justify-content: space-between;
+  text-align: start;
+}
+
+.participationDirectory svg {
+  flex: none;
+}
+
+.participationBack {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+  text-decoration: underline;
+}
+
+.participationSteps {
+  margin-top: 2rem;
+}
+
+.participationSteps li + li {
+  margin-top: 0.75rem;
+}
+
+.participationPage a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (min-width: 768px) {
+  .participationDirectory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .participationDirectory {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.participationAudience {
+  color: var(--color-ink-muted);
+}

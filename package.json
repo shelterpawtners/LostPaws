@@ -17,29 +17,34 @@
     "typecheck": "tsc -b --pretty false",
     "release-state:check": "node scripts/release-state.mjs check",
     "release-state:generate": "node scripts/release-state.mjs generate",
-    "check": "npm run data-api-grants:check && npm run lint && npm run lint:shell && npm run typecheck && npm run release-state:check && npm test",
-    "data-api-grants:check": "node scripts/check-data-api-grants.mjs"
+    "check": "npm run data-api-grants:check && npm run taglines:check && npm run design-tokens:check && npm run contrast:check && npm run lint && npm run lint:shell && npm run typecheck && npm run release-state:check && npm test && npm run bundle:check",
+    "data-api-grants:check": "node scripts/check-data-api-grants.mjs",
+    "taglines:check": "node scripts/check-retired-taglines.mjs",
+    "design-tokens:check": "node scripts/check-design-tokens.mjs",
+    "contrast:check": "node scripts/check-contrast.mjs",
+    "design-tokens:update": "node scripts/check-design-tokens.mjs --update",
+    "bundle:check": "vite build --logLevel error && node scripts/check-bundle-size.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.117.3",
-    "lucide-react": "1.70.0",
+    "@supabase/supabase-js": "2.120.0",
+    "lucide-react": "1.87.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@playwright/test": "^1.64.0",
-    "@tailwindcss/vite": "^4.3.4",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/js-yaml": "^4.0.9",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
-    "js-yaml": "^5.4.3",
-    "prettier": "3.9.10",
+    "@vitejs/plugin-react": "6.3.1",
+    "js-yaml": "^5.5.0",
+    "prettier": "3.10.2",
     "tailwindcss": "^4.3.4",
     "typescript": "7.0.2",
     "vite": "8.4.1",
-    "vitest": "5.0.3"
+    "vitest": "5.1.2"
   }
 }

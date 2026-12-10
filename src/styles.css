@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Outfit:wght@600;700&display=swap");
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "./design/tokens.css";
 :root {
   font-family: Manrope, system-ui, sans-serif;
   color: #17213a;
@@ -24,7 +25,7 @@
   --border: #dfe5ee;
   --focus: #14b8a6;
   --control-border: #9aa6ba;
-  --publish-gradient: linear-gradient(110deg, #7820ac, #3655bd, #0b736f);
+  --publish-gradient: var(--gradient-publish); /* legacy alias, R5 */
 }
 .appNav {
   display: flex;
@@ -137,9 +138,6 @@ header {
   font-family: Outfit;
   font-weight: 700;
   font-size: 1.2rem;
-  background: linear-gradient(90deg, #f3a8e5, #8fb9ff, #75e3d4);
-  color: transparent;
-  background-clip: text;
 }
 .brand img {
   width: 43px;
@@ -160,7 +158,7 @@ nav > a {
   align-items: center;
   min-height: 44px;
 }
-nav > a:not(.btn):hover {
+nav > a:not(.btn, .sp-btn):hover {
   color: #75e3d4;
 }
 .navGroup {
@@ -255,35 +253,11 @@ nav > a:not(.btn):hover {
 .btn:not(:disabled):hover {
   border-color: var(--muted);
 }
-.actionButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  min-height: 44px;
-}
-.actionButton .actionButtonIcon {
+/* Legacy icon sizing for hand-built buttons; Button sizes its own icons. */
+.actionButtonIcon {
   width: 1em;
   height: 1em;
   flex: none;
-}
-button.actionButton[data-action-variant="cancel"] {
-  border: 1px solid var(--error);
-  background: #fff2f0;
-  color: var(--error);
-}
-button.actionButton[data-action-variant="save"] {
-  border: 1px solid var(--success);
-  background: var(--success);
-  color: #fff;
-}
-button.actionButton[data-action-variant="publish"] {
-  border: 1px solid transparent;
-  background: var(--publish-gradient);
-  color: #fff;
-}
-button.actionButton[data-action-variant]:not(:disabled):hover {
-  filter: brightness(0.94);
 }
 .fieldHelp {
   display: inline-flex;
@@ -312,15 +286,6 @@ button.actionButton[data-action-variant]:not(:disabled):hover {
   border-radius: 0.5rem;
   background: #f0ecfb;
   color: var(--navy);
-}
-.btn.google {
-  background: #4285f4;
-  color: #fff;
-  border: 0;
-  box-shadow: none;
-}
-.btn.google:hover {
-  background: #3367d6;
 }
 .full {
   width: 100%;
@@ -597,12 +562,6 @@ button.actionButton[data-action-variant]:not(:disabled):hover {
 .raveHero h1 {
   font-size: clamp(3.4rem, 8vw, 7rem);
 }
-.raveHero h1 i {
-  font-style: normal;
-  background: linear-gradient(90deg, #ef5cbc, #a177ef, #4ac5cc);
-  color: transparent;
-  background-clip: text;
-}
 .raveHero p {
   color: #c1c9d8;
   line-height: 1.7;
@@ -655,7 +614,7 @@ button.actionButton[data-action-variant]:not(:disabled):hover {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: #654ab7;
+  color: var(--color-link);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -686,34 +645,6 @@ input:focus,
 select:focus {
   outline: 3px solid #7854ce22;
   border-color: #7854ce;
-}
-.passwordField {
-  position: relative;
-  display: block;
-}
-.passwordField input {
-  width: 100%;
-  padding-right: 44px;
-}
-.passwordToggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 44px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.passwordToggle svg {
-  width: 20px;
-  height: 20px;
-}
-.passwordToggle:hover {
-  color: var(--navy);
 }
 .check {
   display: flex;
@@ -1179,7 +1110,7 @@ select:focus {
   padding: 14px;
 }
 .guardianAccountPanel .accountSignOut {
-  color: #9c2438;
+  color: var(--color-danger);
 }
 .dashboardRoleNav {
   margin-bottom: 32px;
@@ -1460,7 +1391,7 @@ footer {
   nav.open {
     display: grid;
   }
-  nav > a:not(.btn) {
+  nav > a:not(.btn, .sp-btn) {
     display: flex;
     align-items: center;
     min-height: 44px;
@@ -1635,7 +1566,7 @@ header .guardianAccountPanel {
   nav.open {
     display: grid;
   }
-  nav > a:not(.btn) {
+  nav > a:not(.btn, .sp-btn) {
     display: flex;
     align-items: center;
     min-height: 44px;

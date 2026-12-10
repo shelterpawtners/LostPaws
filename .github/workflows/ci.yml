@@ -79,6 +79,8 @@ jobs:
       - run: npm run lint:shell
       - run: npm test
       - run: npm run build
+      - name: Bundle budget (entry and route chunks)
+        run: node scripts/check-bundle-size.mjs
       # Credential-free browser regressions. These previously existed as spec
       # files that no workflow ever invoked, so they silently rotted out of
       # sync with the app; run them here on every web change instead.

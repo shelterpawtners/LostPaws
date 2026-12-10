@@ -1,0 +1,83 @@
+.royalOakPage {
+  max-width: 64rem;
+  padding-block: clamp(2rem, 6vw, 5rem);
+}
+
+.royalOakHero {
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-success-bg);
+}
+
+.royalOakLocation {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.royalOakGrid {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.royalOakGrid h2 {
+  margin-block: 0.5rem;
+}
+
+.royalOakGrid a,
+.royalOakSource a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  font-weight: 700;
+}
+
+.royalOakPage a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (min-width: 768px) {
+  .royalOakGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .royalOakGrid {
+    gap: 1.5rem;
+  }
+}
+
+.royalOakHero .sp-page-header {
+  padding-block: 0;
+}
+.royalOakLocation {
+  display: flex;
+  color: var(--color-success-strong);
+}
+.royalOakGrid a,
+.royalOakSource a {
+  overflow-wrap: anywhere;
+}
+
+.royalOakActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.royalOakResults {
+  margin-block: 1.5rem;
+}
+
+.royalOakBusinesses {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}

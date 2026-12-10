@@ -1,4 +1,4 @@
-import { ActionButton } from "../ActionButton";
+import { Button } from "../../design/ui";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { actionError, copyReview } from "../../lib/passport-lifecycle";
@@ -77,8 +77,8 @@ export function ActionFeedback({
         isError={action.result.isError}
       />
       {action.result.stale && reload && (
-        <button
-          className="btn quiet"
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => {
             action.clear();
@@ -86,7 +86,7 @@ export function ActionFeedback({
           }}
         >
           {reviewCopy ? copyReview("Reload report") : "Reload details"}
-        </button>
+        </Button>
       )}
     </>
   );
@@ -115,18 +115,17 @@ export function ConfirmAction({
       <summary aria-describedby={contextId}>{label}</summary>
       <div className="gfAccordionBody lifecycleStack">
         <p>{children}</p>
-        <button
-          className="btn quiet"
+        <Button
+          variant="secondary"
           type="button"
           aria-describedby={contextId}
           onClick={onConfirm}
           disabled={pending}
         >
           {confirm}
-        </button>
-        <ActionButton
+        </Button>
+        <Button
           variant="cancel"
-          className="btn quiet"
           type="button"
           onClick={() => {
             const details = disclosure.current;
@@ -136,7 +135,7 @@ export function ConfirmAction({
           }}
         >
           {reviewCopy ? copyReview("Cancel") : "Cancel"}
-        </ActionButton>
+        </Button>
       </div>
     </details>
   );

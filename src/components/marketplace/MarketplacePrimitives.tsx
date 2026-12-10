@@ -3,6 +3,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { AlertCircle, Tag } from "lucide-react";
 import type { MarketplaceAudience } from "../../lib/marketplace-audience";
 import { LoadingState } from "../LoadingState";
+import { BreathingMarkArt } from "../../design/ui";
 import "./marketplace-j1.css";
 
 const channels = [
@@ -125,6 +126,7 @@ export function StateBlock(
         </>
       ) : (
         <>
+          <BreathingMarkArt />
           <h2>{props.title}</h2>
           {props.children}
         </>
