@@ -3,6 +3,27 @@ import { Link, useParams } from "react-router-dom";
 import { supabase as db } from "../lib/supabase";
 import { partnerDayNames } from "../lib/partner-profile";
 import { OfferMarketplace } from "./OfferMarketplace";
+import {
+  ArrowLeft,
+  Clock,
+  Globe,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Store,
+  Users,
+} from "lucide-react";
+import "./partner-directory.css";
+
+function partnerInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("");
+  return (letters || "?").toUpperCase();
+}
 
 type Impact = {
   confirmed_redemptions: number;
@@ -80,101 +101,136 @@ export function PublicPartnerProfile() {
 
   return (
     <section className="section shell formPage">
-      <span className="eyebrow">{profile.participation_state}</span>
-      <h1>{profile.business_name}</h1>
-      <p className="lead">{profile.description}</p>
-      {profile.about && <p>{profile.about}</p>}
-      <div className="panel">
-        <p>
-          <b>How they serve customers:</b>{" "}
-          {profile.business_model.replaceAll("_", " ")}
-        </p>
-        {profile.service_area && (
+      <Link className="pdBack" to="/directory">
+        <ArrowLeft aria-hidden="true" /> All partners
+      </Link>
+      <header className="pdProfileHead">
+        <span className="pdLogo lg" aria-hidden="true">
+          {partnerInitials(profile.business_name)}
+        </span>
+        <div>
+          <span className="eyebrow">{profile.participation_state}</span>
+          <h1>{profile.business_name}</h1>
+          <p className="lead">{profile.description}</p>
+        </div>
+      </header>
+      {profile.about && <p className="pdAbout">{profile.about}</p>}
+      <div className="pdProfileGrid">
+        <div className="panel pdDetails">
           <p>
-            <b>Service area:</b> {profile.service_area}
+            <Store aria-hidden="true" />
+            <span>
+              <b>How they serve customers:</b>{" "}
+              {profile.business_model.replaceAll("_", " ")}
+            </span>
           </p>
-        )}
-        <div className="actions">
-          {profile.website_url && (
-            <a className="btn" href={profile.website_url}>
-              Visit website
-            </a>
+          {profile.service_area && (
+            <p>
+              <MapPin aria-hidden="true" />
+              <span>
+                <b>Service area:</b> {profile.service_area}
+              </span>
+            </p>
           )}
-          {profile.booking_url && (
-            <a className="btn quiet" href={profile.booking_url}>
-              Book or reserve
-            </a>
+          <div className="actions">
+            {profile.website_url && (
+              <a className="btn" href={profile.website_url}>
+                <Globe aria-hidden="true" /> Visit website
+              </a>
+            )}
+            {profile.booking_url && (
+              <a className="btn quiet" href={profile.booking_url}>
+                Book or reserve
+              </a>
+            )}
+            {profile.order_url && (
+              <a className="btn quiet" href={profile.order_url}>
+                Order online
+              </a>
+            )}
+          </div>
+          {profile.public_email && (
+            <p>
+              <Mail aria-hidden="true" />
+              <a href={`mailto:${profile.public_email}`}>Email this business</a>
+            </p>
           )}
-          {profile.order_url && (
-            <a className="btn quiet" href={profile.order_url}>
-              Order online
-            </a>
+          {profile.public_phone && (
+            <p>
+              <Phone aria-hidden="true" />
+              <a href={`tel:${profile.public_phone}`}>{profile.public_phone}</a>
+            </p>
+          )}
+          {profile.locations?.length > 0 && (
+            <p>
+              <MapPin aria-hidden="true" />
+              <span>
+                <b>Locations:</b>{" "}
+                {profile.locations
+                  .map((l) =>
+                    [l.city, l.state, l.postal].filter(Boolean).join(", "),
+                  )
+                  .join(" · ")}
+              </span>
+            </p>
+          )}
+          {profile.social_links?.length > 0 && (
+            <p>
+              <Users aria-hidden="true" />
+              <span>
+                <b>Social:</b>{" "}
+                <span className="pdSocial">
+                  {profile.social_links.map((s) => (
+                    <a key={s.platform} href={s.url}>
+                      {s.label || s.platform}
+                    </a>
+                  ))}
+                </span>
+              </span>
+            </p>
+          )}
+          {profile.hours?.length > 0 && (
+            <p>
+              <Clock aria-hidden="true" />
+              <span>
+                <b>Hours:</b>{" "}
+                {[...profile.hours]
+                  .sort((a, b) => a.day - b.day)
+                  .map((h) =>
+                    h.closed
+                      ? `${partnerDayNames[h.day]}: closed`
+                      : `${partnerDayNames[h.day]}: ${h.opens?.slice(0, 5)}–${h.closes?.slice(0, 5)}`,
+                  )
+                  .join(" · ")}
+              </span>
+            </p>
           )}
         </div>
-        {profile.public_email && (
-          <p>
-            <a href={`mailto:${profile.public_email}`}>Email this business</a>
+        <div className="panel pdImpact" data-testid="partner-impact-summary">
+          <h2>
+            <ShieldCheck aria-hidden="true" /> Verified impact
+          </h2>
+          <p className="pdImpactStat">
+            <b>Confirmed ShelterPawtners redemptions:</b>{" "}
+            <strong>{profile.impact?.confirmed_redemptions ?? 0}</strong>
           </p>
-        )}
-        {profile.public_phone && (
-          <p>
-            <a href={`tel:${profile.public_phone}`}>{profile.public_phone}</a>
+          {verifiedSupport.length > 0 && (
+            <p className="pdImpactStat">
+              <b>Verified external shelter support:</b>{" "}
+              <strong>
+                {verifiedSupport.map((item) => item.formatted).join(" · ")}
+              </strong>
+            </p>
+          )}
+          <p className="pdImpactNote">
+            Public impact includes non-demo confirmed activity and
+            administrator-verified external settlement evidence. Commitments and
+            accrued amounts are not counted as settled support.
           </p>
-        )}
-        {profile.locations?.length > 0 && (
-          <p>
-            <b>Locations:</b>{" "}
-            {profile.locations
-              .map((l) =>
-                [l.city, l.state, l.postal].filter(Boolean).join(", "),
-              )
-              .join(" · ")}
-          </p>
-        )}
-        {profile.social_links?.length > 0 && (
-          <p>
-            <b>Social:</b>{" "}
-            {profile.social_links.map((s) => (
-              <a key={s.platform} href={s.url}>
-                {s.label || s.platform}
-              </a>
-            ))}
-          </p>
-        )}
-        {profile.hours?.length > 0 && (
-          <p>
-            <b>Hours:</b>{" "}
-            {profile.hours
-              .sort((a, b) => a.day - b.day)
-              .map((h) =>
-                h.closed
-                  ? `${partnerDayNames[h.day]}: closed`
-                  : `${partnerDayNames[h.day]}: ${h.opens?.slice(0, 5)}–${h.closes?.slice(0, 5)}`,
-              )
-              .join(" · ")}
-          </p>
-        )}
-      </div>
-      <div className="panel" data-testid="partner-impact-summary">
-        <h2>Verified impact</h2>
-        <p>
-          <b>Confirmed ShelterPawtners redemptions:</b>{" "}
-          {profile.impact?.confirmed_redemptions ?? 0}
-        </p>
-        {verifiedSupport.length > 0 && (
-          <p>
-            <b>Verified external shelter support:</b>{" "}
-            {verifiedSupport.map((item) => item.formatted).join(" · ")}
-          </p>
-        )}
-        <p>
-          Public impact includes non-demo confirmed activity and
-          administrator-verified external settlement evidence. Commitments and
-          accrued amounts are not counted as settled support.
-        </p>
+        </div>
       </div>
       <OfferMarketplace organizationId={id} />
-      <p>
+      <p className="pdFootnote">
         Participation states describe activity in ShelterPawtners; they do not
         imply licensing, quality approval, or endorsement.
       </p>

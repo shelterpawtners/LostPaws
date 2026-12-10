@@ -1,0 +1,355 @@
+/* Partner directory and public partner profile.
+   Text on navy uses #ffffff (>= 7:1). Body text on white uses #3a4558 (>= 9:1). */
+
+.pdHeader {
+  max-width: 760px;
+}
+
+.pdFilters {
+  margin-top: 28px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+}
+.pdFiltersHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.pdFiltersHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: Outfit, sans-serif;
+  font-size: 1.05rem;
+  color: var(--navy);
+}
+.pdFiltersHead h2 svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+}
+.pdCount {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #3a4558;
+}
+.pdFilters .filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+.pdFilters .filters input,
+.pdFilters .filters select {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+  color: var(--text);
+}
+.pdFilters .filters input:focus-visible,
+.pdFilters .filters select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--navy);
+}
+.pdClear {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pdClear:hover {
+  border-color: var(--navy);
+}
+.pdClear:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.pdGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 24px;
+}
+@media (min-width: 640px) {
+  .pdGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1040px) {
+  .pdGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card.pdCard {
+  gap: 12px;
+  padding: 20px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.card.pdCard:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.pdCardTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.card.pdCard h2 {
+  margin: 0;
+  font-family: Outfit, sans-serif;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.card.pdCard p {
+  margin: 0;
+  color: #3a4558;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pdCardCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.pdCardCta svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Logo frame: monogram tile until partner logos are published. */
+.pdLogo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #ffffff;
+  font-family: Outfit, sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 2px #ffffff33;
+}
+.pdLogo.lg {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  font-size: 1.6rem;
+}
+
+.pdChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pdChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef1f7;
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.pdChip svg {
+  width: 14px;
+  height: 14px;
+}
+.pdChip.state {
+  background: #e7f5f1;
+  color: #0b4f40;
+}
+
+.pdEmpty {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 24px;
+}
+.pdEmpty > svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--primary);
+}
+.pdEmpty p {
+  margin: 0 0 6px;
+  color: #3a4558;
+}
+
+/* Public profile */
+.pdProfileHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 22px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #ffffff 0%, #f4f1fc 100%);
+}
+.pdProfileHead > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.pdProfileHead h1 {
+  margin: 4px 0 6px;
+  overflow-wrap: anywhere;
+}
+.pdProfileHead .lead {
+  margin: 0;
+  color: #3a4558;
+}
+.pdBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--primary);
+}
+.pdBack svg {
+  width: 16px;
+  height: 16px;
+}
+.pdBack:focus-visible,
+.pdDetails a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.pdAbout {
+  max-width: 760px;
+  color: #3a4558;
+  line-height: 1.65;
+}
+
+.pdProfileGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+@media (min-width: 900px) {
+  .pdProfileGrid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.pdProfileGrid > .panel {
+  margin: 0;
+  min-width: 0;
+}
+.pdDetails > p {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.pdDetails > p > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--primary);
+}
+.pdDetails .actions {
+  margin: 4px 0 16px;
+}
+.pdSocial {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.pdImpact h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+  font-family: Outfit, sans-serif;
+}
+.pdImpact h2 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--success);
+}
+.pdImpactStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+.pdImpactStat strong {
+  font-family: Outfit, sans-serif;
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--navy);
+}
+.pdImpactNote {
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #3a4558;
+}
+.pdFootnote {
+  margin-top: 20px;
+  font-size: 0.85rem;
+  color: #3a4558;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.pdCard,
+  .card.pdCard:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.pdDetails .btn svg {
+  width: 18px;
+  height: 18px;
+}
