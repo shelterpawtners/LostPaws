@@ -122,6 +122,16 @@ import { AdoptionVerificationResponder } from "./components/AdoptionVerification
 import { RaveShelterMission } from "./components/RaveShelterMission";
 import { SevenStarSheltersPage } from "./components/SevenStarSheltersPage";
 import { NotFoundPage } from "./components/NotFoundPage";
+import { ShelterReportCardPage } from "./components/future/ShelterReportCardPage";
+import { ShelterCardPage } from "./components/future/ShelterCardPage";
+import { HowItWorksPage } from "./components/future/HowItWorksPage";
+import { ImpactPage } from "./components/future/ImpactPage";
+import { LostFoundPage } from "./components/future/LostFoundPage";
+import { CareNetworkPage } from "./components/future/CareNetworkPage";
+import { PressPage } from "./components/future/PressPage";
+import { AccessibilityPage } from "./components/future/AccessibilityPage";
+import { GivePage } from "./components/future/GivePage";
+import { ContactPage } from "./components/future/ContactPage";
 import {
   AdminQaMode,
   AdminQaNavLink,
@@ -2967,6 +2977,86 @@ function App() {
             }
           />
         ))}
+        <Route
+          path="/shelter-report-card"
+          element={
+            <Page>
+              <ShelterReportCardPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/sheltercard"
+          element={
+            <Page>
+              <ShelterCardPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/how-it-works"
+          element={
+            <Page>
+              <HowItWorksPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/impact"
+          element={
+            <Page>
+              <ImpactPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/lost-and-found"
+          element={
+            <Page>
+              <LostFoundPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/care-network"
+          element={
+            <Page>
+              <CareNetworkPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/press"
+          element={
+            <Page>
+              <PressPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/accessibility"
+          element={
+            <Page>
+              <AccessibilityPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/give"
+          element={
+            <Page>
+              <GivePage />
+            </Page>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <Page>
+              <ContactPage />
+            </Page>
+          }
+        />
         <Route
           path="*"
           element={
