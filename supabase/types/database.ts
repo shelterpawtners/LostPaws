@@ -4364,6 +4364,7 @@ export type Database = {
       }
       pet_adoption_record_sources: {
         Row: {
+          adoption_activation_id: string | null
           adoption_evidence_review_id: string | null
           adoption_record_id: string
           adoption_verification_request_id: string | null
@@ -4379,6 +4380,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          adoption_activation_id?: string | null
           adoption_evidence_review_id?: string | null
           adoption_record_id: string
           adoption_verification_request_id?: string | null
@@ -4394,6 +4396,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          adoption_activation_id?: string | null
           adoption_evidence_review_id?: string | null
           adoption_record_id?: string
           adoption_verification_request_id?: string | null
@@ -7010,6 +7013,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_adoption_activation: {
+        Args: { p_link_existing_pet_id?: string; p_token: string }
+        Returns: {
+          activation_id: string
+          adoption_record_id: string
+          conflict_reason: string
+          guardianship_id: string
+          pet_id: string
+          result: string
+        }[]
+      }
       accept_guardianship_invitation: {
         Args: { p_token: string }
         Returns: {
@@ -7089,6 +7103,25 @@ export type Database = {
           changed: boolean
           closed_at: string
           status: string
+        }[]
+      }
+      claim_adoption_activation_deliveries: {
+        Args: { p_lease_seconds?: number; p_limit?: number }
+        Returns: {
+          activation_id: string
+          adopter_email: string
+          adopter_name: string
+          adoption_date: string
+          attempt_count: number
+          delivery_id: string
+          delivery_kind: string
+          expires_at: string
+          invitation_token: string
+          is_demo: boolean
+          lease_token: string
+          pet_name: string
+          shelter_name: string
+          species: string
         }[]
       }
       claim_evidence_for_review: {
@@ -7207,6 +7240,15 @@ export type Database = {
           verification_id: string
           verified_at: string
         }[]
+      }
+      complete_adoption_activation_delivery: {
+        Args: {
+          p_delivery_id: string
+          p_delivery_succeeded: boolean
+          p_error_code?: string
+          p_lease_token: string
+        }
+        Returns: boolean
       }
       complete_support_delivery_candidate: {
         Args: {
@@ -7345,6 +7387,12 @@ export type Database = {
           status: string
         }[]
       }
+      decline_adoption_activation: {
+        Args: { p_token: string }
+        Returns: {
+          result: string
+        }[]
+      }
       decline_guardianship_invitation: {
         Args: { p_token: string }
         Returns: string
@@ -7438,6 +7486,37 @@ export type Database = {
           expires_at: string
           outcome: string
           pin: string
+        }[]
+      }
+      list_adoption_activations: {
+        Args: { p_shelter_organization_id: string; p_status?: string }
+        Returns: {
+          accepted_at: string
+          activation_id: string
+          adopter_email: string
+          adopter_name: string
+          adoption_date: string
+          breed: string
+          can_remind: boolean
+          can_send: boolean
+          can_withdraw: boolean
+          conflict_reason: string
+          created_at: string
+          expires_at: string
+          invitation_delivery: string
+          invited_at: string
+          microchip_number: string
+          pet_name: string
+          reminder_delivery: string
+          reminder_sent_at: string
+          resulting_pet_id: string
+          sex: string
+          shelter_organization_id: string
+          source_adoption_id: string
+          source_animal_id: string
+          species: string
+          status: string
+          updated_at: string
         }[]
       }
       offer_claim_details: {
@@ -7552,6 +7631,20 @@ export type Database = {
           open_claims: number
           pet_redeemed: number
           redeemed: number
+        }[]
+      }
+      preview_adoption_activation: {
+        Args: { p_token: string }
+        Returns: {
+          adoption_date: string
+          availability: string
+          breed: string
+          expires_at: string
+          link_candidate_pet_ids: string[]
+          pet_name: string
+          sex: string
+          shelter_name: string
+          species: string
         }[]
       }
       preview_offer_claim: {
@@ -7744,6 +7837,22 @@ export type Database = {
           published_at: string
           version_number: number
           version_status: string
+        }[]
+      }
+      purge_adoption_activations: {
+        Args: never
+        Returns: {
+          contact_cleared_count: number
+          expired_count: number
+          purged_count: number
+        }[]
+      }
+      record_adoption_activation: {
+        Args: { p_activation: Json; p_shelter_organization_id: string }
+        Returns: {
+          activation_id: string
+          changed: boolean
+          status: string
         }[]
       }
       record_adoption_verification_delivery: {
@@ -7990,6 +8099,15 @@ export type Database = {
           issues: string[]
         }[]
       }
+      send_adoption_activation: {
+        Args: { p_activation_id: string }
+        Returns: {
+          activation_id: string
+          changed: boolean
+          delivery_kind: string
+          status: string
+        }[]
+      }
       set_catalog_item_group_status: {
         Args: {
           p_action: string
@@ -8191,6 +8309,14 @@ export type Database = {
           offer_title: string
           status: string
           tier_applied: string
+        }[]
+      }
+      withdraw_adoption_activation: {
+        Args: { p_activation_id: string; p_reason: string }
+        Returns: {
+          activation_id: string
+          changed: boolean
+          status: string
         }[]
       }
       withdraw_organization_claim: {
