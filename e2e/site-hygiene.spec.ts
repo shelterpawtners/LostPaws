@@ -41,7 +41,7 @@ test.describe("site hygiene", () => {
       for (const width of responsiveWidths) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(route);
-        await page.locator("#main").waitFor({ state: "visible" });
+        await page.locator("#main h1").first().waitFor({ state: "visible" });
         const { scroll, client } = await page.evaluate(() => ({
           scroll: document.documentElement.scrollWidth,
           client: document.documentElement.clientWidth,
@@ -61,7 +61,7 @@ test.describe("site hygiene", () => {
     const titles = new Map<string, string>();
     for (const route of routes) {
       await page.goto(route);
-      await page.locator("#main").waitFor({ state: "visible" });
+      await page.locator("#main h1").first().waitFor({ state: "visible" });
       await expect
         .poll(() => page.title(), { timeout: 5000 })
         .not.toBe("ShelterPawtners");
@@ -83,7 +83,7 @@ test.describe("site hygiene", () => {
     test.slow();
     for (const route of routes) {
       await page.goto(route);
-      await page.locator("#main").waitFor({ state: "visible" });
+      await page.locator("#main h1").first().waitFor({ state: "visible" });
       const levels = await page
         .locator("h1,h2,h3,h4,h5,h6")
         .evaluateAll((nodes) =>
@@ -108,7 +108,7 @@ test.describe("site hygiene", () => {
     await page.setViewportSize({ width: 390, height: 900 });
     for (const route of routes) {
       await page.goto(route);
-      await page.locator("#main").waitFor({ state: "visible" });
+      await page.locator("#main h1").first().waitFor({ state: "visible" });
       const small = await page.locator("a,button").evaluateAll((nodes) =>
         nodes
           .filter((node) => {
@@ -133,7 +133,7 @@ test.describe("site hygiene", () => {
     test.slow();
     for (const route of routes) {
       await page.goto(route);
-      await page.locator("#main").waitFor({ state: "visible" });
+      await page.locator("#main h1").first().waitFor({ state: "visible" });
       const problems = await page.evaluate(() =>
         [...document.images]
           .filter(
