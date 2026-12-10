@@ -3,7 +3,6 @@
 .u1Footer,
 .u1RoleNav {
   --u1-pets: #7c2db8;
-  --u1-people: #0a7874;
   --u1-business: #3354c4;
   --u1-ink: #13213b;
   --u1-muted: #46556e;
@@ -73,29 +72,6 @@
   min-width: 44px;
 }
 
-.u1Button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 10px 16px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: var(--u1-ink);
-  color: #fff;
-  font-weight: 800;
-  text-align: center;
-}
-.u1Button.u1ButtonSecondary {
-  border-color: #78859a;
-  background: #fff;
-  color: var(--u1-ink);
-}
-.u1Button:hover {
-  text-decoration: underline;
-}
 .u1RoleNav {
   display: none;
 }
@@ -202,8 +178,7 @@
   body:has(.u1RoleNav) .backToTop,
   body:has(.u1RoleNav) .gfStickyBar,
   body:has(.u1RoleNav) .partnerOnboardingSticky,
-  body:has(.u1RoleNav) .marketStickyAction,
-  body:has(.u1RoleNav) .offerActionBar {
+  body:has(.u1RoleNav) .marketStickyAction {
     bottom: var(--u1-dock-height);
   }
   body:has(.u1RoleNav) .backToTop {
