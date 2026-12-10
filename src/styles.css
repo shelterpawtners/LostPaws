@@ -253,12 +253,6 @@ nav > a:not(.btn, .sp-btn):hover {
 .btn:not(:disabled):hover {
   border-color: var(--muted);
 }
-/* Legacy icon sizing for hand-built buttons; Button sizes its own icons. */
-.actionButtonIcon {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
 .fieldHelp {
   display: inline-flex;
   align-items: center;

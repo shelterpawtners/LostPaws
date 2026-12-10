@@ -101,7 +101,7 @@
 /*
  * Semantic variants (R4 button meaning, #403). The leading element selector
  * keeps them ahead of legacy page classes (.btn, .btn.quiet) while pages
- * migrate, as the old ActionButton rules did. The ✓ and ✕ icons come from
+ * migrate. The ✓ and ✕ icons come from
  * Button itself, so meaning never rests on colour alone.
  */
 :is(button, a).sp-btn.sp-btn--save {
