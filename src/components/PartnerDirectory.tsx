@@ -22,6 +22,7 @@ import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import "./partner-directory.css";
 import { BusinessLogo, BusinessLogoMark } from "./marketplace/BusinessIdentity";
 import { DirectoryListings } from "./DirectoryListings";
+import { DirectoryListingDetail } from "./DirectoryListingDetail";
 
 const viewChoices: {
   value: DirectoryView;
@@ -209,6 +210,10 @@ function Table({ items }: { items: DirectoryPartner[] }) {
 
 export function PartnerDirectory() {
   const [params] = useSearchParams();
+  const listingId = params.get("listing");
+  if (params.get("browse") === "listings" && listingId !== null) {
+    return <DirectoryListingDetail key={listingId} listingId={listingId} />;
+  }
   return params.get("browse") === "listings" ? (
     <DirectoryListings />
   ) : (
