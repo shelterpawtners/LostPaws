@@ -99,9 +99,9 @@ test.describe
     }
 
     await manageCatalog.click();
-    await expect(page.getByLabel("Business", { exact: true })).toHaveValue(
-      demoBusinessId,
-    );
+    await expect(
+      page.getByRole("combobox", { name: "Business", exact: true }),
+    ).toHaveValue(demoBusinessId);
     const petsMarket = page
       .getByRole("region", { name: "Market sides" })
       .getByRole("listitem")
@@ -115,9 +115,9 @@ test.describe
     await expect(active).toBeVisible();
 
     await page.goto("/partner/offers");
-    await expect(page.getByLabel("Business", { exact: true })).toHaveValue(
-      demoBusinessId,
-    );
+    await expect(
+      page.getByRole("combobox", { name: "Business", exact: true }),
+    ).toHaveValue(demoBusinessId);
     await fillStructuredOffer(page, {
       side: "pets",
       title: offerTitle,
