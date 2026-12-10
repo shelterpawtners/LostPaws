@@ -202,11 +202,12 @@ test.describe("Hosted public and branded-surface design QA", () => {
           "static",
         );
         await page.getByRole("button", { name: "Open menu" }).click();
+        const primaryNav = page.getByRole("navigation", {
+          name: "Primary navigation",
+        });
+        await expect(primaryNav).toBeVisible();
         await expect(
-          page.getByRole("navigation", { name: "Primary navigation" }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole("link", { name: "Marketplace", exact: true }),
+          primaryNav.getByRole("link", { name: "Marketplace", exact: true }),
         ).toBeVisible();
         await page.getByRole("button", { name: "Close menu" }).click();
       }
@@ -275,9 +276,11 @@ test.describe("Hosted public and branded-surface design QA", () => {
 
     await page.goto("/partner/offers");
     await expect(
-      page.getByRole("heading", { name: "Create a new offer" }),
+      page.getByRole("heading", { name: "Structured offer builder" }),
     ).toBeVisible();
-    await expect(page.locator(".offerManagerPage")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: /^Structured offers/ }),
+    ).toBeVisible();
     await waitForFonts(page);
     await attachAxe(page, testInfo, "axe-partner-offers", "/partner/offers");
     await page.screenshot({
