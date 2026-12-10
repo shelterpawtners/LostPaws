@@ -266,6 +266,17 @@ function hasRecoverySession(session: Session | null) {
 function clearRecoverySession() {
   window.sessionStorage.removeItem(recoverySessionStorageKey);
 }
+const signOutPendingStorageKey = "shelterpawtners-sign-out-pending";
+/** Completes a sign-out that a reload or new address interrupted. */
+async function finishPendingSignOut() {
+  try {
+    await db?.auth.signOut();
+  } catch {
+    // The visitor stays signed in and can sign out again.
+  } finally {
+    window.localStorage.removeItem(signOutPendingStorageKey);
+  }
+}
 function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
     session: null,
@@ -293,11 +304,16 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!db || !userId || signingOut) return;
     setSignOutError(false);
     setSigningOutUser(userId);
+    // The stored session is removed only after the logout call returns. Mark
+    // the sign-out as pending so a reload in that gap finishes it first.
+    window.localStorage.setItem(signOutPendingStorageKey, "1");
     navigate("/", { replace: true });
     try {
       const { error } = await db.auth.signOut();
+      window.localStorage.removeItem(signOutPendingStorageKey);
       if (!error) return;
     } catch {
+      window.localStorage.removeItem(signOutPendingStorageKey);
       // Keep the account usable so the visitor can try again.
     }
     setSigningOutUser((pending) => (pending === userId ? null : pending));
@@ -310,9 +326,19 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const persistedClient = adminSupabase;
     let refreshVersion = 0;
+    // A sign-out still marked pending at page load was cut off by a reload.
+    let resumeSignOut = Boolean(
+      window.localStorage.getItem(signOutPendingStorageKey),
+    );
+    let pendingSignOut: Promise<void> | null = null;
     const refresh = async () => {
       const version = ++refreshVersion;
       if (!getActingSupabase()) await restoreActingSupabase();
+      if (resumeSignOut) {
+        resumeSignOut = false;
+        pendingSignOut = finishPendingSignOut();
+      }
+      if (pendingSignOut) await pendingSignOut;
       const { data } = await (
         getActingSupabase() || persistedClient
       ).auth.getSession();
