@@ -202,7 +202,7 @@ function ListingContent({ listing }: { listing: Listing }) {
           )}
           {listing.source_observed_at && (
             <>
-              {" Checked "}
+              {listing.source_reference ? " · Checked " : "Checked "}
               <time dateTime={listing.source_observed_at}>
                 {checkedDate.format(new Date(listing.source_observed_at))}
               </time>
@@ -225,7 +225,7 @@ function ListingContent({ listing }: { listing: Listing }) {
       )}
       {showClaim && (
         <DirectoryListingClaim
-          key={userId}
+          key={userId ?? "anonymous"}
           listing={listing}
           userId={userId}
           returnPath={directoryListingPath(listing.listing_id, true)}
