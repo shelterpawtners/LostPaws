@@ -509,7 +509,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       expect.soft(await layoutIssues(page), path).toEqual([]);
       await main.getByRole("link", { name: "All ways to participate" }).click();
     }
-    await main.getByRole("link", { name: "Guardians", exact: true }).click();
+    await main
+      .getByRole("link", { name: "Pet Guardians", exact: true })
+      .click();
     if (width === 390 || width === 1280) {
       await info.attach(`participation-${width}.png`, {
         body: await page.screenshot({ animations: "disabled" }),
@@ -534,7 +536,10 @@ test("Participation pages lead to a working role signup", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveTitle("Pet businesses | ShelterPawtners");
   await expect(main).toBeFocused();
-  await main.getByRole("link", { name: "Register a pet business" }).click();
+  await main
+    .getByRole("link", { name: "Register my pet business" })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/register\?type=petbiz$/);
   await expect(page.getByLabel("Email")).toBeVisible();
   await page.goto("/participate/unknown");

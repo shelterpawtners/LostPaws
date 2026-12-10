@@ -20,6 +20,7 @@ import {
   useParams,
 } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   Camera,
@@ -77,6 +78,7 @@ import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
+import { SignupValue } from "./components/SignupValue";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
@@ -612,6 +614,10 @@ function Register() {
               <span className="eyebrow">Create your account</span>
               <h1>How would you like to participate?</h1>
               <p>Choose a starting point. You can add another role later.</p>
+              <p>
+                Not sure yet?{" "}
+                <Link to="/participate">See what each role gets</Link>
+              </p>
             </div>
             <Cards headingLevel={2} />
           </>
@@ -697,13 +703,13 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     <div className="signup">
       <aside>
         <I />
-        <span className="eyebrow">{c.title}</span>
         <h1>
           {c.kind === "guardian"
             ? "Tell us about your pet"
             : `Join as a ${c.title}`}
         </h1>
         <p>{c.copy}</p>
+        <SignupValue kind={c.kind} />
         {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
           <small>
             <ShieldCheck /> Add your company name, then make your first offer.
@@ -725,7 +731,9 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         </small>
       </aside>
       <form onSubmit={submit}>
-        <Link to="/register">← Choose another account type</Link>
+        <Link to="/register">
+          <ArrowLeft aria-hidden="true" /> Choose another account type
+        </Link>
         <h2>Create your free account</h2>
         <Field label="Full name">
           <input name="name" required autoComplete="name" enterKeyHint="next" />
@@ -2701,9 +2709,7 @@ function HomeAfterSignIn() {
             ? "/pets/new"
             : accountRegistrationPath("guardian")
         }
-      >
-        <Cards />
-      </HomePage>
+      />
     </Page>
   );
 }
