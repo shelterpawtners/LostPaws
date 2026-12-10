@@ -616,7 +616,9 @@ function Register() {
               <p>Choose a starting point. You can add another role later.</p>
               <p>
                 Not sure yet?{" "}
-                <Link to="/participate">See what each role gets</Link>
+                <Link className="registerExplore" to="/participate">
+                  See what each role gets
+                </Link>
               </p>
             </div>
             <Cards headingLevel={2} />

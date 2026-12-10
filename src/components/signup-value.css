@@ -60,3 +60,10 @@
   margin-inline-end: 0.35rem;
   flex: none;
 }
+/* "Not sure yet?" link on the register chooser: full touch target. */
+.registerExplore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
