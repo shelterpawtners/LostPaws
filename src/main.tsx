@@ -293,10 +293,14 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!db || !userId || signingOut) return;
     setSignOutError(false);
     setSigningOutUser(userId);
-    navigate("/", { replace: true });
     try {
+      // Leave the page only once the stored session is gone, so a reload or a
+      // typed address straight after "Sign out" cannot reuse it.
       const { error } = await db.auth.signOut();
-      if (!error) return;
+      if (!error) {
+        navigate("/", { replace: true });
+        return;
+      }
     } catch {
       // Keep the account usable so the visitor can try again.
     }
