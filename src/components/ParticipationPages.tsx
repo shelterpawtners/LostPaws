@@ -5,32 +5,17 @@ import {
   findParticipationPage,
   participationPages,
 } from "../lib/participation-pages";
+import { findPersonaLanding, personaLandings } from "../lib/persona-landings";
 import { NotFoundPage } from "./NotFoundPage";
+import { PersonaLanding, plates } from "./PersonaLanding";
 import "./participation-pages.css";
 
 export function ParticipationPages() {
   const { persona } = useParams();
-  if (!persona) {
-    return (
-      <div className="shell participationPage">
-        <PageHeader
-          className="participationHero"
-          title="Ways to participate"
-          lead="Find where you can help support shelter adoption and lifelong pet care."
-        />
-        <ul className="participationDirectory">
-          {participationPages.map(({ slug, audience }) => (
-            <li key={slug}>
-              <Button variant="secondary" block to={`/participate/${slug}`}>
-                <span>{audience}</span>
-                <ArrowRight aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
+  if (!persona) return <ParticipationDirectory />;
+
+  const landing = findPersonaLanding(persona);
+  if (landing) return <PersonaLanding landing={landing} />;
 
   const page = findParticipationPage(persona);
   if (!page) return <NotFoundPage />;
@@ -59,5 +44,65 @@ export function ParticipationPages() {
         <Button to={page.action.to}>{page.action.label}</Button>
       </section>
     </article>
+  );
+}
+
+function ParticipationDirectory() {
+  const featured = new Set(personaLandings.map((landing) => landing.slug));
+  const more = participationPages.filter((page) => !featured.has(page.slug));
+  return (
+    <div className="participationIndex">
+      <div className="sp-container participationIndexHead">
+        <h1>Ways to participate</h1>
+        <p>
+          Pick who you are to see what you get. Every role is free to join, and
+          one login can hold more than one role.
+        </p>
+      </div>
+      <ul className="sp-container participationFeatured">
+        {personaLandings.map((landing) => {
+          const Plate = plates[landing.plate];
+          return (
+            <li key={landing.slug} data-tone={landing.tone}>
+              <Link
+                to={`/participate/${landing.slug}`}
+                aria-labelledby={`pf-${landing.slug}`}
+                aria-describedby={`pf-${landing.slug}-teaser`}
+              >
+                <span className="participationFeaturedArt" aria-hidden="true">
+                  <Plate />
+                </span>
+                <span className="participationFeaturedText">
+                  <strong id={`pf-${landing.slug}`}>{landing.label}</strong>
+                  <span id={`pf-${landing.slug}-teaser`}>
+                    {landing.teaser.headline}
+                  </span>
+                  <span className="participationFeaturedCta">
+                    See what you get <ArrowRight aria-hidden="true" />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <section
+        className="sp-container participationMore"
+        aria-labelledby="participation-more"
+      >
+        <h2 id="participation-more">More ways to help</h2>
+        <ul>
+          {more.map(({ slug, audience, summary }) => (
+            <li key={slug}>
+              <Link to={`/participate/${slug}`}>
+                <strong>{audience}</strong>
+                <span>{summary}</span>
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
