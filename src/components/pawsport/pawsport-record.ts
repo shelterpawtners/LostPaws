@@ -101,6 +101,8 @@ export type PetRecord = {
     issued: string;
     shelter?: string;
     revoked: boolean;
+    /** The readable QR No. printed beside the QR (owner, issue 558). */
+    qrNo?: string;
   };
   journey: JourneyStep[];
   offers: OfferStampData[];
@@ -197,6 +199,24 @@ function weight(minor: unknown, unit: unknown) {
   if (typeof minor !== "number" || minor <= 0) return undefined;
   const u = str(unit) ?? "lb";
   return `${(minor / 10).toLocaleString("en-US")} ${u}`;
+}
+
+/**
+ * The readable QR No.: SH, the pet's first two letters, then the PawsPort
+ * number's digits (SHBI0001847). A label only: the QR itself carries the
+ * hard-to-guess certificate code, so this number cannot be used to look a
+ * certificate up. It follows the pet's current name.
+ */
+export function qrNumber(name?: string, passportNo?: string) {
+  const digits = passportNo?.replace(/\D/g, "");
+  if (!digits) return undefined;
+  const letters = (name ?? "")
+    .normalize("NFD")
+    .replace(/[^A-Za-z]/g, "")
+    .toUpperCase()
+    .slice(0, 2)
+    .padEnd(2, "X");
+  return `SH${letters}${digits}`;
 }
 
 export function toPetRecord(petId: string, raw: unknown): PetRecord {
@@ -314,6 +334,7 @@ export function toPetRecord(petId: string, raw: unknown): PetRecord {
             issued: formatDate(cert.issued_at) ?? "",
             shelter: str(cert.shelter_name),
             revoked: cert.status === "revoked",
+            qrNo: qrNumber(str(id.name), str(v.pawsport_number)),
           }
         : undefined,
     journey: arr(v.journey)

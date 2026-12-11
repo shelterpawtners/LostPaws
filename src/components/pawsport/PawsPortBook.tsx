@@ -560,6 +560,7 @@ function CertificationPage({ r, num }: { r: PetRecord; num: number }) {
         <dl className="ppFields">
           <F k="Shelter" v={c.shelter} />
           <F k="Issued" v={c.issued} />
+          <F k="QR No." v={c.qrNo} />
           <F k="Certificate" v={c.code} />
         </dl>
         {!c.revoked && <Qr value={verifyUrl(c.code)} />}
