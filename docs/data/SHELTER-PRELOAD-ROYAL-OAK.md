@@ -67,7 +67,8 @@ Berkley, Clawson, Birmingham, Troy and Oak Park: no municipal shelter or locally
 
 ### Copy rules (founder: do not imply the organization has joined)
 
-- Header notice, always visible while `unclaimed` or `claim_pending`: "This page was prepared by ShelterPawtners from information this organization publishes. It has not been claimed yet." Show the source link and the date it was checked.
+- Badge while `unclaimed` or `claim_pending`: "Unregistered · Listed from public sources" (owner wording, 2026-12-11).
+- Header notice, always visible while `unclaimed` or `claim_pending`: "This page was prepared by ShelterPawtners from information this organization publishes." While `unclaimed` it adds: "It is unregistered and ready to be claimed by the organization's admin team or the people who run it." Show the source link and the date it was checked.
 - Never use "partner", "member", "joined", "participating", "certified", "verified", "approved" or "endorsed" for an unclaimed listing. Never show the ShelterPawtners logo as if it were the organization's badge. Never imply the organization endorses, works with or is affiliated with ShelterPawtners, or that adoptions from it earn rewards today, until it is claimed and an administrator has confirmed it.
 - Never imply a city or county endorsement (P-CL05-3). A municipal shelter is described by its public name only: "City of Royal Oak shelter" is a fact about its operator, not an affiliation claim.
 - Show only the fields in the table above. Do not show animals, adoption fees, staff names, photos from third parties or social-media content. Hide any blank field rather than showing "not provided".
