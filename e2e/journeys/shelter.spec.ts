@@ -35,7 +35,7 @@ function agePinFixtures(listingId: string, claimantId: string) {
       "--set=ON_ERROR_STOP=1",
       "--host=127.0.0.1",
       "--port=56822",
-      "--username=postgres",
+      "--username=supabase_admin",
       "--dbname=postgres",
     ],
     {
