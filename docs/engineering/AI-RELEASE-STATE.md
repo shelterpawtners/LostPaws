@@ -8,10 +8,10 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      docs/engineering/state/release-state.yaml. Regenerate with
      `node scripts/release-state.mjs generate`. -->
 
-STATUS: COMPLETE
-CURRENT_PHASE: R5 (through R5.1) accepted by the founder on the live site; R5.2 live on main e0d5450 with its founder acceptance still open
-CURRENT_CHECKPOINT: R5 accepted 2026-12-11 04:32 UTC: founder said "R5 accepted" in chat after the phone checklist from docs/engineering/releases/R5-release-pack.md (#442). Accepted code: R5.1 plus the logout autopatch (#524, #525), main e7ac54305c12639462f7b168d5df5a5f7e561bd2. The check ran on production, which by then served R5.2, main e0d5450 (#544, deployed 04:11 UTC). Hosted QA on e7ac543 (run 48693277247): only the stale Create a new offer heading failed (test fixed in #535, shipped in R5.2). Known gaps at acceptance: claim-verification, adoption-verification-outreach and support-delivery Edge Functions not deployed (claim PIN email waits on email setup); Royal Oak Locals program not provisioned.
-NEXT_CHECKPOINT: R5.2 founder acceptance on the live site (R5.2.md steps 7-8: app smoke, Pages, Hosted QA and Persona QA on e0d5450, founder UAT); record its SHA at COMPLETE. Phone hero logo change (#547) is on integration for the next release. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
+STATUS: READY_FOR_ACCEPTANCE
+CURRENT_PHASE: R5.3 navigation-only release (#551) ready for founder acceptance; R5 accepted at e7ac543; R5.2 live on main e0d5450 with its founder acceptance still open
+CURRENT_CHECKPOINT: R5.3 release PR #554 to main: the community-first header, phone bar, footer and /sitemap from #552 (integration 6a0cd34), cherry-picked onto main eb28ed9 as 75c24ab. Navigation only: no migrations, Edge Functions, env or other integration work (#545-#550 stay on integration). Founder asked to push the navigation live and chose the full release check in chat 2026-12-11 11:15 UTC. Web CI, public-release-matrix and CodeQL green on 75c24ab; Hosted QA and Persona QA run on this head.
+NEXT_CHECKPOINT: Founder acceptance of R5.3 after Hosted QA and Persona QA pass on the #554 head; then record that SHA at COMPLETE, merge #554 and check the live header, phone bar, footer and /sitemap. R5.2 founder acceptance stays open. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: e7ac54305c12639462f7b168d5df5a5f7e561bd2
