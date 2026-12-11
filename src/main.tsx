@@ -610,7 +610,10 @@ function FooterLink({ link }: { link: NavLinkItem }) {
 function Footer({ hasDock }: { hasDock: boolean }) {
   return (
     <footer className="u1Footer" data-role-dock={hasDock || undefined}>
-      <nav className="shell foot" aria-label="Footer">
+      {/* A div with the navigation role, not <nav>: the global nav rule in
+          styles.css turns every nav into the collapsible header menu below
+          900px, which pushed the footer off the side of a tablet screen. */}
+      <div className="shell foot" role="navigation" aria-label="Footer">
         <div className="footBrand">
           <BrandLockup tone="dark" size={36} responsive={false} />
           <p>Care, savings, and community supporting shelter adoption.</p>
@@ -623,7 +626,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
             ))}
           </div>
         ))}
-      </nav>
+      </div>
       <div className="shell footBase">
         <p>© {new Date().getFullYear()} ShelterPawtners</p>
         <p>

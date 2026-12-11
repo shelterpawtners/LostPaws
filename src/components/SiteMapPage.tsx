@@ -20,7 +20,9 @@ export function SiteMapPage({ groups }: { groups: SiteMapGroup[] }) {
         title="Site map"
         lead="Every ShelterPawtners page in one place, grouped by who it helps."
       />
-      <nav className="siteMapGroups" aria-label="Site map">
+      {/* Not <nav>: the global nav rule in styles.css hides and positions
+          every nav as the header menu below 900px. */}
+      <div className="siteMapGroups" role="navigation" aria-label="Site map">
         {groups.map((group) => {
           const headingId = `site-map-${group.id}`;
           return (
@@ -45,7 +47,7 @@ export function SiteMapPage({ groups }: { groups: SiteMapGroup[] }) {
             </section>
           );
         })}
-      </nav>
+      </div>
     </section>
   );
 }
