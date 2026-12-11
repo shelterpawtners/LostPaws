@@ -523,7 +523,19 @@
   z-index: 2;
   display: flex;
   justify-content: center;
+}
+.hpStory.is-moved .hpArtSlot {
   animation: hpArtIn 0.75s var(--hp-ease-out) 0.15s both;
+}
+.hpStory.is-moved .hpArtStamp .ppCertStamp {
+  animation: hpPress 0.8s var(--hp-ease-out) 0.35s both;
+}
+.hpStory.is-moved .hpSideValue li {
+  animation: hpSideIn 0.5s var(--hp-ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.hpStory.is-moved .hpNetNode.is-lit .hpNetDot {
+  animation: hpPop 0.5s var(--hp-ease-out);
 }
 @keyframes hpArtIn {
   from {
@@ -683,7 +695,6 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-surface) 94%, transparent);
   box-shadow: var(--hp-lift);
-  animation: hpPress 0.8s var(--hp-ease-out) 0.35s both;
 }
 @keyframes hpPress {
   from {
@@ -736,7 +747,7 @@
 .hpChapter[hidden] {
   display: none;
 }
-.hpChapter.is-on {
+.hpStory.is-moved .hpChapter.is-on {
   animation: hpSlide 0.45s var(--hp-ease) both;
 }
 @keyframes hpSlide {
@@ -929,8 +940,6 @@
   padding-block: 0.625rem;
   border-top: 1px solid var(--color-border);
   font-weight: 600;
-  animation: hpSideIn 0.5s ease-out both;
-  animation-delay: var(--d, 0ms);
 }
 .hpSideValue li:first-child {
   border-top: 0;
@@ -1021,7 +1030,6 @@
   background: var(--color-action);
   color: var(--color-on-action);
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-action) 14%, transparent);
-  animation: hpPop 0.5s var(--hp-ease-out);
 }
 @keyframes hpPop {
   from {

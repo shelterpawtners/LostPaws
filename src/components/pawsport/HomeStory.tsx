@@ -638,10 +638,16 @@ function SceneArt({ c }: { c: Chapter }) {
 
 export function HomeNetworkStory() {
   const [at, setAt] = useState(0);
+  // Entrance motion only after the visitor moves: the first step is fully
+  // visible on load (and readable by any check that scans the page then).
+  const [moved, setMoved] = useState(false);
   const [shared, setShared] = useState("");
   const startX = useRef<number | null>(null);
   const last = CHAPTERS.length - 1;
-  const go = (i: number) => setAt(Math.max(0, Math.min(last, i)));
+  const go = (i: number) => {
+    setMoved(true);
+    setAt(Math.max(0, Math.min(last, i)));
+  };
   const c = CHAPTERS[at];
   const finale = c.key === "spread";
   const lit = new Set(
@@ -700,7 +706,7 @@ export function HomeNetworkStory() {
         </div>
 
         <div
-          className="hpStory"
+          className={`hpStory ${moved ? "is-moved" : ""}`}
           role="region"
           aria-roledescription="carousel"
           aria-label="A pet’s life with a PawsPort"
