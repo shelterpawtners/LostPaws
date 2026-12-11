@@ -550,6 +550,41 @@ test.describe("U1 intercepted", () => {
     await openMobileAccount(page);
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
+
+  test("an interrupted sign-out still ends the session on the next load", async ({
+    page,
+  }) => {
+    await installRoleFixtures(page, async () => {});
+    let logoutCalls = 0;
+    // Leaving or reloading the page cancels the first logout call, as on the
+    // live site. The next page load must finish the sign-out anyway.
+    await page.route(`${MOCK_ORIGIN}/auth/v1/logout*`, async (route) => {
+      if (route.request().method() === "OPTIONS") return route.fallback();
+      logoutCalls += 1;
+      if (logoutCalls === 1) return route.abort("failed");
+      return route.fallback();
+    });
+
+    await signIn(page, signInInfo.guardian.email, "synthetic-guardian");
+    await expect(
+      page.getByRole("navigation", { name: guardianRole }),
+    ).toBeVisible();
+    await openMobileAccount(page);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => logoutCalls).toBe(1);
+
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login$/);
+    // The next load retries the sign-out. React StrictMode runs the load effect
+    // twice on the dev server, so the retry can reach the server more than once.
+    expect(logoutCalls).toBeGreaterThanOrEqual(2);
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem("shelterpawtners-sign-out-pending"),
+      ),
+    ).toBeNull();
+  });
 });
 
 test.describe("U1 Persona", () => {

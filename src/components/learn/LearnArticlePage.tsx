@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Badge, Button, Card, PageHeader } from "../../design/ui";
 import { findLearnArticle, learnArticles } from "../../lib/learn-content";
 import "./Learn.css";
 
@@ -16,26 +17,35 @@ export function LearnArticlePage() {
     <div className="learnPage">
       <article className="learnArticle">
         <div className="learnWrap">
-          <Link className="learnBack" to="/learn">
-            <ArrowLeft /> All topics
-          </Link>
-          <span className="learnAudienceTag">{article.audience}</span>
-          <h1>{article.title}</h1>
-          <p className="learnLead">{article.summary}</p>
+          <PageHeader
+            className="learnArticleHeader"
+            before={
+              <>
+                <Link className="learnBack" to="/learn">
+                  <ArrowLeft aria-hidden="true" /> All topics
+                </Link>
+                <Badge tone="brand" className="learnAudienceTag">
+                  {article.audience}
+                </Badge>
+              </>
+            }
+            title={article.title}
+            lead={article.summary}
+          />
 
           <ol className="learnSteps">
             {article.steps.map((step) => (
-              <li key={step.heading}>
+              <Card as="li" key={step.heading}>
                 <h2>{step.heading}</h2>
                 <p>{step.body}</p>
-              </li>
+              </Card>
             ))}
           </ol>
 
           {article.cta && (
-            <Link className="learnButton" to={article.cta.to}>
-              {article.cta.label} <ArrowRight />
-            </Link>
+            <Button to={article.cta.to}>
+              {article.cta.label} <ArrowRight aria-hidden="true" />
+            </Button>
           )}
 
           {related.length > 0 && (

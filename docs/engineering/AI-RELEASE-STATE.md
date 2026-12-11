@@ -9,13 +9,13 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5 release candidate: database live in production, app on release/r5 (integration e74f2ad) for the main merge
-CURRENT_CHECKPOINT: R5 released to the production database 2026-12-10 on founder approval in chat (#442 comment 7577121112): manual backup (data, roles, schema) taken first; 11 R5 migrations pushed, 108 local = 108 remote. Rehearsals passed on a main replay (pgTAP 73 files / 1774 tests) and on the production schema. App candidate release/r5 = integration e74f2ad (CI and Database QA green). claim-verification Edge Function not yet deployed; adoption-verification-outreach stays undeployed by design.
-NEXT_CHECKPOINT: Merge release/r5 into main (Vercel production deploy), run hosted acceptance, deploy claim-verification with the founder, then founder acceptance on the live site; record ACCEPTED_CODE_SHA at COMPLETE.
+CURRENT_PHASE: R5.1 release candidate: release/r5.1 (integration 6548071) prepared for founder approval; R5 live on main 7cba066
+CURRENT_CHECKPOINT: R5.1 prepared 2026-12-10 (#442): app candidate release/r5.1 = integration 6548071 (CI and Database QA green), carrying the impeccable page redesigns (#486, #496, #509), R5.1 logout and self-hosted fonts (#500), the RAVE eligible-sales copy fix (#497) and Codex design and test packets. One migration, 20261210160000_cl07_adoption_activation (additive; app does not call it yet). Rehearsal on a main replay plus this migration: pgTAP 75 files / 1920 tests PASS. Read-only production checks: 108 migrations = main, the four rewritten check constraints exist by name, no rows violate the widened checks, no new objects pre-exist. R5 remains live on main 7cba066.
+NEXT_CHECKPOINT: With the founder yes: manual production backup, db push of the one R5.1 migration (109 local = 109 remote), merge release/r5.1 into main (Vercel production deploy), hosted acceptance, then founder acceptance on the live site; record ACCEPTED_CODE_SHA at COMPLETE.
 OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: NONE
-ACCEPTANCE_RUNTIME: OWNER_UAT_PENDING_R5
+ACCEPTANCE_RUNTIME: OWNER_UAT_PENDING_R5_1
 ACCEPTANCE_DEPLOYED_SHA: NONE
 
 ## Contract

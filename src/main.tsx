@@ -237,6 +237,9 @@ const AdoptionVerificationResponder = lazyPage(() =>
 const RaveShelterMission = lazyPage(() =>
   import("./components/RaveShelterMission").then((m) => m.RaveShelterMission),
 );
+const SheltersPage = lazyPage(() =>
+  import("./components/SheltersPage").then((m) => m.SheltersPage),
+);
 const SevenStarSheltersPage = lazyPage(() =>
   import("./components/SevenStarSheltersPage").then(
     (m) => m.SevenStarSheltersPage,
@@ -303,14 +306,18 @@ function clearRecoverySession() {
   window.sessionStorage.removeItem(recoverySessionStorageKey);
 }
 const signOutPendingStorageKey = "shelterpawtners-sign-out-pending";
-/** Completes a sign-out that a reload or new address interrupted. */
+/**
+ * Completes a sign-out that a reload or new address interrupted. The pending
+ * mark is cleared only once the logout succeeds, so a failed attempt is tried
+ * again on the next load instead of quietly restoring the session.
+ */
 async function finishPendingSignOut() {
   try {
-    await db?.auth.signOut();
+    const result = await db?.auth.signOut();
+    if (!result?.error)
+      window.localStorage.removeItem(signOutPendingStorageKey);
   } catch {
-    // The visitor stays signed in and can sign out again.
-  } finally {
-    window.localStorage.removeItem(signOutPendingStorageKey);
+    // Keep the pending mark: the next load tries the sign-out again.
   }
 }
 function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -346,12 +353,16 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     navigate("/", { replace: true });
     try {
       const { error } = await db.auth.signOut();
-      window.localStorage.removeItem(signOutPendingStorageKey);
-      if (!error) return;
+      if (!error) {
+        window.localStorage.removeItem(signOutPendingStorageKey);
+        return;
+      }
     } catch {
-      window.localStorage.removeItem(signOutPendingStorageKey);
-      // Keep the account usable so the visitor can try again.
+      // Handled below.
     }
+    // Keep the pending mark. Leaving or reloading the page cancels the logout
+    // call and lands here; the next load must still finish the sign-out. The
+    // account stays usable on this page so the visitor can try again.
     setSigningOutUser((pending) => (pending === userId ? null : pending));
     setSignOutError(true);
   }
@@ -2866,7 +2877,14 @@ function App() {
             </Page>
           }
         />
-        <Route path="/shelters" element={<FoundationPage name="shelters" />} />
+        <Route
+          path="/shelters"
+          element={
+            <Page>
+              <SheltersPage foundation={publicFoundations.shelters} />
+            </Page>
+          }
+        />
         <Route path="/lostpaws" element={<RaveMissionPage />} />
         <Route path="/about" element={<FoundationPage name="about" />} />
         <Route path="/terms" element={<LegalPlaceholderPage name="terms" />} />

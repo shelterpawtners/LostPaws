@@ -69,7 +69,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
   });
 
   for (const filled of [false, true]) {
-    test(`view-only Passport shows ${filled ? "recorded fields" : "the allergy exception for empty fields"}`, async ({
+    test(`view-only Passport shows ${filled ? "recorded fields" : "no optional fields for empty data"}`, async ({
       page,
     }) => {
       await mockReads(page, {
@@ -87,14 +87,10 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
             },
           },
         ],
-        pet_allergies: filled ? [{ allergen: "Chicken" }] : [],
       });
       await page.goto(`/pets/${petId}`);
-      await expect(
-        page.getByText(
-          filled ? "Allergies: Chicken" : "Allergies: not recorded",
-        ),
-      ).toBeVisible();
+      // Health records (allergies) return with Slice C; no line until then.
+      await expect(page.getByText(/Allergies:/)).toHaveCount(0);
       for (const name of ["Breed", "Birth date"]) {
         await expect(page.getByLabel(name, { exact: true })).toHaveCount(
           filled ? 1 : 0,
@@ -121,7 +117,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
   }) => {
     await mockReads(page, { guardianships: [guardianship] });
     await page.goto(`/pets/${petId}`);
-    await expect(page.getByText("Allergies: not recorded")).toBeVisible();
+    await expect(page.getByText(/Allergies:/)).toHaveCount(0);
     const optional = page.getByRole("region", {
       name: "Complete this PawsPort",
     });

@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
+import { Badge, Button, Card, PageHeader, Section } from "../../design/ui";
 import "./future-outline.css";
 
 export type OutlineSection = {
@@ -10,6 +10,7 @@ export type OutlineSection = {
 };
 
 export type FutureOutlineProps = {
+  /** Topic name, shown in the status line (never as an eyebrow above the h1). */
   eyebrow: string;
   title: string;
   lead: string;
@@ -38,58 +39,67 @@ export function FutureOutline({
 }: FutureOutlineProps) {
   return (
     <article className="futureOutline">
-      <section className="futureOutlineHero">
-        <div className="shell">
-          <span className="futureOutlineEyebrow">{eyebrow}</span>
-          <h1>{title}</h1>
-          <p className="futureOutlineLead">{lead}</p>
-          <p className="futureOutlineStatus">
-            <span className="futureOutlineBadge">{status}</span>
-            This page outlines what is planned. It is not live yet.
-          </p>
-          {(primary || secondary) && (
-            <div className="actions">
-              {primary && (
-                <Link className="btn" to={primary.to}>
-                  {primary.label}
-                </Link>
-              )}
-              {secondary && (
-                <Link className="btn quiet" to={secondary.to}>
-                  {secondary.label}
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-      <div className="shell futureOutlineGrid">
-        {sections.map(({ heading, summary, items, icon: Icon }) => (
-          <section className="futureOutlineCard" key={heading}>
-            <h2>
-              {Icon && <Icon aria-hidden="true" />}
-              {heading}
-            </h2>
-            {summary && <p>{summary}</p>}
-            <ul>
-              {items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      <div className="sp-container">
+        <PageHeader
+          title={title}
+          lead={lead}
+          actions={
+            primary || secondary ? (
+              <>
+                {primary && <Button to={primary.to}>{primary.label}</Button>}
+                {secondary && (
+                  <Button to={secondary.to} variant="secondary">
+                    {secondary.label}
+                  </Button>
+                )}
+              </>
+            ) : undefined
+          }
+        />
+        <p className="futureOutlineStatus">
+          <Badge tone="info">{status}</Badge>
+          <span>
+            {eyebrow}: this page outlines what is planned. It is not live yet.
+          </span>
+        </p>
       </div>
+      <Section tone="subtle" aria-label={`${eyebrow} outline`}>
+        <div className="futureOutlineGrid">
+          {sections.map(({ heading, summary, items, icon: Icon }) => (
+            <Card as="section" key={heading}>
+              <h2 className="futureOutlineHeading">
+                {Icon && <Icon aria-hidden="true" />}
+                {heading}
+              </h2>
+              {summary && <p>{summary}</p>}
+              <ul className="futureOutlineList">
+                {items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      </Section>
       {related && related.length > 0 && (
-        <nav className="shell futureOutlineRelated" aria-label="Related pages">
+        // A div with the navigation role, not <nav>: legacy global styles
+        // target every <nav> as the site menu (hidden below 900px).
+        <div
+          className="sp-container futureOutlineRelated"
+          role="navigation"
+          aria-label="Related pages"
+        >
           <h2>Related</h2>
           <ul>
             {related.map((link) => (
               <li key={link.to}>
-                <Link to={link.to}>{link.label}</Link>
+                <Button to={link.to} variant="ghost">
+                  {link.label}
+                </Button>
               </li>
             ))}
           </ul>
-        </nav>
+        </div>
       )}
     </article>
   );

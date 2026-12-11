@@ -28,7 +28,6 @@ const emptyReads = new Set(
     "events",
     "offers",
     "organization_partner_profiles",
-    "pet_allergies",
     "pet_adoption_records",
     "pet_identifiers",
     "pet_media",
