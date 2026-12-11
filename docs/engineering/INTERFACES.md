@@ -23,25 +23,26 @@ Every operation raises a PostgreSQL error with a stable `code`. Branch on the co
 
 S structures · O secure operations · A app connected · I integrated end to end locally · P in production.
 
-| Capability                            | S   | O   | A   | I   | P   | Notes                                          |
-| ------------------------------------- | --- | --- | --- | --- | --- | ---------------------------------------------- |
-| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                    |
-| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                  |
-| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                          |
-| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes      |
-| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1     |
-| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet   |
-| Claim-time evidence                   | ●   | ●   | ○   | ○   | ○   | Private; written only by the claim RPC         |
-| Certified eligibility (IF-05)         | ●   | ●   | ○   | ○   | ○   | `integration` only; B5 screens next            |
-| Short redemption code (D5)            | ●   | ●   | ○   | ○   | ○   | `integration` only; D5 screens next            |
-| Offer end choice (D6)                 | ●   | ●   | ○   | ○   | ○   | `integration` only; D6 screens next            |
-| Offer history and as-claimed (D7)     | ●   | ●   | ○   | ○   | ○   | `integration` only; read-only                  |
-| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                   |
-| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
-| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                              |
-| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; IF-05 People-side certified access     |
-| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths        |
-| Health records (slice C, schema only) | ●   | ○   | ○   | ○   | ○   | Not for production; no writers, no UI (OD-002) |
+| Capability                            | S   | O   | A   | I   | P   | Notes                                           |
+| ------------------------------------- | --- | --- | --- | --- | --- | ----------------------------------------------- |
+| Business market sides (Pets / People) | ●   | ●   | ○   | ○   | ○   | Ships in R1                                     |
+| Business catalog: groups and items    | ●   | ●   | ○   | ○   | ○   | Ships in R1; screens in APP-1                   |
+| Side-aware discovery categories       | ●   | ◐   | ○   | ○   | ○   | No category seeds yet                           |
+| Atomic business profile save          | ●   | ●   | ●   | ●   | ○   | M3 editor; R1 removes direct table writes       |
+| Structured offers (scope, benefits)   | ●   | ●   | ○   | ○   | ○   | DB-1 A builder on `integration`; not in R1      |
+| Public structured offers              | ●   | ●   | ○   | ○   | ○   | DB-1 A; not claimable until the claim packet    |
+| Claim-time evidence                   | ●   | ●   | ○   | ○   | ○   | Private; written only by the claim RPC          |
+| Certified eligibility (IF-05)         | ●   | ●   | ○   | ○   | ○   | `integration` only; B5 screens next             |
+| Short redemption code (D5)            | ●   | ●   | ○   | ○   | ○   | `integration` only; D5 screens next             |
+| Offer end choice (D6)                 | ●   | ●   | ○   | ○   | ○   | `integration` only; D6 screens next             |
+| Offer history and as-claimed (D7)     | ●   | ●   | ○   | ○   | ○   | `integration` only; read-only                   |
+| Pet and Guardian integrity            | ●   | ●   | ●   | ◐   | ○   | Existing app paths unchanged                    |
+| Co-Guardians and transfer             | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                               |
+| Pet life and record status            | ●   | ●   | ○   | ○   | ○   | DB-1 B; not in R1                               |
+| Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; IF-05 People-side certified access      |
+| Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths         |
+| Health records (slice C, schema only) | ●   | ○   | ○   | ○   | ○   | Not on `integration`; see PawsPort P1 visit log |
+| PawsPort P1 data contract             | ●   | ●   | ○   | ○   | ○   | #558; `integration` only; P2/P3 next            |
 
 ## Business market sides
 
@@ -364,7 +365,9 @@ When both paths give a date, the higher-trust source sets `adoption_date` (`date
 
 ## Health records (slice C, schema only)
 
-On `integration` only. **Never released to production without a separate privacy and security approval (OD-002).** No UI is built on these tables, and nothing writes them: there is no client write privilege and no write RPC yet. Migration `20261205200000_slice_c_health_record_schema`.
+**No longer on `integration`:** the R2–R4 release merges removed these migrations from `integration` too. PawsPort P1 restores three of the tables for the visit log (next section); the other five and the staging and practitioner tables are not present. The text below describes the original slice C design.
+
+Originally on `integration` only. **Never released to production without a separate privacy and security approval (OD-002).** No UI is built on these tables, and nothing writes them: there is no client write privilege and no write RPC yet. Migration `20261205200000_slice_c_health_record_schema`.
 
 | Table                                                                                                                                                               | Who reads                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -373,6 +376,30 @@ On `integration` only. **Never released to production without a separate privacy
 | `health_source_connections`, `health_import_batches`, `health_mapping_versions`                                                                                     | Platform administrators                                                                                                                                            |
 
 Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `administrator`), `author_profile_id` (cleared if the account is deleted; the record stays), `source_kind` (`guardian_entered`, `practice_record`, `import`), `source_system_id` and `import_batch_id` for imports, `provenance_code`, `verification_status` (`unverified`, `practice_attested`, `disputed`) and `record_status` (`active`, `entered_in_error`, `superseded`). Measurements are exact decimals in a stated unit. Nothing outside these tables references them, so no clinical data reaches offers, claims or marketing.
+
+## PawsPort P1 data contract
+
+**P1 (#558, contract [PAWSPORT-P1](../data/PAWSPORT-P1.md)):** on `integration`; production only with owner approval. Migration `20261211120000_p1_pawsport_data_contract`. For Codex P2/P3: render the PawsPort from `pawsport_view` only; write through the RPCs below.
+
+| RPC                                                                               | Returns                                         | Who                                                                                                             |
+| --------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `pawsport_view(p_pet_id uuid)`                                                    | `jsonb` (shape in the contract)                 | Active Guardians (primary, co-Guardian), platform administrators. Others: `42501`                               |
+| `save_pet_profile_details(p_pet_id, p_details jsonb, p_expected_revision = null)` | `(revision, updated_at)`                        | Primary Guardian. Unknown key `22023`; stale revision `40001`                                                   |
+| `save_guardian_pet_preferences(p_pet_id, p_preferences jsonb)`                    | `(updated_at)`                                  | Any active Guardian, own row                                                                                    |
+| `save_guardian_private_details(p_details jsonb)`                                  | `(updated_at)`                                  | Signed in, own row (street address, emergency contact)                                                          |
+| `save_pet_visit(p_pet_id, p_visit jsonb)`                                         | `(visit_id)`                                    | Any active Guardian; stored Guardian-entered, unverified                                                        |
+| `mark_pet_visit_entered_in_error(p_visit_id)`                                     | `(record_status, changed)`                      | The visit's author, the primary Guardian or an administrator                                                    |
+| `revoke_pawsport_certificate(p_certificate_id, p_reason)`                         | `(status, revoked_at, changed)`                 | Platform administrators, or owners/administrators of the verified issuing shelter or rescue. Guardians: `42501` |
+| `verify_pawsport_certificate(p_code)`                                             | `(certified, shelter_name, issued_on, revoked)` | Anyone, including anonymous. Unknown code: `(false, null, null, null)`                                          |
+
+| Table                                                             | Who reads                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pet_profile_details`                                             | The pet's active Guardians, administrators                                                  |
+| `guardian_pet_preferences`, `guardian_private_details`            | The Guardian the row belongs to only                                                        |
+| `pawsport_certificates`                                           | The pet's active Guardians, administrators, the issuing shelter's owners and administrators |
+| `pet_clinical_encounters`, `pet_vaccinations`, `pet_care_records` | The pet's active Guardians, administrators                                                  |
+
+No client writes any of these tables. `offer_claims.claim_code` (`SPX-XXXX-XXX`, server-set, immutable) names a stamp for the P4 route; it is not the redemption code. The certificate QR image lives in the private `pawsport-certificates` bucket at `qr_image_path` (generation is P1b). The edition is derived from the IF-05 E1 rule (a verified `pet_adoption_records` row) and is never stored.
 
 ## CL-04: directory listings and ownership claims
 
@@ -468,5 +495,5 @@ Direct client writes of `community_participant` relationships, program organizat
 
 ## Not built yet (do not depend on)
 
-- Health-record writers (Guardian entry, practice attestation, imports), a document file store and any Phase 3 UI.
+- Health-record writers beyond PawsPort P1 Guardian visit entry (practice attestation, imports), a document file store and any Phase 3 UI.
 - Any reward or redemption-time use of the canonical adoption record or the transition beyond IF-05 claims (redemption honours the tier recorded at claim).
