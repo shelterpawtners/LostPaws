@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import {
   CalendarDays,
   CalendarPlus,
-  MapPin,
   Pencil,
   Plus,
   Users,
@@ -14,12 +13,14 @@ import { supabase as db } from "../../lib/supabase";
 import {
   audiencesFor,
   eventAudienceLabels,
-  formatEventWhen,
-  formatEventWhere,
+  eventWithSourceColumns,
   humanEventCategories,
+  loadPublicEventOrganizers,
   petEventCategories,
   type EventAudience,
   type EventAudienceFilter,
+  type EventOrganizer,
+  type EventWithSource,
   type PublicEvent,
 } from "../../lib/events";
 import { LoadingState } from "../LoadingState";
@@ -27,6 +28,7 @@ import { MediaUpload } from "../MediaUpload";
 import { FieldHelp } from "../FieldHelp";
 import { mediaPublicUrl } from "../../lib/offer-media";
 import { EventDateBadge } from "./EventSpotlight";
+import { EventMetadata } from "./EventMetadata";
 import "./Events.css";
 
 type ManageableOrg = { organization_id: string; public_name: string };
@@ -39,7 +41,9 @@ const filters: { value: EventAudienceFilter; label: string }[] = [
 
 export function EventsPage({ session }: { session: Session | null }) {
   const [audience, setAudience] = useState<EventAudienceFilter>("all");
-  const [events, setEvents] = useState<PublicEvent[]>([]);
+  const [events, setEvents] = useState<
+    { event: EventWithSource; organizer?: EventOrganizer }[]
+  >([]);
   const [myEvents, setMyEvents] = useState<PublicEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -105,9 +109,7 @@ export function EventsPage({ session }: { session: Session | null }) {
     setLoadError("");
     const { data, error } = await db
       .from("events")
-      .select(
-        "id,organization_id,audience,category,title,summary,details,service_area,is_online,starts_at,ends_at,status,published_at,image_path",
-      )
+      .select(eventWithSourceColumns)
       .in("audience", audiencesFor(audience))
       .eq("status", "active")
       .not("published_at", "is", null)
@@ -121,7 +123,16 @@ export function EventsPage({ session }: { session: Session | null }) {
       );
       setEvents([]);
     } else {
-      setEvents((data as PublicEvent[]) ?? []);
+      const items = (data as EventWithSource[]) ?? [];
+      const organizers = await loadPublicEventOrganizers(db, items);
+      setEvents(
+        items.flatMap((event) => {
+          const organizer = organizers.get(event.id);
+          return event.source_kind === "public_source" && !organizer
+            ? []
+            : [{ event, organizer }];
+        }),
+      );
     }
     setLoading(false);
   }, [audience]);
@@ -141,6 +152,7 @@ export function EventsPage({ session }: { session: Session | null }) {
         "id,organization_id,audience,category,title,summary,details,service_area,is_online,starts_at,ends_at,status,published_at,created_at,image_path",
       )
       .eq("created_by", session.user.id)
+      .eq("source_kind", "member")
       .order("created_at", { ascending: false })
       .limit(30);
     setMyEvents((data as PublicEvent[]) ?? []);
@@ -629,7 +641,7 @@ export function EventsPage({ session }: { session: Session | null }) {
             </div>
           ) : (
             <ul className="evGrid">
-              {events.map((item) => (
+              {events.map(({ event: item, organizer }) => (
                 <li className="evCard" key={item.id}>
                   {mediaPublicUrl(item.image_path) && (
                     <img
@@ -650,22 +662,7 @@ export function EventsPage({ session }: { session: Session | null }) {
                     <Link to={`/events/${item.id}`}>{item.title}</Link>
                   </h2>
                   <p>{item.summary}</p>
-                  <dl className="evCardMeta">
-                    <div>
-                      <dt>
-                        <CalendarDays aria-hidden="true" /> When
-                      </dt>
-                      <dd>{formatEventWhen(item.starts_at, item.ends_at)}</dd>
-                    </div>
-                    <div>
-                      <dt>
-                        <MapPin aria-hidden="true" /> Where
-                      </dt>
-                      <dd>
-                        {formatEventWhere(item.is_online, item.service_area)}
-                      </dd>
-                    </div>
-                  </dl>
+                  <EventMetadata event={item} organizer={organizer} />
                 </li>
               ))}
             </ul>
