@@ -1313,14 +1313,22 @@ export type Database = {
           created_at: string
           created_by: string
           details: string | null
+          directory_listing_id: string | null
           ends_at: string | null
+          event_url: string | null
           id: string
           image_path: string | null
+          import_job_id: string | null
           is_demo: boolean
           is_online: boolean
           organization_id: string | null
           published_at: string | null
           service_area: string | null
+          source_kind: string
+          source_observed_at: string | null
+          source_reference: string | null
+          source_system_id: string | null
+          source_url: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["record_status"]
           summary: string
@@ -1333,14 +1341,22 @@ export type Database = {
           created_at?: string
           created_by: string
           details?: string | null
+          directory_listing_id?: string | null
           ends_at?: string | null
+          event_url?: string | null
           id?: string
           image_path?: string | null
+          import_job_id?: string | null
           is_demo?: boolean
           is_online?: boolean
           organization_id?: string | null
           published_at?: string | null
           service_area?: string | null
+          source_kind?: string
+          source_observed_at?: string | null
+          source_reference?: string | null
+          source_system_id?: string | null
+          source_url?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["record_status"]
           summary: string
@@ -1353,14 +1369,22 @@ export type Database = {
           created_at?: string
           created_by?: string
           details?: string | null
+          directory_listing_id?: string | null
           ends_at?: string | null
+          event_url?: string | null
           id?: string
           image_path?: string | null
+          import_job_id?: string | null
           is_demo?: boolean
           is_online?: boolean
           organization_id?: string | null
           published_at?: string | null
           service_area?: string | null
+          source_kind?: string
+          source_observed_at?: string | null
+          source_reference?: string | null
+          source_system_id?: string | null
+          source_url?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["record_status"]
           summary?: string
@@ -1376,10 +1400,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "events_directory_listing_id_fkey"
+            columns: ["directory_listing_id"]
+            isOneToOne: false
+            referencedRelation: "organization_directory_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_import_job_id_fkey"
+            columns: ["import_job_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "events_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
             referencedColumns: ["id"]
           },
         ]
@@ -1764,11 +1809,14 @@ export type Database = {
           id: string
           import_type: string
           is_demo: boolean
-          organization_id: string
+          organization_id: string | null
           records_created: number
           records_received: number
           records_rejected: number
+          records_skipped: number
+          records_unchanged: number
           records_updated: number
+          result_detail: Json | null
           source_reference: string | null
           source_system_id: string | null
           started_at: string | null
@@ -1782,11 +1830,14 @@ export type Database = {
           id?: string
           import_type: string
           is_demo?: boolean
-          organization_id: string
+          organization_id?: string | null
           records_created?: number
           records_received?: number
           records_rejected?: number
+          records_skipped?: number
+          records_unchanged?: number
           records_updated?: number
+          result_detail?: Json | null
           source_reference?: string | null
           source_system_id?: string | null
           started_at?: string | null
@@ -1800,11 +1851,14 @@ export type Database = {
           id?: string
           import_type?: string
           is_demo?: boolean
-          organization_id?: string
+          organization_id?: string | null
           records_created?: number
           records_received?: number
           records_rejected?: number
+          records_skipped?: number
+          records_unchanged?: number
           records_updated?: number
+          result_detail?: Json | null
           source_reference?: string | null
           source_system_id?: string | null
           started_at?: string | null
@@ -3247,6 +3301,7 @@ export type Database = {
           source_observed_at: string | null
           source_reference: string | null
           source_system_id: string
+          source_url: string | null
           state_province: string | null
           status_reason: string | null
           street_address_1: string | null
@@ -3257,7 +3312,7 @@ export type Database = {
         Insert: {
           category_code?: string | null
           city?: string | null
-          contact_changed_at?: string
+          contact_changed_at: string
           country_code?: string
           created_at?: string
           created_by: string
@@ -3280,6 +3335,7 @@ export type Database = {
           source_observed_at?: string | null
           source_reference?: string | null
           source_system_id: string
+          source_url?: string | null
           state_province?: string | null
           status_reason?: string | null
           street_address_1?: string | null
@@ -3313,6 +3369,7 @@ export type Database = {
           source_observed_at?: string | null
           source_reference?: string | null
           source_system_id?: string
+          source_url?: string | null
           state_province?: string | null
           status_reason?: string | null
           street_address_1?: string | null
@@ -3320,7 +3377,64 @@ export type Database = {
           website_domain?: string | null
           website_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organization_directory_listings_category_code_fkey"
+            columns: ["category_code"]
+            isOneToOne: false
+            referencedRelation: "partner_categories"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_import_job_id_fkey"
+            columns: ["import_job_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_merged_into_listing_id_fkey"
+            columns: ["merged_into_listing_id"]
+            isOneToOne: false
+            referencedRelation: "organization_directory_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_organization_type_code_fkey"
+            columns: ["organization_type_code"]
+            isOneToOne: false
+            referencedRelation: "organization_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_provenance_code_fkey"
+            columns: ["provenance_code"]
+            isOneToOne: false
+            referencedRelation: "provenance_types"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "organization_directory_listings_source_system_id_fkey"
+            columns: ["source_system_id"]
+            isOneToOne: false
+            referencedRelation: "source_systems"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organization_duplicate_review_cases: {
         Row: {
@@ -7124,6 +7238,23 @@ export type Database = {
           token_expires_at: string
         }[]
       }
+      claim_adoption_verification_outreach: {
+        Args: { p_lease_seconds?: number; p_limit?: number }
+        Returns: {
+          approximate_adoption_date: string
+          first_sent_at: string
+          lease_token: string
+          outreach_kind: string
+          pet_name: string
+          reminder_number: number
+          request_id: string
+          responder_token: string
+          shelter_contact_name: string
+          shelter_email: string
+          shelter_name: string
+          token_expires_at: string
+        }[]
+      }
       claim_evidence_for_review: {
         Args: { p_request_id: string }
         Returns: {
@@ -7247,6 +7378,15 @@ export type Database = {
           p_delivery_id: string
           p_error_code?: string
           p_lease_token: string
+        }
+        Returns: string
+      }
+      complete_adoption_verification_outreach: {
+        Args: {
+          p_delivered: boolean
+          p_error_code?: string
+          p_lease_token: string
+          p_request_id: string
         }
         Returns: string
       }
@@ -7397,6 +7537,10 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
+      directory_listing_is_public: {
+        Args: { p_listing_id: string }
+        Returns: boolean
+      }
       end_community_program_stewardship: {
         Args: { p_reason?: string; p_stewardship_id: string }
         Returns: {
@@ -7421,6 +7565,15 @@ export type Database = {
           public_phone: string
           role: string
           website_url: string
+        }[]
+      }
+      expire_adoption_verification_requests: {
+        Args: { p_limit?: number }
+        Returns: {
+          guardian_email: string
+          pet_name: string
+          request_id: string
+          shelter_name: string
         }[]
       }
       grant_community_program_stewardship: {
@@ -7457,6 +7610,24 @@ export type Database = {
           pet_name: string
           pet_species: string
         }[]
+      }
+      import_directory_listings: {
+        Args: {
+          p_batch_reference: string
+          p_is_demo?: boolean
+          p_publish?: boolean
+          p_rows: Json
+        }
+        Returns: Json
+      }
+      import_public_source_events: {
+        Args: {
+          p_batch_reference: string
+          p_is_demo?: boolean
+          p_publish?: boolean
+          p_rows: Json
+        }
+        Returns: Json
       }
       invite_community_participant: {
         Args: {
@@ -7829,6 +8000,10 @@ export type Database = {
           version_number: number
         }[]
       }
+      publish_directory_import: {
+        Args: { p_import_job_id: string }
+        Returns: Json
+      }
       publish_structured_offer: {
         Args: { p_expected_revision: number; p_offer_version_id: string }
         Returns: {
@@ -7857,6 +8032,14 @@ export type Database = {
       }
       record_adoption_verification_delivery: {
         Args: { p_delivered: boolean; p_request_id: string }
+        Returns: undefined
+      }
+      record_adoption_verification_expiry_notice: {
+        Args: {
+          p_delivered: boolean
+          p_error_code?: string
+          p_request_id: string
+        }
         Returns: undefined
       }
       record_adoption_verification_reminder: {
@@ -8237,11 +8420,7 @@ export type Database = {
         }[]
       }
       submit_organization_claim: {
-        Args: {
-          p_listing_id: string
-          p_message?: string
-          p_role_title: string
-        }
+        Args: { p_listing_id: string; p_message?: string; p_role_title: string }
         Returns: {
           changed: boolean
           request_id: string
@@ -8294,10 +8473,7 @@ export type Database = {
           old_storage_path: string
         }[]
       }
-      upsert_directory_listing: {
-        Args: { p_listing: Json }
-        Returns: string
-      }
+      upsert_directory_listing: { Args: { p_listing: Json }; Returns: string }
       validate_redemption_code: {
         Args: { p_code: string }
         Returns: {
