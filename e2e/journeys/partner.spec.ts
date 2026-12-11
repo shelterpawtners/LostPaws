@@ -98,7 +98,7 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
     const profileDescription = page.getByLabel("Public description");
     await profileDescription.fill(description);
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.getByTestId("partner-profile-save-status")).toContainText(
       "Saved as a private draft.",
     );
     await page.reload();
