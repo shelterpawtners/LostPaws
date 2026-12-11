@@ -6161,6 +6161,10 @@ export type Database = {
           token_expires_at: string;
         }[];
       };
+      claim_email_eligibility: {
+        Args: { p_email: string; p_listing_id: string };
+        Returns: string;
+      };
       claim_evidence_for_review: {
         Args: { p_request_id: string };
         Returns: {
@@ -6170,6 +6174,15 @@ export type Database = {
           storage_path: string;
           submitted_at: string;
           submitted_by: string;
+        }[];
+      };
+      claim_listing_with_verified_email: {
+        Args: { p_listing_id: string; p_message?: string; p_role_title: string };
+        Returns: {
+          changed: boolean;
+          request_id: string;
+          request_status: string;
+          verification_state: string;
         }[];
       };
       claim_review_queue: {

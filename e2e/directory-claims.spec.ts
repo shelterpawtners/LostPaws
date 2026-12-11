@@ -730,3 +730,171 @@ for (const scenario of [
     expect(blocked).toEqual([]);
   });
 }
+
+test("a signed-out shelter claims with a work email link", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const checked: string[] = [];
+  let otp: { url: URL; body: Record<string, unknown> } | undefined;
+  await mockBackend(
+    page,
+    async (route, routePath, method) => {
+      switch (routePath) {
+        case "/rest/v1/rpc/public_directory_listing":
+          await json(route, [shelter]);
+          return true;
+        case "/rest/v1/rpc/claim_email_eligibility": {
+          const body = route.request().postDataJSON();
+          expect(body.p_listing_id).toBe(listingId);
+          checked.push(body.p_email);
+          await json(
+            route,
+            body.p_email.endsWith("@shelter.example.invalid")
+              ? "eligible"
+              : "no_match",
+          );
+          return true;
+        }
+        case "/auth/v1/otp":
+          expect(method).toBe("POST");
+          otp = {
+            url: new URL(route.request().url()),
+            body: route.request().postDataJSON(),
+          };
+          await json(route, {});
+          return true;
+        default:
+          return false;
+      }
+    },
+    { mockPasswordSignIn: true },
+  );
+  await page.goto(`${detailPath}&claim=${listingId}`);
+  const detail = page.locator(".dirListingDetail");
+  await expect(
+    detail.getByRole("heading", { name: `Claim ${shelter.display_name}` }),
+  ).toBeVisible();
+  await expect(detail.getByText(/Guardian account/)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await detail.getByLabel("Your name").fill("Sam Rivera");
+  await detail
+    .getByLabel("Your role at the organization")
+    .fill("Shelter director");
+  await detail.getByLabel("Work email").fill("sam.rivera@gmail.com");
+  await detail.getByRole("button", { name: "Email me a claim link" }).click();
+  await expect(detail.getByRole("alert")).toContainText(
+    "That email doesn’t match this listing.",
+  );
+  expect(otp).toBeUndefined();
+
+  await detail
+    .getByLabel("Work email")
+    .fill("Director@Shelter.example.invalid");
+  await detail.getByRole("button", { name: "Email me a claim link" }).click();
+  await expect(
+    detail.getByText(
+      "Check director@shelter.example.invalid for a link from ShelterPawtners. Open it within 30 minutes",
+    ),
+  ).toBeFocused();
+  expect(checked).toEqual([
+    "sam.rivera@gmail.com",
+    "director@shelter.example.invalid",
+  ]);
+  expect(otp?.body).toMatchObject({
+    email: "director@shelter.example.invalid",
+    create_user: true,
+    data: { full_name: "Sam Rivera", onboarding_type: "shelter" },
+  });
+  const back = new URL(otp!.url.searchParams.get("redirect_to")!);
+  expect(back.pathname).toBe("/directory");
+  expect(back.searchParams.get("claim")).toBe(listingId);
+  expect(back.searchParams.get("listing")).toBe(listingId);
+  expect(back.searchParams.get("finish")).toBe("email");
+  expect(back.searchParams.get("role")).toBe("Shelter director");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("claim-link-sent.png"),
+    fullPage: true,
+  });
+  expect(blocked).toEqual([]);
+});
+
+test("opening the claim link finishes the claim for review", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let finished = 0;
+  await mockBackend(page, async (route, routePath) => {
+    switch (routePath) {
+      case "/rest/v1/rpc/public_directory_listing":
+        await json(route, [shelter]);
+        return true;
+      case "/rest/v1/organization_access_requests":
+        await json(route, []);
+        return true;
+      case "/rest/v1/rpc/claim_listing_with_verified_email":
+        finished++;
+        expect(route.request().postDataJSON()).toEqual({
+          p_listing_id: listingId,
+          p_role_title: "Shelter director",
+        });
+        await json(route, [
+          {
+            request_id: requestId,
+            request_status: "pending",
+            verification_state: "verified",
+            changed: true,
+          },
+        ]);
+        return true;
+      case "/rest/v1/rpc/claim_verification_status":
+        await json(route, [
+          {
+            verification_id: "20000000-0000-4000-8000-000000000012",
+            state: "verified",
+            channel: "email",
+            destination_display: "d***@shelter.example.invalid",
+            expires_at: null,
+            attempts_left: 5,
+            sends_left: null,
+            resend_after: null,
+            reasons: ["organization_type"],
+            reason_messages: [
+              "Shelters and rescues are confirmed by our team after email verification.",
+            ],
+            request_status: "pending",
+          },
+        ]);
+        return true;
+      default:
+        return false;
+    }
+  });
+  await page.goto(
+    `${detailPath}&claim=${listingId}&finish=email&role=Shelter+director`,
+  );
+  const detail = page.locator(".dirListingDetail");
+  await expect(
+    detail.getByText(
+      "Email verified. Your claim is waiting for our team’s review.",
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`${detailPath}&claim=${listingId}`);
+  await expect(detail).toContainText(
+    "Email verified. An administrator will review your claim.",
+  );
+  await expect(
+    detail.getByRole("button", { name: "Withdraw claim" }),
+  ).toBeVisible();
+  expect(finished).toBe(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("claim-link-finished.png"),
+    fullPage: true,
+  });
+  expect(blocked).toEqual([]);
+});
