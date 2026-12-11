@@ -97,21 +97,14 @@ test.describe("Store", () => {
   });
 
   for (const width of [390, 768, 1280]) {
-    test(`Swag is reachable from primary navigation at ${width}px`, async ({
+    // #551 moved Swag from the header to the footer's Community column.
+    test(`Swag is reachable from the footer at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      const menu = page.getByRole("button", { name: "Open menu" });
-      if (await menu.isVisible()) {
-        await menu.focus();
-        await page.keyboard.press("Enter");
-        await expect(
-          page.getByRole("button", { name: "Close menu" }),
-        ).toHaveAttribute("aria-expanded", "true");
-      }
       await page
-        .getByRole("navigation", { name: "Primary navigation" })
+        .getByRole("navigation", { name: "Footer" })
         .getByRole("link", { name: "Swag", exact: true })
         .click();
       await expect(page).toHaveURL(/\/store$/);
