@@ -32,6 +32,7 @@ const routes = [
   "/login",
   "/forgot-password",
   "/directory",
+  "/sitemap",
   // Outline pages for planned features (#507 P7).
   "/how-it-works",
   "/sheltercard",

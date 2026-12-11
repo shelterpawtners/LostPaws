@@ -1,4 +1,5 @@
 import {
+  Fragment,
   StrictMode,
   createContext,
   useContext,
@@ -73,6 +74,17 @@ import "./site-header.css";
 import { selectedOrgStorageKey } from "./lib/organization-selection";
 import { businessCatalogPath } from "./lib/business-catalog";
 import { structuredOfferPath } from "./lib/structured-offer";
+import {
+  footerColumns,
+  headerGroupPaths,
+  headerItems,
+  isHeaderGroup,
+  pathIsWithin,
+  siteMapPath,
+  visibleSiteMapGroups,
+  type HeaderGroup,
+  type NavLinkItem,
+} from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
@@ -95,9 +107,11 @@ import { RouteFocus } from "./components/RouteFocus";
 import { BackToTop } from "./components/BackToTop";
 import { LoadingState } from "./components/LoadingState";
 import { NotFoundPage } from "./components/NotFoundPage";
+import { SiteMapPage } from "./components/SiteMapPage";
 import {
   AdminQaMode,
   AdminQaNavLink,
+  qaEnabled,
   QaBanner,
 } from "./components/AdminQaMode";
 import { BrandLockup, Button, Field } from "./design/ui";
@@ -461,24 +475,49 @@ function HeaderLink({
     </Link>
   );
 }
-/** Pages grouped under the RAVE Shelter menu, so the group shows as current. */
-const raveSectionPaths = [
-  "/rave",
-  "/lostpaws",
-  "/sevenstars",
-  "/hero-vendor",
-  "/hero-vendors",
-];
+/** A header menu (Community, Partner with us). It shows as current while
+ * any page inside it is open. */
+function HeaderMenu({ group }: { group: HeaderGroup }) {
+  const location = useLocation();
+  const current = headerGroupPaths(group).some((path) =>
+    pathIsWithin(location.pathname, path),
+  );
+  return (
+    <details
+      className="navGroup"
+      key={location.pathname}
+      data-current={current || undefined}
+      onToggle={(event) => {
+        // One header menu open at a time.
+        const menu = event.currentTarget;
+        if (!menu.open) return;
+        menu.parentElement
+          ?.querySelectorAll<HTMLDetailsElement>("details.navGroup[open]")
+          .forEach((other) => {
+            if (other !== menu) other.open = false;
+          });
+      }}
+    >
+      <summary>{group.label}</summary>
+      <div className="navGroupPanel">
+        {group.links.map((link, index) => (
+          <Fragment key={link.to}>
+            {group.divider?.before === index && (
+              <span className="navGroupDivider">{group.divider.label}</span>
+            )}
+            <HeaderLink to={link.to}>{link.label}</HeaderLink>
+          </Fragment>
+        ))}
+      </div>
+    </details>
+  );
+}
 function Header() {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const { session, loading, signingOut, signOutError, signOut } = useAuth();
   const location = useLocation();
   useEffect(() => setOpen(false), [location.key, session?.user.id]);
-  const inRaveSection = raveSectionPaths.some(
-    (path) =>
-      location.pathname === path || location.pathname.startsWith(`${path}/`),
-  );
   return (
     <header
       className="siteHeader u1Header sp-inverse"
@@ -522,25 +561,15 @@ function Header() {
           className={open ? "open" : ""}
           aria-label="Primary navigation"
         >
-          <HeaderLink to="/marketplace">Marketplace</HeaderLink>
-          <HeaderLink to="/directory">Directory</HeaderLink>
-          <HeaderLink to="/store">Swag</HeaderLink>
-          <details
-            className="navGroup"
-            key={location.pathname}
-            data-current={inRaveSection || undefined}
-          >
-            <summary>RAVE Shelter</summary>
-            <div className="navGroupPanel">
-              <HeaderLink to="/rave">RAVE Shelter mission</HeaderLink>
-              <HeaderLink to="/lostpaws">LostPaws</HeaderLink>
-              <HeaderLink to="/sevenstars">Seven Star Shelters</HeaderLink>
-              <span className="navGroupDivider">For vendors</span>
-              <HeaderLink to="/hero-vendor">Hero Vendor program</HeaderLink>
-            </div>
-          </details>
-          <HeaderLink to="/events">Events</HeaderLink>
-          <HeaderLink to="/learn">Learn</HeaderLink>
+          {headerItems.map((item) =>
+            isHeaderGroup(item) ? (
+              <HeaderMenu key={item.label} group={item} />
+            ) : (
+              <HeaderLink key={item.to} to={item.to}>
+                {item.label}
+              </HeaderLink>
+            ),
+          )}
           {session && !signingOut && <AdminQaNavLink />}
           {session && !signingOut ? (
             <>
@@ -569,58 +598,34 @@ function Header() {
     </header>
   );
 }
+function FooterLink({ link }: { link: NavLinkItem }) {
+  if (!link.external) return <Link to={link.to}>{link.label}</Link>;
+  // Static pages (the privacy policy) are served beside the app, so they keep
+  // the deployment base path; mail links pass through unchanged.
+  const href = link.to.startsWith("/")
+    ? `${import.meta.env.BASE_URL}${link.to.slice(1)}`
+    : link.to;
+  return <a href={href}>{link.label}</a>;
+}
 function Footer({ hasDock }: { hasDock: boolean }) {
-  const base = import.meta.env.BASE_URL;
   return (
     <footer className="u1Footer" data-role-dock={hasDock || undefined}>
-      <div className="shell foot">
+      {/* A div with the navigation role, not <nav>: the global nav rule in
+          styles.css turns every nav into the collapsible header menu below
+          900px, which pushed the footer off the side of a tablet screen. */}
+      <div className="shell foot" role="navigation" aria-label="Footer">
         <div className="footBrand">
           <BrandLockup tone="dark" size={36} responsive={false} />
           <p>Care, savings, and community supporting shelter adoption.</p>
-          <Link to="/ecosystem">Connected Ecosystem</Link>
         </div>
-        <div>
-          <span className="footHeading">Learn</span>
-          <Link to="/learn">Learn how it works</Link>
-          <Link to="/faq">FAQ</Link>
-          <Link to="/learn/savings-explorer">Savings explorer</Link>
-          <Link to="/learn/adoption-savings">Adoption savings calculator</Link>
-          <Link to="/events">Events</Link>
-        </div>
-        <div>
-          <span className="footHeading">Get started</span>
-          <Link to="/participate">Ways to participate</Link>
-          <Link to={accountRegistrationPath("guardian")}>Pet guardians</Link>
-          <Link to={accountRegistrationPath("shelter")}>
-            Shelters &amp; rescues
-          </Link>
-          <Link to={accountRegistrationPath("petbiz")}>PetBiz partners</Link>
-          <Link to={accountRegistrationPath("rave_vendor")}>
-            RAVE Shelter vendors
-          </Link>
-        </div>
-        <div>
-          <span className="footHeading">RAVE Shelter</span>
-          <Link to="/rave">RAVE Shelter mission</Link>
-          <Link to="/lostpaws">LostPaws</Link>
-          <Link to="/sevenstars">Seven Star Shelters</Link>
-          <Link to="/hero-vendor">Hero Vendor program</Link>
-          <Link to="/store">Swag</Link>
-        </div>
-        <div>
-          <span className="footHeading">Support</span>
-          <Link to="/royal-oak">Royal Oak Locals</Link>
-          <Link to="/support">Help &amp; support</Link>
-          <a href="mailto:contact@shelterpawtners.com">General questions</a>
-          <a href="mailto:adoptions@shelterpawtners.com">Adoption support</a>
-          <a href="mailto:petbiz@shelterpawtners.com">PetBiz and vendors</a>
-        </div>
-        <div>
-          <span className="footHeading">Legal</span>
-          <a href={`${base}privacy`}>Privacy policy</a>
-          <Link to="/terms">Terms of service</Link>
-          <Link to="/data-deletion">Data deletion</Link>
-        </div>
+        {footerColumns.map((column) => (
+          <div key={column.heading}>
+            <span className="footHeading">{column.heading}</span>
+            {column.links.map((link) => (
+              <FooterLink key={link.label} link={link} />
+            ))}
+          </div>
+        ))}
       </div>
       <div className="shell footBase">
         <p>© {new Date().getFullYear()} ShelterPawtners</p>
@@ -2425,6 +2430,7 @@ function GuardianAccountMenu({
     "Member";
   const initial = name.trim().charAt(0).toUpperCase() || "S";
   const [avatarUrl, setAvatarUrl] = useState("");
+  const { roles } = useActiveRole();
 
   useEffect(() => {
     const client = db;
@@ -2464,6 +2470,9 @@ function GuardianAccountMenu({
           <p>ShelterPawtners account</p>
         </div>
         <Link to="/dashboard">My dashboard</Link>
+        {roles.includes("platform_admin") && (
+          <Link to="/administration">Administration</Link>
+        )}
         <Link to="/support">Help &amp; support</Link>
         <button type="button" className="accountSignOut" onClick={onSignOut}>
           Sign out
@@ -2874,6 +2883,22 @@ function HomeAfterSignIn() {
             ? "/pets/new"
             : accountRegistrationPath("guardian")
         }
+      />
+    </Page>
+  );
+}
+function SiteMapRoute() {
+  const { session, signingOut } = useAuth();
+  const { roles } = useActiveRole();
+  const signedIn = Boolean(session) && !signingOut;
+  return (
+    <Page>
+      <SiteMapPage
+        groups={visibleSiteMapGroups({
+          signedIn,
+          roles: signedIn ? roles : [],
+          adminQaEnabled: qaEnabled,
+        })}
       />
     </Page>
   );
@@ -3302,6 +3327,7 @@ function App() {
             </Page>
           }
         />
+        <Route path={siteMapPath} element={<SiteMapRoute />} />
         <Route
           path="/contact"
           element={

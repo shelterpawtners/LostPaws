@@ -57,11 +57,17 @@ test.describe("LostPaws and RAVE Shelter mission flow", () => {
     await menu.click();
     const nav = page.getByRole("navigation", { name: "Primary navigation" });
     await expect(nav.getByRole("link", { name: "Marketplace" })).toBeVisible();
-    await nav.getByText("RAVE Shelter", { exact: true }).click();
+    // #551: RAVE Shelter sits inside "Partner with us"; Seven Star Shelters
+    // moved to Community.
+    await nav.getByText("Partner with us", { exact: true }).click();
     await expect(nav.getByRole("link", { name: "LostPaws" })).toBeVisible();
     await expect(
       nav.getByRole("link", { name: "RAVE Shelter mission", exact: true }),
     ).toBeVisible();
+    await expect(
+      nav.getByRole("link", { name: "Hero Vendor program" }),
+    ).toBeVisible();
+    await nav.getByText("Community", { exact: true }).click();
     await expect(
       nav.getByRole("link", { name: "Seven Star Shelters" }),
     ).toBeVisible();
