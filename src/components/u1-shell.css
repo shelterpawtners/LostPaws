@@ -60,6 +60,29 @@
 .u1Footer .foot {
   gap: 28px 32px;
 }
+.u1Footer .foot > div {
+  min-width: 0;
+}
+.u1Footer .foot a {
+  overflow-wrap: break-word;
+}
+/* Five link columns plus the brand do not fit beside each other on a
+   tablet: the 768px release check measured horizontal overflow. Below the
+   desktop header breakpoint the brand takes its own row above three
+   columns, and phones keep the two columns set in styles.css. */
+@media (max-width: 1023px) {
+  .u1Footer .foot {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .u1Footer .foot > .footBrand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .u1Footer .foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .u1Footer .footBrand p {
   max-width: 28ch;
   margin: 12px 0 8px;
