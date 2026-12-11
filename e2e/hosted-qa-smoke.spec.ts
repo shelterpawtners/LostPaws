@@ -116,11 +116,15 @@ test.describe.serial("Hosted shared-dev smoke", () => {
       settingOrDefault("PLAYWRIGHT_PARTNER_PASSWORD", "Demo-only-Partner!"),
     );
     await page.goto("/partner/offers");
-    // Issue #283 P1-D's Offer Manager layout pass (#290) replaced the old
-    // static heading with a create/edit-state heading; a fresh visit always
-    // starts in create mode (no offer auto-selected).
+    // R3 (af89d1d) moved /partner/offers to the structured-offer workspace:
+    // the page heading is "Structured offer builder" and the list is a region
+    // named "Structured offers". The old "Create a new offer" heading is gone.
     await expect(
-      page.getByRole("heading", { name: "Create a new offer" }),
+      page.getByRole("heading", { name: "Structured offer builder" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: /^Structured offers/ }),
+      "The Partner offer workspace did not load. If the seeded QA Partner has no organization, the hosted database is missing the demo seed (organizations 20000000-0000-0000-0000-000000000001+): run `supabase db seed --linked` against shelterpawtners-dev (docs/engineering/HOSTED-QA.md).",
     ).toBeVisible();
   });
 });

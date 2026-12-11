@@ -6,6 +6,7 @@
   --sss-coral: #9c3629;
   --sss-cream: #fff6de;
   --sss-mist: #f7e8cf;
+  --sss-section-y: clamp(3.5rem, 7vw, 6rem);
   color: var(--sss-ink);
   background: var(--sss-cream);
 }
@@ -197,7 +198,7 @@
 .sevenStarsIntro,
 .sevenStarsPaths,
 .sevenStarsHow {
-  padding: clamp(3.5rem, 7vw, 6rem) 0;
+  padding: var(--sss-section-y) 0;
 }
 .sevenStarsIntro {
   background: var(--sss-mist);
@@ -215,15 +216,14 @@
   letter-spacing: -0.045em;
   text-transform: uppercase;
 }
-.sevenStarsIntroGrid > p,
-.sevenStarsEarlyInner > div > p {
+.sevenStarsIntroGrid > p {
   margin: 0;
   color: #504764;
   font-size: 1.06rem;
   line-height: 1.7;
 }
 .sevenStarsPillars {
-  padding: clamp(3.5rem, 7vw, 6rem) 0;
+  padding: var(--sss-section-y) 0;
   color: var(--sss-cream);
   background: var(--sss-plum);
 }
@@ -320,7 +320,7 @@
   text-underline-offset: 0.24em;
 }
 .sevenStarsAmplify {
-  padding: clamp(3.5rem, 7vw, 6rem) 0;
+  padding: var(--sss-section-y) 0;
   color: var(--sss-cream);
   background: #272044;
 }
@@ -387,7 +387,7 @@
   line-height: 1.6;
 }
 .sevenStarsEarly {
-  padding: clamp(3.5rem, 7vw, 6rem) 0;
+  padding: var(--sss-section-y) 0;
   color: var(--sss-cream);
   background:
     radial-gradient(circle at 80% 20%, #f9a35c44, transparent 35%),
@@ -408,6 +408,12 @@
 }
 .sevenStarsEarlyInner h2 {
   margin-bottom: 1rem;
+}
+.sevenStarsEarlyInner > div > p {
+  margin: 0;
+  color: var(--sss-cream);
+  font-size: 1.06rem;
+  line-height: 1.7;
 }
 .sevenStarsEarlyInner > .sevenStarsActions {
   max-width: 310px;

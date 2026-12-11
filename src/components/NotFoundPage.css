@@ -1,0 +1,157 @@
+/* 404 page. Built on the Section, PageHeader, Button and Card primitives.
+   The legacy .notFoundPage rule in styles.css narrows and centres the whole
+   section; the overrides below hand layout back to the primitives. */
+.sp-section.notFoundPage {
+  max-width: none;
+  padding-block: clamp(2.5rem, 7vw, 5rem);
+  text-align: left;
+}
+
+.notFoundHeader {
+  justify-items: center;
+  padding-block: 0;
+  text-align: center;
+}
+
+.notFoundHeader .sp-page-header__lead {
+  margin-inline: auto;
+}
+
+.notFoundHeader .sp-page-header__actions {
+  justify-content: center;
+}
+
+.notFoundBadge {
+  display: inline-grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+  box-shadow: 0 0 0 8px var(--color-surface-subtle);
+}
+
+.notFoundBadge svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* 8.65:1 on white. */
+.notFoundEyebrow {
+  margin: 0.5rem 0 0;
+  color: var(--color-action-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.notFoundLinks {
+  margin-top: clamp(2.5rem, 6vw, 3.5rem);
+}
+
+.notFoundLinks h2 {
+  margin: 0 0 1rem;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+
+.notFoundLinks ul {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole card is the link, so the full card is the touch target. */
+.notFoundCardLink {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 72px;
+  height: 100%;
+  padding: 1rem 1.1rem;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.notFoundCardLink:hover strong {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Inset so the flush card's overflow clip does not cut the ring off. */
+.notFoundCardLink:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-lg);
+}
+
+.notFoundCardIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+}
+
+.notFoundCardIcon svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.notFoundCardText {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.notFoundCardText strong {
+  font-weight: 700;
+}
+
+.notFoundCardText span {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.notFoundCardArrow {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--color-action-strong);
+}
+
+@media (min-width: 900px) {
+  .notFoundLinks ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notFoundCardArrow {
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .notFoundCard:hover .notFoundCardArrow {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-card.notFoundCard:hover,
+  .sp-card.notFoundCard:focus-within {
+    transform: none;
+  }
+}

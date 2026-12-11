@@ -35,6 +35,37 @@
   );
   --pl-accent: var(--color-brand-fill);
 }
+/* Audiences without a signup type (issue 494). Strong hues are the darkest
+   available tokens so white-on-strong stays at 7:1 or better. */
+.pl[data-tone="care"] {
+  --pl-strong: var(--color-side-people);
+  --pl-wash: var(--color-info-fill);
+  --pl-accent: var(--color-success-fill);
+}
+.pl[data-tone="sponsor"] {
+  --pl-strong: var(--color-warning-strong);
+  --pl-wash: var(--color-warning-fill);
+  --pl-accent: var(--color-brand-fill);
+}
+.pl[data-tone="tech"] {
+  --pl-strong: var(--color-link);
+  --pl-wash: color-mix(
+    in srgb,
+    var(--color-brand-indigo) 40%,
+    var(--color-info-fill)
+  );
+  --pl-accent: var(--color-warning-fill);
+}
+.pl[data-tone="network"] {
+  --pl-strong: var(--color-side-business);
+  --pl-wash: var(--color-success-fill);
+  --pl-accent: var(--color-warning-fill);
+}
+.pl[data-tone="community"] {
+  --pl-strong: var(--color-side-pets);
+  --pl-wash: var(--color-warning-fill);
+  --pl-accent: var(--color-success-fill);
+}
 .pl h1,
 .pl h2,
 .pl h3 {

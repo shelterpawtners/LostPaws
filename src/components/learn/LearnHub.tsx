@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, HelpCircle } from "lucide-react";
+import { Button } from "../../design/ui";
 import { learnArticles } from "../../lib/learn-content";
 import { ExplainerTiles } from "./ExplainerTiles";
+import { LearnTopicCard } from "./LearnTopicCard";
 import "./Learn.css";
 
 export function LearnHub() {
@@ -21,7 +22,7 @@ export function LearnHub() {
         <div className="learnWrap learnHeroGrid">
           <div>
             <span className="learnEyebrow">
-              <BookOpen /> Learn
+              <BookOpen aria-hidden="true" /> Learn
             </span>
             <h1>Understand how this works before you commit to anything.</h1>
             <p className="learnLead">
@@ -29,9 +30,9 @@ export function LearnHub() {
               and how business-funded shelter support is meant to work —
               including what is still being built.
             </p>
-            <Link className="learnButton" to="/faq">
-              Jump to the FAQ <ArrowRight />
-            </Link>
+            <Button to="/faq">
+              Jump to the FAQ <ArrowRight aria-hidden="true" />
+            </Button>
           </div>
           <aside className="learnHeroPanel" aria-label="What is covered here">
             <p className="learnHeroPanelTitle">Written for</p>
@@ -58,22 +59,11 @@ export function LearnHub() {
       <section className="learnIndexSection" aria-labelledby="learn-index">
         <div className="learnWrap">
           <h2 id="learn-index">Topics</h2>
-          <div className="learnIndexGrid">
+          <ul className="learnIndexGrid">
             {learnArticles.map((article) => (
-              <Link
-                className="learnIndexCard"
-                key={article.slug}
-                to={`/learn/${article.slug}`}
-              >
-                <span className="learnAudienceTag">{article.audience}</span>
-                <h3>{article.title}</h3>
-                <p>{article.summary}</p>
-                <span className="learnIndexMore">
-                  Read this <ArrowRight />
-                </span>
-              </Link>
+              <LearnTopicCard key={article.slug} article={article} />
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
@@ -81,7 +71,7 @@ export function LearnHub() {
         <div className="learnWrap learnFaqTeaserInner">
           <div>
             <span className="learnEyebrow">
-              <HelpCircle /> Still have questions?
+              <HelpCircle aria-hidden="true" /> Still have questions?
             </span>
             <h2 id="learn-faq-teaser">
               Straight answers, including the uncomfortable ones.
@@ -92,9 +82,9 @@ export function LearnHub() {
               loves.
             </p>
           </div>
-          <Link className="learnButton" to="/faq">
-            Read the FAQ <ArrowRight />
-          </Link>
+          <Button to="/faq" variant="secondary">
+            Read the FAQ <ArrowRight aria-hidden="true" />
+          </Button>
         </div>
       </section>
     </div>

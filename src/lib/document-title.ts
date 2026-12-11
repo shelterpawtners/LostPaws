@@ -24,7 +24,7 @@ const exactTitles: Record<string, string> = {
   "/hero-vendor": "RAVE Shelter Hero Vendor program",
   "/passport": "PawsPort",
   "/partners": "PetBiz and community partners",
-  "/shelters": "For shelters and rescues",
+  "/shelters": "Michigan shelters and rescues",
   "/about": "About ShelterPawtners",
   "/ecosystem": "Connected Ecosystem",
   "/terms": "Terms of service",
@@ -47,6 +47,7 @@ const exactTitles: Record<string, string> = {
   "/give": "Giving (planned)",
   "/contact": "Contact us",
   "/events": "Events",
+  "/news": "News",
   "/royal-oak": "Royal Oak Locals",
   "/royal-oak/animal-shelter": "Royal Oak Animal Shelter",
   "/dashboard": "My dashboard",
@@ -56,13 +57,13 @@ const exactTitles: Record<string, string> = {
   "/guardianship/invite": "Guardianship invitation",
 };
 
-export function titleForPath(pathname: string, learnTitle?: string): string {
+export function titleForPath(pathname: string, contentTitle?: string): string {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 
   const exact = exactTitles[path];
   if (exact) return exact.includes(SUFFIX) ? exact : `${exact} | ${SUFFIX}`;
 
-  if (learnTitle) return `${learnTitle} | ${SUFFIX}`;
+  if (contentTitle) return `${contentTitle} | ${SUFFIX}`;
 
   if (path.startsWith("/offers/")) return `Offer details | ${SUFFIX}`;
   if (path.startsWith("/store/")) return `Product details | ${SUFFIX}`;
@@ -73,6 +74,7 @@ export function titleForPath(pathname: string, learnTitle?: string): string {
     if (audience) return `${audience} | ${SUFFIX}`;
   }
   if (path.startsWith("/events/")) return `Event details | ${SUFFIX}`;
+  if (path.startsWith("/news/")) return `News post | ${SUFFIX}`;
   if (path.startsWith("/partners/")) return `Partner profile | ${SUFFIX}`;
   if (path.startsWith("/learn/")) return `Learn | ${SUFFIX}`;
 

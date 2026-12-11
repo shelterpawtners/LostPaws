@@ -49,7 +49,7 @@ test.describe
     const organization = page.getByLabel("Organization", { exact: true });
     await expect(
       organization.getByRole("option", { name: "Demo PetBiz A", exact: true }),
-      "The configured QA Partner must have access to the seeded demo business.",
+      "The configured QA Partner must have access to the seeded demo business (Demo PetBiz A, 20000000-0000-0000-0000-000000000001). If this fails, the hosted database is missing the demo organizations: this is a hosted DATA problem, not an app bug. Fix: run `supabase db seed --linked` against shelterpawtners-dev (docs/engineering/HOSTED-QA.md), then rerun.",
     ).toHaveAttribute("value", demoBusinessId, { timeout: 15_000 });
     await organization.selectOption(demoBusinessId);
     const manageCatalog = page.getByRole("link", {

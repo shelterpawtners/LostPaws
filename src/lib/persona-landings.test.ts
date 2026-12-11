@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { participationPages } from "./participation-pages";
 import {
+  allLandings,
   landingSlugForAccount,
   personaLandings,
   savingsExample,
@@ -22,7 +23,7 @@ describe("persona landings", () => {
 
   it("gives every landing a participation route, photo alt text and account link", () => {
     const slugs = new Set(participationPages.map((page) => page.slug));
-    for (const landing of personaLandings) {
+    for (const landing of allLandings) {
       expect(slugs.has(landing.slug)).toBe(true);
       expect(landing.photo.alt.length).toBeGreaterThan(10);
     }
@@ -34,10 +35,28 @@ describe("persona landings", () => {
   });
 
   it("labels examples and samples so they are never read as real results", () => {
-    for (const { example } of personaLandings) {
+    for (const { example } of allLandings) {
       expect(example.note).toMatch(
         /^(Example only|Sample for illustration|Offers are set)/,
       );
+    }
+  });
+
+  it("keeps resource audiences off the signup switcher and away from unsupported claims", () => {
+    const resource = allLandings.filter((l) => l.kind === "resource");
+    expect(resource.map((l) => l.slug)).toEqual([
+      "veterinary-practices",
+      "retailers-and-sponsors",
+      "technology-providers",
+      "animal-welfare-networks",
+      "volunteers-and-community",
+    ]);
+    expect(personaLandings.every((l) => l.kind === "signup")).toBe(true);
+    for (const landing of resource) {
+      expect(landing.primary.to).not.toMatch(/^\/register/);
+      const text = JSON.stringify(landing);
+      expect(text).not.toMatch(/\u2014/);
+      expect(text).not.toMatch(/\d+% off|save \$|guarantee/i);
     }
   });
 });

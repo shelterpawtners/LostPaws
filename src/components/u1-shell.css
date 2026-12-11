@@ -53,25 +53,66 @@
   outline-offset: 3px;
 }
 .u1Footer {
-  color: #fff;
-  background: var(--u1-ink);
-  padding-block: 36px 32px;
+  color: var(--color-ink-inverse);
+  background: var(--color-surface-inverse-raised);
+  padding-block: 48px 0;
+}
+.u1Footer .foot {
+  gap: 28px 32px;
+}
+.u1Footer .footBrand p {
+  max-width: 28ch;
+  margin: 12px 0 8px;
+  color: var(--color-ink-inverse-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
 }
 .u1Footer .footHeading {
-  color: #c8d3e7;
-}
-.u1Footer a:hover {
-  color: white;
-  text-decoration: underline;
-}
-.u1Footer a:focus-visible {
-  outline: 3px solid #82e2d8;
-  outline-offset: 2px;
+  margin-bottom: 8px;
+  color: var(--color-ink-inverse-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
 }
 .u1Footer .foot a {
   min-width: 44px;
+  margin: 0;
+  padding-block: 5px;
+  color: var(--color-ink-inverse);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  text-underline-offset: 0.25em;
 }
-
+.u1Footer a:hover {
+  color: var(--color-ink-inverse);
+  text-decoration: underline;
+}
+.u1Footer a:focus-visible {
+  outline: 2px solid var(--color-focus-inverse);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.u1Footer .footBase {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-top: 40px;
+  padding-block: 20px 28px;
+  border-top: 1px solid
+    color-mix(in srgb, var(--color-ink-inverse) 14%, transparent);
+}
+@media (max-width: 767px) {
+  /* Keep the base line clear of the floating back-to-top button. */
+  .u1Footer .footBase {
+    padding-right: 64px;
+  }
+}
+.u1Footer .footBase p {
+  margin: 0;
+  color: var(--color-ink-inverse-muted);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}
 .u1RoleNav {
   display: none;
 }
@@ -130,7 +171,7 @@
     scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
   .u1Footer[data-role-dock] {
-    padding-bottom: calc(32px + var(--u1-dock-height));
+    padding-bottom: var(--u1-dock-height);
   }
   .u1RoleNav {
     --u1-role: var(--u1-pets);

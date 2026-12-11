@@ -18,6 +18,7 @@ export default defineConfig({
   testMatch: [
     "issue-327-form-submit-guards.spec.ts",
     "directory-claims.spec.ts",
+    "directory-shelters-rescues.spec.ts",
     "if05-eligibility.spec.ts",
     "issue-310-vendor-follow-ups.spec.ts",
     "issue-310-a11y-passport.spec.ts",
@@ -33,6 +34,7 @@ export default defineConfig({
     "directory-phase-a.spec.ts",
     "marketplace-premium.spec.ts",
     "royal-oak-locals.spec.ts",
+    "dashboard-focus-sweep.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
