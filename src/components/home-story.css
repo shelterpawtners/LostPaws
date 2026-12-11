@@ -1,0 +1,705 @@
+/*
+ * Home story sections: why we exist, how it all works, who pays what, the
+ * PawsPort example, principles, what's next, the closing call and the short
+ * RAVE Shelter strip. Tokens only. Role hues follow the persona landings:
+ * Guardian violet, Shelter teal, Business blue.
+ */
+.spHome {
+  --hs-guardian: var(--color-brand-fill);
+  --hs-shelter: var(--color-success-fill);
+  --hs-business: var(--color-info-fill);
+}
+.spHome ::selection {
+  background: var(--color-brand-fill);
+  color: var(--color-pill-text);
+}
+.hsLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 1.25rem;
+}
+
+/* ---------- Why we exist ---------- */
+.hsStory {
+  padding-block: clamp(4rem, 9vw, 7rem);
+  background: var(--color-surface);
+}
+.hsStoryLayout {
+  display: grid;
+  gap: 2rem;
+}
+.hsStatement {
+  max-width: 14ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-5xl);
+  line-height: var(--text-5xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.hsStatement em {
+  color: var(--color-action);
+  font-style: normal;
+}
+.hsStoryBody {
+  max-width: 62ch;
+}
+.hsStoryBody p {
+  margin: 0 0 1rem;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.hsStoryBody .hsStoryGoal {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 700;
+}
+@media (min-width: 960px) {
+  .hsStoryLayout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 4rem;
+  }
+}
+
+/* ---------- How it all works ---------- */
+.hsHow {
+  --plate-wash: var(--color-brand-fill);
+  --plate-accent: var(--color-success-fill);
+  padding-block: clamp(4rem, 9vw, 6.5rem);
+  background: var(--color-surface-subtle);
+  border-block: 1px solid var(--color-border);
+}
+.hsHowPlate {
+  display: none;
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  margin-top: 2rem;
+  color: var(--color-ink);
+}
+.hsSteps {
+  --hs-rail: 1.5rem;
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* The rail behind the markers, and its fill. */
+.hsSteps::before,
+.hsSteps::after {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: calc(var(--hs-rail) - 1px);
+  width: 2px;
+  border-radius: var(--radius-pill);
+}
+.hsSteps::before {
+  background: var(--color-border);
+}
+.hsSteps::after {
+  background: var(--color-action);
+  transform-origin: top;
+}
+.hsStep {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--hs-rail) * 2) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.hsStepMarker {
+  --hs-hue: var(--hs-guardian);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--hs-rail) * 2);
+  aspect-ratio: 1;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--hs-hue);
+  color: var(--color-pill-text);
+  box-shadow: var(--shadow-sm);
+}
+.hsStep[data-role="shelter"] .hsStepMarker {
+  --hs-hue: var(--hs-shelter);
+}
+.hsStep[data-role="business"] .hsStepMarker {
+  --hs-hue: var(--hs-business);
+}
+.hsStepMarker svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.hsStepBody {
+  padding: 1.25rem 1.25rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+.hsStepBody h3 {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.hsStepBody > p:not(.hsStepMeta) {
+  max-width: 54ch;
+  margin: 0.4rem 0 0.25rem;
+  color: var(--color-ink-muted);
+}
+.hsStepMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.hsStepNumber {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hsRoleChip,
+.hsPlannedChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-pill-text);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.hsRoleChip {
+  background: var(--hs-guardian);
+}
+.hsRoleChip[data-role="shelter"] {
+  background: var(--hs-shelter);
+}
+.hsRoleChip[data-role="business"] {
+  background: var(--hs-business);
+}
+.hsPlannedChip {
+  background: var(--color-warning-fill);
+}
+.hsHowMore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2.5rem;
+}
+@media (min-width: 640px) {
+  .hsHowPlate {
+    display: block;
+  }
+  .hsSteps {
+    --hs-rail: 1.75rem;
+  }
+  .hsStepBody {
+    padding: 1.5rem 1.75rem 1rem;
+  }
+}
+@media (min-width: 1100px) {
+  .hsHow > .sp-container {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    column-gap: 4rem;
+    align-items: start;
+  }
+  .hsHowHead {
+    position: sticky;
+    top: 7rem;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .hsSteps,
+  .hsHowMore {
+    grid-column: 2;
+  }
+  .hsSteps {
+    margin-top: 0;
+  }
+}
+/*
+ * The one authored motion on the page: as the steps scroll past, the rail
+ * fills and each marker settles in. Without scroll timelines, or with
+ * reduced motion, everything is simply shown complete.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hsSteps::after {
+      animation: hsRailFill linear both;
+      animation-timeline: view();
+      animation-range: entry 30% exit 70%;
+    }
+    .hsStepMarker {
+      animation: hsMarkerIn linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+    }
+  }
+}
+@keyframes hsRailFill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes hsMarkerIn {
+  from {
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
+    transform: scale(0.86);
+  }
+  to {
+    background: var(--hs-hue);
+    box-shadow: var(--shadow-md);
+    transform: scale(1);
+  }
+}
+
+/* ---------- Who pays what ---------- */
+.hsExchange {
+  padding-block: clamp(4rem, 8vw, 6rem);
+  background: var(--color-surface);
+}
+.hsTable {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.hsTable thead {
+  display: none;
+}
+.hsTable tbody tr {
+  --hs-hue: var(--hs-guardian);
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--hs-hue) 14%, var(--color-surface));
+}
+.hsTable tbody tr[data-role="shelter"] {
+  --hs-hue: var(--hs-shelter);
+}
+.hsTable tbody tr[data-role="business"] {
+  --hs-hue: var(--hs-business);
+}
+.hsTable th,
+.hsTable td {
+  padding: 0;
+  text-align: left;
+  vertical-align: top;
+}
+.hsTable td::before {
+  content: attr(data-label);
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hsWho {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+.hsWhoIcon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--hs-hue);
+  color: var(--color-pill-text);
+}
+.hsWhoIcon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.hsCost {
+  font-weight: 700;
+}
+.hsFootnote {
+  max-width: 70ch;
+  margin: 1rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+@media (min-width: 900px) {
+  .hsTable thead {
+    display: table-header-group;
+  }
+  .hsTable tbody tr {
+    display: table-row;
+    background: none;
+  }
+  .hsTable th,
+  .hsTable td {
+    padding: 1.25rem 1.25rem 1.25rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .hsTable thead th {
+    padding-block: 0 0.75rem;
+    color: var(--color-ink-muted);
+    font-size: var(--text-sm);
+    border-bottom: 2px solid var(--color-ink);
+  }
+  .hsTable td::before {
+    display: none;
+  }
+  .hsTable tbody th {
+    width: 26%;
+  }
+  .hsTable tbody td {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+  }
+}
+
+/* ---------- PawsPort example ---------- */
+.hsPassport {
+  padding-block: clamp(4rem, 8vw, 6rem);
+  background: var(--color-surface-subtle);
+  border-block: 1px solid var(--color-border);
+}
+.hsPassportLayout {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+.hsChecks {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hsChecks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.hsChecks svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-action-bg);
+  color: var(--color-action);
+}
+.hsPassportCard {
+  position: relative;
+  width: min(100%, 26rem);
+  margin: 0 auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+.hsExampleTag {
+  position: absolute;
+  top: -0.85rem;
+  left: 1.25rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-fill);
+  color: var(--color-pill-text);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 700;
+}
+.hsPassportTop {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.hsPassportAvatar {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--hs-guardian);
+  color: var(--color-pill-text);
+}
+.hsPassportAvatar svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.hsPassportName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 700;
+}
+.hsPassportSub {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+.hsPassportFields {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1.25rem 0 0;
+}
+.hsPassportFields div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.hsPassportFields dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.hsPassportFields dd {
+  margin: 0;
+  font-weight: 700;
+}
+.hsStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-success-strong);
+}
+.hsStatus svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.hsPassportNote {
+  margin: 1.25rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+@media (min-width: 960px) {
+  .hsPassportLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 5rem;
+  }
+  .hsPassportCard {
+    transform: rotate(-1.5deg);
+  }
+}
+
+/* ---------- Principles ---------- */
+.hsPrinciples {
+  padding-block: clamp(4rem, 8vw, 6rem);
+  background: var(--color-surface);
+}
+.hsPrincipleList {
+  display: grid;
+  gap: 2rem 3rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hsPrincipleList li {
+  padding-top: 1rem;
+  border-top: 2px solid var(--color-ink);
+}
+.hsPrincipleList h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+.hsPrincipleList p {
+  max-width: 48ch;
+  margin: 0.4rem 0 0;
+  color: var(--color-ink-muted);
+}
+@media (min-width: 768px) {
+  .hsPrincipleList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- What's next ---------- */
+.hsNext {
+  padding-block: clamp(4rem, 8vw, 6rem);
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border);
+}
+.hsNextList {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border-strong);
+}
+.hsNextList li {
+  border-bottom: 1px solid var(--color-border-strong);
+}
+.hsNextLink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 1.1rem 0.5rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.hsNextLink .hsPlannedChip {
+  justify-self: start;
+}
+.hsNextTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 700;
+}
+.hsNextBody {
+  color: var(--color-ink-muted);
+}
+.hsNextArrow {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-link);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.hsNextLink:hover {
+  background: var(--color-surface);
+}
+.hsNextLink:hover .hsNextTitle {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.hsNextLink:hover .hsNextArrow {
+  transform: translateX(3px);
+}
+.hsNextLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (min-width: 900px) {
+  .hsNextLink {
+    grid-template-columns: 6rem minmax(0, 18rem) minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    padding-inline: 0.75rem;
+  }
+  .hsNextArrow {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+/* ---------- Closing call ---------- */
+.hsClose {
+  padding-block: clamp(3.5rem, 7vw, 5rem);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+}
+.hsCloseLayout {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+.hsCloseTitle {
+  margin: 0;
+  color: var(--color-ink-inverse);
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hsClose p {
+  max-width: 52ch;
+  margin: 0.75rem 0 0;
+  color: var(--color-ink-inverse);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.hsCloseActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+@media (min-width: 960px) {
+  .hsCloseLayout {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3rem;
+  }
+}
+
+/* ---------- RAVE Shelter strip ---------- */
+.hsRave {
+  padding-block: 1.5rem;
+  background: var(--color-surface-sunken);
+  border-top: 1px solid var(--color-border);
+}
+.hsRaveLayout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+.hsRaveMark {
+  display: block;
+  width: 72px;
+  height: auto;
+}
+.hsRaveCopy h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 700;
+}
+.hsRaveCopy p {
+  max-width: 70ch;
+  margin: 0.15rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.hsRaveLinks {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+@media (min-width: 960px) {
+  .hsRaveLayout {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .hsRaveLinks {
+    grid-column: auto;
+  }
+}

@@ -45,6 +45,54 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
   outline: 2px solid var(--color-focus-inverse);
   outline-offset: 3px;
 }
+/*
+ * Current page. Link colour stays light on navy (the header contract);
+ * the current page or section carries a thicker teal underline, distinct
+ * from the hover underline in the link colour. aria-current comes from
+ * HeaderLink in main.tsx.
+ */
+header.siteHeader nav#primary-navigation > a[aria-current],
+header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
+  text-decoration: underline;
+  text-decoration-color: var(--color-focus-inverse);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.45em;
+}
+.u1Header .navGroupPanel a[aria-current] {
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+}
+.u1Header .navGroupPanel a[aria-current]::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+.u1Header .navGroupPanel a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* The header lifts once the page scrolls under it. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    header.siteHeader.u1Header {
+      animation: spHeaderLift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 140px;
+    }
+  }
+}
+@keyframes spHeaderLift {
+  from {
+    box-shadow: var(--shadow-xs);
+  }
+  to {
+    box-shadow: var(--shadow-lg);
+  }
+}
 
 /* ---------- Home ---------- */
 .spHome {
@@ -214,53 +262,6 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
   }
 }
 
-/* PawsPort band */
-.spPassportBand {
-  background: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border);
-}
-.spPassportLayout {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 1rem 1.25rem;
-  align-items: center;
-  padding-block: 1.75rem;
-}
-.spPassportLayout h2 {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--text-xl--line-height);
-}
-.spPassportLayout p {
-  max-width: 60ch;
-  margin: 0.25rem 0 0;
-  color: var(--color-ink-muted);
-}
-.spPassportLayout .spTextLink {
-  grid-column: 1 / -1;
-}
-@media (min-width: 900px) {
-  .spPassportLayout {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .spPassportLayout .spTextLink {
-    grid-column: auto;
-  }
-}
-.spIconTile {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  flex: none;
-  place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--color-action-bg);
-  color: var(--color-action);
-}
-.spIconTile svg {
-  width: 24px;
-  height: 24px;
-}
 .spTextLink {
   display: inline-flex;
   align-items: center;
@@ -358,35 +359,6 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
 .spPaths .cards .card b svg {
   width: 1rem;
   height: 1rem;
-}
-
-/* RAVE teaser */
-.spRaveLayout {
-  display: grid;
-  gap: 2rem;
-}
-.spRaveMark {
-  display: block;
-  width: 150px;
-  height: auto;
-  margin-bottom: 1.25rem;
-}
-.spRaveLinks {
-  display: grid;
-  align-content: start;
-  gap: 0.25rem;
-}
-.spRaveLinks p {
-  margin: 0.75rem 0 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-@media (min-width: 900px) {
-  .spRaveLayout {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 4rem;
-  }
 }
 
 /* ---------- Marketplace, offer detail, partner offer lists (marketJ1) ---------- */

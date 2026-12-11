@@ -13,22 +13,6 @@
   max-width: 65ch;
 }
 
-.participationDirectory {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-
-.participationDirectory a {
-  justify-content: space-between;
-  text-align: start;
-}
-
-.participationDirectory svg {
-  flex: none;
-}
-
 .participationBack {
   display: inline-flex;
   align-items: center;
@@ -48,18 +32,6 @@
 .participationPage a:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
-}
-
-@media (min-width: 768px) {
-  .participationDirectory {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .participationDirectory {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .participationAudience {
