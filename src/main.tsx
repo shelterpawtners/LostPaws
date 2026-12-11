@@ -237,6 +237,9 @@ const AdoptionVerificationResponder = lazyPage(() =>
 const RaveShelterMission = lazyPage(() =>
   import("./components/RaveShelterMission").then((m) => m.RaveShelterMission),
 );
+const SheltersPage = lazyPage(() =>
+  import("./components/SheltersPage").then((m) => m.SheltersPage),
+);
 const SevenStarSheltersPage = lazyPage(() =>
   import("./components/SevenStarSheltersPage").then(
     (m) => m.SevenStarSheltersPage,
@@ -2866,7 +2869,14 @@ function App() {
             </Page>
           }
         />
-        <Route path="/shelters" element={<FoundationPage name="shelters" />} />
+        <Route
+          path="/shelters"
+          element={
+            <Page>
+              <SheltersPage foundation={publicFoundations.shelters} />
+            </Page>
+          }
+        />
         <Route path="/lostpaws" element={<RaveMissionPage />} />
         <Route path="/about" element={<FoundationPage name="about" />} />
         <Route path="/terms" element={<LegalPlaceholderPage name="terms" />} />

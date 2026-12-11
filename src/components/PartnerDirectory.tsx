@@ -23,6 +23,8 @@ import "./partner-directory.css";
 import { BusinessLogo, BusinessLogoMark } from "./marketplace/BusinessIdentity";
 import { DirectoryListings } from "./DirectoryListings";
 import { DirectoryListingDetail } from "./DirectoryListingDetail";
+import { AnimalWelfareDirectory } from "./AnimalWelfareDirectory";
+import "./animal-welfare-directory.css";
 
 const viewChoices: {
   value: DirectoryView;
@@ -208,14 +210,59 @@ function Table({ items }: { items: DirectoryPartner[] }) {
   );
 }
 
+export const sheltersRescuesCategory = "shelters-rescues";
+
+/** One directory, two categories: businesses with a published profile, and
+ * shelters and rescues listed from public sources. */
+function DirectoryCategoryNav({
+  current,
+}: {
+  current: "businesses" | "welfare";
+}) {
+  return (
+    <div
+      className="dirCategoryNav"
+      role="navigation"
+      aria-label="Directory category"
+    >
+      <Link
+        to="/directory"
+        aria-current={current === "businesses" ? "page" : undefined}
+      >
+        Businesses
+      </Link>
+      <Link
+        to={`/directory?category=${sheltersRescuesCategory}`}
+        aria-current={current === "welfare" ? "page" : undefined}
+      >
+        Shelters and rescues
+      </Link>
+    </div>
+  );
+}
+
+function ShelterRescueDirectory() {
+  return (
+    <section className="section shell dirPage">
+      <PageHeader
+        title="Michigan shelters and rescues"
+        lead="Shelters and rescues listed from public sources. Each page is prepared from information the organization publishes, and the organization can claim it at any time."
+      />
+      <DirectoryCategoryNav current="welfare" />
+      <AnimalWelfareDirectory />
+    </section>
+  );
+}
+
 export function PartnerDirectory() {
   const [params] = useSearchParams();
   const listingId = params.get("listing");
   if (params.get("browse") === "listings" && listingId !== null) {
     return <DirectoryListingDetail key={listingId} listingId={listingId} />;
   }
-  return params.get("browse") === "listings" ? (
-    <DirectoryListings />
+  if (params.get("browse") === "listings") return <DirectoryListings />;
+  return params.get("category") === sheltersRescuesCategory ? (
+    <ShelterRescueDirectory />
   ) : (
     <PublishedPartnerDirectory />
   );
@@ -270,6 +317,7 @@ function PublishedPartnerDirectory() {
         lead="Every business here published its own profile. A listing is not an endorsement or a verification."
       />
 
+      <DirectoryCategoryNav current="businesses" />
       <p>
         <Link className="dirListingNavigation" to="/directory?browse=listings">
           Browse directory listings
