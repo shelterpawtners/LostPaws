@@ -149,7 +149,8 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [classify, guardrails, docs-format, web, web-e2e, web-e2e-intercepted]
+    needs:
+      [classify, guardrails, docs-format, web, web-e2e, web-e2e-intercepted]
     runs-on: ubuntu-latest
     steps:
       - name: Require all applicable CI checks
