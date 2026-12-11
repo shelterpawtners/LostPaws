@@ -282,6 +282,24 @@
       "fg": "pawsport-std-tint-ink",
       "bg": "pawsport-std-tint",
       "min": 7
+    },
+    {
+      "use": "PawsPort verify: result text on the certified panel",
+      "fg": "ink",
+      "bg": "success-bg",
+      "min": 7
+    },
+    {
+      "use": "PawsPort verify: result text on the withdrawn or not found panel",
+      "fg": "ink",
+      "bg": "danger-bg",
+      "min": 7
+    },
+    {
+      "use": "PawsPort verify: result text on the paused panel",
+      "fg": "ink",
+      "bg": "warning-bg",
+      "min": 7
     }
   ]
 }

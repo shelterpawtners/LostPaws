@@ -1,0 +1,85 @@
+/* Public PawsPort certificate check (issue 558). */
+.ppVerify {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 2rem 4rem;
+}
+.ppVerify h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  text-wrap: balance;
+}
+.ppVerifyResult {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.ppVerifyResult > svg {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin-top: 0.125rem;
+}
+.ppVerifyResult h2 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+}
+.ppVerifyResult p {
+  max-width: 60ch;
+  margin: 0;
+}
+.ppVerifyResult.is-certified {
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+}
+.ppVerifyResult.is-not {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-strong);
+}
+.ppVerifyResult.is-pending {
+  border-color: var(--color-warning);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-strong);
+}
+.ppVerifyResult p {
+  color: var(--color-ink);
+}
+.ppVerifyFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+}
+.ppVerifyFacts dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.ppVerifyFacts dd {
+  margin: 0.125rem 0 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ppVerifyNote {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+.ppVerifyNote a {
+  color: var(--color-link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

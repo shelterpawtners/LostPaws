@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toPetRecord } from "./pawsport-record";
+import { qrNumber, toPetRecord } from "./pawsport-record";
 
 describe("toPetRecord", () => {
   it("keeps a sparse record sparse: blank fields stay undefined", () => {
@@ -54,5 +54,12 @@ describe("toPetRecord", () => {
       state: "claimed",
     });
     expect(r.offerTally).toEqual({ claimed: 1, redeemed: 0, open: 1 });
+  });
+
+  it("builds the readable QR No. from the name and PawsPort number", () => {
+    expect(qrNumber("Biscuit", "SP0001847")).toBe("SHBI0001847");
+    expect(qrNumber("Zoë", "SP0001001")).toBe("SHZO0001001");
+    expect(qrNumber("8", "SP0001002")).toBe("SHXX0001002");
+    expect(qrNumber("Biscuit", undefined)).toBeUndefined();
   });
 });
