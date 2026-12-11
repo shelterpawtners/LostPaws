@@ -20,6 +20,7 @@ const routes = [
   "/faq",
   "/support",
   "/events",
+  "/news",
   "/hero-vendor",
   "/passport",
   "/partners",
