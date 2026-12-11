@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useHref, useLocation, useParams } from "react-router-dom";
 import { Button, LoadingSpinner, PageHeader, Section } from "../../design/ui";
 import { titleForPath } from "../../lib/document-title";
-import { newsOrigin, type NewsPost } from "./news-content.mjs";
+import type { NewsPost } from "./news-content.mjs";
+import { newsOrigin } from "./news-origin.mjs";
 import { NewsList, NewsPostDetails } from "./NewsList";
 import { NewsMarkdown } from "./NewsMarkdown";
 import { NewsShareBar } from "./NewsShareBar";
@@ -12,7 +13,9 @@ async function loadNewsPosts(signal: AbortSignal): Promise<NewsPost[]> {
     const { previewNewsPosts } = await import("./news-preview");
     return previewNewsPosts();
   }
-  const response = await fetch(`${import.meta.env.BASE_URL}news/posts.json`, { signal });
+  const response = await fetch(`${import.meta.env.BASE_URL}news/posts.json`, {
+    signal,
+  });
   if (!response.ok) throw new Error("News posts could not be loaded");
   return response.json();
 }
@@ -31,14 +34,28 @@ function NewsArticle({ post }: { post: NewsPost }) {
       <PageHeader
         title={post.title}
         lead={post.summary}
-        before={<Button to="/news" variant="ghost">Back to news</Button>}
+        before={
+          <Button to="/news" variant="ghost">
+            Back to news
+          </Button>
+        }
       />
       <div className="grid gap-5">
         <NewsPostDetails post={post} />
-        {post.image && <img src={post.image} alt="" className="h-auto max-w-full rounded-xl" />}
+        {post.image && (
+          <img
+            src={post.image}
+            alt=""
+            className="h-auto max-w-full rounded-xl"
+          />
+        )}
         <NewsMarkdown markdown={post.markdown} />
       </div>
-      <NewsShareBar key={post.slug} title={post.title} url={new URL(href, origin).href} />
+      <NewsShareBar
+        key={post.slug}
+        title={post.title}
+        url={new URL(href, origin).href}
+      />
     </article>
   );
 }
@@ -50,18 +67,26 @@ export default function NewsRoute() {
   useEffect(() => {
     const controller = new AbortController();
     loadNewsPosts(controller.signal).then(
-      (posts) => { if (!controller.signal.aborted) setResult(posts); },
-      () => { if (!controller.signal.aborted) setResult("error"); },
+      (posts) => {
+        if (!controller.signal.aborted) setResult(posts);
+      },
+      () => {
+        if (!controller.signal.aborted) setResult("error");
+      },
     );
     return () => controller.abort();
   }, []);
 
   if (!result) return <LoadingSpinner label="Loading news" />;
-  const post = result === "error" ? undefined : result.find((item) => item.slug === slug);
+  const post =
+    result === "error" ? undefined : result.find((item) => item.slug === slug);
   return (
     <Section>
       {result === "error" ? (
-        <PageHeader title="News unavailable" lead="Please try again in a moment." />
+        <PageHeader
+          title="News unavailable"
+          lead="Please try again in a moment."
+        />
       ) : !slug ? (
         <NewsList posts={result} />
       ) : post ? (
@@ -69,7 +94,11 @@ export default function NewsRoute() {
       ) : (
         <PageHeader
           title="News post not found"
-          actions={<Button to="/news" variant="secondary">Back to news</Button>}
+          actions={
+            <Button to="/news" variant="secondary">
+              Back to news
+            </Button>
+          }
         />
       )}
     </Section>

@@ -26,13 +26,21 @@ it("lists posts newest first and links to each article", () => {
       <NewsList posts={[older, newer]} />
     </MemoryRouter>,
   );
-  expect(markup).toContain('datetime="2026-12-10"');
+  expect(markup).toContain('dateTime="2026-12-10"');
   expect(markup).toContain("A recent update.");
   expect(markup).toContain('href="/news/recent-event"');
   expect(markup).toContain('href="/news/earlier-event"');
-  expect(markup.indexOf("/news/recent-event")).toBeLessThan(markup.indexOf("/news/earlier-event"));
+  expect(markup.indexOf("/news/recent-event")).toBeLessThan(
+    markup.indexOf("/news/earlier-event"),
+  );
 });
 
 it("shows an empty state before the first post is published", () => {
-  expect(renderToStaticMarkup(<NewsList posts={[]} />)).toContain("No news posts yet");
+  expect(
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <NewsList posts={[]} />
+      </MemoryRouter>,
+    ),
+  ).toContain("No news posts yet");
 });

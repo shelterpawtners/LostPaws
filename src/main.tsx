@@ -3027,7 +3027,14 @@ function App() {
         <Route path="/support" element={<SupportRoute />} />
         <Route path="/events" element={<EventsRoute />} />
         <Route path="/events/:id" element={<EventDetailRoute />} />
-        <Route path="/news/:slug?" element={<NewsRoute />} />
+        <Route
+          path="/news/:slug?"
+          element={
+            <Page>
+              <NewsRoute />
+            </Page>
+          }
+        />
         <Route
           path="/royal-oak"
           element={

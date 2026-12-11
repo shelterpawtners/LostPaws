@@ -9,5 +9,5 @@ export type NewsPost = {
   markdown: string;
 };
 
-export const newsOrigin: string;
+export { newsOrigin } from "./news-origin.mjs";
 export function parseNewsPost(filename: string, source: string): NewsPost;
