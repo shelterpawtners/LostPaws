@@ -126,6 +126,9 @@ const ShelterReportCardPage = lazyPage(() =>
 const ShelterCardPage = lazyPage(() =>
   import("./components/future/ShelterCardPage").then((m) => m.ShelterCardPage),
 );
+const PawsPortPage = lazyPage(() =>
+  import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
+);
 const HowItWorksPage = lazyPage(() =>
   import("./components/future/HowItWorksPage").then((m) => m.HowItWorksPage),
 );
@@ -3043,6 +3046,16 @@ function App() {
           element={
             <Protected>
               <GuardianPetDetail />
+            </Protected>
+          }
+        />
+        <Route
+          path="/pets/:petId/pawsport"
+          element={
+            <Protected>
+              <Page>
+                <PawsPortPage />
+              </Page>
             </Protected>
           }
         />

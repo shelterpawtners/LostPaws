@@ -204,6 +204,84 @@
       "fg": "ink",
       "bg": "action-bg",
       "min": 7
+    },
+    {
+      "use": "PawsPort: Pet PawsPort cover lettering on cloth",
+      "fg": "pawsport-std-foil",
+      "bg": "pawsport-std-cloth",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: Shelter Certified cover lettering on navy cloth",
+      "fg": "pawsport-cert-foil",
+      "bg": "pawsport-cert-cloth",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: page text on page paper",
+      "fg": "ink",
+      "bg": "pawsport-paper-shade",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: field labels on page paper",
+      "fg": "ink-muted",
+      "bg": "pawsport-paper-shade",
+      "min": 4.5
+    },
+    {
+      "use": "PawsPort: Pet PawsPort page titles",
+      "fg": "pawsport-std-ink",
+      "bg": "pawsport-paper-shade",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: Shelter Certified page titles",
+      "fg": "pawsport-cert-ink",
+      "bg": "pawsport-paper-shade",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: privacy note on Pet PawsPort tint",
+      "fg": "pawsport-std-tint-ink",
+      "bg": "pawsport-std-tint",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: privacy note on Certified tint",
+      "fg": "pawsport-cert-tint-ink",
+      "bg": "pawsport-cert-tint",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: Shelter Certified Stamp ink",
+      "fg": "pawsport-stamp-certified",
+      "bg": "pawsport-paper-shade",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: claimed offer stamp ink",
+      "fg": "pawsport-stamp-claimed",
+      "bg": "pawsport-paper-shade",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: redeemed offer stamp ink",
+      "fg": "pawsport-stamp-redeemed",
+      "bg": "pawsport-paper-shade",
+      "min": 7
+    },
+    {
+      "use": "PawsPort: redeemed overprint ink",
+      "fg": "pawsport-stamp-void",
+      "bg": "pawsport-paper-shade",
+      "min": 4.5
+    },
+    {
+      "use": "PawsPort: empty photo hint",
+      "fg": "pawsport-std-tint-ink",
+      "bg": "pawsport-std-tint",
+      "min": 7
     }
   ]
 }

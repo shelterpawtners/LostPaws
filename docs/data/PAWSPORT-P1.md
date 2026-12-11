@@ -115,6 +115,10 @@ Migration `20261211180000_p1c_pawsport_number_verify_limit_health`.
 - **Verify attempt limit.** `verify_pawsport_certificate` records each wrong code under a digest of the caller (user id, else the first `X-Forwarded-For` address; the raw address is not stored). After 10 wrong codes by one caller in 15 minutes, or 1000 across all callers in an hour: `P0001` `Too many incorrect codes. Wait a few minutes and try again.` (hint `too_many_attempts`). The function is now volatile, so call it with POST (the `supabase.rpc` default).
 - **Production gate.** Decision 3 clears the restored health tables for Guardian-entered records only. A retention and export rule is required before the P6 release.
 
+## P2/P3: where it renders
+
+The PawsPort book renders at `/pets/:petId/pawsport` (lazy route, entry point on the pet profile) from `pawsport_view` only. Components: `src/components/pawsport/`. The certificate QR is drawn in the browser from `/verify/:code` (`src/lib/qr-code.ts`); offer stamps link to `/pets/:petId/offers/:claimCode` (P4) and event stamps to `/events/:eventId`.
+
 ## Open items and assumptions
 
 See the P1 and P1c checkpoints on #558. Still open: P1b QR image generation (deferred) and the health-data retention and export rule (before P6).

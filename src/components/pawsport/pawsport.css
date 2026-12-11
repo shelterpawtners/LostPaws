@@ -1,0 +1,1373 @@
+/*
+ * PawsPort book (issue 558, P2). Ported from the approved round 4 prototype
+ * (branch prototype/pawsport-r4, reference only). Colours come from the
+ * --color-pawsport-* tokens; type and spacing scale with the page width --w
+ * so the book reads the same at every size.
+ */
+.pp {
+  --pp-ease: cubic-bezier(0.3, 0.72, 0.12, 1);
+  --pp-brand:
+    var(--color-brand-teal), var(--color-brand-blue) 24%,
+    var(--color-brand-indigo) 48%, var(--color-brand-violet) 70%,
+    var(--color-brand-magenta);
+  --pp-shade: var(--color-surface-inverse);
+  --pp-hairline: 2px;
+}
+.pp ::selection {
+  background: var(--color-link-inverse);
+  color: var(--color-ink);
+}
+
+/* ---------- Page around the book ---------- */
+.ppScreen {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: center;
+  padding-block: 1.5rem 4rem;
+}
+.ppScreenHead {
+  display: grid;
+  gap: 0.5rem;
+  justify-self: stretch;
+}
+.ppScreenHead h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ppScreenHead p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+.ppControls {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  width: 100%;
+}
+.ppTabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ppTab,
+.ppStep,
+.ppEnlarge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--color-action);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-action-pressed);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-base),
+    color var(--duration-base);
+}
+.ppTab:hover,
+.ppStep:hover:not(:disabled),
+.ppEnlarge:hover {
+  background: var(--color-action-bg);
+}
+.ppTab[aria-current="true"] {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+.ppStep:disabled {
+  border-color: var(--color-border);
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+.ppTab:focus-visible,
+.ppStep:focus-visible,
+.ppEnlarge:focus-visible,
+.ppStampLink:focus-visible,
+.ppZoomClose:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.ppTab svg,
+.ppStep svg,
+.ppEnlarge svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.ppSteps,
+.ppEnlarges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.ppEnlarges {
+  display: none;
+}
+.ppSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- The thick 3D book ---------- */
+.ppViewport {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.ppStage {
+  /* The open book and its controls fit one desktop viewport. */
+  --w: min(44vw, 400px, max(260px, calc((100dvh - 380px) / 1.42)));
+  --t: calc(var(--w) * 0.085);
+  --r: calc(var(--w) * 0.04);
+  /* Type and spacing inside the pages: one scale, five steps. */
+  --pp-t-xs: calc(var(--w) * 0.027);
+  --pp-t-sm: calc(var(--w) * 0.034);
+  --pp-t-md: calc(var(--w) * 0.04);
+  --pp-t-lg: calc(var(--w) * 0.046);
+  --pp-t-xl: calc(var(--w) * 0.066);
+  --pp-s1: calc(var(--w) * 0.012);
+  --pp-s2: calc(var(--w) * 0.024);
+  --pp-s3: calc(var(--w) * 0.04);
+  --pp-s4: calc(var(--w) * 0.064);
+  position: relative;
+  flex: none;
+  width: calc(var(--w) * 2);
+  height: calc(var(--w) * 1.42);
+  margin-block: calc(var(--w) * 0.1);
+  perspective: 2600px;
+  font-size: var(--pp-t-sm);
+}
+.ppStage.is-standard,
+.ppCover.is-standard {
+  --cloth: var(--color-pawsport-std-cloth);
+  --cloth-dark: var(--color-pawsport-std-cloth-dark);
+  --foil: var(--color-pawsport-std-foil);
+  --page-ink: var(--color-pawsport-std-ink);
+  --tint: var(--color-pawsport-std-tint);
+  --tint-ink: var(--color-pawsport-std-tint-ink);
+}
+.ppStage.is-certified,
+.ppCover.is-certified {
+  --cloth: var(--color-pawsport-cert-cloth);
+  --cloth-dark: var(--color-pawsport-cert-cloth-dark);
+  --foil: var(--color-pawsport-cert-foil);
+  --page-ink: var(--color-pawsport-cert-ink);
+  --tint: var(--color-pawsport-cert-tint);
+  --tint-ink: var(--color-pawsport-cert-tint-ink);
+}
+.ppBook {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateX(-50%) rotateX(24deg) rotateY(-28deg) rotateZ(4deg);
+  transition: transform 1.1s var(--pp-ease);
+  cursor: pointer;
+}
+.is-open > .ppBook {
+  transform: translateX(0) rotateX(14deg);
+  cursor: default;
+}
+.ppFloorShadow {
+  position: absolute;
+  inset: 5% -6% -7% 6%;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--pp-shade) 45%, transparent);
+  filter: blur(calc(var(--w) * 0.06));
+  transform: translateZ(calc(var(--t) / -2 - 2px));
+  transition: left 1.1s var(--pp-ease);
+}
+.is-open .ppFloorShadow {
+  left: -96%;
+}
+.ppBackBoard {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r) var(--pp-hairline) var(--pp-hairline) var(--r);
+  background: linear-gradient(120deg, var(--cloth), var(--cloth-dark));
+  transform: translateZ(calc(var(--t) / -2)) rotateY(180deg);
+}
+.ppSpine {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--t) / -2);
+  width: var(--t);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--cloth-dark),
+    var(--cloth) 45%,
+    var(--cloth-dark)
+  );
+  transform: rotateY(-90deg);
+}
+.is-certified .ppSpine {
+  background: linear-gradient(180deg, var(--pp-brand));
+}
+/* Page block edges: lines of real pages. */
+.ppEdge {
+  --pt: calc(var(--t) - 3px);
+  position: absolute;
+}
+.ppEdge.is-fore {
+  top: 1.4%;
+  bottom: 1.4%;
+  left: calc(97.8% - var(--pt) / 2);
+  width: var(--pt);
+  transform: rotateY(90deg);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pp-shade) 4%, transparent),
+      transparent 30%,
+      color-mix(in srgb, var(--pp-shade) 12%, transparent)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--color-pawsport-page-edge) 0 1px,
+      var(--color-pawsport-page-line) 1px 2px
+    );
+}
+.ppEdge.is-foot,
+.ppEdge.is-head {
+  left: 0;
+  width: 97.8%;
+  height: var(--pt);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--pp-shade) 10%, transparent),
+      transparent 30%,
+      color-mix(in srgb, var(--pp-shade) 6%, transparent)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      var(--color-pawsport-page-edge) 0 1px,
+      var(--color-pawsport-page-line) 1px 2px
+    );
+}
+.ppEdge.is-foot {
+  top: calc(98.6% - var(--pt) / 2);
+  transform: rotateX(-90deg);
+}
+.ppEdge.is-head {
+  top: calc(1.4% - var(--pt) / 2);
+  transform: rotateX(90deg);
+}
+/* Certified: sprayed gradient page edges, the signature detail. */
+.is-certified .ppEdge.is-fore {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-surface) 32%, transparent) 0 1px,
+      transparent 1px 2px
+    ),
+    linear-gradient(180deg, var(--pp-brand));
+}
+.is-certified .ppEdge.is-foot,
+.is-certified .ppEdge.is-head {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-surface) 32%, transparent) 0 1px,
+      transparent 1px 2px
+    ),
+    linear-gradient(90deg, var(--pp-brand));
+}
+.ppLeaf {
+  position: absolute;
+  top: 1.4%;
+  bottom: 1.4%;
+  left: 0;
+  right: 2.2%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--t) / 2)) var(--lt);
+  transition:
+    transform 1.05s var(--pp-ease),
+    z-index 0s 0.5s;
+}
+.ppLeaf.is-cover {
+  inset: 0;
+}
+.ppLeaf.is-base {
+  overflow: hidden;
+  border-radius: var(--pp-hairline) var(--r) var(--r) var(--pp-hairline);
+}
+.ppFace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--pp-hairline) var(--r) var(--r) var(--pp-hairline);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.ppFace.is-back {
+  transform: rotateY(180deg);
+  border-radius: var(--r) var(--pp-hairline) var(--pp-hairline) var(--r);
+}
+
+/* ---------- Cover C: logo medallion ---------- */
+.ppCover {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  color: var(--foil);
+  background: radial-gradient(
+    120% 90% at 30% 20%,
+    var(--cloth),
+    var(--cloth-dark)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-surface) 7%, transparent),
+    inset -4px -4px 10px color-mix(in srgb, var(--pp-shade) 35%, transparent);
+}
+/* Certified cloth: fine weave and grain. */
+.ppCover.is-certified {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .12 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--color-surface) 3.5%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--pp-shade) 8%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(120% 90% at 30% 20%, var(--cloth), var(--cloth-dark));
+}
+/* Hinge groove near the spine. */
+.ppCover::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--w) * 0.065);
+  z-index: 2;
+  width: 3px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pp-shade) 40%, transparent),
+    color-mix(in srgb, var(--color-surface) 10%, transparent)
+  );
+}
+.ppCover.is-standard::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-pawsport-std-foil) 22%, transparent),
+    color-mix(in srgb, var(--color-surface) 50%, transparent)
+  );
+}
+.ppCoverBody {
+  position: absolute;
+  inset: 9% 9% 7%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.is-standard .ppCoverBody {
+  justify-content: center;
+  gap: calc(var(--w) * 0.07);
+}
+.ppBigWords,
+.ppStdTitle,
+.ppCertTitle,
+.ppIssuer,
+.ppCornerLogo {
+  text-shadow:
+    0 -1px 0 color-mix(in srgb, var(--pp-shade) 55%, transparent),
+    0 1px 0 color-mix(in srgb, var(--color-surface) 14%, transparent);
+}
+.ppCover.is-standard .ppStdTitle,
+.ppCover.is-standard .ppCornerLogo {
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--color-surface) 60%, transparent);
+}
+.ppBigWords {
+  display: grid;
+  font-family: var(--font-display);
+  font-size: calc(var(--w) * 0.104);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.ppCertTitle {
+  font-family: var(--font-display);
+  font-size: calc(var(--w) * 0.07);
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+.ppStdTitle {
+  font-family: var(--font-display);
+  font-size: calc(var(--w) * 0.074);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ppStdTitle span {
+  font-weight: 500;
+}
+.ppIssuer {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: calc(var(--w) * 0.03);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.ppCornerLogo {
+  position: absolute;
+  right: 7%;
+  bottom: 4.5%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: calc(var(--w) * 0.03);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.ppChip {
+  position: relative;
+  display: inline-block;
+  width: calc(var(--w) * 0.075);
+  height: calc(var(--w) * 0.05);
+  border: 1.5px solid currentColor;
+  border-radius: var(--pp-hairline);
+}
+.ppChip::after {
+  content: "";
+  position: absolute;
+  inset: 20% 31%;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+.ppPrints {
+  display: block;
+  fill: currentColor;
+}
+.ppMonoMark {
+  display: inline-block;
+  width: calc(var(--w) * 0.075);
+  aspect-ratio: 1000 / 850;
+  background: currentColor;
+  -webkit-mask: var(--pp-mark) center / contain no-repeat;
+  mask: var(--pp-mark) center / contain no-repeat;
+}
+.ppMedallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: conic-gradient(
+    from 210deg,
+    var(--color-brand-teal),
+    var(--color-brand-blue),
+    var(--color-brand-indigo),
+    var(--color-brand-violet),
+    var(--color-brand-magenta),
+    var(--color-brand-purple),
+    var(--color-brand-green),
+    var(--color-brand-teal)
+  );
+  box-shadow: 0 calc(var(--w) * 0.02) calc(var(--w) * 0.05)
+    color-mix(in srgb, var(--pp-shade) 40%, transparent);
+}
+.is-standard .ppMedallion {
+  background: linear-gradient(
+    145deg,
+    var(--color-pawsport-std-medallion-hi),
+    var(--color-pawsport-std-medallion-mid) 55%,
+    var(--color-pawsport-std-medallion-lo)
+  );
+}
+.ppMedallion::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(
+    circle at 38% 32%,
+    var(--cloth),
+    var(--cloth-dark)
+  );
+  box-shadow: inset 0 calc(var(--w) * 0.012) calc(var(--w) * 0.03)
+    color-mix(in srgb, var(--pp-shade) 55%, transparent);
+}
+.ppMedallion > * {
+  position: relative;
+  width: 68%;
+}
+.is-standard .ppMedallion > * {
+  width: 74%;
+  color: var(--foil);
+  filter: drop-shadow(
+      0 1px 0 color-mix(in srgb, var(--color-surface) 65%, transparent)
+    )
+    drop-shadow(
+      0 -1px 0
+        color-mix(in srgb, var(--color-pawsport-std-foil) 25%, transparent)
+    );
+}
+
+/* ---------- Pages ---------- */
+.ppPage,
+.ppIdentity {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-s3);
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--color-pawsport-paper),
+    var(--color-pawsport-paper-shade)
+  );
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--pp-t-sm);
+  line-height: 1.3;
+}
+.ppPage {
+  padding: 7% 8% 9%;
+}
+/* Gutter shading toward the spine. */
+.ppPage::after,
+.ppIdentity::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-ink) 12%, transparent),
+    transparent 11%
+  );
+}
+.is-back .ppPage::after,
+.is-back .ppIdentity::after {
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--color-ink) 12%, transparent),
+    transparent 11%
+  );
+}
+.ppPage > :not(.ppGuilloche, .ppWatermark) {
+  position: relative;
+  z-index: 1;
+}
+.ppGuilloche {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-action);
+  stroke-width: 0.55;
+  opacity: 0.14;
+}
+.ppWatermark {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 58%;
+  color: var(--page-ink);
+  opacity: 0.05;
+  transform: translate(-50%, -50%);
+}
+.ppWatermark .ppMonoMark {
+  width: 100%;
+}
+.ppPageHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pp-s2);
+  padding-bottom: var(--pp-s2);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.ppPageTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: var(--page-ink);
+  font-family: var(--font-display);
+  font-size: var(--pp-t-md);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ppPageTitle svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+.ppPageNo {
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.ppPageBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--pp-s3);
+  min-height: 0;
+}
+.ppFolio {
+  position: absolute !important;
+  right: 8%;
+  bottom: 3.5%;
+  color: var(--color-ink-muted);
+  font-family: var(--font-display);
+  font-size: var(--pp-t-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.is-back .ppFolio {
+  right: auto;
+  left: 8%;
+}
+/* Perforated PawsPort number down the outer edge. */
+.ppPerf {
+  position: absolute !important;
+  top: 50%;
+  right: calc(var(--w) * -0.13);
+  z-index: 0 !important;
+  color: transparent;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-pawsport-std-ink) 32%, transparent) 38%,
+      transparent 42%
+    )
+    0 0 / 2.6px 2.6px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  font-family: var(--font-display);
+  font-size: calc(var(--w) * 0.06);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  transform: translateY(-50%) rotate(90deg);
+  pointer-events: none;
+}
+.is-back .ppPerf {
+  right: auto;
+  left: calc(var(--w) * -0.13);
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+/* Fields */
+.ppFields {
+  display: grid;
+  gap: var(--pp-s2) var(--pp-s3);
+  margin: 0;
+}
+.ppFields.is-2 {
+  grid-template-columns: 1fr 1fr;
+}
+.ppFields.is-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ppF {
+  min-width: 0;
+}
+.ppF.is-wide {
+  grid-column: 1 / -1;
+}
+.ppF dt,
+.ppLabel {
+  margin: 0 0 0.15em;
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ppF dd {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--pp-t-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+.ppBlock {
+  display: grid;
+  gap: var(--pp-s1);
+}
+.ppList {
+  display: grid;
+  gap: 0.2em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+.ppList li {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ppText {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.ppNote {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+  line-height: 1.4;
+}
+.ppEmpty {
+  margin: 0;
+  padding: var(--pp-s2) var(--pp-s3);
+  border: 1px dashed color-mix(in srgb, var(--color-ink) 25%, transparent);
+  border-radius: var(--pp-s2);
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+  line-height: 1.4;
+}
+.ppPrivate {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0;
+  padding: var(--pp-s1) var(--pp-s2);
+  border-radius: var(--pp-s2);
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-size: var(--pp-t-xs);
+  font-weight: 700;
+}
+.ppPrivate svg,
+.ppLock svg,
+.ppTally svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+.ppTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pp-t-sm);
+}
+.ppTable th,
+.ppTable td {
+  padding: 0.3em 0;
+  border-bottom: 1px dashed
+    color-mix(in srgb, var(--color-ink) 20%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+.ppTable th {
+  width: 44%;
+  padding-right: 0.5em;
+  font-weight: 800;
+}
+.ppTable td {
+  font-variant-numeric: tabular-nums;
+}
+.ppDue {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0 0.45em;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-strong);
+  font-size: var(--pp-t-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ppDue.is-overdue {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-strong);
+}
+.ppGoods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1em;
+  margin: 0;
+}
+.ppGood {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-weight: 800;
+}
+.ppGood svg {
+  width: 1.05em;
+  height: 1.05em;
+  stroke-width: 3;
+}
+.ppGood.is-yes svg {
+  color: var(--color-success);
+}
+.ppGood.is-no svg {
+  color: var(--color-danger);
+}
+.ppCallout {
+  padding: var(--pp-s2) var(--pp-s3);
+  border-radius: var(--pp-s2);
+  background: var(--color-warning-bg);
+  color: var(--color-ink);
+}
+
+/* Identity data page (inside front cover) */
+.ppIdentity {
+  gap: var(--pp-s3);
+  padding: 8% 8% 5%;
+}
+.ppIdentity::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--w) * 0.018);
+  background: linear-gradient(90deg, var(--pp-brand));
+}
+.ppIdentity.is-standard::before {
+  background: linear-gradient(
+    90deg,
+    var(--color-pawsport-std-line),
+    var(--color-pawsport-std-cloth-dark)
+  );
+}
+.ppIdHead {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-s3);
+  padding-bottom: var(--pp-s2);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.ppIdHead p {
+  margin: 0;
+}
+.ppIdLogo {
+  width: calc(var(--w) * 0.13);
+  padding: calc(var(--w) * 0.014);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-inverse);
+}
+.ppIdPrints {
+  width: calc(var(--w) * 0.14);
+  color: var(--color-pawsport-std-ink);
+}
+.ppIdEdition {
+  color: var(--page-ink);
+  font-family: var(--font-display);
+  font-size: var(--pp-t-lg);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.ppIdIssuer {
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+  font-weight: 700;
+}
+.ppIdGrid {
+  display: grid;
+  grid-template-columns: 0.85fr 1fr;
+  gap: var(--pp-s3);
+  align-items: start;
+}
+.ppPetName {
+  font-family: var(--font-display);
+  font-size: var(--pp-t-xl);
+  font-weight: 800;
+  line-height: 1.05;
+}
+.ppPhoto,
+.ppPhotoEmpty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--pp-hairline);
+}
+.ppPhoto {
+  object-fit: cover;
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+.ppPhotoEmpty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.4em;
+  border: 2px dashed var(--color-pawsport-std-line);
+  background: var(--color-pawsport-std-tint);
+  color: var(--color-pawsport-std-tint-ink);
+  font-size: var(--pp-t-xs);
+  font-weight: 800;
+  text-align: center;
+}
+.ppPhotoEmpty svg {
+  width: 52%;
+  fill: var(--color-pawsport-std-line);
+}
+.ppMrz {
+  display: grid;
+  margin: auto 0 0;
+  padding-top: var(--pp-s2);
+  overflow: hidden;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
+  color: var(--color-ink-muted);
+  font-family: ui-monospace, monospace;
+  font-size: var(--pp-t-xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Journey */
+.ppJourney {
+  position: relative;
+  display: grid;
+  gap: var(--pp-s3);
+  margin: 0;
+  padding: 0 0 0 calc(var(--w) * 0.065);
+  list-style: none;
+}
+.ppJourney::before {
+  content: "";
+  position: absolute;
+  top: 0.4em;
+  bottom: 0.4em;
+  left: calc(var(--w) * 0.019);
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--color-brand-fill),
+    var(--color-action)
+  );
+}
+.ppPage.is-standard .ppJourney::before {
+  background: var(--color-pawsport-std-line);
+}
+.ppJourney li {
+  position: relative;
+}
+.ppJourney p {
+  margin: 0;
+}
+.ppJDot {
+  position: absolute;
+  top: 0.1em;
+  left: calc(var(--w) * -0.065);
+  display: grid;
+  place-items: center;
+  width: calc(var(--w) * 0.042);
+  height: calc(var(--w) * 0.042);
+  border: 2px solid var(--color-action);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-on-action);
+}
+.ppJourney li.is-verified .ppJDot,
+.ppJourney li.is-guardian .ppJDot {
+  background: var(--color-action);
+}
+.ppPage.is-standard .ppJDot {
+  border-color: var(--color-pawsport-std-ink);
+}
+.ppPage.is-standard li.is-guardian .ppJDot {
+  background: var(--color-pawsport-std-ink);
+}
+.ppJDot svg {
+  width: 70%;
+  height: 70%;
+}
+.ppJDate {
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ppJTitle {
+  font-family: var(--font-display);
+  font-size: var(--pp-t-md);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.ppJSource {
+  color: var(--color-ink-muted);
+  font-size: var(--pp-t-xs);
+}
+.ppLock {
+  display: flex;
+  gap: 0.5em;
+  margin: auto 0 0;
+  padding: var(--pp-s2) var(--pp-s3);
+  border-radius: var(--pp-s2);
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+  font-size: var(--pp-t-xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ppLock svg {
+  color: var(--color-link-inverse);
+}
+
+/* ---------- Stamps ---------- */
+.ppStampSlot {
+  display: grid;
+  place-items: center;
+  height: calc(var(--w) * 0.56);
+}
+.ppCertStamp {
+  display: block;
+  width: calc(var(--w) * 0.54);
+  aspect-ratio: 1;
+  color: var(--color-pawsport-stamp-certified);
+  transform: rotate(-9deg);
+}
+.ppCertStamp.is-revoked {
+  opacity: 0.35;
+}
+.ppCertStamp svg,
+.ppOffer svg,
+.ppEvent svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ppCsArc {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+.ppCsDate {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+.ppCsCode {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.ppCertRow {
+  display: grid;
+  grid-template-columns: 1fr calc(var(--w) * 0.24);
+  gap: var(--pp-s3);
+  align-items: center;
+}
+.ppQr {
+  display: block;
+  width: 100%;
+  padding: calc(var(--w) * 0.012);
+  border-radius: var(--pp-hairline);
+  background: var(--color-surface);
+  fill: var(--color-ink);
+  shape-rendering: crispEdges;
+}
+.ppOffers,
+.ppEvents {
+  display: grid;
+  justify-items: center;
+  gap: var(--pp-s3);
+}
+.ppOffer {
+  display: block;
+  width: 84%;
+  transform: rotate(var(--tilt, 0deg));
+}
+.ppOffer.is-claimed {
+  color: var(--color-pawsport-stamp-claimed);
+}
+.ppOffer.is-redeemed {
+  color: var(--color-pawsport-stamp-redeemed);
+}
+.ppOffer.is-expired,
+.ppOffer.is-other {
+  color: var(--color-ink-muted);
+}
+.ppOffer text,
+.ppEvent text {
+  fill: currentColor;
+  font-family: var(--font-display);
+}
+.ppOsName {
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.ppOsBenefit {
+  font-weight: 700;
+}
+.ppOsLine {
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+.ppOsCode {
+  font-weight: 800;
+  letter-spacing: 2.4px;
+}
+.ppOsTiny {
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+.ppOsRedeemed {
+  color: var(--color-pawsport-stamp-void);
+}
+.ppOsRedeemed text {
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+.ppEvent {
+  display: block;
+  width: 96%;
+  color: var(--color-pawsport-stamp-certified);
+  transform: rotate(var(--tilt, 0deg));
+}
+.ppEvent.is-past {
+  color: var(--color-pawsport-stamp-claimed);
+}
+.ppEvShape {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.ppEvPerf {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.ppEvTiny {
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.ppEvTitle {
+  font-weight: 800;
+}
+.ppEvLine {
+  font-weight: 700;
+}
+.ppEvMark rect {
+  fill: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.ppEvMarkTop {
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.ppEvMarkDate {
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.ppStampLink {
+  display: block;
+  width: 100%;
+  border-radius: var(--pp-s3);
+  color: inherit;
+  text-decoration: none;
+}
+.ppStampLink .ppOffer,
+.ppStampLink .ppEvent {
+  margin-inline: auto;
+  transition: transform var(--duration-base) ease;
+}
+.ppStampLink:hover .ppOffer,
+.ppStampLink:hover .ppEvent {
+  transform: rotate(var(--tilt, 0deg)) scale(1.03);
+}
+.ppTally {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: var(--color-pawsport-stamp-redeemed);
+  font-size: var(--pp-t-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ppMore {
+  display: grid;
+  place-items: center;
+  gap: var(--pp-s3);
+  margin-top: 18%;
+  padding: 12% 8%;
+  border: 2px dashed color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: var(--pp-s3);
+  text-align: center;
+}
+.ppMore p {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+.ppMorePlus {
+  display: grid;
+  place-items: center;
+  width: calc(var(--w) * 0.12);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: var(--color-pawsport-cert-tint);
+  color: var(--color-pawsport-stamp-certified);
+}
+.ppMorePlus svg {
+  width: 55%;
+  height: 55%;
+}
+.ppPage.is-notes .ppPageBody {
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 calc(var(--w) * 0.07 - 1px),
+    color-mix(in srgb, var(--color-ink) 14%, transparent)
+      calc(var(--w) * 0.07 - 1px) calc(var(--w) * 0.07)
+  );
+}
+
+/* The Stamp press: the one authored moment, when its spread opens. */
+.ppStage.is-pressing .ppStampSlot .ppCertStamp {
+  animation: ppPress 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both;
+}
+@keyframes ppPress {
+  0% {
+    opacity: 0;
+    transform: translateY(-16%) rotate(-32deg) scale(1.8);
+    filter: blur(3px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-9deg) scale(1);
+  }
+}
+
+/* ---------- Phones: both pages fit; tap a page to read it full width ---------- */
+.ppZoom {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--color-surface-inverse) 85%, transparent);
+  animation: ppFade var(--duration-base) ease-out both;
+}
+.ppStage.ppZoomBox {
+  --w: min(calc(100vw - 32px), calc((100dvh - 110px) / 1.42), 440px);
+  width: var(--w);
+  height: calc(var(--w) * 1.42);
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--pp-shade) 50%, transparent);
+  perspective: none;
+}
+.ppZoomBox > .ppFace {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  backface-visibility: visible;
+}
+.ppZoomClose {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ppZoomClose svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+@keyframes ppFade {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 639px) {
+  .ppStage {
+    --w: min(calc(50vw - 20px), 220px);
+  }
+  .ppViewport {
+    overflow: clip;
+    overflow-clip-margin: 12px;
+  }
+  .ppBook {
+    transform: translateX(-50%) rotateX(20deg) rotateY(-20deg) rotateZ(3deg);
+  }
+  .is-open > .ppBook {
+    transform: translateX(0) rotateX(8deg);
+  }
+  .ppStage.is-open .ppFace {
+    cursor: zoom-in;
+  }
+  .ppEnlarges {
+    display: flex;
+  }
+  .ppScreenHead h1 {
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+  }
+}
+
+/* ---------- Reduced motion: no turning, no press ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pp *,
+  .pp *::before,
+  .pp *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+}
