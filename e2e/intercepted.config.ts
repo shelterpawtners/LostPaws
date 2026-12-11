@@ -34,6 +34,7 @@ export default defineConfig({
     "directory-phase-a.spec.ts",
     "marketplace-premium.spec.ts",
     "royal-oak-locals.spec.ts",
+    "dashboard-focus-sweep.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
