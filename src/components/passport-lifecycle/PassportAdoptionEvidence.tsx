@@ -12,6 +12,7 @@ import {
   type PassportLifecycle,
 } from "../../lib/passport-lifecycle";
 import { ActionFeedback, useLifecycleAction } from "./LifecycleForms";
+import { ShelterPicker } from "../ShelterPicker";
 
 export function PassportAdoptionEvidence({
   petId,
@@ -32,6 +33,7 @@ export function PassportAdoptionEvidence({
   const [file, setFile] = useState<File | null>(null);
   const uploaded = useRef<{ file: File; path: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const shelterInput = useRef<HTMLInputElement>(null);
   const pending = data.evidence.find(
     (review) => review.review_status === "pending",
   );
@@ -120,8 +122,21 @@ export function PassportAdoptionEvidence({
               });
             }}
           >
+            <ShelterPicker
+              describeFill={false}
+              onPick={(contact) => {
+                if (shelterInput.current)
+                  shelterInput.current.value = contact.name;
+              }}
+            />
             <Field label="Shelter or rescue name">
-              <input name="shelter" required maxLength={200} />
+              <input
+                ref={shelterInput}
+                name="shelter"
+                required
+                maxLength={200}
+                autoComplete="organization"
+              />
             </Field>
             <Field label="Evidence type">
               <select name="kind" required defaultValue="">

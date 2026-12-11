@@ -27,7 +27,11 @@ export function StoreProductDetail() {
   const [product, setProduct] = useState<StoreProduct | null | undefined>(
     undefined,
   );
-  const [requester, setRequester] = useState({ name: "", email: "" });
+  const [requester, setRequester] = useState({
+    name: "",
+    email: "",
+    phone: "",
+  });
   const [requestStatus, setRequestStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,7 +71,7 @@ export function StoreProductDetail() {
       if (cancelled || error || !data.user) return;
       const { data: profile } = await client
         .from("profiles")
-        .select("full_name")
+        .select("full_name,phone")
         .eq("id", data.user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -79,6 +83,7 @@ export function StoreProductDetail() {
       setRequester((current) => ({
         name: current.name || profileName || accountName,
         email: current.email || data.user.email || "",
+        phone: current.phone || profile?.phone?.trim() || "",
       }));
     });
 
@@ -128,7 +133,7 @@ export function StoreProductDetail() {
       p_product_id: requestProduct.id,
       p_requester_name: requester.name,
       p_requester_email: requester.email,
-      p_requester_phone: form.get("phone") || null,
+      p_requester_phone: requester.phone.trim() || null,
       p_requested_size:
         requestProduct.category === "apparel" ? form.get("size") || null : null,
       p_quantity: Number(form.get("quantity") || 1),
@@ -232,7 +237,18 @@ export function StoreProductDetail() {
                   </label>
                   <label>
                     Phone (optional)
-                    <input name="phone" type="tel" />
+                    <input
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      value={requester.phone}
+                      onChange={(event) =>
+                        setRequester((current) => ({
+                          ...current,
+                          phone: event.target.value,
+                        }))
+                      }
+                    />
                   </label>
                   <label>
                     Quantity

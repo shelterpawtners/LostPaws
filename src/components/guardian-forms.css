@@ -466,3 +466,87 @@
 .guardianProfileCard + .guardianProfileCard {
   margin-block-start: calc(4 * var(--spacing));
 }
+
+/* Shelter search (ShelterPicker): a search box over the listed shelters and
+   rescues, with each match as one large tappable row. */
+.gfShelterSearch {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.gfShelterSearch .sp-field__control {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-base);
+  box-sizing: border-box;
+}
+
+.gfShelterStatus:empty {
+  display: none;
+}
+
+.gfShelterMatches {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gfShelterMatch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gfShelterMatch:hover {
+  border-color: var(--color-border-strong);
+}
+
+.gfShelterMatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.gfShelterMatch:disabled {
+  cursor: progress;
+}
+
+.gfShelterMatch svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-ink-muted);
+}
+
+.gfShelterMatch > span {
+  display: grid;
+  gap: 2px;
+}
+
+.gfShelterMatchName {
+  font-weight: 700;
+}
+
+.gfShelterMatchMeta {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
