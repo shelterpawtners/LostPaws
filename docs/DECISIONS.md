@@ -623,6 +623,13 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Consequence:** No implied permission change, financial activation, or verified amount without evidence. OD-004 and OD-007 remain gated. Fifth People category delegated to Claude; the updated prototype shows Local Services & Activities, with data mapping pending. Pet photo visibility (owner decision, 2026-12-03): the single profile photo is public; the gallery and other photos stay private unless the Guardian turns on sharing for vets, partners or the general public. Reuse and marketing rights are not granted by viewing; access design and legal upload terms are still required.
 - **Evidence:** [Design approval](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371360837) and [owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
 
+### D-050 — Autopatch: small owner-approved fixes outside a full release
+
+- **Status:** Owner-approved 2026-12-10 ([#524](https://github.com/shelterpawtners/LostPaws/issues/524))
+- **Decision:** A live, high-risk defect may be fixed on `main` without a full release package. Claude or another owning agent finds, fixes, tests and queues the patch within the limits in Agent Operations ("Autopatch"), then asks the owner for one short yes for that patch and deploys right after it. The rule never stands in for that yes: each autopatch needs the owner's own approval for that one fix. The `autopatch-off` label on #311 turns it off.
+- **Reason:** The owner asked for a faster path for small fixes to high-risk problems after the R5.1 logout defect, instead of waiting for the next release.
+- **Consequence:** Small frontend fixes reach production in one step with evidence and an undo path. Release acceptance (`ACCEPTED_CODE_SHA`) and every other owner gate are unchanged. The first autopatch is #524.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.

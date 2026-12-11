@@ -113,6 +113,36 @@ the owner is no longer the relay between agents ([D-046](../DECISIONS.md)).
   Codex cloud review, not a coding run. Write "Codex" without the at-sign
   unless a review is wanted.
 
+## Autopatch
+
+The owner allows small fixes to live, high-risk defects to reach `main`
+without a full release package ([D-050](../DECISIONS.md)). An autopatch
+still needs the owner's own yes for that one patch; this section never
+pre-approves a production change.
+
+- **What qualifies:** a defect on production that breaks security, privacy or
+  a core flow, shown by evidence (a failing hosted check, logs or a
+  reproduction).
+- **Size:** about 100 lines of app code or less, plus tests.
+- **Off limits:** migrations or anything under `supabase/**`, Edge Functions,
+  RLS or permissions, secrets, environment settings, DNS, paid services,
+  production data writes, money movement, and legal, partnership or claims
+  copy. Those keep their normal owner gates.
+- **Proof:** a test that fails without the fix, and all required checks green.
+- **Path:** an Issue labeled `autopatch` with the defect, evidence and the
+  owner's approval; a short-lived branch from `main`; a PR to `main` labeled
+  `autopatch`; the same fix also lands on `integration`.
+- **Owner yes:** the agent brings the patch ready, with the evidence and how
+  to undo it, and asks for one short yes. It merges into `main` right after
+  that yes, and only for that patch.
+- **After deploy:** run the hosted smoke check against production. If anything
+  is worse, revert the merge and tell the owner.
+- **Record:** post the result, the merged SHA and the undo step on the Issue.
+- **Off switch:** check before each autopatch that #311 does not carry the
+  label `autopatch-off`.
+- **Release state:** an autopatch does not change `ACCEPTED_CODE_SHA` or the
+  release status; acceptance stays with the owner.
+
 ## Decision boundaries
 
 ### GREEN — decide and continue
