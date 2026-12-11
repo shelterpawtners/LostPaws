@@ -1,9 +1,9 @@
 import { PawsPortClaims } from "./PawsPortClaims";
-import { Badge, Button, Field, PageHeader } from "../design/ui";
+import { Badge, Button, buttonClass, Field, PageHeader } from "../design/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
-import { ShieldCheck } from "lucide-react";
+import { BookOpen, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
 import { GuardianAdoptionVerification } from "./GuardianAdoptionVerification";
@@ -333,6 +333,14 @@ export function GuardianPetPassport({
               </p>
               <p>
                 <ShieldCheck aria-hidden="true" /> Private to active Guardians
+              </p>
+              <p>
+                <Link
+                  className={buttonClass({ variant: "secondary" })}
+                  to={`/pets/${pet.id}/pawsport`}
+                >
+                  <BookOpen aria-hidden="true" /> Open {pet.name}’s PawsPort
+                </Link>
               </p>
             </div>
             {primaryPhoto && (
