@@ -2,6 +2,15 @@
 
 One entry per research batch. Newest first.
 
+## 2026-12-10 · D3 Michigan events, fundraisers and news · issue #513
+
+- **Blocker:** this session's network policy refused every organization host (michiganhumane.org, metrodetroitanimals.org, friendsofdacc.org, humanesocietyofmacomb.org, hshv.org, runsignup.com, bissellpetfoundation.org and others), both by direct fetch and through the fetch tool. No first-party page was opened in D3.
+- Method used instead: web search only. Every new row is `status=unverified`, `checked_on` blank, and its note starts with `UNVERIFIED`. `source_url` is the page the search index cited, not a page read. Weekdays of all dates were checked and match the published day.
+- Rows: events 2 -> 20 (18 new: 10 Metro Detroit, 8 elsewhere in Michigan; 10 adoption, 8 fundraiser; 0 clinic days found). News 0 -> 11 (2026 items on 6 listed orgs; 9 blog candidates). `blog-ideas.md` added (5 ideas).
+- Fixed: the D1 TAILGATE row pointed to `mi-wayne-the-michigan-humane-society`, which does not exist; now `mi-wayne-the-michigan-humane-society-detroit`.
+- Organizers not in `organizations.csv` (candidates for the org owner, not added here): Friends of Detroit Animal Care & Control, Humane Society of Monroe County, Copper Country Humane Society, New Hope Pet Rescue, J & J Furry Friend Foundation.
+- Gaps: target was about 80 events; most 2027 calendars are not yet published (orgs post 2 to 3 months ahead), and no low-cost clinic dates for Dec 2026 to 2027 surfaced. Next: re-run with network access, open each `source_url`, set `checked_on` and `status=upcoming|past`, then sweep org calendars again in late January 2027.
+
 ## 2026-12-10 · seed
 
 - Copied the five high/medium rows from docs/data/SHELTER-PRELOAD-ROYAL-OAK.md (checked 2026-12-09). Low-confidence Animal House row and Michigan Humane left out pending the CB15 owner review.
