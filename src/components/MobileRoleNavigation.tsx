@@ -1,9 +1,10 @@
-import { PawPrint, ScanLine, Store, Tag, UserRound } from "lucide-react";
+import { PawPrint, ScanLine, Store, Tag, UserRound, Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const guardianLinks = [
   { label: "My pets", to: "/dashboard#guardian-pets", icon: PawPrint },
   { label: "Marketplace", to: "/marketplace", icon: Store },
+  { label: "Community", to: "/events", icon: Users },
   { label: "Account", to: "/dashboard", icon: UserRound },
 ];
 

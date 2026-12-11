@@ -74,11 +74,14 @@ test("Directory is in the primary navigation on mobile and desktop", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Open menu" }).click();
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  // #551: Directory sits in the Community menu.
+  await nav.getByText("Community", { exact: true }).click();
   await nav.getByRole("link", { name: "Directory", exact: true }).click();
   await expect(page).toHaveURL(/\/directory$/);
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
+  await nav.getByText("Community", { exact: true }).click();
   await nav.getByRole("link", { name: "Directory", exact: true }).click();
   await expect(page).toHaveURL(/\/directory$/);
 });
