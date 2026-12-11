@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 /** One row of `public_directory_listings`. `organization_type_code` is not in
  * that read yet (PD-1 adds it). When it is present the page uses it as is;
  * until then `resolveListingKinds` asks `public_directory_listing` once per
- * row. Delete the bridge when PD-1 lands (#513). */
+ * row. Delete the bridge when PD-1 (issue 513) lands. */
 export type DirectoryListingRow =
   Database["public"]["Functions"]["public_directory_listings"]["Returns"][number] & {
     organization_type_code?: string | null;
