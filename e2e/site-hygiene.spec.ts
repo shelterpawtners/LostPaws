@@ -42,6 +42,12 @@ const routes = [
   "/press",
   "/accessibility",
   "/contact",
+  // Persona landings for audiences without a signup type (#494).
+  "/participate/veterinary-practices",
+  "/participate/retailers-and-sponsors",
+  "/participate/technology-providers",
+  "/participate/animal-welfare-networks",
+  "/participate/volunteers-and-community",
 ];
 const responsiveWidths = [375, 390, 414, 768, 1280];
 

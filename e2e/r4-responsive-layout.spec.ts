@@ -605,6 +605,60 @@ for (const journey of signupJourneys) {
   });
 }
 
+const resourceLandings = [
+  {
+    slug: "veterinary-practices",
+    cta: "Contact ShelterPawtners support",
+    to: "/support",
+  },
+  {
+    slug: "retailers-and-sponsors",
+    cta: "Contact ShelterPawtners support",
+    to: "/support",
+  },
+  {
+    slug: "technology-providers",
+    cta: "Contact ShelterPawtners support",
+    to: "/support",
+  },
+  {
+    slug: "animal-welfare-networks",
+    cta: "Contact ShelterPawtners support",
+    to: "/support",
+  },
+  {
+    slug: "volunteers-and-community",
+    cta: "Explore adoption resources",
+    to: "/learn",
+  },
+];
+
+for (const landing of resourceLandings) {
+  test(`${landing.slug} landing has the full value-first template`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await blockEverythingElse(page);
+    await page.goto(`/participate/${landing.slug}`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(main.locator("img.plPhoto")).toBeVisible();
+    await expect(main.locator(".plPlate")).toBeVisible();
+    await expect(main.locator(".plBenefitList li")).toHaveCount(4);
+    await expect(main.locator(".plSteps li")).toHaveCount(3);
+    await expect(main.locator(".plFaqList details").first()).toBeVisible();
+    // The example must always be labelled so it is never read as a result.
+    await expect(main.locator("figcaption")).toContainText(/^Example only/);
+    const cta = main
+      .getByRole("link", { name: landing.cta, exact: true })
+      .first();
+    await expect(cta).toHaveAttribute("href", landing.to);
+    expect(blocked).toEqual([]);
+  });
+}
+
 test("Unknown participation routes show the not-found page", async ({
   page,
 }) => {
