@@ -110,7 +110,27 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       detail.getByRole("heading", { name: `Claim ${shelter.display_name}` }),
     ).toBeFocused();
 
+    await expect(detail.getByText(/Guardian account/)).toHaveCount(0);
+    const signUp = await detail
+      .getByRole("link", { name: "Create a free shelter account" })
+      .getAttribute("href");
+    const signUpUrl = new URL(signUp!, "http://localhost");
+    expect(signUpUrl.pathname).toBe("/register");
+    expect(signUpUrl.searchParams.get("type")).toBe("shelter");
+    expect(signUpUrl.searchParams.get("next")).toBe(
+      `${detailPath}&claim=${listingId}`,
+    );
     if (width === 390) {
+      await detail
+        .getByRole("link", { name: "Create a free shelter account" })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Create your free account" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("you’ll come back to the listing to finish your claim"),
+      ).toBeVisible();
+      await page.goBack();
       await detail.getByRole("link", { name: "Sign in to claim" }).click();
       await page
         .getByLabel("Email address", { exact: true })
@@ -162,6 +182,122 @@ test("a pending public listing offers correction and a hidden listing is not fou
   ).toBeVisible();
   expect(blocked).toEqual([]);
 });
+
+for (const width of [360, 1280]) {
+  test(`a listing shows how to adopt, ways to help and where to follow at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockBackend(page, async (route, routePath) => {
+      if (routePath.endsWith("/public_directory_listing")) {
+        await json(route, [shelter]);
+      } else if (routePath.endsWith("/public_directory_listing_profile")) {
+        expect(route.request().postDataJSON()).toEqual({
+          p_listing_id: listingId,
+        });
+        const adopt = {
+          source_url: "https://shelter.example.invalid/adopt",
+          checked_at: "2026-12-11T00:00:00Z",
+        };
+        const about = {
+          source_url: "https://shelter.example.invalid/about",
+          checked_at: "2026-12-10T00:00:00Z",
+        };
+        await json(route, [
+          {
+            ...adopt,
+            section_code: "adopt",
+            item_kind: "hours",
+            text_value: "Tue to Sat, 10 AM to 4 PM",
+            url: null,
+            sort_order: 1,
+          },
+          {
+            ...adopt,
+            section_code: "adopt",
+            item_kind: "fee",
+            text_value: "Cats $57.50, dogs $144",
+            url: null,
+            sort_order: 2,
+          },
+          {
+            ...adopt,
+            section_code: "adopt",
+            item_kind: "apply",
+            text_value: null,
+            url: "https://shelter.example.invalid/apply",
+            sort_order: 3,
+          },
+          {
+            ...about,
+            section_code: "help",
+            item_kind: "donate",
+            text_value: null,
+            url: "https://shelter.example.invalid/donate",
+            sort_order: 1,
+          },
+          {
+            ...about,
+            section_code: "help",
+            item_kind: "business",
+            text_value: "Email the shelter about donating or volunteering.",
+            url: null,
+            sort_order: 2,
+          },
+          {
+            ...about,
+            section_code: "follow",
+            item_kind: "facebook",
+            text_value: null,
+            url: "https://www.facebook.com/fern",
+            sort_order: 1,
+          },
+          {
+            ...about,
+            section_code: "follow",
+            item_kind: "facebook",
+            text_value: null,
+            url: "http://insecure.example.invalid",
+            sort_order: 2,
+          },
+        ]);
+      } else {
+        return false;
+      }
+      return true;
+    });
+    await page.goto(detailPath);
+    const adopt = page.getByRole("region", { name: "How to adopt" });
+    await expect(adopt).toContainText("Hours");
+    await expect(adopt).toContainText("Tue to Sat, 10 AM to 4 PM");
+    await expect(adopt).toContainText("Cats $57.50, dogs $144");
+    await expect(
+      adopt.getByRole("link", { name: "Apply to adopt" }),
+    ).toHaveAttribute("href", "https://shelter.example.invalid/apply");
+    await expect(adopt).toContainText("checked December 11, 2026");
+    await expect(adopt.getByRole("link", { name: "Source" })).toHaveAttribute(
+      "href",
+      "https://shelter.example.invalid/adopt",
+    );
+    const help = page.getByRole("region", { name: "Ways to help" });
+    await expect(help.getByRole("link", { name: "Donate" })).toBeVisible();
+    await expect(help).toContainText("For local businesses");
+    const follow = page.getByRole("region", { name: "Follow along" });
+    await expect(follow.getByRole("link", { name: "Facebook" })).toHaveCount(1);
+    await expect(page.locator(".dirListingDetail")).not.toContainText(
+      /\b(partner|member|joined|participating|certified|verified|approved|endorsed)\b/i,
+    );
+    const results = await new AxeBuilder({ page })
+      .include(".dirListingProfile")
+      .analyze();
+    expect(results.violations).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+    expect(blocked).toEqual([]);
+  });
+}
 
 test("only an active manager sees the claimed listing's management link", async ({
   page,
@@ -594,3 +730,171 @@ for (const scenario of [
     expect(blocked).toEqual([]);
   });
 }
+
+test("a signed-out shelter claims with a work email link", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const checked: string[] = [];
+  let otp: { url: URL; body: Record<string, unknown> } | undefined;
+  await mockBackend(
+    page,
+    async (route, routePath, method) => {
+      switch (routePath) {
+        case "/rest/v1/rpc/public_directory_listing":
+          await json(route, [shelter]);
+          return true;
+        case "/rest/v1/rpc/claim_email_eligibility": {
+          const body = route.request().postDataJSON();
+          expect(body.p_listing_id).toBe(listingId);
+          checked.push(body.p_email);
+          await json(
+            route,
+            body.p_email.endsWith("@shelter.example.invalid")
+              ? "eligible"
+              : "no_match",
+          );
+          return true;
+        }
+        case "/auth/v1/otp":
+          expect(method).toBe("POST");
+          otp = {
+            url: new URL(route.request().url()),
+            body: route.request().postDataJSON(),
+          };
+          await json(route, {});
+          return true;
+        default:
+          return false;
+      }
+    },
+    { mockPasswordSignIn: true },
+  );
+  await page.goto(`${detailPath}&claim=${listingId}`);
+  const detail = page.locator(".dirListingDetail");
+  await expect(
+    detail.getByRole("heading", { name: `Claim ${shelter.display_name}` }),
+  ).toBeVisible();
+  await expect(detail.getByText(/Guardian account/)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await detail.getByLabel("Your name").fill("Sam Rivera");
+  await detail
+    .getByLabel("Your role at the organization")
+    .fill("Shelter director");
+  await detail.getByLabel("Work email").fill("sam.rivera@gmail.com");
+  await detail.getByRole("button", { name: "Email me a claim link" }).click();
+  await expect(detail.getByRole("alert")).toContainText(
+    "That email doesn’t match this listing.",
+  );
+  expect(otp).toBeUndefined();
+
+  await detail
+    .getByLabel("Work email")
+    .fill("Director@Shelter.example.invalid");
+  await detail.getByRole("button", { name: "Email me a claim link" }).click();
+  await expect(
+    detail.getByText(
+      "Check director@shelter.example.invalid for a link from ShelterPawtners. Open it within 30 minutes",
+    ),
+  ).toBeFocused();
+  expect(checked).toEqual([
+    "sam.rivera@gmail.com",
+    "director@shelter.example.invalid",
+  ]);
+  expect(otp?.body).toMatchObject({
+    email: "director@shelter.example.invalid",
+    create_user: true,
+    data: { full_name: "Sam Rivera", onboarding_type: "shelter" },
+  });
+  const back = new URL(otp!.url.searchParams.get("redirect_to")!);
+  expect(back.pathname).toBe("/directory");
+  expect(back.searchParams.get("claim")).toBe(listingId);
+  expect(back.searchParams.get("listing")).toBe(listingId);
+  expect(back.searchParams.get("finish")).toBe("email");
+  expect(back.searchParams.get("role")).toBe("Shelter director");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("claim-link-sent.png"),
+    fullPage: true,
+  });
+  expect(blocked).toEqual([]);
+});
+
+test("opening the claim link finishes the claim for review", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let finished = 0;
+  await mockBackend(page, async (route, routePath) => {
+    switch (routePath) {
+      case "/rest/v1/rpc/public_directory_listing":
+        await json(route, [shelter]);
+        return true;
+      case "/rest/v1/organization_access_requests":
+        await json(route, []);
+        return true;
+      case "/rest/v1/rpc/claim_listing_with_verified_email":
+        finished++;
+        expect(route.request().postDataJSON()).toEqual({
+          p_listing_id: listingId,
+          p_role_title: "Shelter director",
+        });
+        await json(route, [
+          {
+            request_id: requestId,
+            request_status: "pending",
+            verification_state: "verified",
+            changed: true,
+          },
+        ]);
+        return true;
+      case "/rest/v1/rpc/claim_verification_status":
+        await json(route, [
+          {
+            verification_id: "20000000-0000-4000-8000-000000000012",
+            state: "verified",
+            channel: "email",
+            destination_display: "d***@shelter.example.invalid",
+            expires_at: null,
+            attempts_left: 5,
+            sends_left: null,
+            resend_after: null,
+            reasons: ["organization_type"],
+            reason_messages: [
+              "Shelters and rescues are confirmed by our team after email verification.",
+            ],
+            request_status: "pending",
+          },
+        ]);
+        return true;
+      default:
+        return false;
+    }
+  });
+  await page.goto(
+    `${detailPath}&claim=${listingId}&finish=email&role=Shelter+director`,
+  );
+  const detail = page.locator(".dirListingDetail");
+  await expect(
+    detail.getByText(
+      "Email verified. Your claim is waiting for our team’s review.",
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`${detailPath}&claim=${listingId}`);
+  await expect(detail).toContainText(
+    "Email verified. An administrator will review your claim.",
+  );
+  await expect(
+    detail.getByRole("button", { name: "Withdraw claim" }),
+  ).toBeVisible();
+  expect(finished).toBe(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("claim-link-finished.png"),
+    fullPage: true,
+  });
+  expect(blocked).toEqual([]);
+});

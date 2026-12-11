@@ -183,3 +183,36 @@
     --duration-slow: 0ms;
   }
 }
+
+/*
+ * PawsPort book (#558 P2, approved round 4 design, #398 comment 7622504858).
+ * The Pet PawsPort is plain lavender-grey cloth with dark blind-debossed ink;
+ * the Shelter Certified PawsPort is navy cloth with pale foil. Stamp inks are
+ * darkened for legibility on page paper. Text pairs: contrast-pairs.json.
+ */
+:root {
+  --color-pawsport-paper: #fbfaff;
+  --color-pawsport-paper-shade: #f2effa;
+  --color-pawsport-page-edge: #fdfdfe;
+  --color-pawsport-page-line: #d5d9e4;
+  --color-pawsport-std-cloth: #d6d2e6;
+  --color-pawsport-std-cloth-dark: #aaa5c4;
+  --color-pawsport-std-foil: #2e2a45; /* debossed ink on std cloth */
+  --color-pawsport-std-ink: #4d4866; /* std page titles on paper */
+  --color-pawsport-std-line: #b9b4d0;
+  --color-pawsport-std-tint: #edebf4;
+  --color-pawsport-std-tint-ink: #34304a;
+  --color-pawsport-std-medallion-hi: #f6f5fa;
+  --color-pawsport-std-medallion-mid: #9f9ab8;
+  --color-pawsport-std-medallion-lo: #e6e3ef;
+  --color-pawsport-cert-cloth: #172a57;
+  --color-pawsport-cert-cloth-dark: #08132e;
+  --color-pawsport-cert-foil: #f3f0ff; /* pale foil on navy cloth */
+  --color-pawsport-cert-ink: #4d1f8c; /* certified page titles on paper */
+  --color-pawsport-cert-tint: #efe8fb;
+  --color-pawsport-cert-tint-ink: #3d1c70;
+  --color-pawsport-stamp-certified: #4a1d8c;
+  --color-pawsport-stamp-claimed: #3d4864;
+  --color-pawsport-stamp-redeemed: #065446;
+  --color-pawsport-stamp-void: #a3221b;
+}

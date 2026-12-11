@@ -143,6 +143,12 @@ export async function mockBackend(
       return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/public_community_programs")
       return json(route, []);
+    // A listing page reads its adopt, help and follow sections (LP-1).
+    if (
+      method === "POST" &&
+      path === "/rest/v1/rpc/public_directory_listing_profile"
+    )
+      return json(route, []);
     if (method === "GET" && emptyReads.has(path)) return json(route, []);
     blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
     return route.abort("blockedbyclient");

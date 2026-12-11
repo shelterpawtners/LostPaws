@@ -126,6 +126,15 @@ const ShelterReportCardPage = lazyPage(() =>
 const ShelterCardPage = lazyPage(() =>
   import("./components/future/ShelterCardPage").then((m) => m.ShelterCardPage),
 );
+const PawsPortPage = lazyPage(() =>
+  import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
+);
+const ClaimPage = lazyPage(() =>
+  import("./components/pawsport/ClaimPage").then((m) => m.ClaimPage),
+);
+const VerifyPage = lazyPage(() =>
+  import("./components/pawsport/VerifyPage").then((m) => m.VerifyPage),
+);
 const HowItWorksPage = lazyPage(() =>
   import("./components/future/HowItWorksPage").then((m) => m.HowItWorksPage),
 );
@@ -758,6 +767,17 @@ function Register() {
   );
 }
 function Signup({ c }: { c: (typeof choices)[number] }) {
+  // A claim on a listed shelter or business sends people here with `next`:
+  // after they confirm their email they go back to that claim, not to a new
+  // organization's setup (which would duplicate the listing).
+  const requestedNext = new URLSearchParams(useLocation().search).get("next");
+  const claimReturn =
+    requestedNext &&
+    requestedNext.startsWith("/directory?") &&
+    signInReturnPath(requestedNext) === requestedNext
+      ? requestedNext
+      : null;
+  const afterSignup = claimReturn ?? `/onboarding/${c.kind}`;
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
@@ -779,13 +799,18 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       email: String(fd.get("email")),
       password: String(fd.get("password")),
       options: {
-        emailRedirectTo: `${location.origin}/onboarding/${c.kind}`,
+        emailRedirectTo: `${location.origin}${afterSignup}`,
         data: { full_name: fd.get("name"), onboarding_type: c.kind },
       },
     });
     if (error) return fail(error.message);
-    if (data.session) navigate(`/onboarding/${c.kind}`);
-    else setStatus("Check your email to confirm your account, then sign in.");
+    if (data.session) navigate(afterSignup);
+    else
+      setStatus(
+        claimReturn
+          ? "Check your email to confirm your account. The link brings you back to finish your claim."
+          : "Check your email to confirm your account, then sign in.",
+      );
   }
   async function google() {
     setStatusIsError(false);
@@ -864,6 +889,12 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           <ArrowLeft aria-hidden="true" /> Choose another account type
         </Link>
         <h2>Create your free account</h2>
+        {claimReturn && (
+          <p>
+            After you confirm your email, you’ll come back to the listing to
+            finish your claim.
+          </p>
+        )}
         <Field label="Full name">
           <input name="name" required autoComplete="name" enterKeyHint="next" />
         </Field>
@@ -1638,6 +1669,19 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
   const [guardianPhoto, setGuardianPhoto] = useState<File | null>(null);
   const [guardianPhotoPreview, setGuardianPhotoPreview] = useState("");
   const [guardianSubmissionId] = useState(() => crypto.randomUUID());
+  // An organization's contact email starts as the signed-in account's email.
+  const [contactEmail, setContactEmail] = useState("");
+  useEffect(() => {
+    if (k === "guardian" || !db) return;
+    let cancelled = false;
+    void db.auth.getSession().then(({ data }) => {
+      const email = data.session?.user.email;
+      if (!cancelled && email) setContactEmail((current) => current || email);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [k]);
   useEffect(() => {
     if (!guardianPhotoPreview) return;
     return () => URL.revokeObjectURL(guardianPhotoPreview);
@@ -1758,7 +1802,12 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
               </label>
               <label>
                 {k === "guardian" ? "Species" : "Organization type"}
-                <select name="species" required>
+                {/* An organization page offers one type, so it starts chosen. */}
+                <select
+                  name="species"
+                  required
+                  defaultValue={k === "guardian" ? "" : k}
+                >
                   <option value="">Select one</option>
                   <option
                     value={
@@ -1791,7 +1840,13 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
                 <>
                   <label>
                     Contact email
-                    <input name="email" type="email" />
+                    <input
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={contactEmail}
+                      onChange={(event) => setContactEmail(event.target.value)}
+                    />
                   </label>
                   <label>
                     Instagram profile
@@ -2997,6 +3052,34 @@ function App() {
           element={
             <Protected>
               <GuardianPetDetail />
+            </Protected>
+          }
+        />
+        <Route
+          path="/verify/:code"
+          element={
+            <Page>
+              <VerifyPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/pets/:petId/pawsport"
+          element={
+            <Protected>
+              <Page>
+                <PawsPortPage />
+              </Page>
+            </Protected>
+          }
+        />
+        <Route
+          path="/pets/:petId/offers/:claimCode"
+          element={
+            <Protected>
+              <Page>
+                <ClaimPage />
+              </Page>
             </Protected>
           }
         />

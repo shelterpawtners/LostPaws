@@ -110,3 +110,18 @@ Migration `20261210170000_pd1_public_directory_import.sql`, tests `supabase/test
 | `events` (direct select, existing RLS)                                                                                    | anon, authenticated     | New columns `source_kind` (`member` / `public_source`), `directory_listing_id`, `source_url`, `event_url`, `source_observed_at`, `source_system_id`, `source_reference`, `import_job_id`. A public-source event has no `organization_id`, belongs to a listing and is public only while active, published and its listing is public (`directory_listing_is_public`). Members cannot write public-source events; member events are unchanged.                                                                                                                                                                                                                                                                                                                                                                       |
 
 **For Codex PD-3 (Directory and Events screens):** read listings through `public_directory_listings` / `public_directory_listing`; select the new event columns and label every `source_kind = 'public_source'` event "Listed from public sources" with its `source_url` and `source_observed_at`, linking the organizer via `directory_listing_id` to its listing page. The Events page already lists any active published event, so PD-3 labelling must ship before any batch is published in production. A shelter vs rescue filter on the list read is not in PD-1 (P5 owns that contract). Note for PR #514: the README maps `source_url → source_reference`; PD-1 uses `listing_key` as the import key and keeps `source_url` separately.
+
+## LP-1: how to adopt, ways to help, follow (#543)
+
+Owner-approved 2026-12-11. Each public listing page can show three sections, built from `directory_listing_profile_items`:
+
+- **How to adopt** (`adopt`): `hours`, `appointment`, `fee`, `includes`, `requirements`, `apply`, `pets`.
+- **Ways to help** (`help`): `donate`, `wishlist`, `volunteer`, `foster`, `pantry`, `business`.
+- **Follow along** (`follow`): `facebook`, `instagram`, `tiktok`, `x`, `youtube`. Each of these needs a link.
+
+The page owns every label. An item carries short text (280 characters or fewer), an https link, or both. Every item records the https page it was read from (`source_url`) and when it was checked (`checked_at`). Each section shows its sources and the dates they were checked.
+
+- Read: `public_directory_listing_profile(p_listing_id)` (anon and authenticated). It uses the same visibility rule as `public_directory_listing`.
+- Write: `set_directory_listing_profile(p_listing_id, p_items jsonb)`. This is for platform administrators only. It replaces the listing's whole set, rejects the unclaimed-copy banned words and writes a `directory_listing.profile_set` audit event.
+
+Only enter what the organization's own pages, or pages it links to, show. Keep claims factual, for example "Cats $57.50 (vaccinated, spayed or neutered)", and never imply that the organization has joined.

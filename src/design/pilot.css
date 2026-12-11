@@ -206,6 +206,13 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
 .spHeroMark[data-phase="sway"] .spHeroMarkDepth {
   animation: spFadeIn 600ms var(--ease-out) both;
 }
+/*
+ * Reduced motion: no drawing or sway, only a soft fade-in of the static mark.
+ * Opacity alone causes no movement, so it is safe under the OS setting.
+ */
+.spHeroMark[data-phase="static"] .spHeroMarkImage {
+  animation: spFadeIn 900ms var(--ease-out) 150ms both;
+}
 @keyframes spFadeIn {
   from {
     opacity: 0;
@@ -239,8 +246,9 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
   }
 }
 @media (max-width: 899.98px) {
+  /* Phones and tablets: mark on the right, since the header logo sits left. */
   .spHeroBrand {
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(120px, 37vw, 144px);
     justify-items: start;
     column-gap: 1rem;
     text-align: left;
@@ -249,15 +257,19 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
       color-mix(in srgb, var(--color-ink-inverse) 14%, transparent);
   }
   .spHeroMark {
-    grid-row: span 2;
-    width: 96px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: clamp(120px, 37vw, 144px);
   }
   .spTagline {
+    grid-column: 1;
     margin: 0;
     align-self: end;
     font-size: var(--text-xl);
   }
   .spTaglineNote {
+    grid-column: 1;
     align-self: start;
   }
 }
