@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, HelpCircle } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { ChevronDown, HelpCircle } from "lucide-react";
+import { Button, Card, EmptyState } from "../../design/ui";
 import {
   faqEntries,
   type LearnAudience,
   learnArticles,
 } from "../../lib/learn-content";
+import { LearnTopicCard } from "./LearnTopicCard";
 import "./Learn.css";
 
 const audienceOrder: (LearnAudience | "All")[] = [
@@ -16,6 +17,44 @@ const audienceOrder: (LearnAudience | "All")[] = [
   "Everyone",
 ];
 
+type FaqEntry = (typeof faqEntries)[number];
+
+/**
+ * One question. A real button carries aria-expanded so screen readers hear
+ * the state, and Enter or Space toggles it. The answer is hidden, not
+ * removed, so its id stays valid for aria-controls.
+ */
+function FaqItem({ entry }: { entry: FaqEntry }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const buttonId = `${id}-question`;
+  const panelId = `${id}-answer`;
+
+  return (
+    <Card
+      as="li"
+      flush
+      className={open ? "learnFaqItem learnFaqItem--open" : "learnFaqItem"}
+    >
+      <h2 className="learnFaqQuestion">
+        <button
+          type="button"
+          id={buttonId}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{entry.question}</span>
+          <ChevronDown className="learnFaqChevron" aria-hidden="true" />
+        </button>
+      </h2>
+      <div className="learnFaqAnswer" id={panelId} hidden={!open}>
+        <p>{entry.answer}</p>
+      </div>
+    </Card>
+  );
+}
+
 export function FaqPage() {
   const [audience, setAudience] = useState<LearnAudience | "All">("All");
   const visible = useMemo(
@@ -25,13 +64,14 @@ export function FaqPage() {
         : faqEntries.filter((entry) => entry.audience === audience),
     [audience],
   );
+  const total = faqEntries.length;
 
   return (
     <div className="learnPage">
       <section className="learnHero">
         <div className="learnWrap">
           <span className="learnEyebrow">
-            <HelpCircle /> FAQ
+            <HelpCircle aria-hidden="true" /> FAQ
           </span>
           <h1>Questions we would rather answer up front.</h1>
           <p className="learnLead">
@@ -49,31 +89,41 @@ export function FaqPage() {
             aria-label="Filter questions by audience"
           >
             {audienceOrder.map((option) => (
-              <button
-                type="button"
+              <Button
                 key={option}
-                className={audience === option ? "active" : ""}
+                size="sm"
+                variant={audience === option ? "primary" : "secondary"}
                 aria-pressed={audience === option}
                 onClick={() => setAudience(option)}
               >
                 {option}
-              </button>
+              </Button>
             ))}
           </div>
 
-          <div className="learnFaqList">
-            {visible.map((entry) => (
-              <details className="learnFaqItem" key={entry.question}>
-                <summary>{entry.question}</summary>
-                <p>{entry.answer}</p>
-              </details>
-            ))}
-          </div>
+          <p className="learnFaqCount" role="status" aria-live="polite">
+            Showing {visible.length} of {total}{" "}
+            {total === 1 ? "question" : "questions"}
+          </p>
 
-          {visible.length === 0 && (
-            <p className="learnFaqEmpty">
-              No questions are filed under this audience yet.
-            </p>
+          {visible.length > 0 ? (
+            <ul className="learnFaqList">
+              {visible.map((entry) => (
+                <FaqItem key={entry.question} entry={entry} />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              className="learnFaqEmpty"
+              title="No questions here yet"
+              action={
+                <Button variant="secondary" onClick={() => setAudience("All")}>
+                  Show all questions
+                </Button>
+              }
+            >
+              Nothing is filed under {audience} yet.
+            </EmptyState>
           )}
         </div>
       </section>
@@ -81,22 +131,11 @@ export function FaqPage() {
       <section className="learnIndexSection" aria-labelledby="faq-more">
         <div className="learnWrap">
           <h2 id="faq-more">Read more</h2>
-          <div className="learnIndexGrid">
+          <ul className="learnIndexGrid">
             {learnArticles.slice(0, 4).map((article) => (
-              <Link
-                className="learnIndexCard"
-                key={article.slug}
-                to={`/learn/${article.slug}`}
-              >
-                <span className="learnAudienceTag">{article.audience}</span>
-                <h3>{article.title}</h3>
-                <p>{article.summary}</p>
-                <span className="learnIndexMore">
-                  Read this <ArrowRight />
-                </span>
-              </Link>
+              <LearnTopicCard key={article.slug} article={article} />
             ))}
-          </div>
+          </ul>
         </div>
       </section>
     </div>
