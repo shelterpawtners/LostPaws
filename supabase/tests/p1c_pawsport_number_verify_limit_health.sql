@@ -27,6 +27,7 @@ insert into public.guardianships(pet_id, guardian_id, relationship, status, star
   ('3f1c0000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000007', 'co_guardian', 'ended', now() - interval '50 days', now() - interval '40 days', 'left');
 create temp table t_ids(k text primary key, v text);
 grant all on t_ids to authenticated, anon;
+insert into t_ids select 'num', pawsport_number from public.pawsport_numbers where pet_id = '3f1c0000-0000-4000-8000-000000000001';
 
 -- PawsPort number
 select matches((select pawsport_number from public.pawsport_numbers where pet_id = '3f1c0000-0000-4000-8000-000000000001'),
@@ -55,8 +56,7 @@ select throws_ok($$select public.mark_pet_health_item_entered_in_error('allergy'
   '42501', null, 'a co-Guardian cannot correct the primary Guardian''s item');
 
 create temp table t_view as select public.pawsport_view('3f1c0000-0000-4000-8000-000000000001') as v;
-select is((select v ->> 'pawsport_number' from t_view),
-  (select n.pawsport_number from public.pawsport_numbers n where n.pet_id = '3f1c0000-0000-4000-8000-000000000001'),
+select is((select v ->> 'pawsport_number' from t_view), (select v from t_ids where k = 'num'),
   'the view carries the PawsPort number');
 select is((select jsonb_path_query_array(v, '$.health.allergies[*].allergen') from t_view), '["Chicken"]'::jsonb,
   'the view lists allergies');
