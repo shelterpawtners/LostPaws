@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Badge, Button, Card, type BadgeTone } from "../design/ui";
 import type { Database } from "../../supabase/types/database";
 import { benefitDescription } from "../lib/offer-benefits";
@@ -185,6 +185,7 @@ function ClaimHistory({
     [petId],
   );
   const { data, loading, failed, reload } = useLifecycleRead(readPage);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [additional, setAdditional] = useState<Claim[]>([]);
   const [hasMore, setHasMore] = useState<boolean>();
   const [loadingMore, setLoadingMore] = useState(false);
@@ -212,13 +213,23 @@ function ClaimHistory({
 
   return (
     <section aria-label={heading}>
-      <h3>{heading}</h3>
+      <h3 ref={headingRef} tabIndex={-1}>
+        {heading}
+      </h3>
       {loading ? (
         <LoadingState>Loading {historyLabel}</LoadingState>
       ) : failed ? (
         <>
           <p role="status">Could not load {historyLabel}.</p>
-          <Button variant="secondary" onClick={reload}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              // The Retry button unmounts while the list reloads; keep
+              // keyboard focus on this section instead of dropping to <body>.
+              headingRef.current?.focus();
+              reload();
+            }}
+          >
             Retry {historyLabel}
           </Button>
         </>
@@ -297,25 +308,34 @@ export function PawsPortClaims({
     };
   }, [petId]);
   const { data, failed, loading, reload } = useLifecycleRead(read);
+  const countsRef = useRef<HTMLDivElement>(null);
   return (
     <>
-      {loading ? (
-        <LoadingState>Loading offer counts</LoadingState>
-      ) : failed ? (
-        <>
-          <p role="status">Could not load offer counts.</p>
-          <Button variant="secondary" onClick={reload}>
-            Retry offer counts
-          </Button>
-        </>
-      ) : (
-        data && (
-          <p>
-            {data.pet} redeemed for {petName} · {data.household} redeemed for
-            your household
-          </p>
-        )
-      )}
+      <div ref={countsRef} tabIndex={-1} className="pawsPortOfferCounts">
+        {loading ? (
+          <LoadingState>Loading offer counts</LoadingState>
+        ) : failed ? (
+          <>
+            <p role="status">Could not load offer counts.</p>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                countsRef.current?.focus();
+                reload();
+              }}
+            >
+              Retry offer counts
+            </Button>
+          </>
+        ) : (
+          data && (
+            <p>
+              {data.pet} redeemed for {petName} · {data.household} redeemed for
+              your household
+            </p>
+          )
+        )}
+      </div>
       <div className="pawsPortOfferSections">
         <ClaimHistory key={petId} petId={petId} petName={petName} />
         <ClaimHistory />
