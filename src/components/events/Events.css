@@ -1022,3 +1022,30 @@
     font-size: var(--text-2xl);
   }
 }
+
+.evPublicSource {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--ev-surface);
+  color: var(--ev-muted);
+  font-size: var(--text-sm, 0.9rem);
+  overflow-wrap: anywhere;
+}
+
+.evPublicSource strong {
+  color: inherit;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.evPublicSource a {
+  color: var(--ev-accent, inherit);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

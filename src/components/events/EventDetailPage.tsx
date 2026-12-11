@@ -1,26 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  CalendarDays,
-  MapPin,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, Users } from "lucide-react";
 import { supabase as db } from "../../lib/supabase";
 import {
   eventAudienceLabels,
   eventParticipantRoleLabels,
-  formatEventWhen,
-  formatEventWhere,
+  eventWithSourceColumns,
+  loadPublicEventOrganizers,
+  type EventOrganizer,
   type EventParticipantRole,
-  type PublicEvent,
+  type EventWithSource,
 } from "../../lib/events";
 import { OfferMarketplace } from "../OfferMarketplace";
 import { LoadingState } from "../LoadingState";
 import { mediaPublicUrl } from "../../lib/offer-media";
 import { EventDateBadge } from "./EventSpotlight";
+import { EventMetadata } from "./EventMetadata";
 import "./Events.css";
 
 type ParticipantOrg = {
@@ -36,7 +32,8 @@ type AttendanceStatus = "attending" | "not_attending";
 
 export function EventDetailPage({ session }: { session: Session | null }) {
   const { id } = useParams();
-  const [event, setEvent] = useState<PublicEvent | null>(null);
+  const [event, setEvent] = useState<EventWithSource | null>(null);
+  const [organizer, setOrganizer] = useState<EventOrganizer | undefined>();
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [organizations, setOrganizations] = useState<ParticipantOrg[]>([]);
@@ -55,9 +52,7 @@ export function EventDetailPage({ session }: { session: Session | null }) {
     setNotFound(false);
     const { data, error } = await client
       .from("events")
-      .select(
-        "id,organization_id,audience,category,title,summary,details,service_area,is_online,starts_at,ends_at,status,published_at,image_path",
-      )
+      .select(eventWithSourceColumns)
       .eq("id", id)
       .maybeSingle();
     if (error || !data) {
@@ -65,7 +60,16 @@ export function EventDetailPage({ session }: { session: Session | null }) {
       setLoading(false);
       return;
     }
-    setEvent(data as PublicEvent);
+    const loaded = data as EventWithSource;
+    const organizers = await loadPublicEventOrganizers(client, [loaded]);
+    const eventOrganizer = organizers.get(loaded.id);
+    if (loaded.source_kind === "public_source" && !eventOrganizer) {
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
+    setOrganizer(eventOrganizer);
+    setEvent(loaded);
     const [countResult, orgsResult] = await Promise.all([
       client.rpc("event_attendance_count", { p_event_id: id }),
       client.rpc("event_participant_organizations", { p_event_id: id }),
@@ -172,21 +176,10 @@ export function EventDetailPage({ session }: { session: Session | null }) {
             <h1>{event.title}</h1>
           </div>
           <p className="evLead">{event.summary}</p>
-          <dl className="evCardMeta evDetailMeta">
-            <div>
-              <dt>
-                <CalendarDays aria-hidden="true" /> When
-              </dt>
-              <dd>{formatEventWhen(event.starts_at, event.ends_at)}</dd>
-            </div>
-            <div>
-              <dt>
-                <MapPin aria-hidden="true" /> Where
-              </dt>
-              <dd>{formatEventWhere(event.is_online, event.service_area)}</dd>
-            </div>
-          </dl>
-          {event.details && <p className="evDetailBody">{event.details}</p>}
+          <EventMetadata event={event} organizer={organizer} detail />
+          {event.source_kind !== "public_source" && event.details && (
+            <p className="evDetailBody">{event.details}</p>
+          )}
 
           <div className="evAttendanceRow">
             <span className="evAttendanceCount">
