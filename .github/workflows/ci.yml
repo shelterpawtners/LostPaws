@@ -81,6 +81,26 @@ jobs:
       - run: npm run build
       - name: Bundle budget (entry and route chunks)
         run: node scripts/check-bundle-size.mjs
+
+  # Browser regressions run in parallel with lint/unit/build: they start their
+  # own dev server and never read the build output, so splitting the job cuts
+  # wall-clock time without changing what is checked.
+  web-e2e:
+    needs: classify
+    if: needs.classify.outputs.requires_web_ci == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # Credential-free browser regressions. These previously existed as spec
       # files that no workflow ever invoked, so they silently rotted out of
       # sync with the app; run them here on every web change instead.
@@ -94,17 +114,43 @@ jobs:
         env:
           J1_PUBLIC_ONLY: "1"
         run: npx playwright test -c e2e/u1-local.config.ts home-navigation-u1.spec.ts phase-1-accessibility.spec.ts
-      # Starts its own app server against a mock backend that is never served;
-      # no Supabase stack or credential is involved.
-      - name: Run intercepted form-submit regressions
-        run: npx playwright test -c e2e/intercepted.config.ts
       - name: Run shared site-header visual contract
         run: npx playwright test e2e/site-header-consistency.spec.ts
+
+  # The intercepted form-submit suite is the longest step (about 9 minutes), so
+  # it runs as three parallel shards. Each starts its own app server against a
+  # mock backend that is never served; no Supabase stack or credential is
+  # involved.
+  web-e2e-intercepted:
+    needs: classify
+    if: needs.classify.outputs.requires_web_ci == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        run: bash scripts/install-playwright-chromium.sh
+      - name: Run intercepted form-submit regressions (shard ${{ matrix.shard }}/3)
+        run: npx playwright test -c e2e/intercepted.config.ts --shard=${{ matrix.shard }}/3
 
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [classify, guardrails, docs-format, web]
+    needs:
+      [classify, guardrails, docs-format, web, web-e2e, web-e2e-intercepted]
     runs-on: ubuntu-latest
     steps:
       - name: Require all applicable CI checks
@@ -115,6 +161,8 @@ jobs:
           DOCS_RESULT: ${{ needs.docs-format.result }}
           WEB_REQUIRED: ${{ needs.classify.outputs.requires_web_ci }}
           WEB_RESULT: ${{ needs.web.result }}
+          WEB_E2E_RESULT: ${{ needs.web-e2e.result }}
+          WEB_E2E_INTERCEPTED_RESULT: ${{ needs.web-e2e-intercepted.result }}
         shell: bash
         run: |
           set -euo pipefail
@@ -126,6 +174,14 @@ jobs:
           fi
           if [[ "$WEB_REQUIRED" == "true" && "$WEB_RESULT" != "success" ]]; then
             echo "Web CI did not pass."
+            exit 1
+          fi
+          if [[ "$WEB_REQUIRED" == "true" && "$WEB_E2E_RESULT" != "success" ]]; then
+            echo "Web browser regressions did not pass."
+            exit 1
+          fi
+          if [[ "$WEB_REQUIRED" == "true" && "$WEB_E2E_INTERCEPTED_RESULT" != "success" ]]; then
+            echo "Intercepted form-submit regressions did not pass."
             exit 1
           fi
           echo "All applicable CI checks passed."
