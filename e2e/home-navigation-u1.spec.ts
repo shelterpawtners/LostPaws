@@ -215,6 +215,34 @@ test.describe("U1 public", () => {
     }
   });
 
+  test("home hero mark sits right of the tagline on phones and fades in under reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, expected] of [
+      [320, 120],
+      [390, 144],
+      [768, 144],
+    ] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      const mark = page.locator(".spHeroMark");
+      const tagline = page.locator(".spTagline");
+      await expect(mark).toHaveAttribute("data-phase", "static");
+      await expect(mark.locator("img")).toHaveCSS("animation-name", "spFadeIn");
+      const markBox = (await mark.boundingBox())!;
+      const taglineBox = (await tagline.boundingBox())!;
+      expect(Math.round(markBox.width), `mark width at ${width}px`).toBe(
+        expected,
+      );
+      expect(
+        markBox.x,
+        `mark sits right of the tagline at ${width}px`,
+      ).toBeGreaterThanOrEqual(taglineBox.x + taglineBox.width);
+      expect(markBox.x + markBox.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test("mobile disclosure, skip link, route focus and reduced motion", async ({
     page,
   }) => {
