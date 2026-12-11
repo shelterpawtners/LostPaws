@@ -35,6 +35,8 @@ Act on authorized reversible work. Prefer one Issue, one implementation owner an
 - **Interfaces.** `docs/engineering/INTERFACES.md` on `integration`, plus the
   generated database types, is the single source of schema and RPC contracts.
   The database owner updates both in the same PR as each migration.
+- **Local folder layout.** The repository stays at `C:\Users\jimwa\lostpaws`. Everything else an agent creates lives under `C:\Users\jimwa\LostPaws-Support\` in `worktrees`, `scratch`, `evidence`, `design` and `codex-runs`. Remove a worktree when its PR merges. Keep confidential evidence in approved restricted storage, not in the repository.
+- **Copilot review.** Copilot code review spent the account's whole monthly AI credit allowance on routine PRs from 2026-12-02 to 2026-12-05. Do not enable automatic Copilot review or request it on routine PRs. CI Gate, Merge Gate and CodeQL are the standing reviewers. Request a Copilot review only for risky auth, RLS or money changes and only with owner approval.
 - **Local resources.** Each agent uses its own worktree and its own disposable
   local Supabase project id and ports. Never point a local test or seed at a
   hosted project; `scripts/supabase-cli.sh` refuses reset, test and seed

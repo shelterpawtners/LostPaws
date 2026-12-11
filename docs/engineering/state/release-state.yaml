@@ -10,12 +10,12 @@
 # `node scripts/release-state.mjs generate` and commit the regenerated
 # Markdown files alongside it in the same change.
 
-STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: "R5.1 release candidate: release/r5.1 (integration 6548071) prepared for founder approval; R5 live on main 7cba066"
-CURRENT_CHECKPOINT: "R5.1 prepared 2026-12-10 (#442): app candidate release/r5.1 = integration 6548071 (CI and Database QA green), carrying the impeccable page redesigns (#486, #496, #509), R5.1 logout and self-hosted fonts (#500), the RAVE eligible-sales copy fix (#497) and Codex design and test packets. One migration, 20261210160000_cl07_adoption_activation (additive; app does not call it yet). Rehearsal on a main replay plus this migration: pgTAP 75 files / 1920 tests PASS. Read-only production checks: 108 migrations = main, the four rewritten check constraints exist by name, no rows violate the widened checks, no new objects pre-exist. R5 remains live on main 7cba066."
-NEXT_CHECKPOINT: "With the founder yes: manual production backup, db push of the one R5.1 migration (109 local = 109 remote), merge release/r5.1 into main (Vercel production deploy), hosted acceptance, then founder acceptance on the live site; record ACCEPTED_CODE_SHA at COMPLETE."
-OWNER_DECISION_REQUIRED: "YES"
+STATUS: COMPLETE
+CURRENT_PHASE: "R5.3 navigation-only release (#551) accepted by the founder and live on main 390d427; R5 accepted at e7ac543; R5.2 live with its founder acceptance still open"
+CURRENT_CHECKPOINT: 'R5.3 accepted 2026-12-11: founder answered "Yes, merge #554" in chat when asked to accept R5.3 and merge it to production (recorded on #551 and #554). Accepted code: #554 head 2b09a0d138f81b6373bbfbebbfa0062f0e2aa9c8 (the #552 navigation cherry-picked onto main as 75c24ab, plus a test-only sign-out wait), with CI Gate, Merge Gate, Hosted QA Gate, Persona QA Gate and Database QA Gate green. Merged to main as 390d4270aa3c98261cc146d6ca860d959e4a02b4; Vercel production deploy succeeded. Live check: / and /sitemap return 200 and the served bundle carries the new navigation. Navigation only: claim-flow work (#545, #546, #547, #550) stays on integration.'
+NEXT_CHECKPOINT: "R5.2 founder acceptance on the live site (R5.2.md steps 7-8); record its SHA at COMPLETE. Next release from integration: claim flow (#545, #546, #550) and the phone hero logo (#547), which need their Supabase settings before going live. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates."
+OWNER_DECISION_REQUIRED: "NO"
 SAFE_TO_CONTINUE: "YES"
-ACCEPTED_CODE_SHA: "NONE"
-ACCEPTANCE_RUNTIME: "OWNER_UAT_PENDING_R5_1"
-ACCEPTANCE_DEPLOYED_SHA: "NONE"
+ACCEPTED_CODE_SHA: "2b09a0d138f81b6373bbfbebbfa0062f0e2aa9c8"
+ACCEPTANCE_RUNTIME: "OWNER_UAT_2026_12_11_R5_3_PR_HEAD"
+ACCEPTANCE_DEPLOYED_SHA: "390d4270aa3c98261cc146d6ca860d959e4a02b4"
