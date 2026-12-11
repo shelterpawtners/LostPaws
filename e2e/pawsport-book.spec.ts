@@ -165,12 +165,50 @@ const view = {
   },
 };
 
+// One claim as pawsport_claim (P4) returns it; never a redemption code.
+const claim = {
+  claim_id: "20000000-0000-4000-8000-000000000558",
+  claim_code: "SPX-7KQ2-M4D",
+  status: "claimed",
+  display_state: "claimed",
+  claimed_at: "2026-11-20T15:00:00Z",
+  expires_at: "2026-12-31T23:59:00Z",
+  available_until: "2026-12-31T23:59:00Z",
+  redeemed_at: null,
+  offer_id: "20000000-0000-4000-8000-000000000001",
+  offer_title: "Spa bath",
+  offer_summary: null,
+  offer_details: null,
+  offer_terms: "One bath per pet. Weekdays only.",
+  offer_disclosure: null,
+  business_name: "Synthetic Grooming Co",
+  business_logo_path: null,
+  redemption_instructions: "Show your private code at the front desk.",
+  offer_starts_at: null,
+  offer_ends_at: null,
+  offer_open_ended: true,
+  scope_group_name: null,
+  scope_item_names: null,
+  claimed_item_name: null,
+  tier_applied: "certified",
+  benefit: { kind: "percent_off", percent_bps: 1500 },
+  pet_id: petId,
+  pet_name: "Biscuit",
+  attribution: "pet",
+};
+
 async function install(page: Page) {
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     if (method === "POST" && path === "/rest/v1/rpc/pawsport_view") {
       expect(route.request().postDataJSON()).toEqual({ p_pet_id: petId });
       await json(route, view);
+      return true;
+    }
+    if (method === "POST" && path === "/rest/v1/rpc/pawsport_claim") {
+      const body = route.request().postDataJSON();
+      expect(body.p_pet_id).toBe(petId);
+      await json(route, body.p_claim_code === "SPX-7KQ2-M4D" ? [claim] : []);
       return true;
     }
     if (
@@ -280,6 +318,35 @@ test("PawsPort opens from the database and an offer stamp links to its claim", a
   await expect(page).toHaveURL(
     new RegExp(`/pets/${petId}/offers/SPX-7KQ2-M4D$`),
   );
+});
+
+test("an offer stamp opens its claim with terms and no redemption code", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/pets/${petId}/offers/SPX-7KQ2-M4D`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Spa bath" }),
+  ).toBeVisible();
+  const main = page.locator(".ppClaim");
+  await expect(main).toContainText("Ready to use");
+  await expect(main).toContainText("SPX-7KQ2-M4D");
+  await expect(main).toContainText("One bath per pet. Weekdays only.");
+  await expect(main).toContainText("Show your private code at the front desk.");
+  await expect(main).toContainText("cannot be redeemed");
+  const axe = await new AxeBuilder({ page }).include(".ppClaim").analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("phone-claim.png"),
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "Back to the PawsPort" }).click();
+  await expect(page).toHaveURL(new RegExp(`/pets/${petId}/pawsport$`));
+
+  await page.goto(`/pets/${petId}/offers/SPX-2222-222`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Claim not found" }),
+  ).toBeVisible();
 });
 
 test("phone shows both pages and enlarges one to read", async ({
