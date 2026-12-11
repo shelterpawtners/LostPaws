@@ -576,7 +576,9 @@ test.describe("U1 intercepted", () => {
 
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login$/);
-    expect(logoutCalls).toBe(2);
+    // The next load retries the sign-out. React StrictMode runs the load effect
+    // twice on the dev server, so the retry can reach the server more than once.
+    expect(logoutCalls).toBeGreaterThanOrEqual(2);
     expect(
       await page.evaluate(() =>
         localStorage.getItem("shelterpawtners-sign-out-pending"),
