@@ -8,10 +8,10 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      docs/engineering/state/release-state.yaml. Regenerate with
      `node scripts/release-state.mjs generate`. -->
 
-STATUS: COMPLETE
-CURRENT_PHASE: R5.3 navigation-only release (#551) accepted by the founder and live on main 390d427; R5 accepted at e7ac543; R5.2 live with its founder acceptance still open
-CURRENT_CHECKPOINT: R5.3 accepted 2026-12-11: founder answered "Yes, merge #554" in chat when asked to accept R5.3 and merge it to production (recorded on #551 and #554). Accepted code: #554 head 2b09a0d138f81b6373bbfbebbfa0062f0e2aa9c8 (the #552 navigation cherry-picked onto main as 75c24ab, plus a test-only sign-out wait), with CI Gate, Merge Gate, Hosted QA Gate, Persona QA Gate and Database QA Gate green. Merged to main as 390d4270aa3c98261cc146d6ca860d959e4a02b4; Vercel production deploy succeeded. Live check: / and /sitemap return 200 and the served bundle carries the new navigation. Navigation only: claim-flow work (#545, #546, #547, #550) stays on integration.
-NEXT_CHECKPOINT: R5.2 founder acceptance on the live site (R5.2.md steps 7-8); record its SHA at COMPLETE. Next release from integration: claim flow (#545, #546, #550) and the phone hero logo (#547), which need their Supabase settings before going live. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
+STATUS: READY_FOR_ACCEPTANCE
+CURRENT_PHASE: R5.4 PawsPort release (#558) ready for founder acceptance; R5.3 accepted at 2b09a0d and live on main 390d427; R5.2 live with its founder acceptance still open
+CURRENT_CHECKPOINT: R5.4 release PR #565 to main: release/r5.4 = integration f544c06 (PawsPort P1, P1c, P2/P3 book, /verify page, P4 claimed-offer page; LP1 listing sections; CL-08 signed-out claim link; phone hero logo) plus main merged without conflicts. Founder GO in chat 2026-12-11 ('Yes, release R5.4', recorded on #558). All five migrations (LP1, CL-08, P1, P1c, P4) applied to production 2026-12-11 with md5 guards and rolled-back rehearsals: 115 migrations = 115 repository files; smoke passed (docs/engineering/releases/R5.4.md).
+NEXT_CHECKPOINT: Merge #565 on green, then founder acceptance of R5.4 on the live site: phone smoke of the PawsPort book, an offer stamp to its claim page, and a real-phone scan of the certificate QR to /verify; then record the accepted SHA at COMPLETE. Owner settings still open for CL-08: Auth redirect allow-list and OTP expiry 1800 s. R5.2 founder acceptance stays open. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2b09a0d138f81b6373bbfbebbfa0062f0e2aa9c8
