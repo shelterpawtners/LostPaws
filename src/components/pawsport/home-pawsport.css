@@ -1,0 +1,1101 @@
+/*
+ * Home page PawsPort story (issue 558, P5): the landing banner and "The next
+ * big thing in your local pet community". Ported from the approved round 4
+ * prototype; every colour is a design token. Text pairs used: ink and
+ * ink-muted on surface, ink-inverse and ink-inverse-muted on surface-inverse,
+ * pill-text on the fills (contrast-pairs.json).
+ */
+.hpBanner,
+.hpNetwork {
+  --hp-ease: cubic-bezier(0.3, 0.72, 0.12, 1);
+  --hp-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hp-brand:
+    var(--color-brand-teal), var(--color-brand-indigo) 50%,
+    var(--color-brand-magenta);
+  --hp-cover: linear-gradient(
+    160deg,
+    var(--color-pawsport-cert-cloth),
+    var(--color-pawsport-cert-cloth-dark)
+  );
+  --hp-lift: 0 22px 44px -14px
+    color-mix(in srgb, var(--color-surface-inverse) 55%, transparent);
+}
+
+/* ---------- Today / Planned ---------- */
+.hpChip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-pill-text);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: 0.1em;
+}
+.hpChip.is-today {
+  background: var(--color-success-fill);
+}
+.hpChip.is-planned {
+  background: var(--color-warning-fill);
+}
+
+/* ================= Banner ================= */
+.hpBanner {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+  background:
+    radial-gradient(
+      55% 70% at 75% 55%,
+      color-mix(in srgb, var(--color-action) 30%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 50% at 92% 8%,
+      color-mix(in srgb, var(--color-brand-teal) 18%, transparent),
+      transparent 70%
+    ),
+    var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+  overflow: clip;
+}
+.hpBannerLayout {
+  display: grid;
+  grid-template-areas: "copy" "figure" "steps";
+  gap: 2rem;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .hpBannerLayout {
+    grid-template-areas: "copy figure" "steps figure";
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: auto 1fr;
+    gap: 2rem 4rem;
+    align-items: start;
+  }
+  .hpBannerFigure {
+    align-self: center;
+  }
+}
+.hpBannerCopy {
+  grid-area: copy;
+  display: grid;
+  gap: 1rem;
+}
+.hpBannerSteps {
+  grid-area: steps;
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+.hpBannerTitle {
+  max-width: 20ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hpBannerLead {
+  max-width: 50ch;
+  margin: 0;
+  color: var(--color-ink-inverse-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+.hpSteps {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  margin: 0 0 0 -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.hpStep {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-ink-inverse-muted);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.4s,
+    background-color 0.2s;
+}
+.hpStep:hover {
+  background: var(--color-surface-inverse-raised);
+  color: var(--color-ink-inverse);
+}
+.hpStep:focus-visible {
+  outline: 3px solid var(--color-focus-inverse);
+  outline-offset: 2px;
+}
+.hpStepDot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--color-ink-inverse-muted);
+  border-radius: var(--radius-pill);
+  transform: translateY(-0.05em);
+  transition:
+    background-color 0.4s,
+    border-color 0.4s;
+}
+.hpStepText {
+  flex: 1;
+  text-wrap: pretty;
+}
+.hpStep.is-done .hpStepDot {
+  border-color: var(--color-link-inverse);
+  background: var(--color-link-inverse);
+}
+.hpStep.is-active {
+  color: var(--color-ink-inverse);
+  font-weight: 700;
+}
+.hpStep.is-active .hpStepDot {
+  border-color: var(--color-ink-inverse);
+  background: linear-gradient(135deg, var(--hp-brand));
+}
+.hpBannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+.hpGhostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1.5px solid var(--color-ink-inverse-muted);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-ink-inverse);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hpGhostBtn:hover {
+  background: var(--color-surface-inverse-raised);
+}
+.hpGhostBtn svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+.hpGhostBtn:focus-visible,
+.hpTextLink:focus-visible {
+  outline: 3px solid var(--color-focus-inverse);
+  outline-offset: 3px;
+}
+.hpTextLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.25rem;
+  color: var(--color-link-inverse);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.hpTextLink svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.hpBannerFigure {
+  grid-area: figure;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+}
+.hpFigNote {
+  color: var(--color-ink-inverse-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  text-align: center;
+}
+
+/* The book: sized for the banner, lands from above, then opens. */
+.hpBannerBook {
+  width: 100%;
+}
+.hpBannerBook .ppStage {
+  --w: min(40vw, 280px);
+  cursor: default;
+}
+@media (min-width: 1024px) {
+  .hpBannerBook .ppStage {
+    --w: min(23vw, 320px);
+  }
+}
+@media (max-width: 639px) {
+  .hpBannerBook .ppStage {
+    --w: min(calc(50vw - 28px), 200px);
+  }
+}
+.hpBannerBook .ppBook {
+  cursor: default;
+  transition:
+    transform 1.25s var(--hp-ease-out),
+    opacity 0.5s ease-out;
+}
+.hpBanner.is-airborne .ppBook {
+  transform: translateX(-50%) translateY(-135%) rotateX(68deg) rotateY(-44deg)
+    rotateZ(-32deg) scale(0.75);
+}
+.hpBanner.is-airborne .ppBook,
+.hpBanner.is-airborne .ppFloorShadow {
+  opacity: 0;
+}
+.hpBannerBook .ppFloorShadow {
+  background: color-mix(in srgb, var(--color-surface-inverse) 80%, transparent);
+  transition: opacity 0.6s;
+}
+
+/* ================= The network story ================= */
+.hpNetwork {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  overflow: clip;
+}
+.hpNetworkHead {
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+.hpNetworkHead .hvLead {
+  max-width: 60ch;
+}
+.hpStory {
+  display: grid;
+  gap: 1.5rem;
+}
+@media (min-width: 1080px) {
+  .hpStory {
+    grid-template-columns:
+      minmax(0, 1.1fr) minmax(0, 0.95fr)
+      minmax(0, 0.8fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+/* ---------- Scene stage ---------- */
+.hpStage {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem;
+  height: clamp(320px, 46vh, 420px);
+  touch-action: pan-y;
+}
+@media (min-width: 1080px) {
+  .hpStage {
+    height: min(72vh, 620px);
+  }
+}
+.hpRail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  padding-inline: 6px;
+}
+.hpRail::before {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  top: 50%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-border) 0 6px,
+    transparent 6px 11px
+  );
+}
+.hpRailDot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  transition:
+    background-color 0.4s,
+    border-color 0.4s;
+}
+.hpRailDot.is-on {
+  border-color: var(--color-action);
+  background: var(--color-action);
+}
+.hpRailBook {
+  position: absolute;
+  top: 50%;
+  left: calc(6px + (100% - 22px) * var(--i) / var(--n));
+  width: 20px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(180deg, var(--hp-brand)) right / 3px 100% no-repeat,
+    var(--hp-cover);
+  box-shadow: 2px 4px 8px
+    color-mix(in srgb, var(--color-surface-inverse) 35%, transparent);
+  transform: translate(-5px, -50%);
+  transition: left 0.8s var(--hp-ease);
+}
+.hpScenes {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-inverse);
+  box-shadow: var(--shadow-lg);
+}
+.hpScene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 0.9s ease,
+    transform 7s linear;
+}
+.hpScene.is-on {
+  opacity: 1;
+  transform: scale(1);
+}
+.hpScene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    color-mix(in srgb, var(--color-surface-inverse) 50%, transparent)
+  );
+  pointer-events: none;
+}
+.hpSceneImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hpScenePlate {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding-bottom: 30%;
+  color: var(--color-ink);
+}
+.hpScenePlate.is-teal {
+  --plate-wash: var(--color-info-fill);
+  --plate-accent: var(--color-success-fill);
+  background: radial-gradient(
+    90% 80% at 50% 30%,
+    var(--color-info-bg),
+    color-mix(in srgb, var(--color-info-fill) 60%, var(--color-surface))
+  );
+}
+.hpScenePlate.is-indigo {
+  background: radial-gradient(
+    90% 80% at 50% 30%,
+    var(--color-action-bg),
+    color-mix(in srgb, var(--color-brand-indigo) 30%, var(--color-surface))
+  );
+}
+.hpScenePlate.is-blue {
+  background: radial-gradient(
+    90% 80% at 50% 30%,
+    var(--color-info-bg),
+    color-mix(in srgb, var(--color-info-fill) 45%, var(--color-surface))
+  );
+}
+.hpScenePlate.is-violet {
+  --plate-wash: var(--color-brand-fill);
+  --plate-accent: var(--color-success-fill);
+  background: radial-gradient(
+    90% 80% at 50% 30%,
+    var(--color-action-bg),
+    var(--color-brand-fill)
+  );
+}
+.hpScenePlate.is-finale {
+  padding-bottom: 0;
+  background:
+    radial-gradient(
+      55% 50% at 50% 40%,
+      color-mix(in srgb, var(--color-action) 45%, transparent),
+      transparent 70%
+    ),
+    var(--color-surface-inverse);
+}
+.hpPlateArt {
+  width: 70%;
+}
+.hpPlateArt.is-wide {
+  width: 94%;
+}
+.hpIconArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(52%, 220px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+}
+.hpIconArt svg {
+  width: 58%;
+  height: auto;
+  color: var(--color-link);
+  stroke-width: 1.3;
+}
+.hpIconArt .is-small {
+  position: absolute;
+  right: 6%;
+  bottom: 8%;
+  width: 26%;
+  padding: 4%;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  stroke-width: 2;
+}
+.hpMapArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(76%, 340px);
+}
+.hpMapArt svg {
+  width: 100%;
+  fill: none;
+  stroke: var(--color-info-strong);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hpMapArt .hpMapRoute {
+  stroke: var(--color-action);
+  stroke-width: 3;
+  stroke-dasharray: 7 7;
+  animation: hpDash 2.4s linear infinite;
+}
+.hpMapArt .hpMapPin {
+  position: absolute;
+  top: 4%;
+  right: 12%;
+  width: 18%;
+  height: auto;
+  color: var(--color-danger);
+  fill: var(--color-surface);
+  animation: hpBob 1.6s ease-in-out infinite;
+}
+@keyframes hpDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes hpBob {
+  50% {
+    transform: translateY(-8%);
+  }
+}
+
+/* ---------- The product moment over each scene ---------- */
+.hpArtSlot {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+.hpStory.is-moved .hpArtSlot {
+  animation: hpArtIn 0.75s var(--hp-ease-out) 0.15s both;
+}
+.hpStory.is-moved .hpArtStamp .ppCertStamp {
+  animation: hpPress 0.8s var(--hp-ease-out) 0.35s both;
+}
+.hpStory.is-moved .hpSideValue li {
+  animation: hpSideIn 0.5s var(--hp-ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.hpStory.is-moved .hpNetNode.is-lit .hpNetDot {
+  animation: hpPop 0.5s var(--hp-ease-out);
+}
+@keyframes hpArtIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(-5deg) scale(0.92);
+  }
+}
+.hpArt {
+  width: 100%;
+  max-width: 320px;
+}
+.hpCard {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  box-shadow: var(--hp-lift);
+}
+.hpCard p {
+  margin: 0;
+}
+.hpCardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.hpCardHead svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--color-action);
+}
+.hpCard.is-alert .hpCardHead svg {
+  color: var(--color-danger);
+}
+.hpChecks {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+.hpChecks li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hpChecks svg,
+.hpCardRow svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--color-success);
+  stroke-width: 3;
+}
+.hpCardRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.25rem;
+  border-bottom: 1px dashed var(--color-border);
+}
+.hpCardRow span {
+  color: var(--color-ink-muted);
+}
+.hpCardText {
+  text-wrap: pretty;
+}
+.hpCardFine {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--color-ink-muted);
+  font-weight: 700;
+}
+.hpCardFine svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+.hpAi {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-action-bg);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.hpAi svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--color-action);
+}
+.hpTransfer {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-block: 0.25rem;
+}
+.hpAvatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-info-bg);
+  color: var(--color-info-strong);
+  font-weight: 700;
+}
+.hpAvatar svg {
+  width: 20px;
+  height: 20px;
+}
+.hpAvatar.is-shelter {
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+}
+.hpAvatar.is-next {
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+}
+.hpTransferLine {
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-action) 0 6px,
+    transparent 6px 11px
+  );
+  background-size: 22px 2px;
+  animation: hpFlow 1s linear infinite;
+}
+@keyframes hpFlow {
+  to {
+    background-position: 22px 0;
+  }
+}
+.hpArtStamp {
+  display: grid;
+  place-items: center;
+}
+.hpArtStamp .ppCertStamp {
+  display: block;
+  width: 200px;
+  padding: 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  box-shadow: var(--hp-lift);
+}
+@keyframes hpPress {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-14deg);
+  }
+}
+.hpFinaleNet {
+  position: absolute;
+  inset: 1.5rem 3.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  animation: hpArtIn 0.8s var(--hp-ease-out) both;
+}
+.hpFinaleNet .hpNet {
+  width: min(100cqw, 100cqh * 1.12);
+  margin: 0;
+}
+.hpFinaleNet .hpNetLabel,
+.hpFinaleNet .hpNetNode.is-lit .hpNetLabel {
+  color: var(--color-ink-inverse);
+}
+.hpFinaleNet .hpNet line {
+  stroke: color-mix(in srgb, var(--color-link-inverse) 35%, transparent);
+}
+.hpFinaleNet .hpNet line.is-lit {
+  stroke: var(--color-link-inverse);
+}
+
+/* ---------- Chapters ---------- */
+.hpChapters {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  min-width: 0;
+}
+@media (min-width: 1080px) {
+  .hpChapters {
+    min-height: min(72vh, 620px);
+  }
+}
+.hpChapter {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.hpChapter[hidden] {
+  display: none;
+}
+.hpStory.is-moved .hpChapter.is-on {
+  animation: hpSlide 0.45s var(--hp-ease) both;
+}
+@keyframes hpSlide {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.hpChMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+.hpChIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+.hpChIcon svg {
+  width: 22px;
+  height: 22px;
+}
+.hpChNum {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 700;
+}
+.hpChTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.hpChLine {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+.hpChValue {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hpChValue li {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.hpChValue strong {
+  display: block;
+  color: var(--color-action-strong);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (min-width: 1080px) {
+  .hpChValue {
+    display: none;
+  }
+}
+.hpCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+.hpShared {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--color-success-strong);
+  font-weight: 700;
+}
+.hpShared:empty {
+  min-height: 0;
+}
+.hpNav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.hpNavBtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--color-action);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-action-strong);
+  cursor: pointer;
+}
+.hpNavBtn.is-next {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+.hpNavBtn:hover:not(:disabled) {
+  background: var(--color-action-bg);
+}
+.hpNavBtn.is-next:hover:not(:disabled) {
+  background: var(--color-action-hover);
+}
+.hpNavBtn:disabled {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-border-control);
+  cursor: default;
+}
+.hpNavBtn:focus-visible,
+.hpNavDot:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.hpNavDots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.hpNavDot {
+  width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: radial-gradient(
+    circle,
+    var(--color-border-control) 0 3.5px,
+    transparent 4.5px
+  );
+  cursor: pointer;
+}
+.hpNavDot.is-on {
+  background: radial-gradient(
+    circle,
+    var(--color-action) 0 6px,
+    transparent 7px
+  );
+}
+
+/* ---------- Side panel: who gains, and the network ---------- */
+.hpSide {
+  display: none;
+  gap: 1rem;
+}
+@media (min-width: 1080px) {
+  .hpSide {
+    display: grid;
+  }
+}
+.hpSideValue,
+.hpSideNet {
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.hpSideHead {
+  margin: 0 0 0.5rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.hpSideValue ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hpSideValue li {
+  display: grid;
+  gap: 0.125rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+.hpSideValue li:first-child {
+  border-top: 0;
+}
+@keyframes hpSideIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+.hpSideWho {
+  color: var(--color-action-strong);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hpSideCount {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 700;
+}
+.hpSideCount svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---------- Network graph ---------- */
+.hpNet {
+  position: relative;
+  aspect-ratio: 1.12;
+  margin: 0.5rem 0.75rem 1.5rem;
+}
+.hpNet > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hpNet line {
+  stroke: var(--color-border);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.5s;
+}
+.hpNet line.is-ring {
+  stroke-dasharray: 3 4;
+}
+.hpNet line.is-lit {
+  stroke: var(--color-action);
+  stroke-width: 2;
+}
+.hpNetNode,
+.hpNetCore {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+}
+.hpNetDot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-border-control);
+  transition:
+    background-color 0.4s,
+    border-color 0.4s,
+    color 0.4s;
+}
+.hpNetDot svg {
+  width: 16px;
+  height: 16px;
+}
+.hpNetNode.is-lit .hpNetDot {
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-action) 14%, transparent);
+}
+@keyframes hpPop {
+  from {
+    transform: scale(0.6);
+  }
+}
+.hpNetLabel {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hpNetNode.is-lit .hpNetLabel {
+  color: var(--color-ink);
+}
+.hpNetBook {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(180deg, var(--hp-brand)) right / 4px 100% no-repeat,
+    var(--hp-cover);
+  box-shadow: 3px 6px 12px
+    color-mix(in srgb, var(--color-surface-inverse) 35%, transparent);
+}
+.hpNetBook img {
+  width: 72%;
+  height: auto;
+  margin-right: 3px;
+}
+.hpNet.is-all .hpNetBook {
+  animation: hpGlow 1.8s ease-in-out infinite;
+}
+@keyframes hpGlow {
+  50% {
+    box-shadow: 0 0 0 8px
+      color-mix(in srgb, var(--color-action) 25%, transparent);
+  }
+}
+
+/* ---------- Phones and tablets: scene on top, story beneath ---------- */
+@media (max-width: 1079px) {
+  .hpArt {
+    max-width: 280px;
+  }
+  .hpArtStamp .ppCertStamp {
+    width: 150px;
+  }
+  .hpChTitle {
+    font-size: var(--text-2xl);
+  }
+}
+
+/* ---------- Reduced motion: a still frame, instant changes ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hpBanner *,
+  .hpNetwork *,
+  .hpBanner *::before,
+  .hpNetwork *::before,
+  .hpBanner *::after,
+  .hpNetwork *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+}
