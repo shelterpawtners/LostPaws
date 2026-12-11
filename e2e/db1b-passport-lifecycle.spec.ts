@@ -893,3 +893,107 @@ test("non-administrator cannot read either pending queue", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Pending/ })).toHaveCount(0);
   expect(queueReads).toBe(0);
 });
+
+test("verification request finds a listed shelter and fills its public details", async ({
+  page,
+}) => {
+  const listing = {
+    listing_id: "36000000-0000-4000-8000-000000000311",
+    display_name: "Royal Oak Animal Shelter",
+    category: "Animal welfare",
+    city: "Royal Oak",
+    state_province: "MI",
+    postal_code: "48067",
+    website_url: "https://shelter.example.invalid/",
+    public_phone: "248-555-0100",
+    listing_status: "unclaimed",
+    organization_id: null,
+    is_participating: false,
+    organization_type_code: "shelter",
+  };
+  const searches: unknown[] = [];
+  const requests: unknown[] = [];
+  await install(page, fixture(), async (route) => {
+    if (rpc(route, "public_directory_listings")) {
+      const args = route.request().postDataJSON() as { p_query: string };
+      searches.push(args);
+      await json(
+        route,
+        args.p_query.toLowerCase().startsWith("royal") ? [listing] : [],
+      );
+    } else if (rpc(route, "public_directory_listing")) {
+      expect(route.request().postDataJSON()).toEqual({
+        p_listing_id: listing.listing_id,
+      });
+      await json(route, [
+        {
+          ...listing,
+          street_address_1: null,
+          source_system: "public_research",
+          source_reference: null,
+          source_observed_at: null,
+          public_email: "adopt@shelter.example.invalid",
+        },
+      ]);
+    } else if (rpc(route, "request_adoption_verification")) {
+      requests.push(route.request().postDataJSON());
+      await json(route, null);
+    } else return false;
+    return true;
+  });
+  await page.goto(petPath);
+  await page
+    .locator("summary", { hasText: "Adoption verification" })
+    .first()
+    .click();
+  const section = page.getByRole("region", {
+    name: "Shelter-confirmed adoption",
+  });
+  const search = section.getByLabel("Find your shelter or rescue");
+
+  await search.fill("zz");
+  await expect(section.getByRole("status").first()).toHaveText(
+    "No shelter or rescue named “zz” is listed yet. Type its details below.",
+  );
+
+  await search.fill("royal");
+  // Enter in the search box searches; it never sends the request.
+  await search.press("Enter");
+  await section
+    .getByRole("button", {
+      name: "Use Royal Oak Animal Shelter, Shelter in Royal Oak, MI",
+    })
+    .click();
+  await expect(section.getByLabel("Shelter or rescue name")).toHaveValue(
+    "Royal Oak Animal Shelter",
+  );
+  await expect(section.getByLabel("Shelter email")).toHaveValue(
+    "adopt@shelter.example.invalid",
+  );
+  await expect(section.getByLabel("Shelter phone")).toHaveValue("248-555-0100");
+  await expect(section.getByLabel("Website or social profile")).toHaveValue(
+    "https://shelter.example.invalid/",
+  );
+  await expect(section.getByRole("status").first()).toContainText(
+    "Filled in the name, email, phone and website that Royal Oak Animal Shelter lists publicly.",
+  );
+  expect(requests).toEqual([]);
+
+  await section.getByLabel("Contact name (optional)").fill("Pat Rivera");
+  await section.getByLabel(/I authorize ShelterPawtners/).check();
+  await section
+    .getByRole("button", { name: "Request shelter verification" })
+    .click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toEqual({
+    p_pet_id: petId,
+    p_shelter_name: "Royal Oak Animal Shelter",
+    p_shelter_contact_name: "Pat Rivera",
+    p_shelter_email: "adopt@shelter.example.invalid",
+    p_shelter_phone: "248-555-0100",
+    p_shelter_website_or_social: "https://shelter.example.invalid/",
+    p_pet_name_at_adoption: "Clover",
+    p_approximate_adoption_date: null,
+  });
+  expect(searches.length).toBeGreaterThan(0);
+});

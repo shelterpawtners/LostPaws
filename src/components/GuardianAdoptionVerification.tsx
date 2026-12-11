@@ -4,9 +4,11 @@ import type { Session } from "@supabase/supabase-js";
 import { BadgeCheck, Clock3, Send } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
+import { ShelterPicker } from "./ShelterPicker";
+import type { ShelterContact } from "../lib/shelter-lookup";
 import "./guardian-forms.css";
 
-type Verification = {
+export type Verification = {
   id: string;
   shelter_name: string;
   shelter_contact_name: string | null;
@@ -30,6 +32,55 @@ const openStates = new Set([
   "viewed",
   "more_information_requested",
 ]);
+
+export type ShelterFields = {
+  name: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  website: string;
+};
+
+export const emptyShelterFields: ShelterFields = {
+  name: "",
+  contactName: "",
+  email: "",
+  phone: "",
+  website: "",
+};
+
+/** A new request starts from the last one the Guardian sent, so trying a
+ * shelter again needs no retyping. */
+export function shelterFieldsFrom(
+  previous: Verification | null,
+): ShelterFields {
+  if (!previous) return emptyShelterFields;
+  return {
+    name: previous.shelter_name ?? "",
+    contactName: previous.shelter_contact_name ?? "",
+    email: previous.shelter_email ?? "",
+    phone: previous.shelter_phone ?? "",
+    website: previous.shelter_website_or_social ?? "",
+  };
+}
+
+/** Picking a listed shelter replaces the shelter's own details with what it
+ * publishes. A contact person is never listed, so a name already typed stays
+ * unless the shelter changed. */
+export function applyShelterContact(
+  current: ShelterFields,
+  contact: ShelterContact,
+): ShelterFields {
+  const sameShelter =
+    current.name.trim().toLowerCase() === contact.name.trim().toLowerCase();
+  return {
+    name: contact.name,
+    contactName: sameShelter ? current.contactName : "",
+    email: contact.email ?? "",
+    phone: contact.phone ?? "",
+    website: contact.website ?? "",
+  };
+}
 
 const statusLabels: Record<string, string> = {
   draft: "Draft",
@@ -63,6 +114,11 @@ export function GuardianAdoptionVerification({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
+  const [shelter, setShelter] = useState<ShelterFields>(emptyShelterFields);
+  const setField =
+    (field: keyof ShelterFields) =>
+    (event: React.ChangeEvent<HTMLInputElement>) =>
+      setShelter((current) => ({ ...current, [field]: event.target.value }));
 
   const load = useCallback(async () => {
     if (!db || !session || !petId) {
@@ -88,6 +144,11 @@ export function GuardianAdoptionVerification({
     }
     const latest = (data as Verification | null) || null;
     setVerification(latest);
+    setShelter(
+      latest && !openStates.has(latest.status) && latest.status !== "confirmed"
+        ? shelterFieldsFrom(latest)
+        : emptyShelterFields,
+    );
     onSummaryChange?.(
       latest ? statusLabels[latest.status] || latest.status : "Not started",
     );
@@ -105,13 +166,11 @@ export function GuardianAdoptionVerification({
     setStatus("Submitting shelter verification request…");
     const { error } = await db.rpc("request_adoption_verification", {
       p_pet_id: petId,
-      p_shelter_name: String(form.get("shelter_name") || ""),
-      p_shelter_contact_name:
-        String(form.get("shelter_contact_name") || "") || null,
-      p_shelter_email: String(form.get("shelter_email") || "") || null,
-      p_shelter_phone: String(form.get("shelter_phone") || "") || null,
-      p_shelter_website_or_social:
-        String(form.get("shelter_website_or_social") || "") || null,
+      p_shelter_name: shelter.name.trim(),
+      p_shelter_contact_name: shelter.contactName.trim() || null,
+      p_shelter_email: shelter.email.trim() || null,
+      p_shelter_phone: shelter.phone.trim() || null,
+      p_shelter_website_or_social: shelter.website.trim() || null,
       p_pet_name_at_adoption:
         String(form.get("pet_name_at_adoption") || "") || null,
       p_approximate_adoption_date:
@@ -185,8 +244,8 @@ export function GuardianAdoptionVerification({
           <div>
             <b>{statusLabels[verification.status] || verification.status}</b>
             <p>
-              The previous request is no longer active. You can submit a new
-              request if the shelter contact information should be tried again.
+              The previous request is no longer active. Its shelter details are
+              filled in below, so you can check them and send a new request.
             </p>
           </div>
         </div>
@@ -194,20 +253,55 @@ export function GuardianAdoptionVerification({
 
       {canStart ? (
         <form onSubmit={submit} className="gfFields">
+          <ShelterPicker
+            onPick={(contact) =>
+              setShelter((current) => applyShelterContact(current, contact))
+            }
+          />
           <Field label="Shelter or rescue name">
-            <input name="shelter_name" required />
+            <input
+              name="shelter_name"
+              required
+              maxLength={200}
+              autoComplete="organization"
+              value={shelter.name}
+              onChange={setField("name")}
+            />
           </Field>
-          <Field label="Contact name">
-            <input name="shelter_contact_name" />
+          <Field label="Contact name (optional)">
+            <input
+              name="shelter_contact_name"
+              autoComplete="off"
+              value={shelter.contactName}
+              onChange={setField("contactName")}
+            />
           </Field>
           <Field label="Shelter email">
-            <input name="shelter_email" type="email" />
+            <input
+              name="shelter_email"
+              type="email"
+              autoComplete="off"
+              value={shelter.email}
+              onChange={setField("email")}
+            />
           </Field>
           <Field label="Shelter phone">
-            <input name="shelter_phone" type="tel" />
+            <input
+              name="shelter_phone"
+              type="tel"
+              autoComplete="off"
+              value={shelter.phone}
+              onChange={setField("phone")}
+            />
           </Field>
           <Field label="Website or social profile">
-            <input name="shelter_website_or_social" type="url" />
+            <input
+              name="shelter_website_or_social"
+              type="url"
+              autoComplete="off"
+              value={shelter.website}
+              onChange={setField("website")}
+            />
           </Field>
           <Field label="Pet name at adoption">
             <input name="pet_name_at_adoption" defaultValue={petName} />

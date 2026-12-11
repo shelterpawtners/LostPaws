@@ -1633,6 +1633,19 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
   const [guardianPhoto, setGuardianPhoto] = useState<File | null>(null);
   const [guardianPhotoPreview, setGuardianPhotoPreview] = useState("");
   const [guardianSubmissionId] = useState(() => crypto.randomUUID());
+  // An organization's contact email starts as the signed-in account's email.
+  const [contactEmail, setContactEmail] = useState("");
+  useEffect(() => {
+    if (k === "guardian" || !db) return;
+    let cancelled = false;
+    void db.auth.getSession().then(({ data }) => {
+      const email = data.session?.user.email;
+      if (!cancelled && email) setContactEmail((current) => current || email);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [k]);
   useEffect(() => {
     if (!guardianPhotoPreview) return;
     return () => URL.revokeObjectURL(guardianPhotoPreview);
@@ -1753,7 +1766,12 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
               </label>
               <label>
                 {k === "guardian" ? "Species" : "Organization type"}
-                <select name="species" required>
+                {/* An organization page offers one type, so it starts chosen. */}
+                <select
+                  name="species"
+                  required
+                  defaultValue={k === "guardian" ? "" : k}
+                >
                   <option value="">Select one</option>
                   <option
                     value={
@@ -1786,7 +1804,13 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
                 <>
                   <label>
                     Contact email
-                    <input name="email" type="email" />
+                    <input
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={contactEmail}
+                      onChange={(event) => setContactEmail(event.target.value)}
+                    />
                   </label>
                   <label>
                     Instagram profile
