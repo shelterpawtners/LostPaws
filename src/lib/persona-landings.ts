@@ -10,8 +10,24 @@ import { accountRegistrationPath } from "../domain";
  * samples, and nothing claims savings totals, ratings or outcomes.
  */
 
-export type PersonaTone = "pets" | "people" | "business" | "rave";
+export type PersonaTone =
+  | "pets"
+  | "people"
+  | "business"
+  | "rave"
+  | "care"
+  | "sponsor"
+  | "tech"
+  | "network"
+  | "community";
 export type PersonaPlate = "guardian" | "shelter" | "petbiz" | "rave";
+
+/**
+ * "signup" audiences have an account type and a registration CTA. "resource"
+ * audiences have no signup type yet, so their CTA goes to support or a
+ * resource page and every capability beyond that is worded as planned.
+ */
+export type PersonaKind = "signup" | "resource";
 export type BenefitIcon =
   | "tag"
   | "passport"
@@ -58,6 +74,7 @@ export type PersonaExample =
 
 export type PersonaLanding = {
   slug: string;
+  kind: PersonaKind;
   tone: PersonaTone;
   plate: PersonaPlate;
   photo: { src: string; alt: string };
@@ -83,9 +100,10 @@ export type PersonaLanding = {
 const michigan =
   "Sign up from anywhere in the United States. Our current focus is Metro Detroit and the state of Michigan.";
 
-export const personaLandings: PersonaLanding[] = [
+const signupLandings: PersonaLanding[] = [
   {
     slug: "guardians",
+    kind: "signup",
     tone: "pets",
     plate: "guardian",
     photo: {
@@ -183,6 +201,7 @@ export const personaLandings: PersonaLanding[] = [
   },
   {
     slug: "shelters-and-rescues",
+    kind: "signup",
     tone: "people",
     plate: "shelter",
     photo: {
@@ -292,6 +311,7 @@ export const personaLandings: PersonaLanding[] = [
   },
   {
     slug: "pet-businesses",
+    kind: "signup",
     tone: "business",
     plate: "petbiz",
     photo: {
@@ -390,6 +410,7 @@ export const personaLandings: PersonaLanding[] = [
   },
   {
     slug: "human-businesses",
+    kind: "signup",
     tone: "rave",
     plate: "rave",
     photo: {
@@ -485,6 +506,527 @@ export const personaLandings: PersonaLanding[] = [
   },
 ];
 
+const supportCta = { label: "Contact ShelterPawtners support", to: "/support" };
+const noSignup =
+  "There is no account type for this audience yet. Nothing on this page is a commitment until we agree it with you.";
+
+/**
+ * Landing pages for audiences with no signup account type. Only capabilities
+ * that exist today are stated as available. Anything else is worded as
+ * planned. These pages make no savings, partnership, discount, donation or
+ * outcome claims and name no real organizations.
+ */
+const resourceLandings: PersonaLanding[] = [
+  {
+    slug: "veterinary-practices",
+    kind: "resource",
+    tone: "care",
+    plate: "guardian",
+    photo: {
+      src: "images/placeholder/petbiz-hero.webp",
+      alt: "A person combing a small white dog standing on a table",
+    },
+    label: "Veterinary practices",
+    title: "Help Guardians arrive at each visit prepared.",
+    lead: "Guardians can keep their own notes and questions about a pet in a Digital Pet Passport. Your practice keeps using its own approved systems for clinical records.",
+    primary: supportCta,
+    secondary: { label: "Read about the Passport", to: "/passport" },
+    teaser: {
+      headline: "Families can bring their own notes to each visit.",
+      points: [
+        "Guardians keep their own pet notes in a Passport",
+        "Clinical records stay in your own systems",
+        "Guardian-controlled sharing is planned, not live",
+      ],
+    },
+    benefitsTitle: "What a practice can expect",
+    benefits: [
+      {
+        icon: "passport",
+        title: "Guardians bring their own notes",
+        body: "Families can keep care details and questions about their pet in a Passport that they control, and refer to them at a visit.",
+      },
+      {
+        icon: "check",
+        title: "Your records stay in your systems",
+        body: "ShelterPawtners is not a veterinarian and does not replace practice software. Clinical records stay with your practice.",
+      },
+      {
+        icon: "heart",
+        title: "Adoption context stays with the pet",
+        body: "When a shelter or rescue confirms an adoption, that confirmation is attached to the pet’s identity instead of living in a separate folder.",
+      },
+      {
+        icon: "leash",
+        title: "Planned: sharing you can rely on",
+        body: "Letting a Guardian choose to share selected Passport details with a practice is planned. It is not available today.",
+      },
+    ],
+    example: {
+      kind: "timeline",
+      title: "How a visit could go",
+      lead: "A walk through one possible visit, with each party in control of its own information.",
+      moments: [
+        {
+          who: "Guardian",
+          what: "Keeps notes and questions in the Passport between visits.",
+        },
+        {
+          who: "Practice",
+          what: "Runs the visit and records care in its own approved systems.",
+        },
+        {
+          who: "Guardian",
+          what: "Asks questions with their own notes in hand.",
+        },
+        {
+          who: "Planned",
+          what: "With the Guardian’s choice, selected details could be shared with the practice. Not available today.",
+        },
+      ],
+      note: "Example only. It describes a possible visit, not a feature available today.",
+    },
+    stepsTitle: "How to take part today",
+    steps: [
+      {
+        title: "Read about the Passport",
+        body: "See what Guardians can keep and what stays private by default.",
+      },
+      {
+        title: "Tell us what would help",
+        body: "Contact support with the visit questions or records your team would find most useful.",
+      },
+      {
+        title: "Keep your current systems",
+        body: "Nothing changes in how your practice stores or exchanges clinical records.",
+      },
+    ],
+    faq: [
+      {
+        q: "Is there a veterinary account?",
+        a: "Not yet. There is no signup type for practices. Contact support to tell us what would be useful.",
+      },
+      {
+        q: "Does this replace our practice software?",
+        a: "No. Clinical records stay in your own systems.",
+      },
+      {
+        q: "Will clinical history be used for marketing?",
+        a: "No. ShelterPawtners keeps clinical history out of unrestricted marketing.",
+      },
+      {
+        q: "What does it cost to get in touch?",
+        a: "Contacting us is free. Core Guardian features are free for Guardians.",
+      },
+    ],
+    closing: {
+      title: "Tell us what your practice needs from a Passport.",
+      body: "Start with a conversation. We will say plainly what exists today and what is planned.",
+    },
+    notice: noSignup,
+  },
+  {
+    slug: "retailers-and-sponsors",
+    kind: "resource",
+    tone: "sponsor",
+    plate: "petbiz",
+    photo: {
+      src: "images/placeholder/rave-hero.webp",
+      alt: "A dog being stroked by a person at a crowded outdoor event",
+    },
+    label: "Retailers and sponsors",
+    title: "Explore supporting adoption in the communities you serve.",
+    lead: "National retailers and corporate sponsors can talk with us about offers for adopters and about encouraging direct support for shelters. There is no sponsor account yet, so the first step is a conversation.",
+    primary: supportCta,
+    secondary: { label: "Browse current offers", to: "/marketplace" },
+    teaser: {
+      headline: "Start a conversation about supporting adoption at scale.",
+      points: [
+        "Offers for adopters are how pet businesses take part today",
+        "Direct shelter support is encouraged, not collected by us",
+        "No sponsor packages or pricing are published",
+      ],
+    },
+    benefitsTitle: "What a first conversation covers",
+    benefits: [
+      {
+        icon: "tag",
+        title: "Offers for adopters",
+        body: "Pet businesses can already publish offers on the Marketplace. We can discuss whether a larger organization’s offers fit the same model.",
+      },
+      {
+        icon: "heart",
+        title: "Direct shelter support",
+        body: "ShelterPawtners accepts no direct charitable donations. We can discuss ways for your teams and customers to support shelters directly.",
+      },
+      {
+        icon: "check",
+        title: "Clear terms",
+        body: "Every offer on the Marketplace shows who qualifies, its dates and its terms. Any sponsor activity would follow the same rule.",
+      },
+      {
+        icon: "store",
+        title: "Local first",
+        body: "Our current focus is Metro Detroit and the state of Michigan, and the platform is built to work nationwide.",
+      },
+    ],
+    example: {
+      kind: "timeline",
+      title: "How a first conversation could go",
+      lead: "Three steps, none of which commits either side.",
+      moments: [
+        {
+          who: "Your team",
+          what: "Tells us which communities you serve and what you would like to support.",
+        },
+        {
+          who: "ShelterPawtners",
+          what: "Explains what is live today and what is planned, in plain terms.",
+        },
+        {
+          who: "Together",
+          what: "Decide whether anything is worth testing, and put any agreement in writing.",
+        },
+      ],
+      note: "Example only. It describes a possible conversation, not an existing program.",
+    },
+    stepsTitle: "How to start",
+    steps: [
+      {
+        title: "Look at what is live",
+        body: "Browse the Marketplace to see how offers, eligibility and terms appear to Guardians.",
+      },
+      {
+        title: "Contact support",
+        body: "Tell us about your organization and the communities you serve.",
+      },
+      {
+        title: "Agree anything in writing",
+        body: "Nothing is offered or promised until we have agreed it with you.",
+      },
+    ],
+    faq: [
+      {
+        q: "Are there sponsor packages or prices?",
+        a: "No packages or pricing are published. Nothing is offered until we agree it with you in writing.",
+      },
+      {
+        q: "Does ShelterPawtners list retail or sponsor partners?",
+        a: "This page does not describe any existing retail or sponsor partnership.",
+      },
+      {
+        q: "Can we donate through ShelterPawtners?",
+        a: "No. ShelterPawtners accepts no direct charitable donations today. We encourage giving directly to shelters.",
+      },
+      { q: "Where is it available?", a: michigan },
+    ],
+    closing: {
+      title: "Start the conversation.",
+      body: "Tell us where your teams and customers live and what you would like to support.",
+    },
+    notice: noSignup,
+  },
+  {
+    slug: "technology-providers",
+    kind: "resource",
+    tone: "tech",
+    plate: "shelter",
+    photo: {
+      src: "images/placeholder/guardian-hero.webp",
+      alt: "A person on a sofa scratching their dog under the chin",
+    },
+    label: "Technology providers",
+    title: "Carry care information forward, with permission.",
+    lead: "Organizations already use established tools. We want to reduce repeat work by carrying an adoption record forward only where the people involved have authorized it. There is no public API today, so we begin with one workflow.",
+    primary: supportCta,
+    secondary: { label: "Read about the Passport", to: "/passport" },
+    teaser: {
+      headline: "Start with one workflow, not an integration project.",
+      points: [
+        "One pet identity, with human identity kept separate",
+        "Authorized interfaces and scoped access only",
+        "No public API or integration program today",
+      ],
+    },
+    benefitsTitle: "How we approach integrations",
+    benefits: [
+      {
+        icon: "passport",
+        title: "One identity per pet",
+        body: "ShelterPawtners keeps a single pet identity and keeps human identity, guardianship and access separate from pet data.",
+      },
+      {
+        icon: "check",
+        title: "Authorized interfaces",
+        body: "We prefer authorized interfaces to systems an organization already uses, and the organization decides what moves.",
+      },
+      {
+        icon: "scan",
+        title: "Provenance kept",
+        body: "Source identifiers and the origin of each record are retained, so conflicts can be reviewed rather than silently overwritten.",
+      },
+      {
+        icon: "users",
+        title: "Planned: integration conversations",
+        body: "Any integration program is planned. Today the way in is a concrete workflow discussed with our team.",
+      },
+    ],
+    example: {
+      kind: "timeline",
+      title: "A workflow worth discussing",
+      lead: "One narrow handoff, described step by step.",
+      moments: [
+        {
+          who: "Shelter system",
+          what: "Records that an adoption took place, in the shelter’s own tool.",
+        },
+        {
+          who: "With permission",
+          what: "The adoption record is carried to the pet’s identity through an authorized interface.",
+        },
+        {
+          who: "Guardian",
+          what: "Sees the confirmed adoption in the Passport without re-entering it.",
+        },
+      ],
+      note: "Example only. No integration or public API is available today.",
+    },
+    stepsTitle: "How to start",
+    steps: [
+      {
+        title: "Name one workflow",
+        body: "For example, carrying an adoption record forward. Keep it narrow.",
+      },
+      {
+        title: "Say who controls the data",
+        body: "We discuss who owns the information and who must authorize its use.",
+      },
+      {
+        title: "Decide together",
+        body: "No integration work starts until the owners of the information have agreed to it.",
+      },
+    ],
+    faq: [
+      {
+        q: "Is there a public API?",
+        a: "Not today. Contact support to describe the workflow you have in mind.",
+      },
+      {
+        q: "Do you want access to our customers’ data?",
+        a: "No. Information moves only where the organization that controls it has authorized it.",
+      },
+      {
+        q: "What does a conversation cost?",
+        a: "Nothing. We publish no integration pricing and make no commitment until we agree one with you.",
+      },
+    ],
+    closing: {
+      title: "Bring us one workflow.",
+      body: "We will tell you plainly whether it fits, what exists today and what does not.",
+    },
+    notice: noSignup,
+  },
+  {
+    slug: "animal-welfare-networks",
+    kind: "resource",
+    tone: "network",
+    plate: "shelter",
+    photo: {
+      src: "images/placeholder/shelter-hero.webp",
+      alt: "A person crouching beside a leashed dog on a leaf-covered woodland path",
+    },
+    label: "Animal welfare networks",
+    title: "Help member organizations support families after adoption.",
+    lead: "Coalitions, associations and regional networks can point members to resources that suit their own workflows, and tell us where today’s processes create extra work. There is no network account yet.",
+    primary: supportCta,
+    secondary: { label: "See the Michigan directory", to: "/shelters" },
+    teaser: {
+      headline: "Point members to tools that fit how they already work.",
+      points: [
+        "A public directory of Michigan shelters and rescues",
+        "Shelters confirm adoptions in their own words and time",
+        "Tell us where members face repeat work",
+      ],
+    },
+    benefitsTitle: "What a network can use today",
+    benefits: [
+      {
+        icon: "users",
+        title: "A public directory",
+        body: "Michigan shelters and rescues are listed from public sources, and an organization can claim its listing at any time.",
+      },
+      {
+        icon: "check",
+        title: "Adoption confirmed by the shelter",
+        body: "A shelter or rescue confirms an adoption in its own process, and that confirmation attaches to the pet’s identity.",
+      },
+      {
+        icon: "heart",
+        title: "Resources for after adoption",
+        body: "Members can point families to adoption and pet care guidance, without changing how they screen or place pets.",
+      },
+      {
+        icon: "store",
+        title: "Planned: network-level tools",
+        body: "Anything designed for networks, as opposed to individual shelters, is planned. We would shape it with your input.",
+      },
+    ],
+    example: {
+      kind: "timeline",
+      title: "How a network could use it",
+      lead: "A possible path from a member’s question to a useful result.",
+      moments: [
+        {
+          who: "Network",
+          what: "Shares the directory and learning guides with member organizations.",
+        },
+        {
+          who: "Member shelter",
+          what: "Keeps applications and placement decisions in its own process and confirms adoptions when asked.",
+        },
+        {
+          who: "Network",
+          what: "Tells ShelterPawtners where members still face repeat work.",
+        },
+      ],
+      note: "Example only. It describes a possible way to use what exists today.",
+    },
+    stepsTitle: "How to take part",
+    steps: [
+      {
+        title: "Look at the directory",
+        body: "Check how your members appear and let them know they can claim a listing.",
+      },
+      {
+        title: "Share what is useful",
+        body: "Point members to guidance that fits their own workflows.",
+      },
+      {
+        title: "Tell us what is hard",
+        body: "Contact support with the extra work your members face after placement.",
+      },
+    ],
+    faq: [
+      {
+        q: "Is there a network account?",
+        a: "Not yet. Contact support to tell us what a network would need.",
+      },
+      {
+        q: "Does a listing mean ShelterPawtners endorses an organization?",
+        a: "No. Listings are prepared from information the organization publishes. A listing is not an endorsement or a verification.",
+      },
+      {
+        q: "Does this change how members place pets?",
+        a: "No. Adoption applications and placement decisions stay in each organization’s existing process.",
+      },
+    ],
+    closing: {
+      title: "Tell us where members lose time.",
+      body: "A short note about one repeated task is enough to start.",
+    },
+    notice: noSignup,
+  },
+  {
+    slug: "volunteers-and-community",
+    kind: "resource",
+    tone: "community",
+    plate: "petbiz",
+    photo: {
+      src: "images/placeholder/rave-hero.webp",
+      alt: "A dog being stroked by a person at a crowded outdoor event",
+    },
+    label: "Volunteers and community",
+    title: "Help the shelters near you, starting with what they ask for.",
+    lead: "You can find local adoption events, read practical adoption guidance and share it with people thinking about adopting. You do not need an account to browse any of it.",
+    primary: { label: "Explore adoption resources", to: "/learn" },
+    secondary: { label: "Find local events", to: "/events" },
+    teaser: {
+      headline: "Find events, read guides and ask shelters what they need.",
+      points: [
+        "Adoption days, festivals and markets in one place",
+        "Practical adoption and pet care guidance",
+        "No account needed to browse",
+      ],
+    },
+    benefitsTitle: "Ways to help today",
+    benefits: [
+      {
+        icon: "users",
+        title: "Find local events",
+        body: "Browse adoption days, festivals and markets, and go meet the people and pets in person.",
+      },
+      {
+        icon: "passport",
+        title: "Share reliable guidance",
+        body: "Send practical adoption and care guides to a friend who is thinking about adopting.",
+      },
+      {
+        icon: "heart",
+        title: "Ask shelters directly",
+        body: "Needs for fostering, volunteering and supplies change. A shelter or rescue can tell you what it needs this week.",
+      },
+      {
+        icon: "free",
+        title: "Free to browse",
+        body: "Events and guides are open to everyone, with no account or payment card.",
+      },
+    ],
+    example: {
+      kind: "timeline",
+      title: "One way to help",
+      lead: "A small path from curiosity to a useful act.",
+      moments: [
+        {
+          who: "You",
+          what: "Find an adoption event near you in the events listing.",
+        },
+        {
+          who: "Shelter or rescue",
+          what: "Tells you what it needs, such as fostering, time or supplies.",
+        },
+        {
+          who: "You",
+          what: "Share a guide with someone who is thinking about adopting.",
+        },
+      ],
+      note: "Example only. It describes a possible way to help, not a program we run.",
+    },
+    stepsTitle: "How to get started",
+    steps: [
+      {
+        title: "Pick an event or a shelter",
+        body: "Use the events listing or the Michigan directory to find one near you.",
+      },
+      {
+        title: "Ask what it needs",
+        body: "Contact the organization directly about fostering, volunteering or supplies.",
+      },
+      {
+        title: "Share what you learn",
+        body: "Pass practical guidance to people who are weighing an adoption.",
+      },
+    ],
+    faq: [
+      {
+        q: "Does ShelterPawtners place volunteers?",
+        a: "No. We do not match or schedule volunteers today. Ask the shelter or rescue directly.",
+      },
+      {
+        q: "Can I donate through ShelterPawtners?",
+        a: "No. ShelterPawtners accepts no direct charitable donations today. We encourage giving directly to the shelter you care about.",
+      },
+      {
+        q: "Do I need an account?",
+        a: "No. Browsing events and guides is open to everyone.",
+      },
+    ],
+    closing: {
+      title: "Start with one guide or one event.",
+      body: "Small acts add up. Pick the one that suits you.",
+    },
+  },
+];
+
 /** The landing page that explains each signup account type. */
 export const landingSlugForAccount = {
   guardian: "guardians",
@@ -493,8 +1035,17 @@ export const landingSlugForAccount = {
   rave_vendor: "human-businesses",
 } as const;
 
+/** The four signup audiences: home switcher, directory cards and registration links. */
+export const personaLandings = signupLandings;
+
+/** Every landing page, signup audiences first. */
+export const allLandings: PersonaLanding[] = [
+  ...signupLandings,
+  ...resourceLandings,
+];
+
 export function findPersonaLanding(slug: string) {
-  return personaLandings.find((landing) => landing.slug === slug);
+  return allLandings.find((landing) => landing.slug === slug);
 }
 
 /** Integer cents in; integer cents out. */

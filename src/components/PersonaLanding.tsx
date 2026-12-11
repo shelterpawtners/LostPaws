@@ -24,7 +24,7 @@ import {
   SpotPaw,
 } from "./illustrations";
 import {
-  personaLandings,
+  allLandings,
   savingsExample,
   type BenefitIcon,
   type PersonaExample,
@@ -76,7 +76,7 @@ export const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
 export function PersonaLanding({ landing }: { landing: Landing }) {
   const Plate = plates[landing.plate];
-  const others = personaLandings.filter((p) => p.slug !== landing.slug);
+  const others = allLandings.filter((p) => p.slug !== landing.slug);
   return (
     <article className="pl" data-tone={landing.tone}>
       <section className="plHero" aria-labelledby="pl-title">
