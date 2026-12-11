@@ -140,6 +140,9 @@ const ContactPage = lazyPage(() =>
 );
 
 // Route pages load on demand (CB19). Home and the shell stay in the entry chunk.
+const NewsRoute = lazyPage(() =>
+  import("./components/news/NewsRoute").then((m) => m.default),
+);
 const PartnerDirectory = lazyPage(() =>
   import("./components/PartnerDirectory").then((m) => m.PartnerDirectory),
 );
@@ -3014,6 +3017,7 @@ function App() {
         <Route path="/support" element={<SupportRoute />} />
         <Route path="/events" element={<EventsRoute />} />
         <Route path="/events/:id" element={<EventDetailRoute />} />
+        <Route path="/news/:slug?" element={<NewsRoute />} />
         <Route
           path="/royal-oak"
           element={
