@@ -104,6 +104,8 @@ import { BrandLockup, Button, Field } from "./design/ui";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { lazyPage } from "./lib/lazy-page";
+import { PawsPortConcepts } from "./components/PawsPortConcepts";
+import { PawsPortV2 } from "./components/PawsPortV2";
 const ShelterReportCardPage = lazyPage(() =>
   import("./components/future/ShelterReportCardPage").then(
     (m) => m.ShelterReportCardPage,
@@ -2889,6 +2891,9 @@ function App() {
           }
         />
         <Route path="/lostpaws" element={<RaveMissionPage />} />
+        <Route path="/pawsport-concepts" element={<PawsPortConcepts />} />
+        <Route path="/pawsport-v2" element={<PawsPortV2 />} />
+        <Route path="/pawsport-v3" element={<PawsPortV2 />} />
         <Route path="/about" element={<FoundationPage name="about" />} />
         <Route path="/terms" element={<LegalPlaceholderPage name="terms" />} />
         <Route

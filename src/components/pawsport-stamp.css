@@ -1,0 +1,164 @@
+/* LOCAL TEST ONLY (#556): PawsPort card with the Certified Shelter Pet Stamp. */
+.ppStage {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+.ppCard {
+  overflow: visible;
+}
+.ppExampleTag {
+  position: absolute;
+  top: -0.85rem;
+  left: 1.25rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-fill);
+  color: var(--color-pill-text);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 700;
+}
+
+/* ---- The stamp ---- */
+.ppStamp {
+  position: absolute;
+  top: -1.1rem;
+  right: -0.6rem;
+  width: 5.25rem;
+  height: 5.25rem;
+  transform: rotate(-12deg);
+  color: var(--color-action); /* #7e3fc9, 6.1:1 on white */
+  z-index: 1;
+}
+.ppStamp svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ppStampRing {
+  fill: rgb(255 255 255 / 0.92);
+  stroke: currentColor;
+  stroke-width: 5;
+}
+.ppStampRingThin {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.ppStampText {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.ppStampPaw {
+  fill: currentColor;
+}
+@media (min-width: 480px) {
+  .ppStamp {
+    width: 6.25rem;
+    height: 6.25rem;
+    top: -1.5rem;
+    right: -1rem;
+  }
+}
+
+/* ---- Every-device version: CSS sheen, gentle tilt, one-time press ---- */
+.ppTilt {
+  perspective: 900px;
+}
+.ppTilt .ppCard {
+  transform: rotateX(var(--pp-rx, 0deg)) rotateY(var(--pp-ry, 0deg));
+  transition: transform 0.25s ease-out;
+}
+.ppTilt .ppCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--pp-mx, 30%) var(--pp-my, 20%),
+    rgb(255 255 255 / 0.6),
+    rgb(255 255 255 / 0) 45%
+  );
+  mix-blend-mode: soft-light;
+}
+.ppTilt .ppStamp {
+  opacity: 0;
+  transform: rotate(-24deg) scale(1.5);
+}
+.ppTilt.is-pressed .ppStamp {
+  opacity: 1;
+  transform: rotate(-12deg) scale(1);
+  transition:
+    opacity 0.25s ease-out,
+    transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.ppTilt.is-static .ppCard {
+  transform: none;
+  transition: none;
+}
+.ppTilt.is-static .ppCard::after {
+  display: none;
+}
+.ppTilt.is-static .ppStamp {
+  opacity: 1;
+  transform: rotate(-12deg);
+  transition: none;
+}
+
+/* ---- Chrome extra: HTML-in-Canvas ---- */
+.ppCanvas {
+  display: block;
+  width: 100%;
+  min-height: 22rem;
+}
+.ppCanvas .ppCard,
+.ppCanvas .ppStamp {
+  transform: none;
+}
+.ppCanvas .ppCard {
+  width: min(calc(100% - 4.5rem), 26rem);
+  box-shadow: none;
+}
+
+/* ---- Local test controls ---- */
+.ppDemoBar {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 26rem);
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+}
+.ppDemoBar p {
+  margin: 0;
+}
+.ppDemoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ppDemoActions button {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-action);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-action-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ppDemoActions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ppDemoActions button:focus-visible {
+  outline: 3px solid var(--color-action);
+  outline-offset: 2px;
+}

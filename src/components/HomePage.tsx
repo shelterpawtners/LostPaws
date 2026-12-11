@@ -19,6 +19,7 @@ import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
 import { personaLandings } from "../lib/persona-landings";
 import { HomeHeroMark } from "./HomeHeroMark";
+import { PawsPortStampCard } from "./PawsPortStampCard";
 import { PlateHomePath } from "./illustrations";
 import { asset, plates } from "./PersonaLanding";
 import "./home-value.css";
@@ -370,49 +371,11 @@ function PawsPortPreview() {
               Learn about the PawsPort <ArrowRight aria-hidden="true" />
             </Link>
             <Link className="spTextLink" to="/sheltercard">
-              What ShelterCARD will add <ArrowRight aria-hidden="true" />
+              What the Certified Shelter Pet Stamp adds <ArrowRight aria-hidden="true" />
             </Link>
           </div>
         </div>
-        <figure className="hsPassportCard" aria-labelledby="hs-passport-cap">
-          <figcaption id="hs-passport-cap" className="hsExampleTag">
-            Example PawsPort
-          </figcaption>
-          <div className="hsPassportTop">
-            <span className="hsPassportAvatar" aria-hidden="true">
-              <PawPrint />
-            </span>
-            <div>
-              <p className="hsPassportName">Biscuit</p>
-              <p className="hsPassportSub">Adopted dog, 2 years old</p>
-            </div>
-          </div>
-          <dl className="hsPassportFields">
-            <div>
-              <dt>Adopted from</dt>
-              <dd>Your shelter or rescue</dd>
-            </div>
-            <div>
-              <dt>Adoption</dt>
-              <dd>
-                <span className="hsStatus">
-                  <ShieldCheck aria-hidden="true" /> Confirmed by the shelter
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>Certified Shelter Pet</dd>
-            </div>
-            <div>
-              <dt>Sharing</dt>
-              <dd>Private</dd>
-            </div>
-          </dl>
-          <p className="hsPassportNote">
-            Illustration only. Names and details are examples.
-          </p>
-        </figure>
+        <PawsPortStampCard />
       </div>
     </section>
   );
