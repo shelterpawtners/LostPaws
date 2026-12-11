@@ -300,6 +300,18 @@
       "fg": "ink",
       "bg": "warning-bg",
       "min": 7
+    },
+    {
+      "use": "Home PawsPort story: who-gains labels on white",
+      "fg": "action-strong",
+      "bg": "surface",
+      "min": 7
+    },
+    {
+      "use": "Home PawsPort story: link copied confirmation on white",
+      "fg": "success-strong",
+      "bg": "surface",
+      "min": 7
     }
   ]
 }

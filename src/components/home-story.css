@@ -703,3 +703,20 @@
     grid-column: auto;
   }
 }
+
+/* Space held while the PawsPort story chunk loads (issue 558, P5). */
+.hpBannerHold {
+  min-height: 960px;
+  background: var(--color-surface-inverse);
+}
+.hpNetworkHold {
+  min-height: 960px;
+}
+@media (min-width: 1024px) {
+  .hpBannerHold {
+    min-height: 640px;
+  }
+  .hpNetworkHold {
+    min-height: 760px;
+  }
+}
