@@ -630,6 +630,14 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** The owner asked for a faster path for small fixes to high-risk problems after the R5.1 logout defect, instead of waiting for the next release.
 - **Consequence:** Small frontend fixes reach production in one step with evidence and an undo path. Release acceptance (`ACCEPTED_CODE_SHA`) and every other owner gate are unchanged. The first autopatch is #524.
 
+### D-051 — Claim a listing without an account, by emailed link
+
+- **Status:** Owner-requested 2026-12-11 ([#549](https://github.com/shelterpawtners/LostPaws/issues/549)); built on `integration`; the merge needs the owner's yes
+- **Decision:** A signed-out person can claim a directory listing with a work email. The email must be the listing's own public email, or a mailbox on the listing's own website domain (the CL-04B rule). Supabase Auth emails a sign-in link; opening it proves the mailbox, signs the person in (a new account is a shelter or business account, never a Guardian one) and submits the claim with a `verified` email check. Every claim made this way waits for a platform administrator. The signed-in claim with a 6-digit code (D-CL-04B, 2026-12-08) stays as it is.
+- **Reason:** Shelters were sent to a Guardian account to claim their own page. The owner asked for a claim that needs no account first and uses an emailed unique link.
+- **Trade-off against the 2026-12-08 design:** CL-04B chose a code with no links in the email, so the message could not be mistaken for or copied into a phishing template. A link is easier on a phone but trains people to click sign-in links. Mitigations: the link is Supabase Auth's own sign-in email from the verified sending domain, it only signs in (approval still needs an administrator), and the server accepts it for 30 minutes after it is opened. The hosted email template and link lifetime are owner-gated settings.
+- **Consequence:** Look-alike domains and "very close" matches are not accepted (see [CL-08](data/CLAIM-EMAIL-LINK-CL-08.md)). People without a matching email sign in or register and send proof, as before.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.
