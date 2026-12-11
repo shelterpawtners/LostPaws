@@ -248,6 +248,7 @@ test.describe("Hosted public and branded-surface design QA", () => {
       await expect(page.locator(".dashboardHero")).toBeVisible();
       await expect(
         page.getByRole("link", { name: /Manage offers/ }),
+        "The dashboard shows Manage offers only when the Partner has an organization. If it is missing, the hosted database lacks the demo seed (a hosted DATA problem): run `supabase db seed --linked` against shelterpawtners-dev (docs/engineering/HOSTED-QA.md).",
       ).toBeVisible();
       await waitForFonts(page);
       await page.screenshot({
