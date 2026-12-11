@@ -6733,6 +6733,40 @@ export type Database = {
         Args: { p_pet_id: string };
         Returns: Json;
       };
+      // PawsPort P4 (#558), hand-typed like the P1 RPCs above.
+      pawsport_claim: {
+        Args: { p_pet_id: string; p_claim_code: string };
+        Returns: {
+          claim_id: string;
+          claim_code: string;
+          status: string;
+          display_state: string;
+          claimed_at: string;
+          expires_at: string | null;
+          available_until: string | null;
+          redeemed_at: string | null;
+          offer_id: string;
+          offer_title: string;
+          offer_summary: string | null;
+          offer_details: string | null;
+          offer_terms: string | null;
+          offer_disclosure: string | null;
+          business_name: string;
+          business_logo_path: string | null;
+          redemption_instructions: string | null;
+          offer_starts_at: string | null;
+          offer_ends_at: string | null;
+          offer_open_ended: boolean | null;
+          scope_group_name: string | null;
+          scope_item_names: string[] | null;
+          claimed_item_name: string | null;
+          tier_applied: string | null;
+          benefit: Json;
+          pet_id: string | null;
+          pet_name: string | null;
+          attribution: string;
+        }[];
+      };
       verify_pawsport_certificate: {
         Args: { p_code: string };
         Returns: {

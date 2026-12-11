@@ -1,0 +1,80 @@
+/* PawsPort claimed-offer page (issue 558, P4). */
+.ppClaim {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.5rem 4rem;
+}
+.ppClaim h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  text-wrap: balance;
+}
+.ppClaim h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.ppClaim p {
+  max-width: 65ch;
+  margin: 0;
+}
+.ppClaimBack {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-self: start;
+  min-height: 2.75rem;
+  color: var(--color-link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.ppClaimBack svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.ppClaimHead {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.ppClaimValue {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.ppClaimNote {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.ppClaimFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+}
+.ppClaimFacts dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.ppClaimFacts dd {
+  margin: 0.125rem 0 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ppClaimTerms {
+  display: grid;
+  gap: 0.5rem;
+}
+.ppClaimTerms h2:not(:first-child) {
+  margin-top: 0.75rem;
+}
+.ppClaimSmall {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
