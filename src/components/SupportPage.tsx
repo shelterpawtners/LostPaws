@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
-import { Mail, ShieldCheck } from "lucide-react";
+import { Building2, HeartHandshake, Mail, ShieldCheck } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
 import "./SupportPage.css";
@@ -14,6 +15,35 @@ const categoryLabels: Record<string, string> = {
   feedback: "Feedback or an idea",
   other: "Something else",
 };
+
+type SupportContact = {
+  team: string;
+  detail: string;
+  email: string;
+  Icon: LucideIcon;
+};
+
+// Addresses are shown in full so people can copy them into any mail client.
+const contacts: SupportContact[] = [
+  {
+    team: "General questions",
+    detail: "Your account, the site, or anything else.",
+    email: "contact@shelterpawtners.com",
+    Icon: Mail,
+  },
+  {
+    team: "Adoption support",
+    detail: "Adopting a shelter pet or your pet's records.",
+    email: "adoptions@shelterpawtners.com",
+    Icon: HeartHandshake,
+  },
+  {
+    team: "Businesses and vendors",
+    detail: "Partnering, directory listings and offers.",
+    email: "petbiz@shelterpawtners.com",
+    Icon: Building2,
+  },
+];
 
 type TicketSummary = {
   id: string;
@@ -174,28 +204,34 @@ export function SupportPage({ session }: { session: Session | null }) {
               </p>
             </Card>
 
-            <Card className="supportCard">
-              <h2>
-                <Mail aria-hidden="true" /> Email us instead
-              </h2>
-              <ul className="supportContacts">
-                <li>
-                  <a href="mailto:contact@shelterpawtners.com">
-                    General questions
-                  </a>
-                </li>
-                <li>
-                  <a href="mailto:adoptions@shelterpawtners.com">
-                    Adoption support
-                  </a>
-                </li>
-                <li>
-                  <a href="mailto:petbiz@shelterpawtners.com">
-                    Businesses and vendors
-                  </a>
-                </li>
+            <section
+              className="supportContacts"
+              aria-labelledby="support-contacts-heading"
+            >
+              <h2 id="support-contacts-heading">Email the right team</h2>
+              <ul>
+                {contacts.map(({ team, detail, email, Icon }) => (
+                  <Card
+                    as="li"
+                    interactive
+                    flush
+                    key={email}
+                    className="supportContactCard"
+                  >
+                    <a href={`mailto:${email}`} className="supportContactLink">
+                      <span className="supportContactIcon" aria-hidden="true">
+                        <Icon />
+                      </span>
+                      <span className="supportContactText">
+                        <strong>{team}</strong>
+                        <span>{detail}</span>
+                        <span className="supportContactEmail">{email}</span>
+                      </span>
+                    </a>
+                  </Card>
+                ))}
               </ul>
-            </Card>
+            </section>
 
             <Card className="supportCard">
               <h2>Answers without waiting</h2>
