@@ -1,13 +1,7 @@
 import { Button } from "../../design/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  CalendarDays,
-  CalendarPlus,
-  Pencil,
-  Plus,
-  Users,
-} from "lucide-react";
+import { CalendarDays, CalendarPlus, Pencil, Plus, Users } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../../lib/supabase";
 import {

@@ -10,6 +10,8 @@ const memberEvent = {
   starts_at: "2027-05-08T16:00:00Z",
   ends_at: null,
   source_kind: "member",
+  source_url: null,
+  source_observed_at: null,
 };
 
 const publicEvent = {
@@ -22,7 +24,10 @@ const publicEvent = {
 
 const organizer = { listing_id: "test-listing", display_name: "River Rescue" };
 
-function renderMetadata(event: typeof memberEvent, listing = organizer) {
+function renderMetadata(
+  event: Parameters<typeof EventMetadata>[0]["event"],
+  listing = organizer,
+) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <EventMetadata event={event} organizer={listing} />
@@ -34,7 +39,9 @@ describe("EventMetadata", () => {
   it("shows the organizer, publication source, date, venue and city", () => {
     const html = renderMetadata(publicEvent);
     expect(html).toContain("Listed from public sources");
-    expect(html).toMatch(/href="[^"]*listing=test-listing">River Rescue<\/a>/);
+    expect(html).toMatch(
+      /href="[^"]*listing=test-listing"[^>]*>River Rescue<\/a>/,
+    );
     expect(html).toContain('href="https://example.org/adoption-day"');
     expect(html).toContain("See the organizer&#x27;s event page");
     expect(html).toContain("Riverfront Community Center");
@@ -49,5 +56,20 @@ describe("EventMetadata", () => {
     expect(html).not.toContain("Family-friendly community event");
     expect(html).not.toContain("Listed from public sources");
     expect(html).not.toContain("River Rescue");
+  });
+
+  it("never claims the organizer joined ShelterPawtners", () => {
+    const html = renderMetadata(publicEvent);
+    expect(html).not.toMatch(/partner|verified|member|participating/i);
+  });
+
+  it("omits the organizer link when no listing is available", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <EventMetadata event={publicEvent} />
+      </MemoryRouter>,
+    );
+    expect(html).toContain("Listed from public sources");
+    expect(html).not.toContain("Organized by");
   });
 });

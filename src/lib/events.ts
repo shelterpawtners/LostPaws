@@ -56,7 +56,11 @@ export async function loadPublicEventOrganizers(
       !event.is_demo &&
       (!event.ends_at || Date.parse(event.ends_at) > now),
   );
-  const listingIds = new Set(published.map((event) => event.directory_listing_id));
+  const listingIds = new Set(
+    published.flatMap((event) =>
+      event.directory_listing_id ? [event.directory_listing_id] : [],
+    ),
+  );
 
   const organizers = new Map<string, EventOrganizer>();
   await Promise.all(
