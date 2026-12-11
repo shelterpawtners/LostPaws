@@ -583,6 +583,7 @@ begin
     execute format('create index %I on public.%I(pet_id)', v_table || '_pet_idx', v_table);
     execute format('create index %I on public.%I(author_profile_id) where author_profile_id is not null', v_table || '_author_idx', v_table);
     execute format('create index %I on public.%I(source_system_id) where source_system_id is not null', v_table || '_source_idx', v_table);
+    execute format('create index %I on public.%I(provenance_code)', v_table || '_provenance_idx', v_table);
     execute format('alter table public.%I add constraint %I check ((source_kind = ''import'') = (source_system_id is not null))',
                    v_table, v_table || '_source_shape');
     execute format('alter table public.%I add constraint %I check (source_kind <> ''guardian_entered'' or author_kind = ''guardian'')',
@@ -596,7 +597,7 @@ begin
     execute format('grant select on table public.%I to authenticated, service_role', v_table);
   end loop;
   foreach v_table in array array['pet_vaccinations', 'pet_care_records'] loop
-    execute format('create index %I on public.%I(encounter_id) where encounter_id is not null', v_table || '_encounter_idx', v_table);
+    execute format('create index %I on public.%I(encounter_id, pet_id) where encounter_id is not null', v_table || '_encounter_idx', v_table);
   end loop;
   foreach v_table in array array['pet_clinical_encounters', 'pet_vaccinations'] loop
     execute format('create index %I on public.%I(veterinary_organization_id) where veterinary_organization_id is not null', v_table || '_practice_idx', v_table);
