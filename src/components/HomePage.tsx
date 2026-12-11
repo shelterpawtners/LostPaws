@@ -14,7 +14,7 @@ import {
   Store,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
 import { personaLandings } from "../lib/persona-landings";
@@ -23,6 +23,19 @@ import { PlateHomePath } from "./illustrations";
 import { asset, plates } from "./PersonaLanding";
 import "./home-value.css";
 import "./home-story.css";
+
+// PawsPort story (issue 558, P5): its own chunk, so the entry bundle that
+// every visitor downloads stays within budget. Both come from one module.
+const HomePawsPortBanner = lazy(() =>
+  import("./pawsport/HomeStory").then((m) => ({
+    default: m.HomePawsPortBanner,
+  })),
+);
+const HomeNetworkStory = lazy(() =>
+  import("./pawsport/HomeStory").then((m) => ({
+    default: m.HomeNetworkStory,
+  })),
+);
 
 /**
  * Public home. The page tells the story in the order a first-time visitor
@@ -81,10 +94,16 @@ export function HomePage({ petPath }: { petPath: string }) {
       </section>
 
       <WhyWeExist />
+      <Suspense fallback={<div className="hpBannerHold" aria-hidden="true" />}>
+        <HomePawsPortBanner />
+      </Suspense>
       <HowItWorks />
       <WhoPaysWhat />
       <AudienceSwitcher />
       <PawsPortPreview />
+      <Suspense fallback={<div className="hpNetworkHold" aria-hidden="true" />}>
+        <HomeNetworkStory />
+      </Suspense>
       <Principles />
       <ComingNext />
       <ClosingCall signedInGuardian={signedInGuardian} petPath={petPath} />
