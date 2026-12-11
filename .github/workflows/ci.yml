@@ -81,6 +81,26 @@ jobs:
       - run: npm run build
       - name: Bundle budget (entry and route chunks)
         run: node scripts/check-bundle-size.mjs
+
+  # Browser regressions run in parallel with lint/unit/build: they start their
+  # own dev server and never read the build output, so splitting the job cuts
+  # wall-clock time without changing what is checked.
+  web-e2e:
+    needs: classify
+    if: needs.classify.outputs.requires_web_ci == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # Credential-free browser regressions. These previously existed as spec
       # files that no workflow ever invoked, so they silently rotted out of
       # sync with the app; run them here on every web change instead.
@@ -104,7 +124,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [classify, guardrails, docs-format, web]
+    needs: [classify, guardrails, docs-format, web, web-e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Require all applicable CI checks
@@ -115,6 +135,7 @@ jobs:
           DOCS_RESULT: ${{ needs.docs-format.result }}
           WEB_REQUIRED: ${{ needs.classify.outputs.requires_web_ci }}
           WEB_RESULT: ${{ needs.web.result }}
+          WEB_E2E_RESULT: ${{ needs.web-e2e.result }}
         shell: bash
         run: |
           set -euo pipefail
@@ -126,6 +147,10 @@ jobs:
           fi
           if [[ "$WEB_REQUIRED" == "true" && "$WEB_RESULT" != "success" ]]; then
             echo "Web CI did not pass."
+            exit 1
+          fi
+          if [[ "$WEB_REQUIRED" == "true" && "$WEB_E2E_RESULT" != "success" ]]; then
+            echo "Web browser regressions did not pass."
             exit 1
           fi
           echo "All applicable CI checks passed."
