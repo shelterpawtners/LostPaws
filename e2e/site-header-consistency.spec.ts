@@ -28,9 +28,11 @@ async function expectDarkShell(page: Page) {
   await expect(nav.getByRole("link", { name: "Marketplace" })).toHaveCSS(
     "color", "rgb(245, 247, 255)",
   );
-  await expect(nav.locator(".navGroup > summary")).toHaveCSS(
-    "color", "rgb(245, 247, 255)",
-  );
+  const menus = nav.locator(".navGroup > summary");
+  await expect(menus).toHaveCount(2);
+  for (const menu of await menus.all()) {
+    await expect(menu).toHaveCSS("color", "rgb(245, 247, 255)");
+  }
 }
 
 test.describe("shared site-header design contract", () => {

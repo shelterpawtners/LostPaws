@@ -84,6 +84,7 @@ async function checkAxe(page: Page) {
 const guardianLinks: [string, string][] = [
   ["My pets", "/dashboard#guardian-pets"],
   ["Marketplace", "/marketplace"],
+  ["Community", "/events"],
   ["Account", "/dashboard"],
 ];
 const businessLinks: [string, string][] = [
@@ -193,6 +194,12 @@ test.describe("U1 public", () => {
       ["RAVE Shelter mission", "/rave"],
       ["Swag", "/store"],
       ["Events", "/events"],
+      ["News", "/news"],
+      ["Find a shelter", "/shelters"],
+      ["Directory", "/directory"],
+      ["About ShelterPawtners", "/about"],
+      ["Accessibility", "/accessibility"],
+      ["Site map", "/sitemap"],
     ];
     for (const [name, href] of required) {
       await expect(
@@ -238,12 +245,13 @@ test.describe("U1 public", () => {
     await expect(navigation).toHaveCSS("animation-name", "none");
     await page.keyboard.press("Tab");
     await expect(
-      navigation.getByRole("link", { name: "Marketplace", exact: true }),
+      navigation.getByRole("link", { name: "Shelters", exact: true }),
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
     await expect(navigation).toBeHidden();
     await page.keyboard.press("Enter");
+    await navigation.getByText("Community", { exact: true }).click();
     await navigation.getByRole("link", { name: "Events", exact: true }).click();
     await expect(page).toHaveURL(/\/events$/);
     await expect(page.getByRole("main")).toBeFocused();
