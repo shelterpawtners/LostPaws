@@ -52,32 +52,6 @@ function weightToText(minor: number | null) {
   return minor == null ? "" : (minor / 10).toString();
 }
 
-function PassportAllergies({ petId }: { petId: string }) {
-  const read = useCallback(async () => {
-    if (!db) throw new Error("PawsPort connection unavailable");
-    const { data, error } = await db
-      .from("pet_allergies")
-      .select("allergen")
-      .eq("pet_id", petId)
-      .eq("record_status", "active")
-      .order("allergen");
-    if (error) throw error;
-    return data.map(({ allergen }) => allergen);
-  }, [petId]);
-  const { data, loading, failed } = useLifecycleRead(read);
-
-  return (
-    <p>
-      <b>Allergies:</b>{" "}
-      {loading
-        ? "Loading…"
-        : failed
-          ? "Unavailable"
-          : data?.join(", ") || "not recorded"}
-    </p>
-  );
-}
-
 export function GuardianPetPassport({
   session,
   petId,
@@ -453,7 +427,6 @@ export function GuardianPetPassport({
                     </Link>
                   </p>
                 )}
-                <PassportAllergies key={pet.id} petId={pet.id} />
               </div>
             </form>
             <section
