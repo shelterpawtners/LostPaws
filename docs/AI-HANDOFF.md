@@ -5,15 +5,15 @@
 > This retained path preserves the same required fields for inbound compatibility;
 > it is not the human live-status authority.
 
-STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.1 release candidate: release/r5.1 (integration 6548071) prepared for founder approval; R5 live on main 7cba066
-CURRENT_CHECKPOINT: R5.1 prepared 2026-12-10 (#442): app candidate release/r5.1 = integration 6548071 (CI and Database QA green), carrying the impeccable page redesigns (#486, #496, #509), R5.1 logout and self-hosted fonts (#500), the RAVE eligible-sales copy fix (#497) and Codex design and test packets. One migration, 20261210160000_cl07_adoption_activation (additive; app does not call it yet). Rehearsal on a main replay plus this migration: pgTAP 75 files / 1920 tests PASS. Read-only production checks: 108 migrations = main, the four rewritten check constraints exist by name, no rows violate the widened checks, no new objects pre-exist. R5 remains live on main 7cba066.
-NEXT_CHECKPOINT: With the founder yes: manual production backup, db push of the one R5.1 migration (109 local = 109 remote), merge release/r5.1 into main (Vercel production deploy), hosted acceptance, then founder acceptance on the live site; record ACCEPTED_CODE_SHA at COMPLETE.
+STATUS: COMPLETE
+CURRENT_PHASE: R5 (through R5.1) accepted by the founder on the live site; R5.2 live on main e0d5450 with its founder acceptance still open
+CURRENT_CHECKPOINT: R5 accepted 2026-12-11 04:32 UTC: founder said "R5 accepted" in chat after the phone checklist from docs/engineering/releases/R5-release-pack.md (#442). Accepted code: R5.1 plus the logout autopatch (#524, #525), main e7ac54305c12639462f7b168d5df5a5f7e561bd2. The check ran on production, which by then served R5.2, main e0d5450 (#544, deployed 04:11 UTC). Hosted QA on e7ac543 (run 48693277247): only the stale Create a new offer heading failed (test fixed in #535, shipped in R5.2). Known gaps at acceptance: claim-verification, adoption-verification-outreach and support-delivery Edge Functions not deployed (claim PIN email waits on email setup); Royal Oak Locals program not provisioned.
+NEXT_CHECKPOINT: R5.2 founder acceptance on the live site (R5.2.md steps 7-8: app smoke, Pages, Hosted QA and Persona QA on e0d5450, founder UAT); record its SHA at COMPLETE. Phone hero logo change (#547) is on integration for the next release. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
 OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
-ACCEPTED_CODE_SHA: NONE
-ACCEPTANCE_RUNTIME: OWNER_UAT_PENDING_R5_1
-ACCEPTANCE_DEPLOYED_SHA: NONE
+ACCEPTED_CODE_SHA: e7ac54305c12639462f7b168d5df5a5f7e561bd2
+ACCEPTANCE_RUNTIME: OWNER_UAT_2026_12_11_PRODUCTION
+ACCEPTANCE_DEPLOYED_SHA: e0d5450c5c1d40daa61900a547ab023b2700864d
 
 ## Retained historical record
 
