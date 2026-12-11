@@ -163,6 +163,122 @@ test("a pending public listing offers correction and a hidden listing is not fou
   expect(blocked).toEqual([]);
 });
 
+for (const width of [360, 1280]) {
+  test(`a listing shows how to adopt, ways to help and where to follow at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockBackend(page, async (route, routePath) => {
+      if (routePath.endsWith("/public_directory_listing")) {
+        await json(route, [shelter]);
+      } else if (routePath.endsWith("/public_directory_listing_profile")) {
+        expect(route.request().postDataJSON()).toEqual({
+          p_listing_id: listingId,
+        });
+        const adopt = {
+          source_url: "https://shelter.example.invalid/adopt",
+          checked_at: "2026-12-11T00:00:00Z",
+        };
+        const about = {
+          source_url: "https://shelter.example.invalid/about",
+          checked_at: "2026-12-10T00:00:00Z",
+        };
+        await json(route, [
+          {
+            ...adopt,
+            section_code: "adopt",
+            item_kind: "hours",
+            text_value: "Tue to Sat, 10 AM to 4 PM",
+            url: null,
+            sort_order: 1,
+          },
+          {
+            ...adopt,
+            section_code: "adopt",
+            item_kind: "fee",
+            text_value: "Cats $57.50, dogs $144",
+            url: null,
+            sort_order: 2,
+          },
+          {
+            ...adopt,
+            section_code: "adopt",
+            item_kind: "apply",
+            text_value: null,
+            url: "https://shelter.example.invalid/apply",
+            sort_order: 3,
+          },
+          {
+            ...about,
+            section_code: "help",
+            item_kind: "donate",
+            text_value: null,
+            url: "https://shelter.example.invalid/donate",
+            sort_order: 1,
+          },
+          {
+            ...about,
+            section_code: "help",
+            item_kind: "business",
+            text_value: "Email the shelter about donating or volunteering.",
+            url: null,
+            sort_order: 2,
+          },
+          {
+            ...about,
+            section_code: "follow",
+            item_kind: "facebook",
+            text_value: null,
+            url: "https://www.facebook.com/fern",
+            sort_order: 1,
+          },
+          {
+            ...about,
+            section_code: "follow",
+            item_kind: "facebook",
+            text_value: null,
+            url: "http://insecure.example.invalid",
+            sort_order: 2,
+          },
+        ]);
+      } else {
+        return false;
+      }
+      return true;
+    });
+    await page.goto(detailPath);
+    const adopt = page.getByRole("region", { name: "How to adopt" });
+    await expect(adopt).toContainText("Hours");
+    await expect(adopt).toContainText("Tue to Sat, 10 AM to 4 PM");
+    await expect(adopt).toContainText("Cats $57.50, dogs $144");
+    await expect(
+      adopt.getByRole("link", { name: "Apply to adopt" }),
+    ).toHaveAttribute("href", "https://shelter.example.invalid/apply");
+    await expect(adopt).toContainText("checked December 11, 2026");
+    await expect(adopt.getByRole("link", { name: "Source" })).toHaveAttribute(
+      "href",
+      "https://shelter.example.invalid/adopt",
+    );
+    const help = page.getByRole("region", { name: "Ways to help" });
+    await expect(help.getByRole("link", { name: "Donate" })).toBeVisible();
+    await expect(help).toContainText("For local businesses");
+    const follow = page.getByRole("region", { name: "Follow along" });
+    await expect(follow.getByRole("link", { name: "Facebook" })).toHaveCount(1);
+    await expect(page.locator(".dirListingDetail")).not.toContainText(
+      /\b(partner|member|joined|participating|certified|verified|approved|endorsed)\b/i,
+    );
+    const results = await new AxeBuilder({ page })
+      .include(".dirListingProfile")
+      .analyze();
+    expect(results.violations).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+    expect(blocked).toEqual([]);
+  });
+}
+
 test("only an active manager sees the claimed listing's management link", async ({
   page,
 }) => {

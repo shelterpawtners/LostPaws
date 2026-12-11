@@ -136,3 +136,82 @@ export async function loadWelfareListings(filters: {
     return { failed: true };
   }
 }
+
+/** One item of `public_directory_listing_profile` (LP-1, issue 543). */
+export type ListingProfileItem =
+  Database["public"]["Functions"]["public_directory_listing_profile"]["Returns"][number];
+
+export const profileSections = ["adopt", "help", "follow"] as const;
+export type ProfileSectionCode = (typeof profileSections)[number];
+
+export const profileSectionHeading: Record<ProfileSectionCode, string> = {
+  adopt: "How to adopt",
+  help: "Ways to help",
+  follow: "Follow along",
+};
+
+/** The page owns every label, so imported text never names a field. */
+export const profileItemLabel: Record<string, string> = {
+  hours: "Hours",
+  appointment: "Visits",
+  fee: "Adoption fee",
+  includes: "What's included",
+  requirements: "Who can adopt",
+  apply: "Apply to adopt",
+  pets: "See adoptable pets",
+  donate: "Donate",
+  wishlist: "Wish list",
+  volunteer: "Volunteer",
+  foster: "Foster",
+  pantry: "Pet food pantry",
+  business: "For local businesses",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  x: "X",
+  youtube: "YouTube",
+};
+
+export type ProfileSection = {
+  code: ProfileSectionCode;
+  heading: string;
+  items: ListingProfileItem[];
+  sources: { url: string; checkedAt: string }[];
+};
+
+/** Group the read into the three sections, in page order, dropping empty
+ * sections, unknown kinds and unsafe links. Each section lists its distinct
+ * sources with the latest date each was checked. */
+export function groupListingProfile(
+  rows: ListingProfileItem[],
+): ProfileSection[] {
+  const https = (value: string | null | undefined) =>
+    Boolean(value && /^https:\/\//i.test(value));
+  return profileSections.flatMap((code) => {
+    const items = rows
+      .filter(
+        (row) =>
+          row.section_code === code &&
+          profileItemLabel[row.item_kind] !== undefined &&
+          https(row.source_url),
+      )
+      .map((row) => ({ ...row, url: https(row.url) ? row.url : null }))
+      .filter((row) => row.text_value || row.url)
+      .sort((a, b) => a.sort_order - b.sort_order);
+    if (items.length === 0) return [];
+    const checked = new Map<string, string>();
+    for (const item of items) {
+      const seen = checked.get(item.source_url);
+      if (!seen || seen < item.checked_at)
+        checked.set(item.source_url, item.checked_at);
+    }
+    return [
+      {
+        code,
+        heading: profileSectionHeading[code],
+        items: items as ListingProfileItem[],
+        sources: [...checked].map(([url, checkedAt]) => ({ url, checkedAt })),
+      },
+    ];
+  });
+}
