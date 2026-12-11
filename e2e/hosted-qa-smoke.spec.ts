@@ -116,11 +116,13 @@ test.describe.serial("Hosted shared-dev smoke", () => {
       settingOrDefault("PLAYWRIGHT_PARTNER_PASSWORD", "Demo-only-Partner!"),
     );
     await page.goto("/partner/offers");
-    // Issue #283 P1-D's Offer Manager layout pass (#290) replaced the old
-    // static heading with a create/edit-state heading; a fresh visit always
-    // starts in create mode (no offer auto-selected).
+    // The structured offer builder replaced the old Offer Manager on Dec 5
+    // (af89d1d), so the page no longer has a "Create a new offer" heading.
     await expect(
-      page.getByRole("heading", { name: "Create a new offer" }),
+      page.getByRole("heading", { name: "Structured offer builder" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: /^Structured offers/ }),
     ).toBeVisible();
   });
 });
