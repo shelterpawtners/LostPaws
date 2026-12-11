@@ -68,7 +68,7 @@ describe("shelter and rescue listings", () => {
 
   it("shows the source state and a claim call to action on an unclaimed card", () => {
     const html = render(base);
-    expect(html).toContain("Listed from public sources");
+    expect(html).toContain("Unregistered · Listed from public sources");
     expect(html).toContain(
       'aria-label="Claim this page for Fern Animal Shelter"',
     );

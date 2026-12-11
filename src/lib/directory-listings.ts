@@ -38,12 +38,13 @@ export function welfareFilterFromParam(value: string | null): WelfareFilter {
 /** Copy for a listing nobody has claimed. Never says or implies the
  * organization has joined (docs/data/SHELTER-PRELOAD-ROYAL-OAK.md). */
 export const listingCopy = {
-  sourceBadge: "Listed from public sources",
+  sourceBadge: "Unregistered · Listed from public sources",
   claimLabel: "Claim this page",
   claimPending: "A claim on this page is being reviewed",
   notice:
     "This page was prepared by ShelterPawtners from information this organization publishes.",
-  notClaimed: "It has not been claimed yet.",
+  notClaimed:
+    "It is unregistered and ready to be claimed by the organization's admin team or the people who run it.",
   claimedBadge: "Managed listing",
   participatingBadge: "Participating",
   removal: "Something wrong or want this page removed?",

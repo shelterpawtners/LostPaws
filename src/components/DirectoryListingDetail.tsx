@@ -158,7 +158,7 @@ function ListingContent({ listing }: { listing: Listing }) {
           {(unclaimed || pending) && <Badge>{listingCopy.sourceBadge}</Badge>}
           <p>
             {listingCopy.notice}
-            {(unclaimed || pending) && ` ${listingCopy.notClaimed}`}
+            {unclaimed && ` ${listingCopy.notClaimed}`}
           </p>
         </>
       )}
