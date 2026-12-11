@@ -1,11 +1,19 @@
+/* Every Learn text colour clears 7:1 on every Learn surface (white,
+   surface-subtle and the action-bg tint). ink-muted alone is 7.10:1 on white
+   but only 6.0–6.6:1 on the tints, so secondary text takes a quarter of ink
+   (7.5:1 on the tint, 8.8:1 on white). Purple text uses action-strong
+   (8.65:1 or better on all three). */
 .learnPage {
-  --learn-ink: #17213a;
-  --learn-muted: #5f6b82;
-  --learn-line: #dfe5ee;
+  --learn-ink: var(--color-ink);
+  --learn-muted: color-mix(
+    in srgb,
+    var(--color-ink-muted) 75%,
+    var(--color-ink)
+  );
+  --learn-line: var(--color-border);
   --learn-surface: var(--color-surface);
-  --learn-tint: #f6f4fd;
-  --learn-primary: #654ab7;
-  --learn-accent: #d94fa8;
+  --learn-tint: var(--color-action-bg);
+  --learn-primary: var(--color-action-strong);
   color: var(--learn-ink);
 }
 
@@ -75,7 +83,7 @@
   min-height: 46px;
   padding: 0.7rem 1.2rem;
   border-radius: var(--radius-pill);
-  background: var(--learn-primary);
+  background: var(--color-action-hover);
   color: var(--color-on-action);
   font-weight: 700;
   text-decoration: none;
@@ -87,13 +95,14 @@
 }
 
 .learnButton:hover {
-  background: #543c9d;
+  background: var(--color-action-pressed);
 }
 
 .learnButton:focus-visible,
 .learnBack:focus-visible,
-.learnIndexCard:focus-visible {
-  outline: 3px solid #14b8a6;
+.learnRelated a:focus-visible,
+.learnFaqQuestion button:focus-visible {
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -208,30 +217,56 @@
 
 .learnIndexGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.learnIndexCard {
+.learnIndexGrid > .learnIndexCard {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   padding: 1.3rem;
-  border: 1px solid var(--learn-line);
-  border-radius: var(--radius-lg);
-  background: var(--learn-surface);
-  color: inherit;
-  text-decoration: none;
-}
-
-.learnIndexCard:hover {
-  border-color: var(--learn-primary);
 }
 
 .learnIndexCard h3 {
   margin: 0;
   font-size: var(--text-lg);
   line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* Padding cancelled by a negative margin: a 44px-plus box for the target
+   checks without adding space under a one-line title. */
+.learnIndexLink {
+  display: block;
+  margin-block: -0.7rem;
+  padding-block: 0.7rem;
+  color: var(--learn-ink);
+  text-decoration: none;
+}
+
+/* The title link covers the card, so the whole card is the target. */
+.learnIndexLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.learnIndexCard:hover .learnIndexLink {
+  color: var(--learn-primary);
+}
+
+.learnIndexLink:focus-visible {
+  outline: none;
+}
+
+.learnIndexLink:focus-visible::after {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--focus-ring);
 }
 
 .learnIndexCard p {
@@ -258,13 +293,8 @@
 
 .learnAudienceTag {
   align-self: flex-start;
-  padding: 0.25rem 0.6rem;
-  border-radius: var(--radius-pill);
-  background: var(--learn-tint);
-  color: var(--learn-primary);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  justify-self: start;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -275,11 +305,11 @@
 }
 
 .learnBack {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   min-height: 44px;
-  margin-bottom: 1.25rem;
   color: var(--learn-primary);
   font-weight: 700;
   text-decoration: none;
@@ -290,12 +320,22 @@
   height: 1rem;
 }
 
-.learnArticle h1 {
+.learnArticle .learnArticleHeader {
+  padding-block: 0 1.5rem;
+}
+
+.learnArticleHeader .sp-page-header__title {
   max-width: 24ch;
-  margin: 0.75rem 0 1rem;
-  font-size: clamp(1.8rem, 4.4vw, 2.7rem);
-  line-height: 1.1;
   letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.learnArticleHeader .sp-page-header__lead {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--learn-muted);
+  font-size: clamp(1rem, 1.9vw, 1.18rem);
+  line-height: 1.6;
 }
 
 .learnSteps {
@@ -308,11 +348,7 @@
 }
 
 .learnSteps li {
-  position: relative;
   padding: 1.25rem 1.25rem 1.25rem 3.5rem;
-  border: 1px solid var(--learn-line);
-  border-radius: var(--radius-lg);
-  background: var(--learn-surface);
   counter-increment: learn-step;
 }
 
@@ -391,71 +427,90 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
-.learnFaqFilters button {
+/* Small buttons are 40px tall; filters are the main control here. */
+.learnFaqFilters .sp-btn {
   min-height: 44px;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--learn-line);
-  border-radius: var(--radius-pill);
-  background: var(--learn-surface);
-  color: var(--learn-ink);
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.learnFaqFilters button.active {
-  border-color: var(--learn-primary);
-  background: var(--learn-primary);
-  color: var(--color-on-action);
+.learnFaqCount {
+  margin: 0 0 1rem;
+  color: var(--learn-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .learnFaqList {
   display: grid;
   gap: 0.75rem;
+  max-width: 820px;
   margin: 0;
-}
-
-.learnFaqItem {
-  padding: 1.15rem 1.25rem;
-  border: 1px solid var(--learn-line);
-  border-radius: var(--radius-lg);
-  background: var(--learn-surface);
-}
-
-.learnFaqItem summary {
-  cursor: pointer;
-  font-size: var(--text-base);
-  font-weight: 700;
-  line-height: 1.35;
+  padding: 0;
   list-style: none;
 }
 
-.learnFaqItem summary::-webkit-details-marker {
-  display: none;
+.learnFaqItem--open {
+  border-color: var(--learn-primary);
 }
 
-.learnFaqItem summary::after {
-  float: right;
+.learnFaqQuestion {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.learnFaqQuestion button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 1rem 1.25rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--learn-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.learnFaqQuestion button:hover {
   color: var(--learn-primary);
-  content: "+";
-  font-size: var(--text-xl);
-  line-height: 1;
 }
 
-.learnFaqItem[open] summary::after {
-  content: "−";
+.learnFaqQuestion button:focus-visible {
+  outline-offset: -3px;
 }
 
-.learnFaqItem p {
-  margin: 0.65rem 0 0;
+.learnFaqChevron {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--learn-primary);
+}
+
+.learnFaqItem--open .learnFaqChevron {
+  transform: rotate(180deg);
+}
+
+.learnFaqAnswer {
+  padding: 0 1.25rem 1.2rem;
+}
+
+.learnFaqAnswer p {
+  max-width: 68ch;
+  margin: 0;
   color: var(--learn-muted);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .learnFaqEmpty {
-  color: var(--learn-muted);
+  max-width: 820px;
 }
 
 .learnFaqTeaser,
@@ -683,5 +738,21 @@
 @media (max-width: 860px) {
   .learnHeroGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Motion is opt-in: the chevron turns and the card border eases only when
+   the visitor has not asked for reduced motion. The state change itself
+   does not depend on it. */
+@media (prefers-reduced-motion: no-preference) {
+  .learnFaqChevron {
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .learnFaqItem,
+  .learnFaqQuestion button {
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
   }
 }
