@@ -10,6 +10,7 @@ import {
 import { isHttpUrl } from "../lib/partner-profile";
 import { supabase } from "../lib/supabase";
 import { DirectoryListingClaim } from "./DirectoryListingClaim";
+import { DirectoryListingProfile } from "./DirectoryListingProfile";
 import { NotFoundPage } from "./NotFoundPage";
 import "./directory-listings.css";
 
@@ -223,6 +224,7 @@ function ListingContent({ listing }: { listing: Listing }) {
           )}
         </p>
       )}
+      <DirectoryListingProfile listingId={listing.listing_id} />
       {unclaimed && !showClaim && (
         <Button to={directoryListingPath(listing.listing_id, true)}>
           Is this your organization? Claim this page
