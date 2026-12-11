@@ -1,3 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../supabase/types/database";
+
 export type EventAudience = "pet" | "human" | "both";
 
 export type EventParticipantRole =
@@ -19,6 +22,59 @@ export type PublicEvent = {
   published_at: string | null;
   image_path: string | null;
 };
+
+export type EventWithSource = PublicEvent &
+  Pick<
+    Database["public"]["Tables"]["events"]["Row"],
+    | "source_kind"
+    | "directory_listing_id"
+    | "source_url"
+    | "source_observed_at"
+    | "is_demo"
+  >;
+
+export type EventOrganizer = Pick<
+  Database["public"]["Functions"]["public_directory_listing"]["Returns"][number],
+  "listing_id" | "display_name"
+>;
+
+export const eventWithSourceColumns =
+  "id,organization_id,audience,category,title,summary,details,service_area,is_online,starts_at,ends_at,status,published_at,image_path,source_kind,directory_listing_id,source_url,source_observed_at,is_demo";
+
+export async function loadPublicEventOrganizers(
+  client: SupabaseClient,
+  events: EventWithSource[],
+) {
+  const now = Date.now();
+  // Platform admins can read unpublished and hidden imports through RLS.
+  const published = events.filter(
+    (event) =>
+      event.source_kind === "public_source" &&
+      event.directory_listing_id !== null &&
+      event.status === "active" &&
+      event.published_at &&
+      !event.is_demo &&
+      (!event.ends_at || Date.parse(event.ends_at) > now),
+  );
+  const listingIds = new Set(published.map((event) => event.directory_listing_id));
+
+  const organizers = new Map<string, EventOrganizer>();
+  await Promise.all(
+    Array.from(listingIds, async (id) => {
+      const { data, error } = await client.rpc("public_directory_listing", {
+        p_listing_id: id,
+      });
+      const listing = (data as EventOrganizer[] | null)?.[0];
+      if (!error && listing) organizers.set(id, listing);
+    }),
+  );
+  const byEvent = new Map<string, EventOrganizer>();
+  for (const event of published) {
+    const organizer = organizers.get(event.directory_listing_id!);
+    if (organizer) byEvent.set(event.id, organizer);
+  }
+  return byEvent;
+}
 
 /** Audience filter as offered in the UI. */
 export type EventAudienceFilter = "all" | EventAudience;
