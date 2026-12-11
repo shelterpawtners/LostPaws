@@ -753,6 +753,17 @@ function Register() {
   );
 }
 function Signup({ c }: { c: (typeof choices)[number] }) {
+  // A claim on a listed shelter or business sends people here with `next`:
+  // after they confirm their email they go back to that claim, not to a new
+  // organization's setup (which would duplicate the listing).
+  const requestedNext = new URLSearchParams(useLocation().search).get("next");
+  const claimReturn =
+    requestedNext &&
+    requestedNext.startsWith("/directory?") &&
+    signInReturnPath(requestedNext) === requestedNext
+      ? requestedNext
+      : null;
+  const afterSignup = claimReturn ?? `/onboarding/${c.kind}`;
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
@@ -774,13 +785,18 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       email: String(fd.get("email")),
       password: String(fd.get("password")),
       options: {
-        emailRedirectTo: `${location.origin}/onboarding/${c.kind}`,
+        emailRedirectTo: `${location.origin}${afterSignup}`,
         data: { full_name: fd.get("name"), onboarding_type: c.kind },
       },
     });
     if (error) return fail(error.message);
-    if (data.session) navigate(`/onboarding/${c.kind}`);
-    else setStatus("Check your email to confirm your account, then sign in.");
+    if (data.session) navigate(afterSignup);
+    else
+      setStatus(
+        claimReturn
+          ? "Check your email to confirm your account. The link brings you back to finish your claim."
+          : "Check your email to confirm your account, then sign in.",
+      );
   }
   async function google() {
     setStatusIsError(false);
@@ -859,6 +875,12 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           <ArrowLeft aria-hidden="true" /> Choose another account type
         </Link>
         <h2>Create your free account</h2>
+        {claimReturn && (
+          <p>
+            After you confirm your email, you’ll come back to the listing to
+            finish your claim.
+          </p>
+        )}
         <Field label="Full name">
           <input name="name" required autoComplete="name" enterKeyHint="next" />
         </Field>

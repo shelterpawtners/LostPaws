@@ -151,7 +151,13 @@ export function DirectoryListingClaim({
     claim: listing.listing_id,
     name: listing.display_name,
   });
-  const signIn = `/login?next=${encodeURIComponent(returnPath ?? `/directory?${returnQuery}`)}`;
+  const claimReturn = returnPath ?? `/directory?${returnQuery}`;
+  const signIn = `/login?next=${encodeURIComponent(claimReturn)}`;
+  // Shelters and businesses register as themselves, never as a Guardian.
+  const signUp = `/register?${new URLSearchParams({
+    type: shelterClaim ? "shelter" : "petbiz",
+    next: claimReturn,
+  })}`;
   const organization = shelterClaim ? "organization" : "business";
   return (
     <Card
@@ -166,19 +172,21 @@ export function DirectoryListingClaim({
       {notice && <p role="status">{notice}</p>}
       {userId === null ? (
         <>
-          <p>Sign in to request access to manage this listing.</p>
+          <p>
+            Sign in with the account you use for this {organization} to request
+            access to manage this listing.
+          </p>
           <Button to={signIn} variant="secondary">
             Sign in to claim
           </Button>
-          {returnPath && (
-            <p>
-              Need an account?{" "}
-              <Link to="/register?type=guardian">
-                Create a free Guardian account
-              </Link>
-              , then return to this listing to claim it.
-            </p>
-          )}
+          <p>
+            New to ShelterPawtners?{" "}
+            <Link to={signUp}>
+              Create a free {shelterClaim ? "shelter" : "business"} account
+            </Link>
+            . After you confirm your email, you’ll come back here to finish the
+            claim.
+          </p>
         </>
       ) : claims === "error" ? (
         <>

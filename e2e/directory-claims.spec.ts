@@ -110,7 +110,27 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       detail.getByRole("heading", { name: `Claim ${shelter.display_name}` }),
     ).toBeFocused();
 
+    await expect(detail.getByText(/Guardian account/)).toHaveCount(0);
+    const signUp = await detail
+      .getByRole("link", { name: "Create a free shelter account" })
+      .getAttribute("href");
+    const signUpUrl = new URL(signUp!, "http://localhost");
+    expect(signUpUrl.pathname).toBe("/register");
+    expect(signUpUrl.searchParams.get("type")).toBe("shelter");
+    expect(signUpUrl.searchParams.get("next")).toBe(
+      `${detailPath}&claim=${listingId}`,
+    );
     if (width === 390) {
+      await detail
+        .getByRole("link", { name: "Create a free shelter account" })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Create your free account" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("you’ll come back to the listing to finish your claim"),
+      ).toBeVisible();
+      await page.goBack();
       await detail.getByRole("link", { name: "Sign in to claim" }).click();
       await page
         .getByLabel("Email address", { exact: true })
