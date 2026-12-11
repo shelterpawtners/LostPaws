@@ -9,7 +9,7 @@ STATUS: COMPLETE
 CURRENT_PHASE: R5 (through R5.1) accepted by the founder on the live site; R5.2 live on main e0d5450 with its founder acceptance still open
 CURRENT_CHECKPOINT: R5 accepted 2026-12-11 04:32 UTC: founder said "R5 accepted" in chat after the phone checklist from docs/engineering/releases/R5-release-pack.md (#442). Accepted code: R5.1 plus the logout autopatch (#524, #525), main e7ac54305c12639462f7b168d5df5a5f7e561bd2. The check ran on production, which by then served R5.2, main e0d5450 (#544, deployed 04:11 UTC). Hosted QA on e7ac543 (run 48693277247): only the stale Create a new offer heading failed (test fixed in #535, shipped in R5.2). Known gaps at acceptance: claim-verification, adoption-verification-outreach and support-delivery Edge Functions not deployed (claim PIN email waits on email setup); Royal Oak Locals program not provisioned.
 NEXT_CHECKPOINT: R5.2 founder acceptance on the live site (R5.2.md steps 7-8: app smoke, Pages, Hosted QA and Persona QA on e0d5450, founder UAT); record its SHA at COMPLETE. Phone hero logo change (#547) is on integration for the next release. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
-OWNER_DECISION_REQUIRED: YES
+OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: e7ac54305c12639462f7b168d5df5a5f7e561bd2
 ACCEPTANCE_RUNTIME: OWNER_UAT_2026_12_11_PRODUCTION
