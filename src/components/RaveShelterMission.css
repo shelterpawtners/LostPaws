@@ -12,6 +12,8 @@
   --rsm-cyan: #35e9ff;
   --rsm-pink: #ff46bb;
   --rsm-yellow: #ffe24a;
+  --rsm-section-y: clamp(2.5rem, 5.5vw, 4rem);
+  --rsm-h2: clamp(1.5rem, 3.4vw, 2.2rem);
   color-scheme: dark;
   background: var(--rsm-bg);
   color: var(--rsm-copy);
@@ -128,7 +130,7 @@
 /* Three-beat band */
 
 .rsmBeats {
-  padding: clamp(1.75rem, 4vw, 2.75rem) 0;
+  padding: var(--rsm-section-y) 0;
   border-top: 1px solid var(--rsm-line);
   border-bottom: 1px solid var(--rsm-line);
   background: rgba(255, 255, 255, 0.02);
@@ -165,12 +167,12 @@
 /* Two doors */
 
 .rsmDoors {
-  padding: clamp(2.25rem, 5vw, 3.5rem) 0;
+  padding: var(--rsm-section-y) 0;
 }
 
 .rsmSectionTitle {
   margin: 0 0 1.5rem;
-  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  font-size: var(--rsm-h2);
   letter-spacing: -0.03em;
   text-transform: uppercase;
 }
@@ -223,7 +225,7 @@
 /* Straight answers */
 
 .rsmStraight {
-  padding: clamp(2rem, 4.5vw, 3.25rem) 0;
+  padding: var(--rsm-section-y) 0;
   border-top: 1px solid var(--rsm-line);
   background: rgba(255, 255, 255, 0.02);
 }
@@ -237,7 +239,7 @@
 
 .rsmStraightGrid h2 {
   margin: 0;
-  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-size: var(--rsm-h2);
   letter-spacing: -0.03em;
   text-transform: uppercase;
 }
@@ -264,7 +266,7 @@
 /* LostPaws pointer */
 
 .rsmLostPaws {
-  padding: clamp(2rem, 4.5vw, 3.25rem) 0;
+  padding: var(--rsm-section-y) 0;
 }
 
 .rsmLostPawsInner {
@@ -284,7 +286,7 @@
 .rsmLostPawsInner h2 {
   max-width: 24ch;
   margin: 0 0 0.5rem;
-  font-size: clamp(1.3rem, 3vw, 1.85rem);
+  font-size: var(--rsm-h2);
   line-height: 1.12;
   letter-spacing: -0.03em;
 }
@@ -299,7 +301,7 @@
 /* Legal */
 
 .rsmLegal {
-  padding: 2rem 0 3rem;
+  padding: var(--rsm-section-y) 0;
   border-top: 1px solid var(--rsm-line);
 }
 
