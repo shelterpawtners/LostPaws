@@ -117,7 +117,7 @@ Migration `20261211180000_p1c_pawsport_number_verify_limit_health`.
 
 ## P2/P3: where it renders
 
-The PawsPort book renders at `/pets/:petId/pawsport` (lazy route, entry point on the pet profile) from `pawsport_view` only. Components: `src/components/pawsport/`. The certificate QR is drawn in the browser from `/verify/:code` (`src/lib/qr-code.ts`). That public page (`VerifyPage.tsx`, no sign-in) shows only the four `verify_pawsport_certificate` fields. Beside the QR, the certificate page prints a readable **QR No.**: `SH` + the pet's first two letters + the PawsPort number digits (owner decision, #558 comment 7631319748). It is a label only and cannot look anything up; offer stamps link to `/pets/:petId/offers/:claimCode` (P4) and event stamps to `/events/:eventId`.
+The PawsPort book renders at `/pets/:petId/pawsport` (lazy route, entry point on the pet profile) from `pawsport_view` only. Components: `src/components/pawsport/`. The certificate QR is drawn in the browser from `/verify/:code` (`src/lib/qr-code.ts`). That public page (`VerifyPage.tsx`, no sign-in) shows only the four `verify_pawsport_certificate` fields. Beside the QR, the certificate page prints a readable **QR No.**: `SH` + the pet's first two letters + the PawsPort number digits (owner decision, #558 comment 7631319748). It is a label only and cannot look anything up; offer stamps link to `/pets/:petId/offers/:claimCode` (P4: `ClaimedOfferPage.tsx` maps the claim code to the caller's own claim through `pawsport_view`, then shows it as claimed from `pawsport_offer_history`; no new database object, and no redemption code, which is stored only as a digest) and event stamps to `/events/:eventId`.
 
 ## Open items and assumptions
 

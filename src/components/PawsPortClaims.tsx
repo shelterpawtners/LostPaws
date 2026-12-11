@@ -27,7 +27,16 @@ const claimTone: Record<string, BadgeTone> = {
   redeemed: "brand",
 };
 
-function ClaimCard({ claim }: { claim: Claim }) {
+export type PawsPortClaim = Claim;
+
+/** One claim, as claimed. `open` shows the frozen terms without a click. */
+export function ClaimCard({
+  claim,
+  open = false,
+}: {
+  claim: Claim;
+  open?: boolean;
+}) {
   const redeemed = claim.display_state === "redeemed";
   const value = benefitDescription(claim.benefit);
   const scope = claim.scope_group_name || claim.scope_item_names?.join(", ");
@@ -84,7 +93,7 @@ function ClaimCard({ claim }: { claim: Claim }) {
           {displayOfferDate(claim.available_until, "Date unavailable")}
         </p>
       )}
-      <details>
+      <details open={open}>
         <summary>As claimed</summary>
         <p className="pawsPortClaimNote">
           Saved exactly as the offer read when you claimed it.

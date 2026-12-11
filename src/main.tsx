@@ -129,6 +129,11 @@ const ShelterCardPage = lazyPage(() =>
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
 );
+const ClaimedOfferPage = lazyPage(() =>
+  import("./components/pawsport/ClaimedOfferPage").then(
+    (m) => m.ClaimedOfferPage,
+  ),
+);
 const VerifyPage = lazyPage(() =>
   import("./components/pawsport/VerifyPage").then((m) => m.VerifyPage),
 );
@@ -3058,6 +3063,16 @@ function App() {
             <Page>
               <VerifyPage />
             </Page>
+          }
+        />
+        <Route
+          path="/pets/:petId/offers/:claimCode"
+          element={
+            <Protected>
+              <Page>
+                <ClaimedOfferPage />
+              </Page>
+            </Protected>
           }
         />
         <Route

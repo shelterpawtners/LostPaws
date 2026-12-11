@@ -173,6 +173,32 @@ async function install(page: Page) {
       await json(route, view);
       return true;
     }
+    if (method === "POST" && path === "/rest/v1/rpc/pawsport_offer_history") {
+      expect(route.request().postDataJSON()).toMatchObject({ p_pet_id: petId });
+      await json(route, [
+        {
+          claim_id: "c1",
+          claimed_at: "2026-11-20T15:00:00Z",
+          expires_at: "2027-01-20T15:00:00Z",
+          available_until: "2027-01-20T15:00:00Z",
+          display_state: "claimed",
+          status: "claimed",
+          attribution: "pet",
+          offer_title: "Certified grooming welcome",
+          offer_terms: "One full groom per Certified Shelter Pet.",
+          redemption_instructions:
+            "Book online and show your code at check-in.",
+          offer_open_ended: false,
+          offer_ends_at: "2027-03-01T15:00:00Z",
+          business_name: "Synthetic Grooming Co",
+          tier_applied: "certified",
+          benefit: { kind: "percent_off", percent_bps: 1500 },
+          pet_id: petId,
+          pet_name: "Biscuit",
+        },
+      ]);
+      return true;
+    }
     if (
       method === "POST" &&
       path === "/rest/v1/rpc/verify_pawsport_certificate"
@@ -280,6 +306,25 @@ test("PawsPort opens from the database and an offer stamp links to its claim", a
   await expect(page).toHaveURL(
     new RegExp(`/pets/${petId}/offers/SPX-7KQ2-M4D$`),
   );
+  // P4: the stamp opens that pet's claim, as claimed.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Biscuit’s claimed offer" }),
+  ).toBeVisible();
+  await expect(page.getByText("Certified grooming welcome")).toBeVisible();
+  await expect(
+    page.getByText("One full groom per Certified Shelter Pet."),
+  ).toBeVisible();
+  const claimAxe = await new AxeBuilder({ page }).include("#main").analyze();
+  expect(claimAxe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual(
+    [],
+  );
+  await page.screenshot({ path: info.outputPath("desktop-claim.png") });
+
+  // A code that is not this Guardian's claim for this pet gets one answer.
+  await page.goto(`/pets/${petId}/offers/SPX-ZZZZ-ZZZ`);
+  await expect(
+    page.getByRole("heading", { name: "This claimed offer isn’t available" }),
+  ).toBeVisible();
 });
 
 test("phone shows both pages and enlarges one to read", async ({
