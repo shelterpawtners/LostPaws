@@ -1061,7 +1061,7 @@ select:focus {
   height: 38px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--purple), var(--teal));
-  color: #fff;
+  color: var(--color-on-action);
   font-family: Outfit;
 }
 .guardianAvatar img {
@@ -1079,8 +1079,8 @@ select:focus {
   gap: 10px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
-  background: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   box-shadow: var(--shadow);
 }
 .guardianAccountPanel p {
@@ -1188,9 +1188,9 @@ select:focus {
   height: 58px;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(135deg, var(--purple), var(--teal));
-  color: #fff;
+  color: var(--color-on-action);
 }
 .petTileVisual svg {
   width: 29px;
