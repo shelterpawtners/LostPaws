@@ -104,8 +104,17 @@ Slice C's eight clinical tables were left out of the R2–R4 releases, and those
 Review for a production apply:
 
 - **Safe as built:** additive tables, RLS on every table, select-only grants, no anonymous access, no client writes, one write RPC that forces Guardian-entered/unverified provenance, append-oriented corrections, demo flag copied from the pet, indexes on every foreign key.
-- **Gaps before production:** OD-002 is still listed as BLOCKING in `docs/DECISIONS.md`, and the slice C note required a separate privacy and security approval before any production release of clinical tables. Decision 3 approves Guardian entry for this milestone; the owner should confirm it also clears that production gate. No retention or export rule for health data yet. No document store (P7 adds uploads). Allergies, medications and conditions are not restored.
+- **Gaps before production:** OD-002 is still listed as BLOCKING in `docs/DECISIONS.md`, and the slice C note required a separate privacy and security approval before any production release of clinical tables. Decision 3 approves Guardian entry for this milestone; the owner should confirm it also clears that production gate. No retention or export rule for health data yet. No document store (P7 adds uploads). Allergies, medications and conditions were restored in P1c (below).
+
+## P1c additions (#558 comment 7630130155)
+
+Migration `20261211180000_p1c_pawsport_number_verify_limit_health`.
+
+- **`pawsport_view` adds two keys.** `pawsport_number` (`SP` + 7 digits; server-issued on pet insert, immutable, never reused; no client access to `pawsport_numbers`) and `health`: `allergies[]` (`allergen`, `reaction`, `severity`, `noted_on`), `medications[]` (`name`, `dose`, `frequency`, `route`, `starts_on`, `ends_on`, `current`) and `conditions[]` (`name`, `status` active/chronic/resolved, `onset_on`, `resolved_on`). Each item has `item_id`, `source_kind` and `verification_status`. Only active records appear. The rest of the shape is unchanged.
+- **Health writes.** `save_pet_health_item(p_pet_id, p_kind, p_item)` → `(item_id)`, where `p_kind` is `allergy`, `medication` or `condition`. Any active Guardian. Recorded as Guardian-entered and unverified. `mark_pet_health_item_entered_in_error(p_kind, p_item_id)` → `(record_status, changed)`: its author while an active Guardian, the primary Guardian or an administrator. No client table writes.
+- **Verify attempt limit.** `verify_pawsport_certificate` records each wrong code under a digest of the caller (user id, else the first `X-Forwarded-For` address; the raw address is not stored). After 10 wrong codes by one caller in 15 minutes, or 1000 across all callers in an hour: `P0001` `Too many incorrect codes. Wait a few minutes and try again.` (hint `too_many_attempts`). The function is now volatile, so call it with POST (the `supabase.rpc` default).
+- **Production gate.** Decision 3 clears the restored health tables for Guardian-entered records only. A retention and export rule is required before the P6 release.
 
 ## Open items and assumptions
 
-See the P1 checkpoint on #558. In short: P1b QR generation, the passport number, allergies/medications/conditions, public-verify rate limiting, and the OD-002 production gate.
+See the P1 and P1c checkpoints on #558. Still open: P1b QR image generation (deferred) and the health-data retention and export rule (before P6).

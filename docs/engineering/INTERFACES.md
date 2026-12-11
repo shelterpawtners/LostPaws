@@ -42,7 +42,7 @@ S structures · O secure operations · A app connected · I integrated end to en
 | Death report and transition (data)    | ●   | ●   | ○   | ○   | ○   | DB-1 B; IF-05 People-side certified access      |
 | Canonical adoption record             | ●   | ●   | ○   | ○   | ○   | DB-1 B; shelter and administrator paths         |
 | Health records (slice C, schema only) | ●   | ○   | ○   | ○   | ○   | Not on `integration`; see PawsPort P1 visit log |
-| PawsPort P1 data contract             | ●   | ●   | ○   | ○   | ○   | #558; `integration` only; P2/P3 next            |
+| PawsPort P1/P1c data contract         | ●   | ●   | ○   | ○   | ○   | #558; `integration` only; P2/P3 next            |
 
 ## Business market sides
 
@@ -379,7 +379,7 @@ Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `adm
 
 ## PawsPort P1 data contract
 
-**P1 (#558, contract [PAWSPORT-P1](../data/PAWSPORT-P1.md)):** on `integration`; production only with owner approval. Migration `20261211120000_p1_pawsport_data_contract`. For Codex P2/P3: render the PawsPort from `pawsport_view` only; write through the RPCs below.
+**P1 (#558, contract [PAWSPORT-P1](../data/PAWSPORT-P1.md)):** on `integration`; production only with owner approval. Migration `20261211120000_p1_pawsport_data_contract`. **P1c** (`20261211180000_p1c_pawsport_number_verify_limit_health`) adds `pawsport_number` and `health` to the view, `save_pet_health_item` / `mark_pet_health_item_entered_in_error`, and an attempt limit on `verify_pawsport_certificate` (`P0001` hint `too_many_attempts`); see [PAWSPORT-P1 § P1c](../data/PAWSPORT-P1.md#p1c-additions-558-comment-7630130155). For P2/P3: render the PawsPort from `pawsport_view` only; write through the RPCs below.
 
 | RPC                                                                               | Returns                                         | Who                                                                                                             |
 | --------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |

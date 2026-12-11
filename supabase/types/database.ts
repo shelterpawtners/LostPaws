@@ -6177,7 +6177,11 @@ export type Database = {
         }[];
       };
       claim_listing_with_verified_email: {
-        Args: { p_listing_id: string; p_message?: string; p_role_title: string };
+        Args: {
+          p_listing_id: string;
+          p_message?: string;
+          p_role_title: string;
+        };
         Returns: {
           changed: boolean;
           request_id: string;
@@ -6722,6 +6726,57 @@ export type Database = {
           pet_redeemed: number;
           redeemed: number;
         }[];
+      };
+      // PawsPort P1/P1c (#558) RPCs, hand-typed: local Docker was unavailable
+      // for `supabase gen types`. Regenerate from a clean replay when possible.
+      pawsport_view: {
+        Args: { p_pet_id: string };
+        Returns: Json;
+      };
+      verify_pawsport_certificate: {
+        Args: { p_code: string };
+        Returns: {
+          certified: boolean;
+          shelter_name: string | null;
+          issued_on: string | null;
+          revoked: boolean | null;
+        }[];
+      };
+      save_pet_health_item: {
+        Args: { p_pet_id: string; p_kind: string; p_item: Json };
+        Returns: { item_id: string }[];
+      };
+      mark_pet_health_item_entered_in_error: {
+        Args: { p_kind: string; p_item_id: string };
+        Returns: { record_status: string; changed: boolean }[];
+      };
+      save_pet_profile_details: {
+        Args: {
+          p_pet_id: string;
+          p_details: Json;
+          p_expected_revision?: number;
+        };
+        Returns: { revision: number; updated_at: string }[];
+      };
+      save_guardian_pet_preferences: {
+        Args: { p_pet_id: string; p_preferences: Json };
+        Returns: { updated_at: string }[];
+      };
+      save_guardian_private_details: {
+        Args: { p_details: Json };
+        Returns: { updated_at: string }[];
+      };
+      save_pet_visit: {
+        Args: { p_pet_id: string; p_visit: Json };
+        Returns: { visit_id: string }[];
+      };
+      mark_pet_visit_entered_in_error: {
+        Args: { p_visit_id: string };
+        Returns: { record_status: string; changed: boolean }[];
+      };
+      revoke_pawsport_certificate: {
+        Args: { p_certificate_id: string; p_reason: string };
+        Returns: { status: string; revoked_at: string; changed: boolean }[];
       };
       preview_adoption_activation: {
         Args: { p_token: string };
