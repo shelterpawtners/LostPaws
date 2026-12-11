@@ -35,7 +35,7 @@
   );
   --pl-accent: var(--color-brand-fill);
 }
-/* Audiences without a signup type (#494). Strong hues are the darkest
+/* Audiences without a signup type (issue 494). Strong hues are the darkest
    available tokens so white-on-strong stays at 7:1 or better. */
 .pl[data-tone="care"] {
   --pl-strong: var(--color-side-people);
