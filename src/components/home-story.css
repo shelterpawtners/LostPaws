@@ -704,19 +704,358 @@
   }
 }
 
-/* Space held while the PawsPort story chunk loads (issue 558, P5). */
-.hpBannerHold {
-  min-height: 960px;
-  background: var(--color-surface-inverse);
+/* Space held while the PawsPort story chunk loads (issue 558). */
+.hhBookHold {
+  min-height: 560px;
+}
+.hhPairHold {
+  min-height: 520px;
 }
 .hpNetworkHold {
   min-height: 960px;
 }
 @media (min-width: 1024px) {
-  .hpBannerHold {
-    min-height: 640px;
-  }
   .hpNetworkHold {
     min-height: 760px;
+  }
+}
+
+/* ================= Home story, R5.6 (issue 558) ================= */
+.hhH2 {
+  max-width: 24ch;
+}
+.hhChip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-pill-text);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: 0.15em;
+}
+.hhChip.is-today {
+  background: var(--color-success-fill);
+}
+.hhChip.is-planned {
+  background: var(--color-warning-fill);
+}
+
+/* ---------- Hero: hook beside the working PawsPort ---------- */
+.hhHero .spHeroCopy {
+  position: relative;
+  z-index: 1;
+}
+.hhHero h1 {
+  max-width: 12ch;
+}
+.hhHook {
+  max-width: 30ch;
+  margin: 1rem 0 0;
+  color: var(--color-ink-inverse);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+/* The ShelterPawtners mark, moved behind the hero copy as a quiet watermark. */
+.hhWatermark {
+  position: absolute;
+  inset: auto auto -18% -10%;
+  width: min(90vw, 620px);
+  opacity: 0.1;
+  pointer-events: none;
+}
+.hhWatermark .spHeroMark {
+  width: 100%;
+}
+/* Phones: hook, then the book, then the detail. Wide: copy left, book right. */
+.hhHeroLayout {
+  grid-template-areas: "top" "book" "rest";
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.5rem;
+}
+.hhHeroTop {
+  grid-area: top;
+}
+.hhHeroBook {
+  grid-area: book;
+  min-width: 0;
+}
+.hhHeroRest {
+  grid-area: rest;
+}
+.hhHeroRest .spHeroLead {
+  margin-top: 0;
+}
+@media (min-width: 1024px) {
+  .hhHeroLayout {
+    grid-template-areas: "top book" "rest book";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem 3rem;
+  }
+  .hhHeroBook {
+    align-self: center;
+  }
+}
+
+.hhAnchor {
+  scroll-margin-top: 5rem;
+}
+
+/* ---------- Pawtners ---------- */
+.hhPawtners {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+  background: var(--color-surface);
+}
+.hhFlow {
+  display: grid;
+  gap: 1.5rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.hhFlow li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: start;
+}
+.hhFlowIcon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-fill);
+  color: var(--color-pill-text);
+  box-shadow: var(--shadow-sm);
+}
+.hhFlowIcon svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.hhFlow h3 {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 700;
+  text-wrap: balance;
+}
+.hhFlow p {
+  max-width: 40ch;
+  margin: 0.35rem 0 0;
+  color: var(--color-ink-muted);
+}
+@media (min-width: 900px) {
+  .hhFlow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+  .hhFlow li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+  .hhFlowIcon {
+    grid-row: auto;
+  }
+}
+.hhLinks {
+  margin-top: 2rem;
+}
+
+/* ---------- Two PawsPorts ---------- */
+.hhTwo {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+  background: var(--color-surface-subtle);
+  border-block: 1px solid var(--color-border);
+}
+.hhTwoLayout {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+.hhTwoCopy {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+.hhTwoExtra {
+  max-width: 48ch;
+  margin: 1rem 0 0.75rem;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .hhTwoLayout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 4rem;
+  }
+}
+
+/* ---------- Why we're doing this ---------- */
+.hhWhy {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+}
+.hhWhyLayout {
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+.hhWhyTitle {
+  margin: 0;
+  color: var(--color-ink-inverse);
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.hhWhyBody {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.hhWhyBody p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-ink-inverse);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.hhWhyBody .hhWhyGoal {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.hhWhyLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--color-link-inverse);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.hhWhyLink svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.spHome .hhWhyLink:focus-visible,
+.spHome .hhHero a:focus-visible {
+  outline-color: var(--color-focus-inverse);
+}
+@media (min-width: 960px) {
+  .hhWhyLayout {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+}
+
+/* ---------- Where you fit ---------- */
+.hhFit {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+  background: var(--color-surface);
+}
+.hhFitList {
+  display: grid;
+  gap: 1.25rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hhFitRole {
+  --hh-tone: var(--hs-guardian);
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--hh-tone) 45%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--hh-tone) 8%, var(--color-surface));
+}
+.hhFitRole[data-tone="shelter"] {
+  --hh-tone: var(--hs-shelter);
+}
+.hhFitRole[data-tone="business"] {
+  --hh-tone: var(--hs-business);
+}
+.hhFitRole h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 700;
+}
+.hhFitSteps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fit;
+}
+.hhFitSteps li {
+  counter-increment: fit;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: start;
+  color: var(--color-ink);
+}
+.hhFitSteps li::before {
+  content: counter(fit);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--hh-tone);
+  color: var(--color-pill-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.hhFitSteps .hhChip {
+  justify-self: start;
+}
+.hhFitActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: auto;
+}
+@media (min-width: 960px) {
+  .hhFitList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.hhTagline {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .hhHeroTop {
+    align-self: end;
+  }
+  .hhHeroRest {
+    align-self: start;
   }
 }

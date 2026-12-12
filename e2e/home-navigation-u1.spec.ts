@@ -113,12 +113,14 @@ test.describe("U1 public", () => {
         size.scroll,
         `horizontal overflow at ${width}px`,
       ).toBeLessThanOrEqual(size.client);
+      // R5.6 (#558): the hook and the Pet PawsPort lead the first screen;
+      // the calls to action follow the book.
       for (const element of [
-        page.getByText(
-          /Participating businesses can reward Certified Shelter Pets/,
-        ),
-        page.getByRole("link", { name: "See how Guardians save", exact: true }),
-        page.getByRole("link", { name: "Browse the Marketplace", exact: true }),
+        page.getByRole("heading", {
+          level: 1,
+          name: "Adoption now has rewards.",
+        }),
+        page.getByText(/Meet the Pet PawsPort/),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();
@@ -134,7 +136,7 @@ test.describe("U1 public", () => {
       if (width === 390 || width === 1280) await checkAxe(page);
     }
     await page
-      .getByRole("link", { name: "See how Guardians save", exact: true })
+      .getByRole("link", { name: "See what you get", exact: true })
       .click();
     await expect(page).toHaveURL(/\/participate\/guardians$/);
     await page
@@ -148,7 +150,7 @@ test.describe("U1 public", () => {
     ).toBeVisible();
     await page.goto("/");
     await page
-      .getByRole("link", { name: "Browse the Marketplace", exact: true })
+      .getByRole("link", { name: "Browse current offers", exact: true })
       .click();
     await expect(page).toHaveURL(/\/marketplace$/);
   });
@@ -161,13 +163,8 @@ test.describe("U1 public", () => {
     await expect(
       main.getByText(/Signups are open across the U.S./),
     ).toContainText("Metro Detroit and Michigan");
-    await expect(
-      main.getByText(/Core features are free for Pet Guardians/),
-    ).toBeVisible();
-    await expect(
-      main.getByText(/Businesses can list offers for free/),
-    ).toBeVisible();
-    await expect(main.getByText(/private record of your pet/)).toBeVisible();
+    await expect(main.getByText(/subject to availability/)).toBeVisible();
+    await expect(main.getByText(/every role is free to join/)).toBeVisible();
     await expect(main).not.toContainText(
       /Certified Shelter Pets earn more|Verified to shelters|Shelters certif|My offers|Two.tier/i,
     );
@@ -222,31 +219,25 @@ test.describe("U1 public", () => {
     }
   });
 
-  test("home hero mark sits right of the tagline on phones and fades in under reduced motion", async ({
+  test("home hero mark is a quiet watermark behind the hero copy and fades in under reduced motion", async ({
     page,
   }) => {
+    // R5.6 (#558): the Pet PawsPort replaced the mark at the top of the hero;
+    // the mark moved behind the copy as a decorative watermark.
     await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const [width, expected] of [
-      [320, 120],
-      [390, 144],
-      [768, 144],
-    ] as const) {
+    for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
-      const mark = page.locator(".spHeroMark");
-      const tagline = page.locator(".spTagline");
+      const watermark = page.locator(".hhWatermark");
+      const mark = watermark.locator(".spHeroMark");
+      await expect(watermark).toHaveAttribute("aria-hidden", "true");
+      await expect(watermark).toHaveCSS("pointer-events", "none");
       await expect(mark).toHaveAttribute("data-phase", "static");
       await expect(mark.locator("img")).toHaveCSS("animation-name", "spFadeIn");
-      const markBox = (await mark.boundingBox())!;
-      const taglineBox = (await tagline.boundingBox())!;
-      expect(Math.round(markBox.width), `mark width at ${width}px`).toBe(
-        expected,
-      );
-      expect(
-        markBox.x,
-        `mark sits right of the tagline at ${width}px`,
-      ).toBeGreaterThanOrEqual(taglineBox.x + taglineBox.width);
-      expect(markBox.x + markBox.width).toBeLessThanOrEqual(width);
+      const z = await page
+        .locator(".hhHeroTop")
+        .evaluate((el) => getComputedStyle(el).zIndex);
+      expect(Number(z), `copy sits above the mark at ${width}px`).toBe(1);
     }
   });
 
