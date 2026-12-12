@@ -8,15 +8,15 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      docs/engineering/state/release-state.yaml. Regenerate with
      `node scripts/release-state.mjs generate`. -->
 
-STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.6 home story rework (#558) release PR to main awaiting the founder's merge yes; R5.4 and R5.5 live on main 1dcc076, not accepted (founder change request 2026-12-11); R5.3 accepted at 2b09a0d; R5.2 live with its founder acceptance still open
-CURRENT_CHECKPOINT: R5.6 release PR to main: release/r5.6 = main 1dcc076 plus #568 (head bac8539): the home page and /participate/guardians as one story, with the working Pet PawsPort as the hero, business Pawtners, standard and Shelter Certified PawsPorts side by side, the network story and where each role fits; redundant home sections moved to /how-it-works, /participate/guardians and /participate. Front end only, no migration. Packet approved with adjustments in chat 2026-12-12 (#558 comments 7660338719 and 7661151787); release prepared on the founder's 'Prepare R5.6 release'. Local: lint, typecheck, unit tests, taglines, contrast, design tokens, bundle (entry 133.3 KB gzip), home-pawsport-story, site-hygiene, r4 and r5 responsive and U1 lanes green (docs/engineering/releases/R5.6.md).
-NEXT_CHECKPOINT: Founder yes to merge the R5.6 release PR into main; merge #568 into integration and the release PR into main on green (including Hosted QA); then the founder accepts R5.4 and R5.6 together in one phone pass (R5.6.md acceptance list) and the accepted SHA is recorded at COMPLETE. Owner settings still open for CL-08: Auth redirect allow-list and OTP expiry 1800 s. R5.2 founder acceptance stays open. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
+STATUS: COMPLETE
+CURRENT_PHASE: R5.4 and R5.6 (with R5.5) accepted by the founder 2026-12-12 and live on main ed5c68b; R5.2 founder acceptance still open
+CURRENT_CHECKPOINT: Founder answered Accept both for R5.4 and R5.6 in chat 2026-12-12 (#558). Release evidence: docs/engineering/releases/R5.6.md.
+NEXT_CHECKPOINT: No release is waiting on a merge. Owner settings still open for CL-08: Auth redirect allow-list and OTP expiry 1800 s. R5.2 founder acceptance stays open. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
-ACCEPTED_CODE_SHA: 2b09a0d138f81b6373bbfbebbfa0062f0e2aa9c8
-ACCEPTANCE_RUNTIME: OWNER_UAT_2026_12_11_R5_3_PR_HEAD
-ACCEPTANCE_DEPLOYED_SHA: 390d4270aa3c98261cc146d6ca860d959e4a02b4
+ACCEPTED_CODE_SHA: ed5c68b60b642a8973de182d8320be8d3eb9a527
+ACCEPTANCE_RUNTIME: OWNER_UAT_2026_12_12_R5_4_R5_6_PRODUCTION
+ACCEPTANCE_DEPLOYED_SHA: ed5c68b60b642a8973de182d8320be8d3eb9a527
 
 ## Contract
 
