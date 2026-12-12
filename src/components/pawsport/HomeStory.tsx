@@ -2,8 +2,10 @@
  * Home page PawsPort story (issue 558, P5), ported from the approved round 4
  * prototype (branch prototype/pawsport-r4, reference only):
  *
- * - HomePawsPortBanner: the Pet PawsPort lands, opens and walks through its
- *   pages. Pausable; a static open book under reduced motion.
+ * - HomeWorkingPawsPort: the hero book (R5.6). It lands, opens and turns a
+ *   spread every two seconds; pausable, with arrows and page tabs. A still,
+ *   open book under reduced motion.
+ * - HomePawsPortPair: the standard and Shelter Certified covers side by side.
  * - HomeNetworkStory: "The next big thing in your local pet community", a
  *   step-by-step carousel of a pet's life with the network around it.
  *
@@ -26,7 +28,6 @@ import {
   Pause,
   Play,
   Plus,
-  RotateCcw,
   Route,
   Share2,
   ShieldCheck,
@@ -56,7 +57,7 @@ import {
   buildBook,
   useMedia,
 } from "./PawsPortBook";
-import { SAMPLE_PAWSPORT } from "./home-story-sample";
+import { SAMPLE_PAWSPORT, SAMPLE_STANDARD } from "./home-story-sample";
 import "./home-pawsport.css";
 
 const base = import.meta.env.BASE_URL;
@@ -71,67 +72,53 @@ function StatusChip({ status }: { status: Status }) {
 
 const useReducedMotion = () => useMedia("(prefers-reduced-motion: reduce)");
 
-/* ================= Banner: the PawsPort lands and opens ================= */
+/* ============ Hero: the working Pet PawsPort, page by page ============ */
 
-/** Spreads follow buildBook for a certified record (cover, then pairs). */
-const STEPS: { spread: number; status: Status; text: string; hold: number }[] =
-  [
-    {
-      spread: 0,
-      status: "Today",
-      text: "One Pet PawsPort for your pet’s whole life.",
-      hold: 1700,
-    },
-    {
-      spread: 1,
-      status: "Today",
-      text: "Who they are, then their health and vet details.",
-      hold: 2500,
-    },
-    {
-      spread: 2,
-      status: "Today",
-      text: "Home, contacts and the daily care they need.",
-      hold: 2500,
-    },
-    {
-      spread: 3,
-      status: "Today",
-      text: "The Certified Shelter Pet Stamp, issued only after a verified shelter adoption.",
-      hold: 3000,
-    },
-    {
-      spread: 4,
-      status: "Today",
-      text: "Their journey, and each offer claimed, stamped with a date and a unique code.",
-      hold: 2700,
-    },
-    {
-      spread: 5,
-      status: "Planned",
-      text: "Event invites from local partners, stamped in when you accept.",
-      hold: 0,
-    },
-  ];
+/** One caption per spread, following buildBook for a certified record. */
+const STEPS: { status: Status; text: string }[] = [
+  { status: "Today", text: "One Pet PawsPort, for your pet’s whole life." },
+  { status: "Today", text: "Who they are, then their health and vet details." },
+  { status: "Today", text: "Home, contacts and the daily care they need." },
+  {
+    status: "Today",
+    text: "The Certified Shelter Pet Stamp, issued only after the shelter confirms the adoption.",
+  },
+  {
+    status: "Today",
+    text: "Their journey, and every offer they claim, stamped with a date and a unique code.",
+  },
+  {
+    status: "Planned",
+    text: "Event invites from local Pawtners, stamped in when you accept.",
+  },
+];
 const STATIC_STEP = 3;
+const AUTO_MS = 2000;
 
-export function HomePawsPortBanner() {
+/**
+ * The hero book: lands, opens and turns a spread every two seconds. Pause
+ * stops it; the arrows and page tabs move by hand (and pause it). Under
+ * reduced motion it is a still, open book at the Stamp with manual controls.
+ */
+export function HomeWorkingPawsPort() {
   const reduced = useReducedMotion();
-  const ref = useRef<HTMLElement>(null);
-  const [step, setStep] = useState(-1);
-  const [playing, setPlaying] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const book = useMemo(() => buildBook(SAMPLE_PAWSPORT), []);
+  const last = book.leaves.length;
+  const [landed, setLanded] = useState(false);
+  const [page, setPage] = useState(0);
+  const [playing, setPlaying] = useState(false);
 
-  // Start once the banner is on screen. Reduced motion: a static open book.
   useEffect(() => {
     if (reduced) {
+      setLanded(true);
       setPlaying(false);
-      setStep(STATIC_STEP);
+      setPage(STATIC_STEP);
       return;
     }
-    // Watch the book itself: on phones it sits below the headline.
-    const el = ref.current?.querySelector(".hpBannerFigure");
+    const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") {
+      setLanded(true);
       setPlaying(true);
       return;
     }
@@ -139,9 +126,10 @@ export function HomePawsPortBanner() {
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
+        setLanded(true);
         setPlaying(true);
       },
-      { threshold: 0.6 },
+      { threshold: 0.4 },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -149,106 +137,173 @@ export function HomePawsPortBanner() {
 
   useEffect(() => {
     if (!playing) return;
-    if (step >= STEPS.length - 1) {
-      setPlaying(false);
-      return;
-    }
-    const wait = step < 0 ? 300 : STEPS[step].hold;
-    const t = window.setTimeout(() => setStep((s) => s + 1), wait);
+    const t = window.setTimeout(
+      () => setPage((p) => (p >= last ? 0 : p + 1)),
+      AUTO_MS,
+    );
     return () => window.clearTimeout(t);
-  }, [playing, step]);
+  }, [playing, page, last]);
 
-  const done = step >= STEPS.length - 1 && !playing;
-  const toggle = () => {
-    if (playing) setPlaying(false);
-    else {
-      if (done) setStep(-1);
-      setPlaying(true);
-    }
-  };
-  const jump = (i: number) => {
+  const go = (p: number) => {
     setPlaying(false);
-    setStep(i);
+    setPage(Math.max(0, Math.min(last, p)));
   };
-  const shown = STEPS[Math.max(step, 0)];
+  const step = STEPS[Math.min(page, STEPS.length - 1)];
+  const tabs = [{ key: "cover", label: "Cover", spread: 0 }, ...book.tabs];
 
   return (
-    <section
+    <div
       ref={ref}
-      className={`hpBanner sp-inverse ${step < 0 ? "is-airborne" : "is-landed"}`}
-      aria-labelledby="hp-banner-title"
+      className={`hpWorking ${landed ? "is-landed" : "is-airborne"}`}
     >
-      <div className="sp-container hpBannerLayout">
-        <div className="hpBannerCopy">
-          <h2 id="hp-banner-title" className="hpBannerTitle">
-            Adopting saves a shelter pet. Their PawsPort unlocks the savings.
-          </h2>
-          <p className="hpBannerLead">
-            When a shelter or rescue confirms the adoption, your pet earns the
-            Certified Shelter Pet Stamp. It unlocks adoption-exclusive offers
-            from participating local businesses, on each offer’s terms.
-          </p>
+      <figure className="hpWorkingFigure">
+        <div className="pp hpWorkingBook" aria-hidden="true" inert>
+          <Book3D
+            edition={SAMPLE_PAWSPORT.edition}
+            leaves={book.leaves}
+            basePage={book.basePage}
+            page={page}
+            onOpen={() => undefined}
+            pressing={false}
+            zoom={null}
+            onZoom={() => undefined}
+          />
         </div>
-        <figure className="hpBannerFigure">
-          <div className="pp hpBannerBook" aria-hidden="true" inert>
-            <Book3D
-              edition={SAMPLE_PAWSPORT.edition}
-              leaves={book.leaves}
-              basePage={book.basePage}
-              page={step < 0 ? 0 : shown.spread}
-              onOpen={() => undefined}
-              pressing={false}
-              zoom={null}
-              onZoom={() => undefined}
-            />
-          </div>
-          <figcaption className="hpFigNote">
-            Example PawsPort. Names, codes and details are examples.
-          </figcaption>
-        </figure>
-        <div className="hpBannerSteps">
-          <ol className="hpSteps" aria-label="Inside the Pet PawsPort">
-            {STEPS.map((st, i) => (
-              <li key={st.spread}>
-                <button
-                  type="button"
-                  className={`hpStep ${reduced ? "" : i === step ? "is-active" : i < step ? "is-done" : ""}`}
-                  aria-current={!reduced && i === step ? "step" : undefined}
-                  onClick={() => jump(i)}
-                >
-                  <span className="hpStepDot" aria-hidden="true" />
-                  <span className="hpStepText">{st.text}</span>
-                  {st.status === "Planned" && <StatusChip status="Planned" />}
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="hpBannerActions">
-            {!reduced && (
-              <button type="button" className="hpGhostBtn" onClick={toggle}>
-                {playing ? (
-                  <>
-                    <Pause aria-hidden="true" /> Pause
-                  </>
-                ) : done ? (
-                  <>
-                    <RotateCcw aria-hidden="true" /> Replay
-                  </>
-                ) : (
-                  <>
-                    <Play aria-hidden="true" /> Play
-                  </>
-                )}
+        <figcaption className="hpFigNote">
+          Example PawsPort. Names, codes and details are examples.
+        </figcaption>
+      </figure>
+      <div
+        className="hpWorkingPanel"
+        role="group"
+        aria-label="The working Pet PawsPort"
+      >
+        <p className="hpWorkingCaption" aria-live={playing ? "off" : "polite"}>
+          <StatusChip status={step.status} />
+          <span>{step.text}</span>
+        </p>
+        <div className="hpWorkingControls">
+          <button
+            type="button"
+            className="hpRoundBtn"
+            onClick={() => go(page - 1)}
+            disabled={page === 0}
+            aria-label="Previous page"
+          >
+            <ChevronLeft aria-hidden="true" />
+          </button>
+          {!reduced && (
+            <button
+              type="button"
+              className="hpGhostBtn"
+              onClick={() => setPlaying((p) => !p)}
+            >
+              {playing ? (
+                <>
+                  <Pause aria-hidden="true" /> Pause
+                </>
+              ) : (
+                <>
+                  <Play aria-hidden="true" /> Play
+                </>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            className="hpRoundBtn"
+            onClick={() => go(page + 1)}
+            disabled={page === last}
+            aria-label="Next page"
+          >
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+        <ul className="hpPageTabs" aria-label="PawsPort pages">
+          {tabs.map((t) => (
+            <li key={t.key}>
+              <button
+                type="button"
+                className="hpPageTab"
+                aria-pressed={t.spread === page}
+                onClick={() => go(t.spread)}
+              >
+                {t.label}
               </button>
-            )}
-            <Link className="hpTextLink" to="/passport">
-              Learn about the Pet PawsPort
-              <ChevronRight aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       </div>
-    </section>
+    </div>
+  );
+}
+
+/* ============ Standard and Certified, side by side ============ */
+
+/** The two covers (option C, logo medallion), closed, as a still picture. */
+export function HomePawsPortPair() {
+  const standard = useMemo(() => buildBook(SAMPLE_STANDARD), []);
+  const certified = useMemo(() => buildBook(SAMPLE_PAWSPORT), []);
+  const cover = (
+    r: typeof SAMPLE_PAWSPORT,
+    b: ReturnType<typeof buildBook>,
+  ) => (
+    <div className="pp hpPairBook" aria-hidden="true" inert>
+      <Book3D
+        edition={r.edition}
+        leaves={b.leaves}
+        basePage={b.basePage}
+        page={0}
+        onOpen={() => undefined}
+        pressing={false}
+        zoom={null}
+        onZoom={() => undefined}
+      />
+    </div>
+  );
+  return (
+    <div className="hpPair">
+      <figure className="hpPairItem">
+        {cover(SAMPLE_STANDARD, standard)}
+        <figcaption>
+          <strong>Pet PawsPort</strong>
+          <span>For every pet</span>
+        </figcaption>
+        <ul className="hpPairList">
+          <li>
+            <Check aria-hidden="true" /> One private record: identity, health,
+            care and contacts
+          </li>
+          <li>
+            <Check aria-hidden="true" /> Everyday offers from participating
+            businesses
+          </li>
+          <li>
+            <Lock aria-hidden="true" /> You decide who sees what
+          </li>
+        </ul>
+      </figure>
+      <figure className="hpPairItem is-certified">
+        {cover(SAMPLE_PAWSPORT, certified)}
+        <figcaption>
+          <strong>Shelter Certified PawsPort</strong>
+          <span>For adopted shelter pets</span>
+        </figcaption>
+        <ul className="hpPairList">
+          <li>
+            <Check aria-hidden="true" /> Everything in the Pet PawsPort
+          </li>
+          <li>
+            <ShieldCheck aria-hidden="true" /> The Certified Shelter Pet Stamp,
+            once the shelter confirms
+          </li>
+          <li>
+            <Tag aria-hidden="true" /> Exclusive offers only Certified Shelter
+            Pets can claim
+          </li>
+        </ul>
+      </figure>
+    </div>
   );
 }
 
@@ -276,8 +331,8 @@ const CHAPTERS: Chapter[] = [
   {
     key: "intake",
     status: "Planned",
-    title: "A pet arrives at a local shelter.",
-    line: "The shelter starts their PawsPort on day one, so nothing anyone learns about them is lost.",
+    title: "A good pet waits at a local shelter.",
+    line: "The shelter starts their PawsPort on day one, so everything anyone learns about them goes home with them.",
     scene: { plate: "shelter", hue: "teal" },
     artifact: (
       <div className="hpCard">
@@ -362,8 +417,8 @@ const CHAPTERS: Chapter[] = [
   {
     key: "offers",
     status: "Today",
-    title: "Local businesses reward the adoption.",
-    line: "Each claimed offer is stamped into the PawsPort with the date, the expiry and a unique code.",
+    title: "Local Pawtners reward the adoption.",
+    line: "Businesses make offers just for adopted shelter pets. Each one claimed is stamped into the PawsPort with the date and a unique code.",
     scene: { photo: IMG("petbiz-hero.webp"), pos: "58% 45%" },
     artifact: (
       <div className="hpCard">
@@ -512,7 +567,7 @@ const CHAPTERS: Chapter[] = [
   {
     key: "spread",
     title: "Help us spread the word.",
-    line: "Every Stamp is a shelter pet who found a home. The more neighbors who join, the more pets get certified.",
+    line: "Every Stamp is a shelter pet who found a home. The more neighbors, shelters and businesses who join, the more pets leave the shelter for good.",
     scene: { plate: "finale" },
     artifact: null,
     icon: <Share2 aria-hidden="true" />,
@@ -676,7 +731,7 @@ export function HomeNetworkStory() {
     const url = window.location.origin + base;
     const data = {
       title: "ShelterPawtners",
-      text: "Shelter adoption, rewarded. Every Certified Shelter Pet gets a Pet PawsPort.",
+      text: "Adoption now has rewards. Shelter pets get a Pet PawsPort and exclusive offers from local businesses.",
       url,
     };
     try {
@@ -696,11 +751,13 @@ export function HomeNetworkStory() {
       <div className="sp-container">
         <div className="hpNetworkHead">
           <h2 id="hp-network-title" className="hvH2">
-            The next big thing in your local pet community
+            How the PawsPort works: the next big thing in your local pet
+            community
           </h2>
           <p className="hvLead">
-            Follow one pet’s life. Each step adds to one record, and the network
-            around the pet grows. Every feature is marked{" "}
+            Follow one shelter pet from the day they arrive to the day they are
+            home for good. Every step adds to one record, and more neighbors
+            join in to help. Each feature is marked{" "}
             <StatusChip status="Today" /> or <StatusChip status="Planned" />.
           </p>
         </div>

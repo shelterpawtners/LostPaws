@@ -6,6 +6,12 @@ import {
   IdCard,
   Store,
 } from "lucide-react";
+import {
+  AudienceSwitcher,
+  HowItWorksLoop,
+  WhoPaysWhat,
+  WhyWeExist,
+} from "../home/MovedSections";
 import { FutureOutline, type OutlineSection } from "./FutureOutline";
 
 const sections: OutlineSection[] = [
@@ -78,21 +84,30 @@ const sections: OutlineSection[] = [
 
 export function HowItWorksPage() {
   return (
-    <FutureOutline
-      eyebrow="How it works"
-      title="From adoption to lifelong rewards"
-      lead="ShelterPawtners connects Guardians, shelters and PetBiz partners around one verified adoption, so adopting a shelter pet can come with real, clearly stated benefits."
-      status="Planned"
-      sections={sections}
-      primary={{ label: "Create a free account", to: "/register" }}
-      secondary={{ label: "Browse the Marketplace", to: "/marketplace" }}
-      related={[
-        { label: "Learn", to: "/learn" },
-        { label: "For shelters", to: "/shelters" },
-        { label: "For businesses", to: "/partners" },
-        { label: "FAQ", to: "/faq" },
-        { label: "Support", to: "/support" },
-      ]}
-    />
+    <>
+      <FutureOutline
+        eyebrow="How it works"
+        title="From adoption to lifelong rewards"
+        lead="ShelterPawtners connects Guardians, shelters and PetBiz partners around one verified adoption, so adopting a shelter pet can come with real, clearly stated benefits."
+        status="Planned"
+        sections={sections}
+        primary={{ label: "Create a free account", to: "/register" }}
+        secondary={{ label: "Browse the Marketplace", to: "/marketplace" }}
+        related={[
+          { label: "Learn", to: "/learn" },
+          { label: "For shelters", to: "/shelters" },
+          { label: "For businesses", to: "/partners" },
+          { label: "FAQ", to: "/faq" },
+          { label: "Support", to: "/support" },
+        ]}
+      />
+      {/* Moved from the home page in R5.6 (issue 558), unchanged. */}
+      <div className="spHome">
+        <HowItWorksLoop />
+        <WhoPaysWhat />
+        <WhyWeExist />
+        <AudienceSwitcher />
+      </div>
+    </>
   );
 }
