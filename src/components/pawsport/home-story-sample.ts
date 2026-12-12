@@ -76,3 +76,18 @@ export const SAMPLE_PAWSPORT = toPetRecord("example", {
     ],
   },
 });
+
+/**
+ * A standard Pet PawsPort, for the home page comparison beside the
+ * certified one (issue 558, R5.6). Any pet can have one; it carries no Stamp.
+ */
+export const SAMPLE_STANDARD = toPetRecord("example-standard", {
+  edition: "standard",
+  pawsport_number: "PP0002210",
+  identity: {
+    name: "Pepper",
+    species: "cat",
+    breed: "Domestic shorthair",
+  },
+  location: { city: "Ferndale", state_province: "MI" },
+});

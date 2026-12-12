@@ -10,7 +10,13 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
 import {
@@ -74,7 +80,21 @@ const dollars = (cents: number) => money.format(cents / 100);
 
 export const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
-export function PersonaLanding({ landing }: { landing: Landing }) {
+/**
+ * One audience's landing page, top to bottom: promise, benefits, a labelled
+ * example, how to start, questions and a close. `afterExample` and
+ * `afterSteps` let a page add sections in the story (the Guardian page shows
+ * the example PawsPort and the trust principles moved from the home page).
+ */
+export function PersonaLanding({
+  landing,
+  afterExample,
+  afterSteps,
+}: {
+  landing: Landing;
+  afterExample?: ReactNode;
+  afterSteps?: ReactNode;
+}) {
   const Plate = plates[landing.plate];
   const others = allLandings.filter((p) => p.slug !== landing.slug);
   return (
@@ -165,6 +185,8 @@ export function PersonaLanding({ landing }: { landing: Landing }) {
         </div>
       </section>
 
+      {afterExample}
+
       <section className="plSection" aria-labelledby="pl-steps">
         <div className="sp-container">
           <h2 id="pl-steps" className="plH2">
@@ -183,6 +205,8 @@ export function PersonaLanding({ landing }: { landing: Landing }) {
           </ol>
         </div>
       </section>
+
+      {afterSteps}
 
       <section className="plSection plFaq" aria-labelledby="pl-faq">
         <div className="sp-container plSplit">

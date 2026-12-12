@@ -111,8 +111,8 @@ const signupLandings: PersonaLanding[] = [
       alt: "A person on a sofa scratching their dog under the chin",
     },
     label: "Pet Guardians",
-    title: "Your shelter adoption should keep paying off.",
-    lead: "Participating businesses can give Certified Shelter Pets bigger offers on food, care and everyday services. Your free PawsPort, your pet’s Digital Pet Passport, keeps its record and shelter adoption in one place.",
+    title: "Adoption now has rewards. Your Pet PawsPort keeps them coming.",
+    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Shelter Pet Stamp. It unlocks exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. Already have a shelter pet? You can start today.",
     primary: {
       label: "Create my free Guardian account",
       to: accountRegistrationPath("guardian"),
@@ -136,7 +136,7 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         icon: "passport",
-        title: "One PawsPort for your pet",
+        title: "One Pet PawsPort for your pet",
         body: "Keep your pet’s identity, care details and shelter adoption together in one record that’s private by default.",
       },
       {
@@ -164,19 +164,23 @@ const signupLandings: PersonaLanding[] = [
         to: "/learn/adoption-savings",
       },
     },
-    stepsTitle: "How it works",
+    stepsTitle: "How it works, step by step",
     steps: [
       {
         title: "Create your free account",
-        body: "Your name, email and a password. Nothing else to start.",
+        body: "Your name, email and a password. Nothing else to start, whether you adopted last week or years ago.",
       },
       {
         title: "Add your pet and ask for confirmation",
-        body: "Start your pet’s PawsPort and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
+        body: "Start your pet’s Pet PawsPort and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
       },
       {
-        title: "Use offers from participating businesses",
-        body: "Claim an offer in the Marketplace and redeem it with the business, following its terms.",
+        title: "Get the Certified Shelter Pet Stamp",
+        body: "Once the shelter confirms, the Stamp is added to your pet’s PawsPort and stays with them for life.",
+      },
+      {
+        title: "Use offers from business Pawtners",
+        body: "Claim an offer in the Marketplace and redeem it with the business, following its terms. Each claim is stamped into the PawsPort.",
       },
     ],
     faq: [
@@ -195,7 +199,7 @@ const signupLandings: PersonaLanding[] = [
       { q: "Where is it available?", a: michigan },
     ],
     closing: {
-      title: "Start your pet’s PawsPort today.",
+      title: "Adoption now has rewards. Start your pet’s PawsPort today.",
       body: "Free for Guardians. Add another role later with the same login.",
     },
   },
