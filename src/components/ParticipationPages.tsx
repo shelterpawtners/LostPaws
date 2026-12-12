@@ -6,6 +6,7 @@ import {
   participationPages,
 } from "../lib/participation-pages";
 import { findPersonaLanding, personaLandings } from "../lib/persona-landings";
+import { ComingNext, PawsPortPreview, Principles } from "./home/MovedSections";
 import { NotFoundPage } from "./NotFoundPage";
 import { PersonaLanding, plates } from "./PersonaLanding";
 import "./participation-pages.css";
@@ -15,7 +16,25 @@ export function ParticipationPages() {
   if (!persona) return <ParticipationDirectory />;
 
   const landing = findPersonaLanding(persona);
-  if (landing) return <PersonaLanding landing={landing} />;
+  if (landing)
+    return landing.slug === "guardians" ? (
+      // Moved from the home page in R5.6 (issue 558).
+      <PersonaLanding
+        landing={landing}
+        afterExample={
+          <div className="spHome">
+            <PawsPortPreview />
+          </div>
+        }
+        afterSteps={
+          <div className="spHome">
+            <Principles />
+          </div>
+        }
+      />
+    ) : (
+      <PersonaLanding landing={landing} />
+    );
 
   const page = findParticipationPage(persona);
   if (!page) return <NotFoundPage />;
@@ -103,6 +122,10 @@ function ParticipationDirectory() {
           ))}
         </ul>
       </section>
+      {/* Moved from the home page in R5.6 (issue 558). */}
+      <div className="spHome">
+        <ComingNext />
+      </div>
     </div>
   );
 }
