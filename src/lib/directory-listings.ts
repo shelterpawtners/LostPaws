@@ -1,14 +1,10 @@
 import type { Database } from "../../supabase/types/database";
 import { supabase } from "./supabase";
 
-/** One row of `public_directory_listings`. `organization_type_code` is not in
- * that read yet (PD-1 adds it). When it is present the page uses it as is;
- * until then `resolveListingKinds` asks `public_directory_listing` once per
- * row. Delete the bridge when PD-1 (issue 513) lands. */
+/** One row of `public_directory_listings`: the listing, its shelter or rescue
+ * code and the match totals (PD-4, issue 513). */
 export type DirectoryListingRow =
-  Database["public"]["Functions"]["public_directory_listings"]["Returns"][number] & {
-    organization_type_code?: string | null;
-  };
+  Database["public"]["Functions"]["public_directory_listings"]["Returns"][number];
 
 export const welfareKinds = ["shelter", "rescue"] as const;
 export type WelfareKind = (typeof welfareKinds)[number];
@@ -58,80 +54,59 @@ export const isClaimable = (status: string) => status === "unclaimed";
 export const isUnclaimedState = (status: string) =>
   status === "unclaimed" || status === "claim_pending";
 
-const kindCache = new Map<string, WelfareKind | null>();
+/** Listings per "show more" step; the read allows up to 100. Sixty fills
+ * whole rows of two, three or four tiles. */
+export const welfarePageSize = 60;
 
-/** Which shelter or rescue code each row carries. Rows already carrying a code
- * need no call; the rest are read once from the single-listing read and
- * remembered. A failed read leaves that row out of the shelter and rescue view
- * rather than failing the page. */
-export async function resolveListingKinds(
-  rows: DirectoryListingRow[],
-): Promise<Map<string, WelfareKind | null>> {
-  const kinds = new Map<string, WelfareKind | null>();
-  const pending: DirectoryListingRow[] = [];
-  for (const row of rows) {
-    if (row.organization_type_code !== undefined) {
-      kinds.set(
-        row.listing_id,
-        welfareKindFromCode(row.organization_type_code),
-      );
-    } else if (kindCache.has(row.listing_id)) {
-      kinds.set(row.listing_id, kindCache.get(row.listing_id) ?? null);
-    } else {
-      pending.push(row);
-    }
-  }
-  const client = supabase;
-  if (client && pending.length > 0) {
-    await Promise.all(
-      pending.map(async (row) => {
-        let kind: WelfareKind | null = null;
-        try {
-          const { data, error } = await client.rpc("public_directory_listing", {
-            p_listing_id: row.listing_id,
-          });
-          if (error) return;
-          kind = welfareKindFromCode(data?.[0]?.organization_type_code);
-          kindCache.set(row.listing_id, kind);
-        } catch {
-          return;
-        }
-        kinds.set(row.listing_id, kind);
-      }),
-    );
-  }
-  return kinds;
-}
-
-export const listingsLimit = 100;
-
-export async function loadWelfareListings(filters: {
-  q: string;
-  city: string;
-}): Promise<
+export type WelfarePage =
   | { failed: true }
   | {
       failed: false;
-      truncated: boolean;
       rows: (DirectoryListingRow & { kind: WelfareKind })[];
-    }
-> {
+      /** Matches for the current type filter, across every page. */
+      total: number;
+      /** Matches of each type, ignoring the type filter. */
+      counts: Record<WelfareKind, number>;
+    };
+
+/** One page of shelters and rescues, filtered and counted by the database. */
+export async function loadWelfareListings(filters: {
+  q: string;
+  city: string;
+  kind?: WelfareFilter;
+  offset?: number;
+  limit?: number;
+}): Promise<WelfarePage> {
+  const empty = { shelter: 0, rescue: 0 };
   const client = supabase;
-  if (!client) return { failed: false, truncated: false, rows: [] };
+  if (!client) return { failed: false, rows: [], total: 0, counts: empty };
+  const kind = filters.kind ?? "all";
   try {
     const { data, error } = await client.rpc("public_directory_listings", {
       p_query: filters.q.trim() || undefined,
       p_city: filters.city.trim() || undefined,
-      p_limit: listingsLimit,
+      p_organization_types: kind === "all" ? [...welfareKinds] : [kind],
+      p_offset: filters.offset ?? 0,
+      p_limit: filters.limit ?? welfarePageSize,
     });
     if (error) throw error;
     const all = (data ?? []) as DirectoryListingRow[];
-    const kinds = await resolveListingKinds(all);
     const rows = all.flatMap((row) => {
-      const kind = kinds.get(row.listing_id);
-      return kind ? [{ ...row, kind }] : [];
+      const rowKind = welfareKindFromCode(row.organization_type_code);
+      return rowKind ? [{ ...row, kind: rowKind }] : [];
     });
-    return { failed: false, truncated: all.length >= listingsLimit, rows };
+    const first = all[0];
+    return {
+      failed: false,
+      rows,
+      total: Number(first?.total_count ?? 0),
+      counts: first
+        ? {
+            shelter: Number(first.shelter_count),
+            rescue: Number(first.rescue_count),
+          }
+        : empty,
+    };
   } catch {
     return { failed: true };
   }

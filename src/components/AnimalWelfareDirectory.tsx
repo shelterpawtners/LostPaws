@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Building2, Heart, Info, Search } from "lucide-react";
 import { Badge, Button, Card } from "../design/ui";
@@ -8,11 +8,13 @@ import {
   listingCopy,
   loadWelfareListings,
   welfareFilterFromParam,
+  welfarePageSize,
   welfareKindLabel,
   welfareKindPlural,
   type DirectoryListingRow,
   type WelfareFilter,
   type WelfareKind,
+  type WelfarePage,
 } from "../lib/directory-listings";
 import { isHttpUrl } from "../lib/partner-profile";
 import { supabase } from "../lib/supabase";
@@ -38,6 +40,7 @@ export function WelfareListingCard({ listing }: { listing: Row }) {
       interactive
       className="dirTile dirWelfare"
       data-kind={listing.kind}
+      data-listing={listing.listing_id}
     >
       <BusinessLogo name={listing.display_name} />
       <div className="dirTileBody">
@@ -110,14 +113,17 @@ export function AnimalWelfareDirectory() {
   const filter = welfareFilterFromParam(params.get("kind"));
   const q = params.get("q") ?? "";
   const city = params.get("city") ?? "";
-  const [result, setResult] =
-    useState<Awaited<ReturnType<typeof loadWelfareListings>>>();
+  const [result, setResult] = useState<WelfarePage>();
   const [attempt, setAttempt] = useState(0);
+  const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
+  const focusAfterLoad = useRef<string | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     let active = true;
+    setMore("idle");
     const timer = window.setTimeout(() => {
-      void loadWelfareListings({ q, city }).then((next) => {
+      void loadWelfareListings({ q, city, kind: filter }).then((next) => {
         if (active) setResult(next);
       });
     }, 250);
@@ -125,7 +131,18 @@ export function AnimalWelfareDirectory() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [q, city, attempt]);
+  }, [q, city, filter, attempt]);
+
+  // After "Show more", move keyboard focus to the first new listing so the
+  // button disappearing at the end never drops focus to the page.
+  useEffect(() => {
+    const id = focusAfterLoad.current;
+    if (!id || !listRef.current) return;
+    focusAfterLoad.current = null;
+    listRef.current
+      .querySelector<HTMLAnchorElement>(`[data-listing="${id}"] .dirStretch`)
+      ?.focus();
+  }, [result]);
 
   const setParam = (name: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -134,15 +151,37 @@ export function AnimalWelfareDirectory() {
     setParams(next, { replace: true });
   };
 
-  const rows = result && !result.failed ? result.rows : [];
+  const loaded = result && !result.failed ? result : undefined;
+  const visible = loaded?.rows ?? [];
+  const total = loaded?.total ?? 0;
   const counts = {
-    all: rows.length,
-    shelter: rows.filter((row) => row.kind === "shelter").length,
-    rescue: rows.filter((row) => row.kind === "rescue").length,
+    all: (loaded?.counts.shelter ?? 0) + (loaded?.counts.rescue ?? 0),
+    shelter: loaded?.counts.shelter ?? 0,
+    rescue: loaded?.counts.rescue ?? 0,
   };
-  const visible =
-    filter === "all" ? rows : rows.filter((row) => row.kind === filter);
+  const remaining = Math.max(0, total - visible.length);
   const searching = Boolean(q.trim() || city.trim());
+
+  const showMore = () => {
+    if (!loaded || more === "loading") return;
+    setMore("loading");
+    void loadWelfareListings({
+      q,
+      city,
+      kind: filter,
+      offset: visible.length,
+    }).then((next) => {
+      if (next.failed) {
+        setMore("failed");
+        return;
+      }
+      const seen = new Set(visible.map((row) => row.listing_id));
+      const added = next.rows.filter((row) => !seen.has(row.listing_id));
+      focusAfterLoad.current = added[0]?.listing_id ?? null;
+      setMore("idle");
+      setResult({ ...next, rows: [...visible, ...added] });
+    });
+  };
 
   return (
     <div className="dirWelfareView">
@@ -210,10 +249,9 @@ export function AnimalWelfareDirectory() {
       ) : (
         <>
           <p className="dirCount" role="status">
-            {visible.length} {countLabel(visible.length, filter)}
-            {result.truncated
-              ? ". Narrow your search to see more specific results."
-              : ""}
+            {remaining > 0
+              ? `Showing ${visible.length} of ${total} ${countLabel(total, filter)}`
+              : `${total} ${countLabel(total, filter)}`}
           </p>
           {visible.length === 0 ? (
             <div className="panel">
@@ -227,7 +265,7 @@ export function AnimalWelfareDirectory() {
               </p>
             </div>
           ) : (
-            <ul className="dirTiles">
+            <ul className="dirTiles" ref={listRef}>
               {visible.map((listing) => (
                 <WelfareListingCard
                   key={listing.listing_id}
@@ -235,6 +273,25 @@ export function AnimalWelfareDirectory() {
                 />
               ))}
             </ul>
+          )}
+          {remaining > 0 && (
+            <div className="dirWelfareMore">
+              <Button
+                variant="secondary"
+                onClick={showMore}
+                disabled={more === "loading"}
+              >
+                {more === "loading"
+                  ? "Loading…"
+                  : `Show ${Math.min(welfarePageSize, remaining)} more`}
+              </Button>
+              {more === "failed" && (
+                <p role="alert">
+                  More listings could not load. Check your connection and try
+                  again.
+                </p>
+              )}
+            </div>
           )}
           <p className="dirWelfareNote">
             {listingCopy.notice} Organizations can claim their page at any time,

@@ -141,6 +141,17 @@
   gap: 0.75rem;
 }
 
+.dirWelfareMore {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-block: 1.5rem 0.5rem;
+}
+.dirWelfareMore p {
+  margin: 0;
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .dirCategoryNav a {
     transition: background-color 0.15s ease;
