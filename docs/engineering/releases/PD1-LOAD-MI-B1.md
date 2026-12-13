@@ -1,6 +1,6 @@
-# PD-1 load: Michigan batch 1 (loaded hidden, not published)
+# PD-1 load: Michigan batch 1 (published)
 
-Status: **loaded hidden in production 2026-12-13 for [#513](https://github.com/shelterpawtners/LostPaws/issues/513); not published.** The founder approved preparation ("Yes, prep the import") and then the backup and hidden load ("Yes, backup and load"), both recorded on #513. Publishing needs its own yes.
+Status: **published in production 2026-12-13 for [#513](https://github.com/shelterpawtners/LostPaws/issues/513).** The founder approved preparation ("Yes, prep the import"), the backup and hidden load ("Yes, backup and load") and publishing ("Yes, publish"), each recorded on #513.
 
 Contract: PD-1 in [INTERFACES.md](../INTERFACES.md) and [ORGANIZATION-DIRECTORY-CL-04.md](../../data/ORGANIZATION-DIRECTORY-CL-04.md). The functions were released in R5.2 ([R5.2.md](R5.2.md)).
 
@@ -73,7 +73,9 @@ The first run (before the second-location rule) showed publish refusing the two 
 | Events       | Job `1859f5cb`: 5 received, 5 created as drafts. Local start times 2027-02-20 19:00, then 00:00 on May 7, May 8, Jun 13 and Sep 12                                                                                                                    |
 | Public check | Anon read: 5 listings and 0 public-source events, the same as before the load                                                                                                                                                                         |
 
-To publish (separate yes): `publish_directory_import('b461d302-ab27-46d1-8f76-7e22fbb5eab3')`, then `publish_directory_import('1859f5cb-64cc-440f-9064-5a3f28eaac31')`. Expect 187 listings and 5 events published, then 192 public listings.
+**Published 2026-12-13** (founder: "Yes, publish"): `publish_directory_import` on job `b461d302` published 187 listings with 0 failed, then job `1859f5cb` published 5 events. Production now has 192 public listings, 0 hidden, and 5 live public-source events. Anon checks: the listing read returns its 100-row cap; a search for "Copper Country" finds the Houghton listing; `/events` shows all 5 with the right dates and "Listed from public sources"; `/directory`, `/events` and `/shelters` return 200.
+
+**Gap seen on the live Directory:** the shelters-and-rescues view loads the first 100 listings by name and then filters by type, so it reads "70 shelters" (there are 131) and listings after about "H" appear only through search. Fix: page the read, or raise its cap, before inviting organizations.
 
 ## Not in this batch
 
