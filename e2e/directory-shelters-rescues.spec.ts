@@ -37,10 +37,33 @@ const types: Record<string, string> = {
   [id(4)]: "shelter",
 };
 
-async function install(page: Page) {
+async function install(page: Page, list = rows, kinds = types) {
   await mockBackend(page, async (route, routePath) => {
     if (routePath.endsWith("/public_directory_listings")) {
-      await json(route, rows);
+      // Mirror PD-4: type filter, per-type counts over the match, totals
+      // after the filter, then offset and limit.
+      const body = route.request().postDataJSON() ?? {};
+      const wanted: string[] | null = body.p_organization_types ?? null;
+      const typed = list.map((r) => ({
+        ...r,
+        organization_type_code: kinds[r.listing_id],
+      }));
+      const count = (code: string) =>
+        typed.filter((r) => r.organization_type_code === code).length;
+      const filtered = wanted
+        ? typed.filter((r) => wanted.includes(r.organization_type_code))
+        : typed;
+      const offset = Math.max(0, body.p_offset ?? 0);
+      const limit = Math.max(1, Math.min(body.p_limit ?? 50, 100));
+      await json(
+        route,
+        filtered.slice(offset, offset + limit).map((r) => ({
+          ...r,
+          total_count: filtered.length,
+          shelter_count: count("shelter"),
+          rescue_count: count("rescue"),
+        })),
+      );
       return true;
     }
     if (routePath.endsWith("/public_directory_listing")) {
@@ -155,6 +178,42 @@ test("the directory category switch moves between businesses and shelters", asyn
   await expect(
     nav.getByRole("link", { name: "Shelters and rescues" }),
   ).toHaveAttribute("aria-current", "page");
+});
+
+test("Show more pages through every listing and moves focus to the new ones", async ({
+  page,
+}) => {
+  const many = Array.from({ length: 70 }, (_, i) =>
+    row(i, `Shelter ${String(i).padStart(2, "0")}`, {
+      listing_id: `20000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    }),
+  );
+  const kinds = Object.fromEntries(
+    many.map((r, i) => [r.listing_id, i < 50 ? "shelter" : "rescue"]),
+  );
+  await install(page, many, kinds);
+  await page.goto("/shelters");
+
+  const status = page.getByRole("status").first();
+  await expect(status).toHaveText("Showing 60 of 70 shelters and rescues");
+  const group = page.getByRole("group", { name: "Organization type" });
+  await expect(group.getByRole("button", { name: /^Shelters/ })).toHaveText(
+    "Shelters (50)",
+  );
+  await expect(group.getByRole("button", { name: /^Rescues/ })).toHaveText(
+    "Rescues (20)",
+  );
+  const cards = page.locator(".dirWelfareView [data-listing]");
+  await expect(cards).toHaveCount(60);
+
+  await page.getByRole("button", { name: "Show 10 more" }).click();
+  await expect(status).toHaveText("70 shelters and rescues");
+  await expect(cards).toHaveCount(70);
+  await expect(
+    page.getByRole("button", { name: /^Show \d+ more/ }),
+  ).toHaveCount(0);
+  await expect(cards.nth(60).locator(".dirStretch")).toBeFocused();
+  expect(blocked).toEqual([]);
 });
 
 test("an empty list says so and invites a tip", async ({ page }) => {
