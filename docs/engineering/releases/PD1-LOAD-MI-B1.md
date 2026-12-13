@@ -8,12 +8,12 @@ Contract: PD-1 in [INTERFACES.md](../INTERFACES.md) and [ORGANIZATION-DIRECTORY-
 
 Built by `npm run directory:build-import -- --batch mi-2026-12-b1` from `data/public-directory/michigan/*.csv` on `main`.
 
-|                 | Rows    | Notes                                                                                                                                                                                             |
-| --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Listings loaded | **194** | 134 shelters, 60 rescues. All from the MDARD registered-shelter list or the organization's own site                                                                                               |
-| Listings held   | 27      | 19 with `review_flag` (vet clinics, cat cafés and other businesses on the MDARD list: confirm they place animals first); 8 with `confidence` low (third-party sources only, no confirmed address) |
-| Events loaded   | **5**   | Copper Country Humane (Feb 20), Friends for Animals (May 7), Michigan Humane (May 8), Humane Society of Macomb (Jun 13, Sep 12)                                                                   |
-| Events held     | 7       | 6 have no organizer listing (Friends of DACC ×2, two commercial pet expos, Humane Society of Monroe County, J & J Furry Friend Foundation); 1 was on Dec 12 and is over                           |
+|                 | Rows    | Notes                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Listings loaded | **192** | 133 shelters, 59 rescues. All from the MDARD registered-shelter list or the organization's own site                                                                                                                                                                                                                                                                          |
+| Listings held   | 29      | 19 with `review_flag` (vet clinics, cat cafés and other businesses on the MDARD list: confirm they place animals first); 8 with `confidence` low (third-party sources only, no confirmed address); 2 second locations (Country Cat Lady and Al-Van Humane Society each have two MDARD sites in one postal code, and only one listing per name and postal code can be public) |
+| Events loaded   | **5**   | Copper Country Humane (Feb 20), Friends for Animals (May 7), Michigan Humane (May 8), Humane Society of Macomb (Jun 13, Sep 12)                                                                                                                                                                                                                                              |
+| Events held     | 7       | 6 have no organizer listing (Friends of DACC ×2, two commercial pet expos, Humane Society of Monroe County, J & J Furry Friend Foundation); 1 was on Dec 12 and is over                                                                                                                                                                                                      |
 
 The builder writes the payloads and the held list (with reasons) to `.ai-runs/public-directory-import/<batch>/` (gitignored).
 
@@ -38,21 +38,33 @@ Either way no duplicate is created. Member events are not touched: imported even
 
 ## Local dry run (evidence)
 
-See the checkpoint on #513 for the run: local stack from `main`, the 5 CB15 rows entered by hand first, then the generated `load.sql`, then a re-run to prove idempotency, then `publish_directory_import` and an anon read.
+Local stack from `main` 265085b (115 migrations, `db reset`), Supabase CLI 2.117.0, run 2026-12-12. The 5 CB15 listings were entered by hand first (3 with no source reference, 2 with a URL reference), as in production.
+
+| Step                          | Result                                                                                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Load listings                 | 192 received: 190 created (187 new hidden, 3 linked to the hand-entered rows), 2 `matches_existing_listing` (the two with a URL reference, left unchanged), 0 other rejects |
+| Load events                   | 5 created as drafts                                                                                                                                                         |
+| Re-run both                   | 190 unchanged, 2 `matches_existing_listing`; 5 events unchanged. No duplicates                                                                                              |
+| Publish listings, then events | 187 published, 0 failed; 5 events active                                                                                                                                    |
+| Anon reads                    | 192 listings public (5 existing + 187); 5 public-source events; anon `import_directory_listings` refused (401)                                                              |
+| Event times                   | 7 PM 20 Feb stored as `2027-02-21T00:00Z` (7 PM EST); summer dates at `04:00Z` (00:00 EDT)                                                                                  |
+
+The first run (before the second-location rule) showed publish refusing the two second locations through the name-and-postal unique index, as designed.
 
 ## Production steps (founder yes at each gate)
 
 1. **Backup.** Free Supabase plan, no automatic backups: take a manual data dump and store it in restricted storage.
 2. **Pre-check (read only).** `select count(*) from organization_directory_listings` and `select count(*) from events` match the last checkpoint (5 and 3); `select user_id from user_roles where role_code = 'platform_admin' and revoked_at is null` gives the administrator the load runs as (the founder's own account).
-3. **Load hidden.** Build with `--admin-uid <that administrator>` and run `load.sql` step 1 (listings), then step 2 (events), each one transaction. Expect `created` 189 to 194 (the rest `linked` or `matches_existing_listing`), `rejected` 0 otherwise, and 5 events `created`. Nothing is public yet: new listings load suppressed and events as drafts.
+3. **Load hidden.** Build with `--admin-uid <that administrator>` and run `load.sql` step 1 (listings), then step 2 (events), each one transaction. Expect 192 received: `created` (including `linked`) plus `matches_existing_listing` adds up to 192 with no other rejects, and 5 events `created`. Stop and review any other reject. Nothing is public yet: new listings load suppressed and events as drafts.
 4. **Review.** Spot-check 10 listings and all 5 events in the admin view.
-5. **Publish (separate yes: shows real organization names).** `publish_directory_import(<listings job id>)`, then the events job. Check as anon: `public_directory_listings()` returns about 199 rows and `/events` shows the 5 events.
+5. **Publish (separate yes: shows real organization names).** `publish_directory_import(<listings job id>)`, then the events job. Check as anon: `select count(*) from organization_directory_listings where listing_status = 'unclaimed'` is 192 and `/events` shows the 5 events.
 
 **Rollback.** Before publish: nothing is public; leave the rows hidden or suppress them with `set_directory_listing_status`. After publish: suppress a listing or event individually. The R5.2 schema rollback script refuses to run once an import job exists; fix forward. Last resort: restore the step 1 backup.
 
 ## Not in this batch
 
-- The 27 held listings and 7 held events: research follow-up (confirm each business places animals; find first-party sources; add organizer listings for Friends of DACC, Humane Society of Monroe County and J & J Furry Friend Foundation).
+- The 29 held listings and 7 held events: research follow-up (confirm each business places animals; find first-party sources; add organizer listings for Friends of DACC, Humane Society of Monroe County and J & J Furry Friend Foundation).
 - Display-name clean-up: some MDARD names keep registry casing (for example "Serenity Animal Hospital, P.c."). A cosmetic pass can follow; the import updates names in place on re-run.
 - Shelter or rescue type is inferred from the name for many MDARD rows. The claim flow lets each organization correct it.
 - Invitations (D5) and the weekly refresh (D6): separately owner-gated.
+- Directory paging: the public read returns at most 100 rows per call and the Directory page shows the first 100 with a truncated notice. With 192 listings, people reach the rest through search or the city filter. Paging or a county filter is a follow-up.

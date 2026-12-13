@@ -21,6 +21,7 @@
 // What it holds back (see held.json):
 //   * listings with review_flag (clinics, cafes and other businesses on the MDARD list)
 //   * listings with confidence low (third-party sources only, no confirmed address)
+//   * a second location with the same name and postal code (only one can be public)
 //   * events with no organizer listing, an organizer that is held, a start already past,
 //     or an unverified status
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -89,9 +90,19 @@ function localToIso(value) {
 const listingCols = ["listing_key", "display_name", "organization_type_code", "street_address", "city", "state_province", "postal_code", "public_phone", "public_email", "website_url", "source_url", "checked_on"];
 const held = [];
 const listings = [];
+// The database allows one public listing per normalized name and postal code
+// (organization_directory_listings_name_postal_unique), so a second location of the same
+// organization in the same postal code would load but never publish. Hold it instead.
+const normalized = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const namePostal = new Map();
 for (const r of read("organizations.csv")) {
-  const reason = r.review_flag ? `review_flag: ${r.review_flag}` : r.confidence === "low" ? "confidence: low" : null;
+  const np = `${normalized(r.display_name)}|${r.postal_code}`;
+  const reason = r.review_flag ? `review_flag: ${r.review_flag}`
+    : r.confidence === "low" ? "confidence: low"
+    : namePostal.has(np) ? `second location, same name and postal code as ${namePostal.get(np)}`
+    : null;
   if (reason) { held.push({ kind: "listing", key: r.listing_key, name: r.display_name, reason }); continue; }
+  namePostal.set(np, r.listing_key);
   listings.push(Object.fromEntries(listingCols.map((c) => [c, r[c]]).filter(([, v]) => v !== "")));
 }
 const loaded = new Set(listings.map((l) => l.listing_key));
