@@ -7,8 +7,12 @@ import { DirectoryListingClaim } from "./DirectoryListingClaim";
 import { directoryListingPath } from "./DirectoryListingDetail";
 import "./directory-listings.css";
 
-export type DirectoryListing =
-  Database["public"]["Functions"]["public_directory_listings"]["Returns"][number];
+/** One listing. The paged read's match totals describe the page, not the
+ * listing, so they are left out. */
+export type DirectoryListing = Omit<
+  Database["public"]["Functions"]["public_directory_listings"]["Returns"][number],
+  "total_count" | "shelter_count" | "rescue_count"
+>;
 
 export const directoryListingsPath = "/directory?browse=listings";
 const limit = 50;

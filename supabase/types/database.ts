@@ -6922,6 +6922,8 @@ export type Database = {
           p_category?: string;
           p_city?: string;
           p_limit?: number;
+          p_offset?: number;
+          p_organization_types?: string[];
           p_postal_code?: string;
           p_query?: string;
         };
@@ -6933,9 +6935,13 @@ export type Database = {
           listing_id: string;
           listing_status: string;
           organization_id: string;
+          organization_type_code: string;
           postal_code: string;
           public_phone: string;
+          rescue_count: number;
+          shelter_count: number;
           state_province: string;
+          total_count: number;
           website_url: string;
         }[];
       };

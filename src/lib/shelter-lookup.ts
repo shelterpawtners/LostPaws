@@ -57,12 +57,16 @@ export async function searchShelters(
   const q = query.trim();
   if (q.length < shelterSearchMinLength)
     return { failed: false, matches: [], more: false };
-  const result = await loadWelfareListings({ q, city: "" });
+  const result = await loadWelfareListings({
+    q,
+    city: "",
+    limit: shelterSearchShown,
+  });
   if (result.failed) return { failed: true, matches: [], more: false };
   return {
     failed: false,
-    matches: result.rows.slice(0, shelterSearchShown),
-    more: result.rows.length > shelterSearchShown || result.truncated,
+    matches: result.rows,
+    more: result.total > result.rows.length,
   };
 }
 

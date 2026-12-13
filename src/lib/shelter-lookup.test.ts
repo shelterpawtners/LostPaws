@@ -34,6 +34,9 @@ const row = (n: number, type = "shelter") => ({
   organization_id: "",
   is_participating: false,
   organization_type_code: type,
+  total_count: 12,
+  shelter_count: 11,
+  rescue_count: 1,
 });
 
 const match: ShelterMatch = { ...row(1), kind: "shelter" };
@@ -50,13 +53,15 @@ describe("shelter search", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("keeps shelters and rescues only and shows a short list", async () => {
+  it("asks for shelters and rescues only and shows a short list", async () => {
     rpc.mockResolvedValueOnce({
       data: [
         row(1),
         row(2, "rescue"),
         row(3, "pet_business"),
-        ...Array.from({ length: 10 }, (_, i) => row(10 + i)),
+        ...Array.from({ length: shelterSearchShown - 3 }, (_, i) =>
+          row(10 + i),
+        ),
       ],
       error: null,
     });
@@ -64,13 +69,22 @@ describe("shelter search", () => {
     expect(rpc).toHaveBeenCalledWith("public_directory_listings", {
       p_query: "fern",
       p_city: undefined,
-      p_limit: 100,
+      p_organization_types: ["shelter", "rescue"],
+      p_offset: 0,
+      p_limit: shelterSearchShown,
     });
     expect(result.failed).toBe(false);
-    expect(result.matches).toHaveLength(shelterSearchShown);
     expect(result.matches.map((m) => m.kind)).not.toContain("pet_business");
     expect(result.matches[1].kind).toBe("rescue");
     expect(result.more).toBe(true);
+  });
+
+  it("says there are no more when every match is shown", async () => {
+    rpc.mockResolvedValueOnce({
+      data: [{ ...row(1), total_count: 1 }],
+      error: null,
+    });
+    expect((await searchShelters("fern")).more).toBe(false);
   });
 
   it("reports a failed read so the form can stay typed by hand", async () => {
