@@ -4,6 +4,7 @@
 //
 // Usage:
 //   node scripts/build-public-directory-import.mjs --batch mi-2026-12-b1 [--admin-uid <uuid>] [--now <iso>]
+//     [--skip key1,key2]   listing keys to leave out because they are already live under another name
 //
 // Output (gitignored): .ai-runs/public-directory-import/<batch>/
 //   listings.json, events.json   rows for import_directory_listings / import_public_source_events
@@ -33,6 +34,9 @@ const arg = (name, fallback) => {
 const batch = arg("batch");
 const adminUid = arg("admin-uid");
 const now = new Date(arg("now", new Date().toISOString()));
+// Listing keys already live under another name (hand-entered before PD-1). The import
+// matches on name and postal code only, so loading them would create a second listing.
+const skip = new Set((arg("skip", "") || "").split(",").map((s) => s.trim()).filter(Boolean));
 if (!batch || !/^[a-z0-9][a-z0-9-]{2,60}$/.test(batch)) {
   console.error("Give --batch <ref>, lowercase letters, digits and hyphens (e.g. mi-2026-12-b1).");
   process.exit(2);
@@ -97,7 +101,8 @@ const normalized = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim
 const namePostal = new Map();
 for (const r of read("organizations.csv")) {
   const np = `${normalized(r.display_name)}|${r.postal_code}`;
-  const reason = r.review_flag ? `review_flag: ${r.review_flag}`
+  const reason = skip.has(r.listing_key) ? "skipped: already live under another name"
+    : r.review_flag ? `review_flag: ${r.review_flag}`
     : r.confidence === "low" ? "confidence: low"
     : namePostal.has(np) ? `second location, same name and postal code as ${namePostal.get(np)}`
     : null;

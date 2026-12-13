@@ -1,6 +1,6 @@
-# PD-1 load: Michigan batch 1 (prepared, not run)
+# PD-1 load: Michigan batch 1 (loaded hidden, not published)
 
-Status: **prepared 2026-12-12 for [#513](https://github.com/shelterpawtners/LostPaws/issues/513). Nothing here has been run against production.** The founder approved preparation only ("Yes, prep the import", recorded on #513). Each production step below needs its own yes.
+Status: **loaded hidden in production 2026-12-13 for [#513](https://github.com/shelterpawtners/LostPaws/issues/513); not published.** The founder approved preparation ("Yes, prep the import") and then the backup and hidden load ("Yes, backup and load"), both recorded on #513. Publishing needs its own yes.
 
 Contract: PD-1 in [INTERFACES.md](../INTERFACES.md) and [ORGANIZATION-DIRECTORY-CL-04.md](../../data/ORGANIZATION-DIRECTORY-CL-04.md). The functions were released in R5.2 ([R5.2.md](R5.2.md)).
 
@@ -60,6 +60,20 @@ The first run (before the second-location rule) showed publish refusing the two 
 5. **Publish (separate yes: shows real organization names).** `publish_directory_import(<listings job id>)`, then the events job. Check as anon: `select count(*) from organization_directory_listings where listing_status = 'unclaimed'` is 192 and `/events` shows the 5 events.
 
 **Rollback.** Before publish: nothing is public; leave the rows hidden or suppress them with `set_directory_listing_status`. After publish: suppress a listing or event individually. The R5.2 schema rollback script refuses to run once an import job exists; fix forward. Last resort: restore the step 1 backup.
+
+## Production run (2026-12-13)
+
+| Step         | Result                                                                                                                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backup       | `supabase db dump --linked` (data, roles, schema), 145 data tables; checked 5 listings, 3 events, 0 platform import jobs. Stored in the restricted Drive folder "513 - PD-1 Batch 1 Backup Restricted" with a SHA-256 manifest, verified after copy   |
+| Pre-check    | 115 migrations including PD-1; 5 listings, all public and all with a URL source reference; 3 events; 0 platform import jobs                                                                                                                           |
+| Name check   | Two live listings use other names than the CSV ("Royal Oak Animal Shelter", "Madison Heights Animal Control"). The import matches on name and postal code, so those two CSV rows were left out with `--skip` to avoid a second listing for each place |
+| Auth context | Run through `supabase db query --linked -f` (Management API) as the founder's platform-administrator account; context checked first in a rolled-back transaction                                                                                      |
+| Listings     | Job `b461d302`: 190 received, 187 created hidden, 3 `matches_existing_listing` (Ferndale Cat Shelter, Animal Welfare Society, Oakland County: left unchanged)                                                                                         |
+| Events       | Job `1859f5cb`: 5 received, 5 created as drafts. Local start times 2027-02-20 19:00, then 00:00 on May 7, May 8, Jun 13 and Sep 12                                                                                                                    |
+| Public check | Anon read: 5 listings and 0 public-source events, the same as before the load                                                                                                                                                                         |
+
+To publish (separate yes): `publish_directory_import('b461d302-ab27-46d1-8f76-7e22fbb5eab3')`, then `publish_directory_import('1859f5cb-64cc-440f-9064-5a3f28eaac31')`. Expect 187 listings and 5 events published, then 192 public listings.
 
 ## Not in this batch
 
