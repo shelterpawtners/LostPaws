@@ -10,12 +10,12 @@
 # `node scripts/release-state.mjs generate` and commit the regenerated
 # Markdown files alongside it in the same change.
 
-STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: "R5.1 release candidate: release/r5.1 (integration 6548071) prepared for founder approval; R5 live on main 7cba066"
-CURRENT_CHECKPOINT: "R5.1 prepared 2026-12-10 (#442): app candidate release/r5.1 = integration 6548071 (CI and Database QA green), carrying the impeccable page redesigns (#486, #496, #509), R5.1 logout and self-hosted fonts (#500), the RAVE eligible-sales copy fix (#497) and Codex design and test packets. One migration, 20261210160000_cl07_adoption_activation (additive; app does not call it yet). Rehearsal on a main replay plus this migration: pgTAP 75 files / 1920 tests PASS. Read-only production checks: 108 migrations = main, the four rewritten check constraints exist by name, no rows violate the widened checks, no new objects pre-exist. R5 remains live on main 7cba066."
-NEXT_CHECKPOINT: "With the founder yes: manual production backup, db push of the one R5.1 migration (109 local = 109 remote), merge release/r5.1 into main (Vercel production deploy), hosted acceptance, then founder acceptance on the live site; record ACCEPTED_CODE_SHA at COMPLETE."
-OWNER_DECISION_REQUIRED: "YES"
+STATUS: COMPLETE
+CURRENT_PHASE: "R5.4 and R5.6 (with R5.5) accepted by the founder 2026-12-12 and live on main ed5c68b; R5.2 founder acceptance still open"
+CURRENT_CHECKPOINT: "Founder answered Accept both for R5.4 and R5.6 in chat 2026-12-12 (#558). Release evidence: docs/engineering/releases/R5.6.md."
+NEXT_CHECKPOINT: "No release is waiting on a merge. Owner settings still open for CL-08: Auth redirect allow-list and OTP expiry 1800 s. R5.2 founder acceptance stays open. Founder go/no-go stays required for production database pushes, main merges, live data writes, Supabase Pro before customer data, email setup and the verified-savings and money gates."
+OWNER_DECISION_REQUIRED: "NO"
 SAFE_TO_CONTINUE: "YES"
-ACCEPTED_CODE_SHA: "NONE"
-ACCEPTANCE_RUNTIME: "OWNER_UAT_PENDING_R5_1"
-ACCEPTANCE_DEPLOYED_SHA: "NONE"
+ACCEPTED_CODE_SHA: "ed5c68b60b642a8973de182d8320be8d3eb9a527"
+ACCEPTANCE_RUNTIME: "OWNER_UAT_2026_12_12_R5_4_R5_6_PRODUCTION"
+ACCEPTANCE_DEPLOYED_SHA: "ed5c68b60b642a8973de182d8320be8d3eb9a527"

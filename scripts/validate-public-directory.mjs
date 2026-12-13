@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const dir = new URL("../data/public-directory/michigan/", import.meta.url);
 const errors = [];
 const err = (m) => errors.push(m);
+const warnings = [];
 
 function parseCsv(text) {
   const rows = [];
@@ -77,7 +78,8 @@ for (const r of events) {
   const k = r.event_key;
   if (!dateRe.test(r.starts_at)) err(`event ${k}: bad starts_at`);
   if (r.ends_at && !dateRe.test(r.ends_at)) err(`event ${k}: bad ends_at`);
-  if (r.starts_at.slice(0, 10) < today) err(`event ${k}: starts in the past`);
+  // Time-dependent, so a warning: the import skips events that are over.
+  if (r.starts_at.slice(0, 10) < today) warnings.push(`event ${k}: starts in the past (the import skips it)`);
   if (!["adoption", "fundraiser", "clinic"].includes(r.event_type)) err(`event ${k}: bad event_type`);
   if (!["upcoming", "past", "unverified"].includes(r.status)) err(`event ${k}: bad status`);
   if (r.status === "upcoming" && !r.checked_on) err(`event ${k}: upcoming needs checked_on`);
@@ -106,6 +108,7 @@ if (process.argv.includes("--check-urls")) {
   }));
   bad.forEach((b) => err(`url check: ${b}`));
 }
+warnings.forEach((w) => console.warn(`warning: ${w}`));
 console.log(`orgs ${orgs.length}, events ${events.length}, news ${news.length}, urls ${urls.size}`);
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log("public-directory data OK");

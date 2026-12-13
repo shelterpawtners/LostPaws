@@ -222,6 +222,17 @@ test.describe("Hosted public and branded-surface design QA", () => {
     await page.locator(".guardianAccountMenu summary").click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/);
+    // Let the logout call finish before loading the next page. Leaving early
+    // cancels it, and the next load then retries a logout the server already
+    // completed, which logs an expected "session not found" 403 that this
+    // test would count as a console error.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          localStorage.getItem("shelterpawtners-sign-out-pending"),
+        ),
+      )
+      .toBeNull();
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await signIn(
