@@ -1,12 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rpc = vi.fn();
+vi.mock("./supabase", () => ({
+  supabase: { rpc: (...a: unknown[]) => rpc(...a) },
+}));
+
 import { WelfareListingCard } from "../components/AnimalWelfareDirectory";
 import {
   bannedUnclaimedWords,
   listingCopy,
-  resolveListingKinds,
+  loadWelfareListings,
   welfareFilterFromParam,
+  welfarePageSize,
   welfareKindFromCode,
   type DirectoryListingRow,
 } from "./directory-listings";
@@ -23,6 +30,10 @@ const base: DirectoryListingRow & { kind: "shelter" | "rescue" } = {
   listing_status: "unclaimed",
   organization_id: "",
   is_participating: false,
+  organization_type_code: "shelter",
+  total_count: 1,
+  shelter_count: 1,
+  rescue_count: 0,
   kind: "shelter",
 };
 
@@ -36,6 +47,8 @@ const render = (listing: typeof base) =>
   );
 
 describe("shelter and rescue listings", () => {
+  beforeEach(() => rpc.mockReset());
+
   it("accepts only the two organization type codes", () => {
     expect(welfareKindFromCode("shelter")).toBe("shelter");
     expect(welfareKindFromCode("rescue")).toBe("rescue");
@@ -45,13 +58,56 @@ describe("shelter and rescue listings", () => {
     expect(welfareFilterFromParam("bogus")).toBe("all");
   });
 
-  it("uses a code the read already carries without another call", async () => {
-    const kinds = await resolveListingKinds([
-      { ...base, organization_type_code: "rescue" },
-      { ...base, listing_id: "b", organization_type_code: "pet_business" },
-    ]);
-    expect(kinds.get(base.listing_id)).toBe("rescue");
-    expect(kinds.get("b")).toBeNull();
+  it("asks the database for one page of the chosen type and keeps its totals", async () => {
+    rpc.mockResolvedValueOnce({
+      data: [
+        { ...base, total_count: 131, shelter_count: 131, rescue_count: 59 },
+        { ...base, listing_id: "b", organization_type_code: "pet_business" },
+      ],
+      error: null,
+    });
+    const page = await loadWelfareListings({
+      q: " fern ",
+      city: "",
+      kind: "shelter",
+      offset: 60,
+    });
+    expect(rpc).toHaveBeenCalledWith("public_directory_listings", {
+      p_query: "fern",
+      p_city: undefined,
+      p_organization_types: ["shelter"],
+      p_offset: 60,
+      p_limit: welfarePageSize,
+    });
+    expect(page).toMatchObject({
+      failed: false,
+      total: 131,
+      counts: { shelter: 131, rescue: 59 },
+    });
+    if (!page.failed)
+      expect(page.rows.map((row) => row.kind)).toEqual(["shelter"]);
+  });
+
+  it("asks for both types under All and reports a failed read", async () => {
+    rpc.mockResolvedValueOnce({ data: [], error: null });
+    const empty = await loadWelfareListings({ q: "", city: "Royal Oak" });
+    expect(rpc).toHaveBeenLastCalledWith("public_directory_listings", {
+      p_query: undefined,
+      p_city: "Royal Oak",
+      p_organization_types: ["shelter", "rescue"],
+      p_offset: 0,
+      p_limit: welfarePageSize,
+    });
+    expect(empty).toEqual({
+      failed: false,
+      rows: [],
+      total: 0,
+      counts: { shelter: 0, rescue: 0 },
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    expect(await loadWelfareListings({ q: "", city: "" })).toEqual({
+      failed: true,
+    });
   });
 
   it("keeps the unclaimed copy free of words that imply the organization joined", () => {

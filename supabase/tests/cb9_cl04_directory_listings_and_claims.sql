@@ -14,7 +14,7 @@ select ok(not has_table_privilege('authenticated', 'public.organization_director
           and not has_table_privilege('authenticated', 'public.organization_directory_listings', 'delete'),
   'clients cannot write listings directly');
 select ok(not has_table_privilege('authenticated', 'private.organization_claim_evidence', 'select'), 'claim evidence is not readable by clients');
-select ok(has_function_privilege('anon', 'public.public_directory_listings(text,text,text,text,integer)', 'execute'),
+select ok(has_function_privilege('anon', 'public.public_directory_listings(text,text,text,text,integer,text[],integer)', 'execute'),
   'anon can read public listings');
 select ok(not has_function_privilege('anon', 'public.submit_organization_claim(uuid,text,text)', 'execute')
           and not has_function_privilege('anon', 'public.attach_claim_evidence(uuid,text,text)', 'execute')
