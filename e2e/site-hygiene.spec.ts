@@ -248,3 +248,72 @@ test.describe("ShelterCARD program", () => {
     );
   }
 });
+
+test.describe("Digital Shelter Report Card", () => {
+  for (const width of [390, 768, 1280]) {
+    test(`shows the planned record and a usable next step at ${width}px`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/shelter-report-card");
+
+      const report = page.locator(".shelterReportCardPage");
+      await expect(
+        report.getByRole("heading", {
+          level: 1,
+          name: "Digital Shelter Report Card",
+        }),
+      ).toBeVisible();
+      await expect(
+        report.getByText(/A planned record of what a shelter or rescue learns/),
+      ).toBeVisible();
+      await expect(
+        report.getByRole("heading", {
+          name: "What the report card would include",
+        }),
+      ).toBeVisible();
+
+      const listing = report.getByRole("link", {
+        name: "Find your shelter listing",
+      });
+      const passport = report.getByRole("link", {
+        name: "Learn about the Digital Pet Passport",
+      });
+      await expect(report.locator(".sp-btn--primary")).toHaveCount(1);
+      await expect(listing).toHaveAttribute("href", "/shelters");
+      await expect(passport).toHaveAttribute("href", "/passport");
+
+      for (let i = 0; i < 40; i++) {
+        if (
+          await listing.evaluate(
+            (element) => element === document.activeElement,
+          )
+        )
+          break;
+        await page.keyboard.press("Tab");
+      }
+      await expect(listing).toBeFocused();
+      expect(
+        await listing.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return style.boxShadow !== "none" || style.outlineStyle !== "none";
+        }),
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page })
+        .include(".shelterReportCardPage")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+      await page.screenshot({
+        path: testInfo.outputPath(`shelter-report-card-${width}.png`),
+        fullPage: true,
+      });
+      await page.keyboard.press("Tab");
+      await expect(passport).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(listing).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/shelters$/);
+    });
+  }
+});

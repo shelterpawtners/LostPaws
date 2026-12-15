@@ -1,104 +1,92 @@
-import {
-  BadgeCheck,
-  ClipboardList,
-  Eye,
-  HeartPulse,
-  KeyRound,
-  PawPrint,
-} from "lucide-react";
-import { FutureOutline } from "./FutureOutline";
+import { ArrowRight } from "lucide-react";
+import { Button, PageHeader, Section } from "../../design/ui";
+import "./shelter-report-card.css";
 
-/**
- * Outline for the planned Digital Shelter Report Card: the shelter-confirmed
- * record that starts a pet's identity at adoption and carries into the
- * single Digital Pet Passport.
- */
 export function ShelterReportCardPage() {
   return (
-    <FutureOutline
-      eyebrow="Digital Shelter Report Card"
-      title="A shelter-confirmed start to every adopted pet's story"
-      lead="The Report Card is the record a shelter or rescue keeps while a pet is in its care. At adoption it becomes the first chapter of the pet's Digital Pet Passport, with each fact labelled by who entered it and what the shelter confirmed."
-      status="Planned"
-      sections={[
-        {
-          heading: "Intake summary",
-          icon: ClipboardList,
-          summary: "The basics a shelter records when a pet arrives.",
-          items: [
-            "Name, species, breed or mix, estimated age and sex",
-            "Photos and microchip details where available",
-            "Intake date and the shelter or rescue that cared for the pet",
-            "Only the fields needed for the pet's care, nothing extra",
-          ],
-        },
-        {
-          heading: "Care notes",
-          icon: HeartPulse,
-          summary:
-            "Practical history from the pet's time in care, so the first weeks at home start well.",
-          items: [
-            "Vaccination and treatment records the shelter chooses to share",
-            "Food, routines and daily care habits",
-            "Documents attached by the shelter, clearly marked as shelter-provided",
-            "ShelterPawtners is not a veterinarian or medical authority",
-          ],
-        },
-        {
-          heading: "Behaviour notes",
-          icon: PawPrint,
-          summary:
-            "What staff and volunteers learned about the pet's personality.",
-          items: [
-            "Likes, dislikes and known commands",
-            "Notes on how the pet does with children, dogs and cats",
-            "Observations labelled as shelter-entered, not as guarantees",
-          ],
-        },
-        {
-          heading: "Adoption confirmation",
-          icon: BadgeCheck,
-          summary:
-            "An authorized shelter member records the adoption and starts a secure handover.",
-          items: [
-            "The Guardian signs in and claims the intended pet",
-            "Guardianship and permissions change together, with an audit record",
-            "Verified shelter adoption is what makes a pet ShelterCARD eligible",
-            "A failed or expired claim leaves the record unchanged",
-          ],
-        },
-        {
-          heading: "What a Guardian controls",
-          icon: KeyRound,
-          summary:
-            "After adoption the Guardian becomes the primary controller of the Passport.",
-          items: [
-            "Add new history, photos and care details over the pet's lifetime",
-            "Choose which fields to share, and with whom",
-            "Private fields stay private by default",
-            "Shelter-confirmed facts stay labelled, so their source is always clear",
-          ],
-        },
-        {
-          heading: "What shelters can see",
-          icon: Eye,
-          summary:
-            "Shelters keep an appropriate historical record, not open access to the Guardian's life.",
-          items: [
-            "The shelter's own records and the adoption it confirmed",
-            "No ongoing access to the Guardian's private details",
-            "Corrections keep an audit trail of who changed what",
-          ],
-        },
-      ]}
-      primary={{ label: "Create a free account", to: "/register" }}
-      secondary={{ label: "See the Pet Passport", to: "/passport" }}
-      related={[
-        { label: "For shelters and rescues", to: "/shelters" },
-        { label: "Learn about adoption rewards", to: "/learn" },
-        { label: "Certified Shelter Pet Marketplace", to: "/marketplace" },
-        { label: "Questions and answers", to: "/faq" },
-      ]}
-    />
+    <article className="shelterReportCardPage">
+      <section
+        className="shelterReportCardHero"
+        aria-labelledby="shelter-report-card-title"
+      >
+        <div className="sp-container shelterReportCardHeroInner">
+          <PageHeader
+            titleId="shelter-report-card-title"
+            title="Digital Shelter Report Card"
+            lead="A planned record of what a shelter or rescue learns about a pet in its care. It would give the shelter pet Guardian a starting point for the pet’s care and history after adoption."
+          />
+          <aside
+            className="shelterReportCardNext"
+            aria-labelledby="shelter-report-card-next"
+          >
+            <h2 id="shelter-report-card-next">For shelters and rescues</h2>
+            <p>
+              Find your shelter’s public listing to see how to claim it and
+              manage its details.
+            </p>
+            <Button to="/shelters">
+              Find your shelter listing <ArrowRight aria-hidden="true" />
+            </Button>
+          </aside>
+        </div>
+      </section>
+
+      <Section
+        className="shelterReportCardContents"
+        aria-labelledby="shelter-report-card-contents"
+      >
+        <h2 id="shelter-report-card-contents">
+          What the report card would include
+        </h2>
+        <dl>
+          <div>
+            <dt>Intake details</dt>
+            <dd>
+              The pet’s name, estimated age, intake date and the organization
+              that cared for them, with photos and microchip details where
+              available.
+            </dd>
+          </div>
+          <div>
+            <dt>Health and daily care</dt>
+            <dd>
+              Vaccination and treatment records the shelter chooses to share,
+              alongside notes on food and routines. Guardians should consult a
+              veterinarian for medical advice.
+            </dd>
+          </div>
+          <div>
+            <dt>Behavior observations</dt>
+            <dd>
+              What shelter staff and volunteers observed, including the pet’s
+              preferences and interactions with people and other animals.
+            </dd>
+          </div>
+        </dl>
+      </Section>
+
+      <Section
+        tone="subtle"
+        className="shelterReportCardHandoff"
+        aria-labelledby="shelter-report-card-handoff"
+      >
+        <h2 id="shelter-report-card-handoff">
+          How the record would carry forward
+        </h2>
+        <p>
+          The report card would become part of the pet’s Digital Pet Passport
+          when an authorized shelter staff member records the adoption and the
+          Guardian accepts the handover.
+        </p>
+        <p>
+          The plan keeps the shelter’s observations labeled with their source.
+          The Guardian could add care history over time and choose what to
+          share. Shelter staff would keep access to their own records.
+        </p>
+        <Button to="/passport" variant="secondary">
+          Learn about the Digital Pet Passport <ArrowRight aria-hidden="true" />
+        </Button>
+      </Section>
+    </article>
   );
 }
