@@ -185,7 +185,24 @@ test.describe("Persona registration and onboarding", () => {
             name: "Find your shelter or rescue",
           }),
         ).toBeVisible();
-      else await expect(page.getByText(/setup/i).first()).toBeVisible();
+      else {
+        await expect(
+          page.getByRole("heading", {
+            level: 1,
+            name: "Start with your business details.",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("textbox", {
+            name: "Public business name",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Create my business", exact: true }),
+        ).toBeEnabled();
+      }
     });
   }
 
