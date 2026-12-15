@@ -80,9 +80,15 @@ test.describe("Persona registration and onboarding", () => {
       button.click();
     });
 
-    await expect(page.getByRole("status")).toContainText(
-      /Pet PawsPort started/,
+    await expect(page.getByRole("status").first()).toContainText(
+      "QA Guardian Pet’s PawsPort is started.",
     );
+    await expect(
+      page.getByRole("heading", {
+        name: "Where did you adopt QA Guardian Pet?",
+      }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Go to your dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
     await expect(
       page.getByRole("link", { name: "Open QA Guardian Pet" }),
@@ -145,7 +151,7 @@ test.describe("Persona registration and onboarding", () => {
 
     const save = page.getByRole("button", { name: "Save and continue" });
     await save.click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.getByRole("alert")).toContainText(
       "Unable to save your pet. QA simulated save failure",
     );
     await expect(save).toBeEnabled();
@@ -165,7 +171,7 @@ test.describe("Persona registration and onboarding", () => {
 
     const save = page.getByRole("button", { name: "Save and continue" });
     await save.click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.getByRole("alert")).toContainText(
       "Unable to verify your session. Check your connection and try again.",
     );
     await expect(save).toBeEnabled();

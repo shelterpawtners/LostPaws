@@ -38,6 +38,7 @@ export default defineConfig({
     "pawsport-book.spec.ts",
     "shelter-onboarding.spec.ts",
     "persona-demo-tour.spec.ts",
+    "guardian-signup.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

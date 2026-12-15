@@ -1,0 +1,21 @@
+/* Guardian sign-up (issue 598). Builds on shelter-onboarding.css. Tokens only. */
+
+.guardianOnboardHint {
+  margin: -0.5rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.guardianOnboard .gfPhotoPicker {
+  margin: 0;
+}
+
+/* The request form sits inside the page's own flow, not a second card. */
+.guardianOnboard > .panel.detail {
+  margin: 0;
+}
+
+/* The page title already asks the question; drop the reused form's label. */
+.guardianOnboard > .panel.detail > .eyebrow {
+  display: none;
+}

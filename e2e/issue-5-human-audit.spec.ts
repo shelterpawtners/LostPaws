@@ -28,6 +28,7 @@ async function createGuardianPet(page: Page, name: string, species: string) {
   await page.getByLabel("Pet name").fill(name);
   await page.getByLabel("Species").selectOption(species);
   await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("link", { name: "Go to your dashboard" }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
   await expect(page.getByRole("link", { name: `Open ${name}` })).toBeVisible();
 }
@@ -386,7 +387,7 @@ test.describe
       }),
     );
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.getByRole("alert")).toContainText(
       "Unable to save your pet",
     );
     await expect(page).toHaveURL(/\/onboarding\/guardian$/);
