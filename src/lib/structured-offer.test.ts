@@ -45,6 +45,12 @@ describe("structured offer form", () => {
     expect(toHundredths(text)).toBe(expected);
   });
 
+  it("converts business giving amounts to integer cents without float rounding", () => {
+    expect(toHundredths("0.29")).toBe(29);
+    expect(toHundredths("10.1")).toBe(1010);
+    expect(toHundredths("1.005")).toBeNull();
+  });
+
   it("creates explicit greater-value amounts in USD minor units", () => {
     expect(
       draft(
