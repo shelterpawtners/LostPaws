@@ -34,7 +34,6 @@ import {
   Search,
   ShieldCheck,
   Store,
-  Tag,
   UserRound,
   X,
 } from "lucide-react";
@@ -98,6 +97,7 @@ import {
 import "./components/u1-shell.css";
 import "./desktop-layout.css";
 import { AccountSectionNav } from "./components/AccountSectionNav";
+import { PawtnerChecklist } from "./components/PawtnerChecklist";
 import {
   invitationPath,
   invitationToken,
@@ -2527,15 +2527,23 @@ function Dashboard() {
       });
   }, [session]);
   const [hasOrg, setHasOrg] = useState<boolean | null>(null);
+  const needsOrganization = !!activeRole && !activeRole.startsWith("partner");
   useEffect(() => {
-    if (!db || !session) return;
-    db.from("organization_memberships")
+    if (!db || !session || !needsOrganization) return;
+    let current = true;
+    void db
+      .from("organization_memberships")
       .select("organization_id")
       .eq("user_id", session.user.id)
       .eq("status", "active")
       .limit(1)
-      .then(({ data }) => setHasOrg(Boolean(data && data.length)));
-  }, [session]);
+      .then(({ data }) => {
+        if (current) setHasOrg(Boolean(data && data.length));
+      });
+    return () => {
+      current = false;
+    };
+  }, [needsOrganization, session]);
 
   async function addRole(kind: Kind) {
     if (!db || !session) return;
@@ -2670,6 +2678,12 @@ function Dashboard() {
                 <EventAttendancePrompt session={session} />
               )}
               {kind === "guardian" && <GuardianProfileLite session={session} />}
+              {kind === "petbiz" && session && (
+                <PawtnerChecklist
+                  key={session.user.id}
+                  userId={session.user.id}
+                />
+              )}
               <div className="nextCards">
                 {roles.includes("platform_admin") && (
                   <Link className="next" to="/administration">
@@ -2680,7 +2694,7 @@ function Dashboard() {
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 )}
-                {kind === "guardian" ? (
+                {kind === "petbiz" ? null : kind === "guardian" ? (
                   !petsLoading &&
                   pets.length === 0 && (
                     <Link className="next primary" to="/pets/new">
@@ -2755,18 +2769,6 @@ function Dashboard() {
                   </div>
                   <ArrowRight />
                 </Link>
-                {kind === "petbiz" && hasOrg && (
-                  <Link className="next" to="/partner/offers">
-                    <Tag />
-                    <div>
-                      <b>Manage offers</b>
-                      <p>
-                        Create, preview, publish, pause, and version offers.
-                      </p>
-                    </div>
-                    <ArrowRight />
-                  </Link>
-                )}
               </div>
             </>
           )}

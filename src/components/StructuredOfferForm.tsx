@@ -53,6 +53,7 @@ import {
   type OfferKind,
 } from "../lib/structured-offer-form";
 import { claimLimitFields } from "../lib/offer-claim-limits";
+import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { FieldHelp } from "./FieldHelp";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
@@ -167,6 +168,7 @@ export function StructuredOfferForm({
   const [error, setError] =
     useState<ReturnType<typeof offerOperationFailure>>();
   const [published, setPublished] = useState<PublishedOffer>();
+  const [publicOfferPath, setPublicOfferPath] = useState<string>();
   const [rewardPick, setRewardPick] = useState(
     initialData?.benefits?.certified &&
       "free_item_id" in initialData.benefits.certified
@@ -240,6 +242,41 @@ export function StructuredOfferForm({
   useEffect(() => {
     if (published) responseTitle.current?.focus();
   }, [published]);
+  useEffect(() => {
+    if (!supabase || published?.version_status !== "published") return;
+    let current = true;
+    const { offer_id: offerId, offer_version_id: versionId } = published;
+    void Promise.resolve(
+      supabase
+        .rpc("public_structured_offers", {
+          p_organization_id: organizationId,
+          p_market_side: null,
+        })
+        .select("offer_id,offer_version_id")
+        .eq("offer_id", offerId)
+        .eq("offer_version_id", versionId),
+    ).then(
+      ({ data, error }) => {
+        if (
+          current &&
+          !error &&
+          Array.isArray(data) &&
+          data.some(
+            (row) =>
+              row.offer_id === offerId && row.offer_version_id === versionId,
+          )
+        ) {
+          setPublicOfferPath(publicStructuredOfferPath(offerId));
+        }
+      },
+      () => {
+        // A failed public read leaves the private management action available.
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [organizationId, published]);
   useEffect(() => {
     if (error) failure.current?.focus();
   }, [error]);
@@ -510,9 +547,16 @@ export function StructuredOfferForm({
               .
             </p>
           )}
-        <Button type="button" variant="secondary" onClick={finish}>
-          Create another offer
-        </Button>
+        <div className="managedOfferButtons">
+          <Button type="button" onClick={finish}>
+            Manage offers
+          </Button>
+          {publicOfferPath && (
+            <Button to={publicOfferPath} variant="secondary">
+              View public reward
+            </Button>
+          )}
+        </div>
       </section>
     );
 
