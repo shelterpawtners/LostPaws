@@ -113,16 +113,19 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     await expect(page.getByText(/Published\. It now appears/)).toBeVisible();
 
     await page.goto("/partner/offers");
+    const eventSelect = page.getByRole("combobox", {
+      name: "Event (optional)",
+    });
+    let eventId = "";
     await fillStructuredOffer(page, {
       side: "people",
       title: offerTitle,
       terms: "Demo only.",
+      onWhen: async () => {
+        await eventSelect.selectOption({ label: eventTitle });
+        eventId = await eventSelect.inputValue();
+      },
     });
-    const eventSelect = page.getByRole("combobox", {
-      name: "Event (optional)",
-    });
-    await eventSelect.selectOption({ label: eventTitle });
-    const eventId = await eventSelect.inputValue();
 
     await saveStructuredOffer(page);
     await page

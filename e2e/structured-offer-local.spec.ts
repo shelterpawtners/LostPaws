@@ -3,7 +3,10 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 import {
+  backToOfferStep,
+  goToOfferStep,
   managedOfferRow,
+  offerSideLabels,
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
@@ -169,45 +172,42 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/partner/offers", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Create structured offer" }).click();
-  await page
-    .getByRole("combobox", { name: "Market side" })
-    .selectOption("pets");
-  await page.getByText("Organize items (optional)").click();
-  await page
-    .getByRole("combobox", { name: "Offer scope" })
-    .selectOption("group");
+  await page.getByRole("radio", { name: offerSideLabels.pets }).check();
+  await page.getByRole("radio", { name: "A catalog group" }).check();
   await page
     .getByRole("combobox", { name: "Catalog group" })
     .selectOption(group.data!.group_id);
+  await goToOfferStep(page, 2);
+  await page.getByRole("radio", { name: "Bundle deal" }).check();
   await page
-    .getByRole("combobox", { name: "Reward form" })
-    .selectOption("doubled");
-  await page
-    .getByRole("combobox", { name: "Benefit type" })
-    .selectOption("buy_x_get_y");
-  await page.getByLabel("Standard reward quantity").fill("1");
+    .getByRole("group", { name: "What does everyone else get?" })
+    .getByRole("radio", { name: "A smaller reward" })
+    .check();
+  await page.getByLabel("Everyone else reward quantity").fill("1");
   await page.getByLabel("Purchase quantity").fill("3");
-  await page.getByLabel("Claims per Guardian (optional)").fill("2");
-  await page.getByLabel("Claims per pet (optional)").fill("1");
-  await page.getByLabel("Total claims available (optional)").fill("12");
   await page
     .getByRole("combobox", { name: "Reward item", exact: true })
     .selectOption(item.data!.item_id);
   await page.getByLabel("Offer title").fill(title);
-  const eventPicker = page.getByRole("combobox", { name: "Event (optional)" });
-  await eventPicker.selectOption({ label: eventTitle });
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A grooming reward.");
+  await goToOfferStep(page, 3);
+  const eventPicker = page.getByRole("combobox", { name: "Event (optional)" });
+  await eventPicker.selectOption({ label: eventTitle });
+  await page.getByRole("radio", { name: "No expiration" }).check();
+  await goToOfferStep(page, 4);
   await page
     .getByRole("textbox", { name: "Merchant terms" })
     .fill("Appointment required.");
   await page
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
-  await page.getByRole("radio", { name: "No expiration" }).check();
-  await page.getByRole("button", { name: "Save and preview" }).click();
-  const preview = page.getByRole("region", { name: "Offer preview" });
+  await page.getByRole("radio", { name: "Set my own limits" }).check();
+  await page.getByLabel("Claims per Guardian (optional)").fill("2");
+  await page.getByLabel("Claims per pet (optional)").fill("1");
+  await page.getByLabel("Total claims available (optional)").fill("12");
+  const preview = await saveStructuredOffer(page);
   await expect(preview.getByText(`Event: ${eventTitle}`)).toBeVisible();
   await expect(
     preview.getByText("Buy 3, get 1 free (Nail trim)"),
@@ -236,19 +236,29 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   });
 
   await expect(
-    preview.getByRole("button", { name: "Publish offer" }),
+    page.getByRole("button", { name: "Publish offer" }),
   ).toBeDisabled();
   await page.reload();
   await page.getByRole("button", { name: `Edit draft ${title}` }).click();
+  await goToOfferStep(page, 3);
   await page.getByRole("radio", { name: "No expiration" }).check();
   await expect(eventPicker).toHaveValue(eventId);
   await eventPicker.selectOption({ label: "No event" });
-  await page.getByRole("button", { name: "Save and preview" }).click();
-  await expect(preview).toBeVisible();
+  await saveStructuredOffer(page);
   await expect(preview.getByText(`Event: ${eventTitle}`)).toHaveCount(0);
+  await backToOfferStep(page, 3);
   await eventPicker.selectOption({ label: eventTitle });
+  await backToOfferStep(page, 1);
+  await expect(
+    page.getByRole("combobox", { name: "Catalog group" }),
+  ).toHaveValue(group.data!.group_id);
+  await goToOfferStep(page, 2);
   await expect(page.getByLabel("Offer title")).toHaveValue(title);
   await expect(page.getByLabel("Purchase quantity")).toHaveValue("3");
+  await expect(
+    page.getByRole("combobox", { name: "Reward item", exact: true }),
+  ).toHaveValue(item.data!.item_id);
+  await goToOfferStep(page, 4);
   await expect(page.getByLabel("Claims per Guardian (optional)")).toHaveValue(
     "2",
   );
@@ -257,21 +267,15 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     page.getByLabel("Total claims available (optional)"),
   ).toHaveValue("12");
   await page.getByLabel("Claims per pet (optional)").clear();
-  await expect(
-    page.getByRole("combobox", { name: "Catalog group" }),
-  ).toHaveValue(group.data!.group_id);
-  await expect(
-    page.getByRole("combobox", { name: "Reward item", exact: true }),
-  ).toHaveValue(item.data!.item_id);
   await page
     .getByRole("textbox", { name: "Merchant terms" })
     .fill(originalTerms);
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await saveStructuredOffer(page);
   await expect(preview.getByText(originalTerms)).toBeVisible();
-  await preview
+  await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await preview.getByRole("button", { name: "Publish offer" }).click();
+  await page.getByRole("button", { name: "Publish offer" }).click();
   await expect(
     page.getByRole("heading", { name: "Offer published" }),
   ).toBeVisible();
@@ -386,6 +390,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     await offer
       .getByRole("button", { name: "Edit offer", exact: true })
       .click();
+    await goToOfferStep(page, 4);
     await page
       .getByRole("textbox", { name: "Merchant terms" })
       .fill(revisedTerms);

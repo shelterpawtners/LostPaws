@@ -160,7 +160,7 @@
 @media (width < 48rem) {
   .structuredOfferTermsCheck {
     /* Keep the full confirmation clear of the floating Back to top button. */
-    max-inline-size: calc(100% - 2.5rem);
+    max-inline-size: calc(100% - 3.5rem);
   }
 }
 
@@ -260,98 +260,306 @@
   }
 }
 
-/* D8 (#403): offer builder. The form sits beside a sticky publishing summary
-   from 1024 px so the checklist and save actions stay in view. */
-.structuredOfferBuilder,
-.structuredOfferBuilderMain {
+/* #581 Reward builder: six steps, one primary action each. Phones get the
+   live card as a bar above the actions; from 768 px it is a right rail, and
+   from 1024 px the step list becomes a left column. */
+.rewardBuilder,
+.rewardBuilderMain,
+.rewardStepFields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   min-width: 0;
+}
+
+.rewardStepFields {
+  gap: 1.25rem;
 }
 
 .structuredOfferPage [hidden] {
   display: none;
 }
 
-.structuredOfferInline {
+.rewardBuilder .formStep:not([hidden]) {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.rewardBuilder .formStep > h2 {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+}
+
+.rewardBuilderSave {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.75rem;
 }
 
-.structuredOfferSummary {
+.rewardBuilderStatus {
+  color: var(--color-ink-muted);
+  font-weight: 600;
+}
+
+.rewardBuilderStatus:empty {
+  display: none;
+}
+
+.rewardChoices {
   display: grid;
-  align-content: start;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
-}
-
-.structuredOfferSummary h2 {
-  font-size: var(--text-lg);
-}
-
-.structuredOfferChecklist {
-  display: grid;
-  gap: 0.4rem;
   margin: 0;
   padding: 0;
-  list-style: none;
-  color: var(--color-ink-muted);
+  border: 0;
 }
 
-.structuredOfferChecklist li {
-  position: relative;
-  padding-inline-start: 1.25rem;
+.rewardChoices > legend {
+  margin-bottom: 0.625rem;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--text-lg--line-height);
+  color: var(--color-ink);
+}
+
+.rewardChoices--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rewardChoices--grid > .rewardHelp {
+  grid-column: 1 / -1;
+}
+
+.rewardChoiceRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.rewardChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.rewardChoice:hover {
+  border-color: var(--color-border-strong);
+}
+
+.rewardChoice input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--color-action-pressed);
+}
+
+.rewardChoice:has(input:checked) {
+  border-color: var(--color-action-pressed);
+  background: var(--color-action-bg);
+  box-shadow: inset 0 0 0 1px var(--color-action-pressed);
+}
+
+.rewardChoice:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.structuredOfferPage .rewardChoice input:focus-visible {
+  outline: none;
+}
+
+.rewardChoice:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.rewardChoiceText {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.structuredOfferChecklist li::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0.1rem;
-  top: 0.45em;
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 2px solid currentColor;
-  border-radius: var(--radius-pill);
+.rewardChoiceLabel {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--text-base--line-height);
 }
 
-.structuredOfferSummaryActions {
-  display: grid;
+.rewardChoiceHint {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--color-ink-muted);
+}
+
+/* Readable Text Rule: on the violet tint, hints use the violet ink. */
+.rewardChoice:has(input:checked) .rewardChoiceHint {
+  color: var(--color-action-strong);
+}
+
+.rewardHelp {
+  max-inline-size: 65ch;
+  color: var(--color-ink-muted);
+}
+
+.rewardExample {
+  max-inline-size: 65ch;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewardMore > summary,
+.rewardPreviewBar > summary {
+  display: flex;
+  align-items: center;
   gap: 0.5rem;
-  padding-top: 0.75rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.rewardMore[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.rewardPreviewBar {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+}
+
+.rewardPreviewBar > summary {
+  padding: 0.375rem 0.875rem;
+}
+
+.rewardPreviewBarLabel {
+  flex: none;
+}
+
+.rewardPreviewBarText {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rewardPreviewBar[open] > .structuredOfferPreview {
+  padding: 0 0.875rem 0.875rem;
+}
+
+.rewardPreviewRail {
+  display: none;
+}
+
+.rewardBuilderActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--color-border);
 }
 
-.structuredOfferPage .structuredOfferSummaryActions .sp-btn {
-  justify-self: stretch;
+.structuredOfferPage .rewardBuilderActions .sp-btn:last-child {
+  margin-inline-start: auto;
   justify-content: center;
   text-align: center;
 }
 
-.structuredOfferSummaryStatus:empty {
-  display: none;
-}
+@media (min-width: 48rem) {
+  .rewardBuilder {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
+    grid-template-areas:
+      "steps steps"
+      "main rail";
+    align-items: start;
+    gap: 1.25rem 1.5rem;
+  }
 
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-  .structuredOfferSummaryActions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .rewardBuilder > .formSteps {
+    grid-area: steps;
+  }
+
+  .rewardBuilderMain {
+    grid-area: main;
+  }
+
+  /* The Review step shows the server preview itself, without the rail. */
+  .rewardBuilderMain:last-child {
+    grid-column-end: -1;
+  }
+
+  .rewardPreviewRail {
+    grid-area: rail;
+    display: grid;
+    gap: 0.5rem;
+    position: sticky;
+    top: 5.5rem;
+  }
+
+  .rewardPreviewRail h2 {
+    font-size: var(--text-lg);
+  }
+
+  /* The rail is narrow: stack the two tiers and the facts. */
+  .rewardPreviewRail .structuredOfferColumns,
+  .rewardPreviewRail .structuredOfferFacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rewardPreviewBar {
+    display: none;
   }
 }
 
 @media (min-width: 64rem) {
-  .structuredOfferBuilder {
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 19rem);
-    align-items: start;
-    gap: 1.5rem;
+  .rewardBuilder {
+    grid-template-columns: 13rem minmax(0, 1fr) minmax(16rem, 20rem);
+    grid-template-areas: "steps main rail";
+    gap: 2rem;
   }
 
-  .structuredOfferPage .structuredOfferBuilder .structuredOfferFields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .structuredOfferSummary {
+  .rewardBuilder > .formSteps {
     position: sticky;
     top: 5.5rem;
+  }
+}
+
+/* Beside the rail the form column is narrow until 1280 px: one card per row. */
+@media (min-width: 48rem) and (max-width: 79.99rem) {
+  .rewardChoices--grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .rewardBuilder {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 16rem);
+  }
+
+  .rewardBuilderMain .structuredOfferColumns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

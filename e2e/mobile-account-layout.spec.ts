@@ -118,8 +118,8 @@ test.describe("Mobile account layout", () => {
         terms: "Synthetic test offer.",
       });
       await expectNavAboveContent(
-        page.getByRole("navigation", { name: "Offer builder steps" }),
-        page.getByRole("heading", { name: "Required offer details" }),
+        page.getByRole("navigation", { name: "Reward builder steps" }),
+        page.getByRole("heading", { name: "How to use it" }),
       );
       await expectNoHorizontalOverflow(page);
       const preview = await saveStructuredOffer(page);
