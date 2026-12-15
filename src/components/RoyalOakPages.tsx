@@ -1,4 +1,5 @@
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowUpRight,
   Building2,
@@ -90,7 +91,11 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
   return (
     <article className="shell royalOakPage">
       {shelter && <BackLink to="/royal-oak">Back to Royal Oak Locals</BackLink>}
-      <div className="royalOakHero">
+      <div
+        className={
+          shelter ? "royalOakHero" : "royalOakHero royalOakHero--hub sp-inverse"
+        }
+      >
         <PageHeader
           title={
             shelter
@@ -100,10 +105,14 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
           lead={
             shelter
               ? "Find the City of Royal Oak’s current information about adopting, fostering and supporting the animals in its care."
-              : (program?.summary ??
-                "Find local resources to help shelter pets, lend your time and get involved in the Royal Oak community.")
+              : program
+                ? "Browse offers from participating Royal Oak businesses. Each offer lists who qualifies, when it’s available and how to use it."
+                : "Explore shelter adoption resources, local events and ways to help in Royal Oak."
           }
         />
+        {!shelter && program?.summary && (
+          <p className="royalOakSummary">{program.summary}</p>
+        )}
         <dl className="royalOakFacts">
           <div>
             <dt>
@@ -144,7 +153,16 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
           </Button>
         ) : (
           <div className="royalOakActions">
-            <Button to="/royal-oak/animal-shelter">
+            {program ? (
+              <Button href="#royal-oak-results" className="royalOakOfferAction">
+                Browse local offers <ArrowDown aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button to="/marketplace" className="royalOakOfferAction">
+                Browse Marketplace offers
+              </Button>
+            )}
+            <Button to="/royal-oak/animal-shelter" variant="secondary">
               Explore Royal Oak Animal Shelter
             </Button>
             {program && (
@@ -177,6 +195,29 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
       )}
       {!shelter && program && (
         <RoyalOakProgramResults programId={program.program_id} />
+      )}
+      {!shelter && !failed && (program === null || !supabase) && (
+        <p className="royalOakUnavailable" role="status">
+          {supabase
+            ? "No local program is listed right now. The city resources below are available."
+            : "Local offers are unavailable right now. The city resources below are available."}
+        </p>
+      )}
+      {!shelter && (
+        <section
+          className="royalOakParticipation"
+          aria-labelledby="ro-participate"
+        >
+          <h2 id="ro-participate">Take part locally</h2>
+          <div className="royalOakActions">
+            <Button to="/participate/pet-businesses" variant="secondary">
+              Publish business offers
+            </Button>
+            <Button to="/shelters" variant="secondary">
+              Find your shelter listing
+            </Button>
+          </div>
+        </section>
       )}
       <section className="royalOakCity" aria-labelledby="ro-city">
         <h2 id="ro-city">City resources</h2>
@@ -288,7 +329,7 @@ function RoyalOakProgramResults({
 
   return (
     <section className="royalOakResults" aria-labelledby="royal-oak-results">
-      <h2 id="royal-oak-results">
+      <h2 id="royal-oak-results" tabIndex={-1}>
         {businesses ? "Supporting businesses" : "Local offers"}
       </h2>
       {!result ? (
@@ -339,7 +380,7 @@ function RoyalOakProgramResults({
           </EmptyState>
         )
       ) : result.offers.length ? (
-        <div className="royalOakGrid">
+        <div className="royalOakGrid marketJ1">
           {result.offers.map((offer) => (
             <MarketplaceOfferCard
               key={offer.offer_id}
