@@ -469,7 +469,7 @@ export function EventsPage({ session }: { session: Session | null }) {
         <div className="evWrap">
           <h1>Adoption days, festivals, and markets in one place.</h1>
           <p className="evLead">
-            Find adoption days, pet-friendly gatherings, vendor markets and
+            Find adoption days, pet-friendly gatherings, Pawtner markets and
             community events. Filter by who each event is for.
           </p>
         </div>
@@ -621,7 +621,7 @@ export function EventsPage({ session }: { session: Session | null }) {
                   )
                 }
               >
-                Adoption events, festivals, vendor markets, and pet-friendly
+                Adoption events, festivals, Pawtner markets, and pet-friendly
                 gatherings will appear here as organizers add them.
               </EmptyState>
             ) : (

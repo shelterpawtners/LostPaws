@@ -25,7 +25,8 @@ describe("persona landings", () => {
     const slugs = new Set(participationPages.map((page) => page.slug));
     for (const landing of allLandings) {
       expect(slugs.has(landing.slug)).toBe(true);
-      expect(landing.photo.alt.length).toBeGreaterThan(10);
+      if (landing.photo) expect(landing.photo.alt.length).toBeGreaterThan(10);
+      else expect(landing.kind).toBe("resource");
     }
     for (const slug of Object.values(landingSlugForAccount)) {
       expect(personaLandings.some((landing) => landing.slug === slug)).toBe(

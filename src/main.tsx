@@ -278,22 +278,22 @@ const choices: { kind: Kind; title: string; copy: string }[] = [
   {
     kind: "guardian",
     title: "Pet Guardian",
-    copy: "Start your pet’s free PawsPort, ask your shelter to confirm the adoption, and use ShelterCARD offers.",
+    copy: "Free for shelter pet Guardians. Ask your shelter to confirm the adoption and use ShelterCARD offers.",
   },
   {
     kind: "shelter",
     title: "Shelter or Rescue",
-    copy: "Create a free organization profile and help pets carry their history forward.",
+    copy: "Create a free organization profile, confirm adoptions and help pets carry their history forward.",
   },
   {
     kind: "petbiz",
     title: "Pet Business",
-    copy: "List services and publish offers for pets and guardians.",
+    copy: "Pet business Pawtner: publish ShelterCARD offers for shelter pet Guardians.",
   },
   {
     kind: "rave_vendor",
     title: "RAVE Shelter Vendor",
-    copy: "Share products and deals through RAVE Shelter — Rewarding Adoption with Vendor Exclusives.",
+    copy: "Local business Pawtner: publish ShelterCARD offers for shelter pet Guardians through RAVE Shelter.",
   },
 ];
 const icons = {
@@ -1900,10 +1900,7 @@ function Login() {
           <aside>
             <span className="eyebrow">Welcome back</span>
             <h1>Sign in to ShelterPawtners</h1>
-            <p>
-              One login works across guardian, shelter, PetBiz, and RAVE Shelter
-              experiences.
-            </p>
+            <p>One login for Guardians, shelters and rescues, and Pawtners.</p>
           </aside>
           <form onSubmit={login}>
             <Field label="Email address">
@@ -2239,7 +2236,10 @@ function Dashboard() {
       });
   }, [session]);
   const [hasOrg, setHasOrg] = useState<boolean | null>(null);
-  const needsOrganization = !!activeRole && !activeRole.startsWith("partner");
+  const needsOrganization =
+    !!activeRole &&
+    !activeRole.startsWith("partner") &&
+    activeRole !== "platform_admin";
   useEffect(() => {
     if (!db || !session || !needsOrganization) return;
     let current = true;
@@ -2297,7 +2297,7 @@ function Dashboard() {
         </div>
       </section>
       <section className="section shell dashboardWorkspace">
-        {!rolePending && !roleError && (
+        {!rolePending && !roleError && roles.length > 0 && (
           <div className="dashboardRoleNav">
             <AccountSectionNav
               label="Your roles"
@@ -2333,7 +2333,44 @@ function Dashboard() {
             rolePending ? (
               <LoadingState>Loading your roles…</LoadingState>
             ) : (
-              <h2>Choose a role to get started</h2>
+              <fieldset className="roleChoice">
+                <legend>
+                  <h2>Choose a role to get started</h2>
+                </legend>
+                <p className="roleChoiceLead">
+                  Pick how you take part. You can add another role later, and
+                  your login stays the same.
+                </p>
+                <div className="roleChoiceGrid">
+                  {choices.map((c) => {
+                    const I = icons[c.kind];
+                    return (
+                      <button
+                        type="button"
+                        className="next roleChoiceOption"
+                        key={c.kind}
+                        onClick={() => addRole(c.kind)}
+                      >
+                        <I aria-hidden="true" />
+                        <span>
+                          <b>{c.title}</b>
+                          <span className="roleChoiceCopy">{c.copy}</span>
+                        </span>
+                        <ArrowRight aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="roleChoiceOther">
+                  <b>Not one of these?</b>
+                  <p>
+                    Veterinary practices, sponsors, technology providers,
+                    networks and volunteers can start from{" "}
+                    <Link to="/participate">ways to participate</Link> or{" "}
+                    <Link to="/support">start a conversation with us</Link>.
+                  </p>
+                </div>
+              </fieldset>
             )
           ) : (
             <>
@@ -2348,7 +2385,9 @@ function Dashboard() {
                     : "Your pet journey starts here"
                   : kind === "shelter"
                     ? "Build your shelter presence"
-                    : "Manage your organization"}
+                    : kind === "platform_admin"
+                      ? "Platform administration"
+                      : "Manage your organization"}
               </h2>
               {kind === "guardian" && petsLoading && (
                 <LoadingState>Loading your pets…</LoadingState>
@@ -2398,7 +2437,13 @@ function Dashboard() {
               )}
               <div className="nextCards">
                 {roles.includes("platform_admin") && (
-                  <Link className="next" to="/administration">
+                  <Link
+                    className={
+                      kind === "platform_admin" ? "next primary" : "next"
+                    }
+                    to="/administration"
+                  >
+                    <ShieldCheck aria-hidden="true" />
                     <div>
                       <b>Administration</b>
                       <p>Review pending pet records and evidence.</p>
@@ -2406,7 +2451,8 @@ function Dashboard() {
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 )}
-                {kind === "petbiz" ? null : kind === "guardian" ? (
+                {kind === "petbiz" ||
+                kind === "platform_admin" ? null : kind === "guardian" ? (
                   !petsLoading &&
                   pets.length === 0 && (
                     <Link className="next primary" to="/pets/new">
@@ -2423,8 +2469,10 @@ function Dashboard() {
                     <Link className="next primary" to="/business">
                       <Store />
                       <div>
-                        <b>Manage business profile</b>
-                        <p>Edit your existing organization's public profile.</p>
+                        <b>Manage shelter profile</b>
+                        <p>
+                          Edit the public profile adopters and Pawtners see.
+                        </p>
                       </div>
                       <ArrowRight />
                     </Link>
@@ -2439,7 +2487,7 @@ function Dashboard() {
                     <Link className="next" to={`/onboarding/${kind}`}>
                       <PawPrint />
                       <div>
-                        <b>Add another business</b>
+                        <b>Add another shelter or rescue</b>
                         <p>Set up a separate organization you also run.</p>
                       </div>
                       <ArrowRight />
@@ -2475,12 +2523,16 @@ function Dashboard() {
                     <b>
                       {kind === "guardian"
                         ? "Browse ShelterCARD offers"
-                        : "View the marketplace"}
+                        : kind === "shelter"
+                          ? "See the offers your adopters can use"
+                          : "View the Shelter Saver Marketplace"}
                     </b>
                     <p>
                       {kind === "guardian"
                         ? "See current offers in the Shelter Saver Marketplace."
-                        : "Explore active listings in the marketplace."}
+                        : kind === "shelter"
+                          ? "Pawtner offers for shelter pet Guardians once you confirm an adoption."
+                          : "Explore current Pawtner offers."}
                     </p>
                   </div>
                   <ArrowRight />

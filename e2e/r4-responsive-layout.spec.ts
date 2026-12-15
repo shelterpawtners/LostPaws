@@ -608,28 +608,33 @@ for (const journey of signupJourneys) {
 const resourceLandings = [
   {
     slug: "veterinary-practices",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=care",
+    photo: true,
   },
   {
     slug: "retailers-and-sponsors",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=sponsor",
+    photo: true,
   },
   {
     slug: "technology-providers",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=integration",
+    photo: false,
   },
   {
     slug: "animal-welfare-networks",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=network",
+    photo: true,
   },
   {
     slug: "volunteers-and-community",
-    cta: "Explore adoption resources",
-    to: "/learn",
+    cta: "Find local events",
+    to: "/events",
+    photo: true,
   },
 ];
 
@@ -644,7 +649,10 @@ for (const landing of resourceLandings) {
     await page.goto(`/participate/${landing.slug}`);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(main.locator("img.plPhoto")).toBeVisible();
+    // Technology providers get the line-art plate alone, not a pet photo.
+    await expect(main.locator("img.plPhoto")).toHaveCount(
+      landing.photo ? 1 : 0,
+    );
     await expect(main.locator(".plPlate")).toBeVisible();
     await expect(main.locator(".plBenefitList li")).toHaveCount(4);
     await expect(main.locator(".plSteps li")).toHaveCount(3);
