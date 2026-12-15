@@ -184,7 +184,9 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     await expect(
       page.getByRole("heading", { name: "Other Pet" }),
     ).toBeVisible();
-    await expect(page.getByText("Pet profile", { exact: true })).toBeVisible();
+    await expect(
+      page.locator("#pawsport-cover").getByText("Pet profile", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("ShelterCARD", { exact: true })).toHaveCount(0);
   });
 

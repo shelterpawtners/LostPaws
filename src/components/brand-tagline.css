@@ -11,5 +11,5 @@
   text-wrap: balance;
 }
 .brandTagline span {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }

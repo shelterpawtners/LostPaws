@@ -76,7 +76,7 @@ const useReducedMotion = () => useMedia("(prefers-reduced-motion: reduce)");
 
 /** One caption per spread, following buildBook for a certified record. */
 const STEPS: { status: Status; text: string }[] = [
-  { status: "Today", text: "One pet profile, for your pet’s whole life." },
+  { status: "Today", text: "One ShelterCARD, for your pet’s whole life." },
   { status: "Today", text: "Who they are, then their health and vet details." },
   { status: "Today", text: "Home, contacts and the daily care they need." },
   {
@@ -176,7 +176,7 @@ export function HomeWorkingPawsPort() {
       <div
         className="hpWorkingPanel"
         role="group"
-        aria-label="The working pet profile"
+        aria-label="The working ShelterCARD"
       >
         <p className="hpWorkingCaption" aria-live={playing ? "off" : "polite"}>
           <StatusChip status={step.status} />

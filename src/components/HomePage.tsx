@@ -66,7 +66,7 @@ export function HomePage({ petPath }: { petPath: string }) {
             <h1 id="u1-home-title">Adoption now has rewards.</h1>
             <BrandTagline />
             <p className="hhHook">
-              Meet the pet profile. Once your shelter confirms the adoption, it
+              Meet the ShelterCARD. Once your shelter confirms the adoption, it
               unlocks exclusive savings for your pet, for life.
             </p>
           </div>
@@ -95,7 +95,7 @@ export function HomePage({ petPath }: { petPath: string }) {
                 </Button>
               )}
               <Button href="#how-pawsport" variant="secondary">
-                How the pet profile works
+                How the ShelterCARD works
               </Button>
             </div>
             <p className="spHeroLaunch">

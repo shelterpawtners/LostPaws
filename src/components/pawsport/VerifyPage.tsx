@@ -133,7 +133,7 @@ export function VerifyPage() {
       <p className="ppVerifyNote">
         This check shows only whether a certificate is valid. It never shows the
         pet’s or the Guardian’s details.{" "}
-        <Link to="/learn/passport">How the pet profile works</Link>
+        <Link to="/learn/passport">How the ShelterCARD works</Link>
       </p>
     </section>
   );

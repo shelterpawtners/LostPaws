@@ -1055,3 +1055,6 @@
     align-self: start;
   }
 }
+.hhHeroTop .brandTagline {
+  margin-block: 0.75rem;
+}

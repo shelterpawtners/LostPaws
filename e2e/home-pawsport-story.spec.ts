@@ -17,7 +17,7 @@ async function openHome(page: Page) {
     page.getByRole("heading", { level: 1, name: "Adoption now has rewards." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: /How the pet profile works/ }),
+    page.getByRole("heading", { name: /How the ShelterCARD works/ }),
   ).toBeVisible();
 }
 
@@ -43,7 +43,7 @@ for (const size of sizes) {
     // Standard and Shelter Certified PawsPorts, side by side.
     const two = page.locator(".hhTwo");
     await expect(
-      two.getByRole("figure", { name: /^pet profile For every pet/ }),
+      two.getByRole("figure", { name: /^Pet profile For every pet/ }),
     ).toBeVisible();
     await expect(
       two.getByRole("figure", { name: /^ShelterCARD/ }),
@@ -101,7 +101,7 @@ test("the hero pet profile turns every two seconds and can be paused", async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
-  const hero = page.getByRole("group", { name: "The working pet profile" });
+  const hero = page.getByRole("group", { name: "The working ShelterCARD" });
   const cover = hero.getByRole("button", { name: "Cover", exact: true });
   await expect(hero.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(cover).toHaveAttribute("aria-pressed", "false", {
@@ -143,7 +143,7 @@ test("sections moved off the home page are kept on other pages", async ({
 }) => {
   await page.goto("/participate/guardians");
   await expect(
-    page.getByRole("heading", { level: 1, name: /Adoption now has rewards/ }),
+    page.getByRole("heading", { level: 1, name: /Your ShelterCARD/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
