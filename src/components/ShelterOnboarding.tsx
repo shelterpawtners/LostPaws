@@ -16,6 +16,7 @@ import {
   registrationProblem,
   registrationRow,
   sameNameListings,
+  sameNameQuery,
   type ShelterRegistration,
 } from "../lib/shelter-onboarding";
 import { selectedOrgStorageKey } from "../lib/organization-selection";
@@ -138,7 +139,7 @@ export function ShelterOnboarding({ session }: { session: Session | null }) {
     setSaving(true);
     if (!confirmedDifferent) {
       setStatus("Checking the directory…");
-      const search = await searchShelters(form.name);
+      const search = await searchShelters(sameNameQuery(form.name));
       const matches = search.failed
         ? []
         : sameNameListings(form.name, search.matches);

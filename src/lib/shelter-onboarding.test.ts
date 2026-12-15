@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   listingState,
   nameKey,
+  sameNameQuery,
   registrationProblem,
   registrationRow,
   sameNameListings,
@@ -80,5 +81,12 @@ describe("shelter sign-up helpers (issue 596)", () => {
     expect(registrationProblem({ ...form, website: "not a site" })).toMatch(
       /website/,
     );
+  });
+
+  it("searches without marks at the ends of the name", () => {
+    expect(sameNameQuery("  Fern Animal Shelter. ")).toBe(
+      "Fern Animal Shelter",
+    );
+    expect(sameNameQuery("St. Clair Rescue!")).toBe("St. Clair Rescue");
   });
 });

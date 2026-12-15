@@ -43,6 +43,13 @@ export function nameKey(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
+/** The name to search for before registering. A trailing full stop or
+ * other mark at either end would stop the directory search matching the
+ * listed name, so it is left off; marks inside the name stay. */
+export function sameNameQuery(name: string) {
+  return name.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+}
+
 /** Listed pages whose name is the same as the one being registered. */
 export function sameNameListings(name: string, listings: ShelterMatch[]) {
   const key = nameKey(name);
