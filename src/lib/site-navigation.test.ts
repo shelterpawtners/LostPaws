@@ -39,6 +39,8 @@ const notOnSiteMap: Record<string, string> = {
   "/pets/new": "redirect to onboarding",
   "/forgot-password": "reached from the sign-in form",
   "/reset-password": "reached from a reset email",
+  "/royal-oak/book":
+    "ShelterCARD book v1 (#610); the build lead adds nav and site-map links",
 };
 
 const siteMapHrefs = new Set(
