@@ -85,7 +85,9 @@ export function RaveShelterMission({
           <div className="rsmBeat">
             <span>03</span>
             <h2>Shelters gain</h2>
-            <p>Vendors can choose to send a share of eligible sales to a shelter.</p>
+            <p>
+              Vendors can choose to send a share of eligible sales to a shelter.
+            </p>
           </div>
         </div>
       </section>
