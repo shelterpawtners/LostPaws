@@ -141,7 +141,7 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
       ? await savePhoto(String(savedPetId), userId, photo)
       : "";
     setSaving(false);
-    setStatus(`${name}’s PawsPort is started.${photoWarning}`);
+    setStatus(`${name}’s profile is started.${photoWarning}`);
     setPet({ id: String(savedPetId), name });
     setStep("adoption");
   }
@@ -167,8 +167,8 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
           <h2>{requested ? "What happens next" : "Not ready yet?"}</h2>
           <p>
             {requested
-              ? "The shelter gets a private link and doesn’t need an account. We’ll show the answer on your pet’s PawsPort."
-              : "You can ask later from your pet’s PawsPort. Pets not adopted from a shelter can still use offers open to all pets."}
+              ? "The shelter gets a private link and doesn’t need an account. We’ll show the answer on your pet’s profile."
+              : "You can ask later from your pet’s profile. Pets not adopted from a shelter can still use offers open to all pets."}
           </p>
           <Button to="/dashboard" variant={requested ? "primary" : "secondary"}>
             Go to your dashboard
@@ -183,7 +183,7 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
       <PageHeader
         titleId={titleId}
         title="Add your pet"
-        lead="A name and species start your pet’s free PawsPort. Next, you can ask your shelter or rescue to confirm the adoption."
+        lead="A name and species start your pet’s free profile. Once your shelter confirms the adoption, your pet gets a ShelterCARD for Pawtner rewards."
       />
       <form className="shelterOnboardForm" onSubmit={save}>
         <Field label="Pet name">
@@ -220,8 +220,8 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
           />
         </label>
         <p className="guardianOnboardHint">
-          Breed, birthday, microchip and vet details can wait. Add them to the
-          PawsPort whenever you like.
+          Breed, birthday, microchip and vet details can wait. Add them to your
+          pet’s profile whenever you like.
         </p>
         <div className="shelterOnboardActions">
           <Button type="submit" block disabled={saving}>

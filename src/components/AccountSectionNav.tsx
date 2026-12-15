@@ -40,6 +40,10 @@ export function AccountSectionNav({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
+  // An empty menu would announce an unnamed toggle; callers show their own
+  // empty state instead.
+  if (items.length === 0) return null;
+
   return (
     <div className="accountSectionNav" role="navigation" aria-label={label}>
       <button

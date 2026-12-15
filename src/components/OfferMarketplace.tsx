@@ -249,7 +249,7 @@ export function OfferMarketplace({
       data-marketplace-concept="compact"
     >
       <div className="marketBrowseHead">
-        <h1>Marketplace</h1>
+        <h1>Shelter Saver Marketplace</h1>
         <ChannelSwitch
           value={audience}
           onChange={(next) => {
@@ -373,7 +373,7 @@ export function OfferMarketplace({
               className="marketListingGroup"
               aria-labelledby="market-partner-offers"
             >
-              <h2 id="market-partner-offers">Partner offers</h2>
+              <h2 id="market-partner-offers">Pawtner offers</h2>
               <div
                 className={
                   "marketListingGrid" +

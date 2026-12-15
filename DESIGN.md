@@ -337,7 +337,7 @@ Founder direction (2026-12-10): more modern, warmer and more clearly pet-branded
 
 ## Taglines
 
-The only approved lines ([D-047](docs/DECISIONS.md)) are ShelterPawtners "Rewarding Adoption. Everyone Saves." and RAVE Shelter "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The tagline is set as real HTML text and always sits near a line naming participating businesses and offer terms; it never implies guaranteed savings. Retired lines are blocked by `npm run check`.
+The only approved lines ([D-047](docs/DECISIONS.md), amended 2026-12-15) are ShelterPawtners "Exclusive Shelter Pet Discounts & Donations!" (with "powered by ShelterCARD" and a visible "Donations coming soon" until give-back is live) and RAVE Shelter "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The tagline is set as real HTML text and always sits near a line naming participating businesses and offer terms; it never implies guaranteed savings. Retired lines are blocked by `npm run check`.
 
 ## Motion
 

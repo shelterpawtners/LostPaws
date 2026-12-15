@@ -527,7 +527,7 @@ test("published offers use the People audience, search, newest sort and recovera
   options.structuredFailure = false;
   await page.getByRole("button", { name: "Retry" }).click();
 
-  const list = page.getByRole("region", { name: "Partner offers" });
+  const list = page.getByRole("region", { name: "Pawtner offers" });
   const exclusive = list
     .getByRole("article")
     .filter({ hasText: "Festival earplugs" });
@@ -1106,7 +1106,7 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
           ).toBeVisible();
         else
           await expect(
-            page.getByRole("heading", { name: "Partner offers" }),
+            page.getByRole("heading", { name: "Pawtner offers" }),
           ).toBeVisible();
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),

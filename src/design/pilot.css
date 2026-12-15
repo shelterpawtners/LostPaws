@@ -414,6 +414,10 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
 .marketJ1.marketDetail {
   padding-block: 2rem 3.5rem;
 }
+/* Keep the last offer card's redemption line clear of the phone role dock. */
+.marketJ1.marketBrowse {
+  padding-bottom: calc(3.5rem + var(--u1-dock-height, 0px));
+}
 .marketJ1 .marketBrowseHead {
   align-items: end;
   gap: 1rem;
@@ -615,6 +619,13 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
 .marketJ1 .marketBrowseHead h1 {
   flex: 1 1 auto;
   text-align: start;
+}
+@media (max-width: 767px) {
+  /* Stacked on phones, so share the content's left edge instead of the
+     desktop bottom-right alignment. */
+  .marketJ1 .marketBrowseHead {
+    align-items: stretch;
+  }
 }
 .marketJ1 .marketSearch input,
 .marketJ1 .marketSearch input:focus,

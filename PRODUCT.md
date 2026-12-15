@@ -37,7 +37,7 @@ Rewards are tied to a verified shelter adoption. The Digital Shelter Report Card
 ## Brand Commitments
 
 - Names: ShelterPawtners, RAVE Shelter, LostPaws; preserve spelling and capitalization.
-- Taglines (D-047): ShelterPawtners "Rewarding Adoption. Everyone Saves."; RAVE Shelter "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". Retired lines must never appear. Avoid "Shop" in messaging.
+- Taglines (D-047, amended 2026-12-15): ShelterPawtners "Exclusive Shelter Pet Discounts & Donations!" with "powered by ShelterCARD" and a visible "Donations coming soon" until give-back is live; RAVE Shelter "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". Retired lines must never appear. Avoid "Shop" in messaging.
 - Voice: clear, warm, credible and concise; no em dashes in body copy, no fake urgency, no overly cute pet language.
 - Assets: studio marks, icons and motion in `public/brand/sp/`; RAVE marks in `public/brand/RAVE Shelter/`.
 - All brand hex values are provisional until the owner approves them.

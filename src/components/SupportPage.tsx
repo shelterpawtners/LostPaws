@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import { Building2, HeartHandshake, Mail, ShieldCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -14,6 +14,45 @@ const categoryLabels: Record<string, string> = {
   privacy: "Privacy or data",
   feedback: "Feedback or an idea",
   other: "Something else",
+};
+
+/**
+ * Conversation topics for audiences with no account type yet. Their landing
+ * pages link to /support?topic=<key>, so the landing's ask carries over. The
+ * category stays one of the stored support categories.
+ */
+const conversationTopics: Record<
+  string,
+  { title: string; prompt: string; subject: string; category: string }
+> = {
+  care: {
+    title: "Start a conversation about your practice",
+    prompt:
+      "Tell us how Guardians arrive at visits today and what would help them come prepared.",
+    subject: "Veterinary practice: helping Guardians prepare",
+    category: "feedback",
+  },
+  sponsor: {
+    title: "Start a conversation about sponsorship",
+    prompt:
+      "Tell us which communities you serve and how you would like to support shelter pet Guardians.",
+    subject: "Retailer or sponsor: supporting adoption",
+    category: "feedback",
+  },
+  integration: {
+    title: "Bring us one workflow",
+    prompt:
+      "Describe one workflow where adoption records are re-entered today. We start with one, not an integration project.",
+    subject: "Technology provider: one workflow",
+    category: "feedback",
+  },
+  network: {
+    title: "Tell us where members lose time",
+    prompt:
+      "Describe where member organizations repeat work after adoption, and which tools they already use.",
+    subject: "Animal welfare network: member workflows",
+    category: "feedback",
+  },
 };
 
 type SupportContact = {
@@ -62,8 +101,10 @@ type TicketSummary = {
  * on arrival with no further clicks.
  */
 export function SupportPage({ session }: { session: Session | null }) {
-  const [category, setCategory] = useState("bug");
-  const [subject, setSubject] = useState("");
+  const [params] = useSearchParams();
+  const topic = conversationTopics[params.get("topic") ?? ""];
+  const [category, setCategory] = useState(topic?.category ?? "bug");
+  const [subject, setSubject] = useState(topic?.subject ?? "");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState("");
@@ -121,8 +162,11 @@ export function SupportPage({ session }: { session: Session | null }) {
       <section className="supportHero">
         <PageHeader
           className="supportWrap"
-          title="How can we help?"
-          lead="Report a problem, ask a question, or send us an idea. We read every one."
+          title={topic?.title ?? "How can we help?"}
+          lead={
+            topic?.prompt ??
+            "Report a problem, ask a question, or send us an idea. We read every one."
+          }
         />
       </section>
 
@@ -155,7 +199,7 @@ export function SupportPage({ session }: { session: Session | null }) {
                   required
                 />
               </Field>
-              <Field label="What happened?">
+              <Field label={topic ? "Tell us more" : "What happened?"}>
                 <textarea
                   value={description}
                   maxLength={8000}
