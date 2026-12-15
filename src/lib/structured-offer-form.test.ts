@@ -4,6 +4,8 @@ import {
   livePreview,
   presetClaimLimits,
   stepProblem,
+  suggestMerchantTerms,
+  suggestOfferTitle,
   workedExample,
 } from "./structured-offer-form";
 import type { MarketSide } from "./business-catalog";
@@ -21,6 +23,62 @@ const base = {
   rewardForm: "greater_value" as const,
   benefitKind: "percent_off" as const,
 };
+
+it("suggests titles from valid offers and leaves a typed title in place", () => {
+  const values = { standardValue: "10", certifiedValue: "20.5" };
+  const { rewardForm } = base;
+  expect(suggestOfferTitle(form(values), rewardForm, "percent_off")).toBe(
+    "20.5% off for shelter pet Guardians",
+  );
+  expect(suggestOfferTitle(form(values), rewardForm, "amount_off")).toBe(
+    "$20.50 off for shelter pet Guardians",
+  );
+  expect(
+    suggestOfferTitle(
+      form({ ...values, title: "Bath deal" }),
+      rewardForm,
+      "percent_off",
+    ),
+  ).toBeUndefined();
+  expect(
+    suggestOfferTitle(
+      form({ ...values, standardValue: "30" }),
+      rewardForm,
+      "percent_off",
+    ),
+  ).toBeUndefined();
+  expect(
+    suggestOfferTitle(
+      form({ certifiedValue: "1", rewardLabel: "Brush" }),
+      "certified_only",
+      "free_item",
+    ),
+  ).toBe("A free item for shelter pet Guardians");
+});
+
+it("suggests only applicable limits and locations that are missing from the terms", () => {
+  expect(
+    suggestMerchantTerms(
+      form({
+        terms: "Limit of 1 claim per Guardian. Appointment required.",
+        per_guardian_limit: "1",
+        per_pet_limit: "2",
+        availability_limit: "3000",
+        applicability: "online",
+      }),
+    ),
+  ).toEqual([
+    "Limit of 2 claims per pet.",
+    "Limit of 3,000 claims in total.",
+    "Valid online.",
+  ]);
+  expect(
+    suggestMerchantTerms(
+      form({ per_guardian_limit: "-1", applicability: "online" }),
+    ),
+  ).toEqual([]);
+  expect(suggestMerchantTerms(form({ applicability: "national" }))).toEqual([]);
+});
 
 describe("stepProblem", () => {
   it("needs a side and a complete scope on step 1", () => {

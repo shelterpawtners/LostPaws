@@ -35,7 +35,7 @@
   scroll-margin-top: 6rem;
 }
 
-/* Wizard progress (#581). Phones show "Step N of M"; from 1024 px the
+/* Wizard progress (issue 581). Phones show "Step N of M"; from 1024 px the
    numbered list takes over, and visited steps open on click. */
 .formSteps--progress {
   margin-block: 0;

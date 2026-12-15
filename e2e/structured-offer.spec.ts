@@ -583,6 +583,45 @@ test.afterEach(() => {
   expect(blocked).toEqual([]);
 });
 
+test("inserts editable title and terms suggestions only when requested", async ({
+  page,
+}) => {
+  const fixture = await install(page);
+  await startOffer(page);
+  await page.getByRole("radio", { name: "% off" }).check();
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("20.5");
+  await page.getByLabel("Everyone else discount (%)").fill("10.25");
+  const title = page.getByLabel("Offer title");
+  const useTitle = page.getByRole("button", { name: "Use suggested title" });
+  await expect(title).toBeEmpty();
+  await useTitle.click();
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue("20.5% off for shelter pet Guardians");
+  await title.fill("20.5% off a dog bath");
+  await expect(useTitle).toBeHidden();
+  await page.getByLabel("Summary", { exact: true }).fill("Save on a bath.");
+  await continueButton(page).click();
+  await fillWhen(page);
+  await fillTerms(page);
+
+  const terms = page.getByRole("textbox", { name: "Merchant terms" });
+  const addTerms = page.getByRole("button", { name: "Add suggested terms" });
+  await expect(terms).toHaveValue("Once per visit. Appointment required.");
+  await addTerms.click();
+  await expect(terms).toBeFocused();
+  await expect(terms).toHaveValue(
+    "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.\nValid online.",
+  );
+  await expect(addTerms).toBeHidden();
+  const edited = "Appointment required. Limit of 1 claim per Guardian.";
+  await terms.fill(edited);
+  await reviewOffer(page);
+  expect(fixture.draft()).toMatchObject({
+    title: "20.5% off a dog bath",
+    terms: edited,
+  });
+});
+
 test("previews and schedules a group offer using separate eligibility tiers", async ({
   page,
 }) => {
@@ -764,7 +803,9 @@ for (const width of [390, 768, 1280]) {
     await help.focus();
     await page.keyboard.press("Enter");
     await expect(help).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/Explain who can use the offer/)).toBeVisible();
+    await expect(
+      page.getByText(/Include any requirements a Guardian/),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(help).toHaveAttribute("aria-expanded", "false");
     await expect(help).toBeFocused();
