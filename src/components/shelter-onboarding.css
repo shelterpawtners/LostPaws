@@ -16,7 +16,9 @@
 
 /* The back link sits on its own line above the title, never beside it. */
 .shelterOnboardBack {
-  display: inline-flex;
+  /* Block-level so the eyebrow that follows starts on a new line. */
+  display: flex;
+  width: fit-content;
   align-items: center;
   min-height: 44px;
   margin-bottom: 0.5rem;

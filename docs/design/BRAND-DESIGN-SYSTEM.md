@@ -47,9 +47,9 @@ Do not jump from requirements directly to finished pages. A compiling page is no
 
 ## Taglines
 
-Owner decision 2026-12-08 ([D-047](../DECISIONS.md)); these are the only approved lines:
+Owner decision 2026-12-08, amended 2026-12-15 ([D-047](../DECISIONS.md)); these are the only approved lines. The site still shows the superseded ShelterPawtners line until the copy sweep ships:
 
-- ShelterPawtners: **Rewarding Adoption. Everyone Saves.** Copy near it must not imply guaranteed savings: mention participating businesses and offer terms.
+- ShelterPawtners: **Exclusive Shelter Pet Discounts & Donations!** with "powered by ShelterCARD" and a visible "Donations coming soon" until give-back is live. Copy near it must not imply guaranteed savings: mention participating businesses and offer terms.
 - RAVE Shelter: **RAVE Shelter — Rewarding Adoption with Vendor Exclusives**. The expansion is the descriptor line; there is no separate RAVE Shelter tagline for now.
 
 Avoid the word "Shop" in ShelterPawtners and RAVE Shelter messaging. D-047 lists the retired lines, and `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails if one reappears.

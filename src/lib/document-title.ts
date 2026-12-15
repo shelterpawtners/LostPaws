@@ -15,7 +15,7 @@ const exactTitles: Record<string, string> = {
   "/rave": "RAVE Shelter — Rewarding Adoption with Vendor Exclusives",
   "/lostpaws": "LostPaws — a RAVE Shelter initiative for Lost Lands",
   "/sevenstars": "Seven Star Shelters — Spread shelter love",
-  "/marketplace": "Marketplace",
+  "/marketplace": "Shelter Saver Marketplace",
   "/store": "Swag",
   "/learn": "Learn how it works",
   "/learn/savings-explorer": "Savings explorer",

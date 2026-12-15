@@ -185,7 +185,7 @@ test.describe("Guardian sign-up (issue 598)", () => {
         p_species: "dog",
       });
       await expect(
-        page.getByText("Biscuit’s PawsPort is started."),
+        page.getByText("Biscuit’s profile is started."),
       ).toBeVisible();
       await expect(page.locator("main")).toContainText("ShelterCARD offers");
       await expect(page.locator("main .sp-btn--primary")).toHaveCount(1);
