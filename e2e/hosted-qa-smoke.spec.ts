@@ -51,6 +51,7 @@ test.describe.serial("Hosted shared-dev smoke", () => {
     await page.getByLabel("Pet name").fill(petName);
     await page.getByLabel("Species").selectOption("dog");
     await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.getByRole("link", { name: "Go to your dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
     await expect(
       page.getByRole("link", { name: `Open ${petName}` }),

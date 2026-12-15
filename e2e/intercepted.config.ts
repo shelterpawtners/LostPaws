@@ -37,6 +37,7 @@ export default defineConfig({
     "dashboard-focus-sweep.spec.ts",
     "pawsport-book.spec.ts",
     "shelter-onboarding.spec.ts",
+    "guardian-signup.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
