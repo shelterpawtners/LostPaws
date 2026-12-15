@@ -2,7 +2,7 @@
 -- authorization, under-$25 roll-forward, append-only status ladder and RLS.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(68);
 
 set local role postgres;
 insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status,is_demo) values
@@ -133,12 +133,12 @@ select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2025-12-31 15:
 update public.redemptions set status='reversed' where id=(select r1 from gb);
 select is((select status from public.donation_intents where redemption_id=(select r1 from gb)),'cancelled','a reversed reward cancels its pledge');
 update gb set r7=pg_temp.redeem(gb.offer_a,'2026-01-20 15:00-05');
-select is(pg_temp.intent((select r7 from gb)),1000::bigint,'the freed headroom is used by a later January reward');
+select is(pg_temp.intent((select r7 from gb)),0::bigint,'a reversal made after January does not reopen January''s cap');
 select is((select sum(di.amount_minor) from public.donation_intents di join public.economic_events e on e.id=di.economic_event_id
-  where di.commitment_id=(select commitment from gb) and di.status<>'cancelled'
-    and e.effective_at>='2026-01-01 00:00-05' and e.effective_at<'2026-02-01 00:00-05'),2500::numeric,'January never exceeds the $25 cap');
+  where di.commitment_id=(select commitment from gb)
+    and e.effective_at>='2026-01-01 00:00-05' and e.effective_at<'2026-02-01 00:00-05'),2500::numeric,'January pledges never exceed the $25 cap');
 select is((select count(*) from public.donation_intents where commitment_id=(select commitment from gb) and recipient_id=(select recipient from gb)),
-  5::bigint,'each pledge records the recipient');
+  4::bigint,'each pledge records the recipient');
 
 -- Suspended recipient: no new pledges until authorization is restored.
 set local role authenticated;
@@ -166,7 +166,11 @@ select is((select settlement_status||' '||statement_minor||' '||carried_in_minor
   'rolled_to_quarter_end 1000 0 2026-04-10','February $10 rolls to the quarter end');
 select is((select settlement_status||' '||statement_minor||' '||carried_in_minor||' '||accrued_minor||' '||due_on from public.giveback_settlement_report('2026-03-01')),
   'due 2000 1000 1000 2026-04-10','March (quarter end) carries February in and is due Apr 10 though under $25');
-select is((select count(*) from public.giveback_settlement_report('2026-04-01')),0::bigint,'nothing carries across a quarter');
+select is((select settlement_status||' '||statement_minor||' '||carried_in_minor||' '||outstanding_minor from public.giveback_settlement_report('2026-04-01')),
+  'nothing_due 0 0 4500','nothing carries across a quarter; unpaid amounts stay outstanding');
+select is((select settlement_status||' '||statement_minor from public.giveback_settlement_report(date_trunc('month',now() at time zone 'America/Detroit')::date)),
+  'credit_carried_forward -1000','a later reversal is a credit in its own month; January stays closed');
+select is((select statement_minor from public.giveback_settlement_report('2026-01-01')),2500::bigint,'the January statement is unchanged by the later reversal');
 select is((select recipient_name||' / '||partner_name from public.giveback_settlement_report('2026-01-01')),
   'Royal Oak Civic Foundation / GB1 Main Street Pet Supply','the report names the Pawtner and recipient for the transfer');
 
@@ -179,12 +183,20 @@ select throws_ok($$select * from public.partner_giveback_statement('2b100000-000
 
 -- Status ladder (5A): pledged is not given.
 select is(public.partner_giveback_totals('2b100000-0000-0000-0000-000000000001'),
-  '{"currency_code":"USD","pledged_minor":4500,"confirmed_minor":0,"paid_to_giving_partner_minor":0}'::jsonb,'pledges are not counted as given');
+  '{"currency_code":"USD","pledged_minor":3500,"confirmed_minor":0,"paid_to_giving_partner_minor":0}'::jsonb,'pledges are net of reversals and not counted as given');
+-- Review fix 1: Pawtners can no longer forge pledge rows.
+select throws_ok(format($$insert into public.donation_intents(partner_organization_id,amount_minor,status,commitment_id)
+  values('2b100000-0000-0000-0000-000000000001',99999,'accrued','%s')$$,(select commitment from gb)),
+  '42501',null,'a Pawtner cannot insert pledge rows directly');
+select throws_ok(format($$select public.record_giveback_payment('2b100000-0000-0000-0000-000000000001',jsonb_build_object(
+  'donation_recipient_id','%s','statement_month','2099-01-01','amount_minor','100','paid_on','2026-02-08','evidence_reference','x'))$$,(select recipient from gb)),
+  'statement_month cannot be in the future','payments cannot be recorded for future months');
 update gb set payment=public.record_giveback_payment('2b100000-0000-0000-0000-000000000001',jsonb_build_object(
   'donation_recipient_id',(select recipient from gb),'statement_month','2026-01-01','amount_minor','2500',
   'paid_on','2026-02-08','evidence_reference','Every.org receipt GB1-QA'));
 select is((select event_type from public.partner_giveback_payment_events where payment_id=(select payment from gb)),'paid_to_giving_partner','marking as paid records Paid to Every.org');
-select is((select paid_minor from public.partner_giveback_statement('2b100000-0000-0000-0000-000000000001','2026-01-01')),2500::bigint,'the statement shows the payment');
+select is((select paid_minor||' '||outstanding_minor from public.partner_giveback_statement('2b100000-0000-0000-0000-000000000001','2026-01-01')),'2500 0','the statement shows the payment and nothing outstanding');
+select is((select outstanding_minor from public.partner_giveback_statement('2b100000-0000-0000-0000-000000000001','2026-03-01')),2000::bigint,'the quarter-end bill counts the January payment');
 select throws_ok(format($$select public.advance_giveback_payment('%s','confirmed_by_recipient','self','x')$$,(select payment from gb)),
   '42501','Platform administrator required','a Pawtner cannot confirm its own gift');
 
@@ -202,6 +214,10 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000005'
 select lives_ok(format($$select public.advance_giveback_payment('%s','confirmed_by_recipient','ROCF confirmed by letter','rocf-ref')$$,(select payment from gb)),'admin records the recipient''s confirmation');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 select is((public.partner_giveback_totals('2b100000-0000-0000-0000-000000000001')->>'confirmed_minor'),'2500','only the confirmed amount counts as given');
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000005',true);
+select throws_ok(format($$select public.advance_giveback_payment('%s','voided','undo','x')$$,(select payment from gb)),
+  'A confirmed gift is final','a confirmed gift cannot be voided');
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 
 set local role postgres;
 select throws_ok(format($$update public.partner_giveback_payments set amount_minor=1 where id='%s'$$,(select payment from gb)),
@@ -224,6 +240,22 @@ set local role anon;
 select is((select partner_name||'|'||amount_minor||'|'||monthly_cap_minor||'|'||recipient_name||'|'||giving_partner_name from public.public_offer_giveback((select offer_b from gb))),
   'GB1 Main Street Pet Supply|100|10000|Royal Oak Civic Foundation|Every.org','anyone can read the disclosure facts for an offer');
 select throws_ok($$select * from public.list_giveback_recipients()$$,'42501',null,'anonymous visitors cannot list recipients');
+
+-- Review fix 2: an offer-specific give-back and a business-wide one never stack.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+update gb set commitment=public.create_partner_giveback_commitment('2b100000-0000-0000-0000-000000000001',
+  jsonb_build_object('donation_recipient_id',(select recipient from gb),'offer_id',(select offer_a from gb),'amount_minor','700','monthly_cap_minor','7000',
+    'starts_on',(now() at time zone 'America/Detroit')::date,'ends_on',(now() at time zone 'America/Detroit')::date+30));
+select is(public.set_partner_contribution_commitment_state((select commitment from gb),'active','GB1 QA'),'active','offer-specific give-back activates beside the business-wide one');
+set local role anon;
+select is((select amount_minor from public.public_offer_giveback((select offer_a from gb))),700::bigint,'the offer-specific give-back is the one disclosed');
+set local role postgres;
+select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),now())),700::bigint,'a reward accrues only the offer-specific give-back, never both');
+select is(pg_temp.intent(pg_temp.redeem((select offer_b from gb),now())),100::bigint,'another offer accrues the business-wide give-back');
+update public.offers set status='suspended' where id=(select offer_b from gb);
+set local role anon;
+select is((select count(*) from public.public_offer_giveback((select offer_b from gb))),0::bigint,'a paused offer discloses nothing');
 
 select * from finish();
 rollback;

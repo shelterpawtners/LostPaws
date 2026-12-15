@@ -89,8 +89,11 @@ begin
     ein=nullif(btrim(p_terms->>'ein'),''),
     authorization_reference=authorized_ref,
     authorized_at=case when authorized_ref is null then null
-      else coalesce(nullif(p_terms->>'authorized_at','')::timestamptz,existing.authorized_at,now()) end,
-    authorized_by=case when authorized_ref is null then null else coalesce(existing.authorized_by,auth.uid()) end,
+      when authorized_ref is not distinct from existing.authorization_reference and p_terms->>'authorized_at' is null then existing.authorized_at
+      else coalesce(nullif(p_terms->>'authorized_at','')::timestamptz,now()) end,
+    authorized_by=case when authorized_ref is null then null
+      when authorized_ref is not distinct from existing.authorization_reference then coalesce(existing.authorized_by,auth.uid())
+      else auth.uid() end,
     ag_registration_checked_on=nullif(p_terms->>'ag_registration_checked_on','')::date,
     ag_registration_reference=nullif(btrim(p_terms->>'ag_registration_reference'),''),
     eligibility_status=v_status,
@@ -134,6 +137,15 @@ $$;
 revoke all on function public.list_giveback_recipients() from public,anon;
 grant execute on function public.list_giveback_recipients() to authenticated;
 
+-- 1b. Only the trusted accrual writes pledges. No client code inserts
+-- donation_intents; the Phase 1 own_add policy let an organization admin forge
+-- 'accrued' rows that would inflate pledges and use up a cap. Close it.
+drop policy if exists donation_intents_own_add on public.donation_intents;
+revoke insert,update,delete on public.donation_intents from anon,authenticated;
+-- One pledge per accrual event, so a real event can never back a second row.
+create unique index if not exists donation_intents_economic_event_unique
+  on public.donation_intents(economic_event_id) where economic_event_id is not null;
+
 -- 2. Give-back commitments (3A): fixed amount per redeemed reward with a cap.
 alter table public.partner_contribution_commitments
   add column if not exists monthly_cap_minor bigint
@@ -152,7 +164,9 @@ create index if not exists partner_contribution_commitments_recipient_idx
   on public.partner_contribution_commitments(donation_recipient_id);
 create index if not exists partner_contribution_commitments_offer_idx
   on public.partner_contribution_commitments(offer_id);
--- One active give-back per offer, so a Guardian never sees two pledges for one reward.
+-- One active give-back per offer and one business-wide. When both apply to a
+-- reward, the offer-specific one wins (private.giveback_commitment_for), so a
+-- reward accrues and discloses exactly one give-back.
 create unique index if not exists partner_contribution_commitments_one_active_giveback
   on public.partner_contribution_commitments(partner_organization_id,coalesce(offer_id,'00000000-0000-0000-0000-000000000000'::uuid))
   where status='active' and donation_recipient_id is not null;
@@ -224,12 +238,32 @@ $$;
 revoke all on function public.create_partner_giveback_commitment(uuid,jsonb) from public,anon;
 grant execute on function public.create_partner_giveback_commitment(uuid,jsonb) to authenticated;
 
+-- The one give-back that applies to a reward: offer-specific before business-wide,
+-- active, in date, recipient still authorized.
+create or replace function private.giveback_commitment_for(p_partner uuid,p_offer uuid,p_at timestamptz)
+returns uuid
+language sql stable security definer set search_path='' as $$
+  select c.id
+  from public.partner_contribution_commitments c
+  where c.partner_organization_id=p_partner
+    and c.donation_recipient_id is not null
+    and c.status='active' and c.is_demo=false
+    and c.starts_at<=p_at and c.ends_at>p_at
+    and (c.offer_id=p_offer or c.offer_id is null)
+    and private.giveback_recipient_is_authorized(c.donation_recipient_id)
+  order by (c.offer_id is null),c.created_at desc,c.id
+  limit 1
+$$;
+revoke all on function private.giveback_commitment_for(uuid,uuid,timestamptz) from public,anon,authenticated;
+
 -- 3. Accrual with the monthly cap. Same contract as Checkpoint 6, plus:
 --    * the commitment row is locked, so concurrent redemptions cannot overshoot;
 --    * a cap clamps the accrual to what is left this Detroit month (the last one
---      may be partial; nothing accrues once the cap is reached);
+--      may be partial; nothing accrues once the cap is reached), so a month's
+--      statement never exceeds the cap;
 --    * an offer-scoped commitment accrues only for that offer;
---    * a give-back accrues only while its recipient stays authorized.
+--    * a give-back accrues only while its recipient stays authorized, and only
+--      the one give-back chosen by private.giveback_commitment_for accrues.
 create or replace function private.accrue_partner_redemption_contributions(p_redemption_id uuid)
 returns void
 language plpgsql security definer set search_path='' as $$
@@ -266,7 +300,8 @@ begin
     order by pc.created_at,pc.id
     for update of pc
   loop
-    if c.donation_recipient_id is not null and not private.giveback_recipient_is_authorized(c.donation_recipient_id) then
+    if c.donation_recipient_id is not null
+      and c.id is distinct from private.giveback_commitment_for(r.partner_organization_id,r.offer_id,effective) then
       continue;
     end if;
 
@@ -282,10 +317,20 @@ begin
       select coalesce(sum(di.amount_minor),0) into used
       from public.donation_intents di
       join public.economic_events e on e.id=di.economic_event_id
+        and e.status='finalized' and e.event_type='donation_intent'
+        and e.source_type='partner_contribution_commitment' and e.source_id=c.id
       where di.commitment_id=c.id
-        and di.status<>'cancelled'
+        and di.partner_organization_id=c.partner_organization_id
         and e.effective_at at time zone 'America/Detroit'>=month_start
-        and e.effective_at at time zone 'America/Detroit'<month_start+interval '1 month';
+        and e.effective_at at time zone 'America/Detroit'<month_start+interval '1 month'
+        -- A reversal in the same month frees headroom; a later one is a credit in
+        -- its own month and never reopens a closed month's cap.
+        and not exists(
+          select 1 from public.economic_events rv
+          where rv.event_type='reversal' and rv.source_type='donation_intent'
+            and rv.source_id=di.id and rv.status='finalized'
+            and rv.effective_at at time zone 'America/Detroit'<month_start+interval '1 month'
+        );
       amount:=least(amount,greatest(c.monthly_cap_minor-used,0));
     end if;
 
@@ -415,11 +460,13 @@ begin
   amount:=(p_payment->>'amount_minor')::bigint;
   if amount<1 then raise exception 'Positive amount_minor is required'; end if;
   if v_month is null or extract(day from v_month)<>1 then raise exception 'statement_month must be the first day of a month'; end if;
+  if v_month>date_trunc('month',now() at time zone 'America/Detroit')::date then raise exception 'statement_month cannot be in the future'; end if;
   if paid is null or paid>(now() at time zone 'America/Detroit')::date then raise exception 'paid_on must be today or earlier'; end if;
   if ref is null then raise exception 'evidence_reference is required'; end if;
   if recipient is null or not exists(
     select 1 from public.partner_contribution_commitments c
     where c.partner_organization_id=p_organization_id and c.donation_recipient_id=recipient
+      and c.status in ('active','paused','ended')
   ) then raise exception 'No give-back to this recipient' using errcode='42501'; end if;
 
   select giving_provider_id into provider from public.donation_recipients where id=recipient;
@@ -461,6 +508,7 @@ begin
   if nullif(btrim(p_note),'') is null then raise exception 'A note is required'; end if;
   current_status:=private.giveback_payment_status(p_payment_id);
   if current_status='voided' then raise exception 'A voided payment cannot change';
+  elsif current_status='confirmed_by_recipient' then raise exception 'A confirmed gift is final';
   elsif p_event='granted' and current_status<>'paid_to_giving_partner' then raise exception 'Granted follows Paid to Every.org';
   elsif p_event='confirmed_by_recipient' and current_status<>'granted' then raise exception 'Confirmed follows Granted';
   elsif p_event not in ('granted','confirmed_by_recipient','voided') then raise exception 'Unsupported payment step';
@@ -484,7 +532,41 @@ $$;
 revoke all on function public.advance_giveback_payment(uuid,text,text,text) from public,anon;
 grant execute on function public.advance_giveback_payment(uuid,text,text,text) to authenticated;
 
--- 5. Read models. "Pledged is not given": only recipient-confirmed amounts count as given.
+
+-- 5. Read models, built on the append-only ledger: each pledge counts in the
+-- Detroit month it accrued and each reversal counts, negative, in the month it
+-- happened. Closed statements never change; a later reversal is a credit.
+-- "Pledged is not given": only recipient-confirmed payments count as given.
+create or replace function private.giveback_ledger(p_organization_id uuid)
+returns table(partner_organization_id uuid,donation_recipient_id uuid,ledger_month date,amount_minor bigint)
+language sql stable security definer set search_path='' as $$
+  select di.partner_organization_id,c.donation_recipient_id,
+    date_trunc('month',e.effective_at at time zone 'America/Detroit')::date,di.amount_minor
+  from public.donation_intents di
+  join public.partner_contribution_commitments c
+    on c.id=di.commitment_id and c.partner_organization_id=di.partner_organization_id
+  join public.economic_events e
+    on e.id=di.economic_event_id and e.status='finalized' and e.event_type='donation_intent'
+   and e.source_type='partner_contribution_commitment' and e.source_id=c.id
+  where c.donation_recipient_id is not null and di.is_demo=false
+    and (p_organization_id is null or di.partner_organization_id=p_organization_id)
+  union all
+  select di.partner_organization_id,c.donation_recipient_id,
+    date_trunc('month',rv.effective_at at time zone 'America/Detroit')::date,-di.amount_minor
+  from public.donation_intents di
+  join public.partner_contribution_commitments c
+    on c.id=di.commitment_id and c.partner_organization_id=di.partner_organization_id
+  join public.economic_events e
+    on e.id=di.economic_event_id and e.status='finalized' and e.event_type='donation_intent'
+   and e.source_type='partner_contribution_commitment' and e.source_id=c.id
+  join public.economic_events rv
+    on rv.event_type='reversal' and rv.status='finalized' and rv.source_type='donation_intent'
+   and rv.source_id=di.id and rv.reverses_event_id=e.id
+  where c.donation_recipient_id is not null and di.is_demo=false
+    and (p_organization_id is null or di.partner_organization_id=p_organization_id)
+$$;
+revoke all on function private.giveback_ledger(uuid) from public,anon,authenticated;
+
 create or replace function private.partner_giveback_totals(p_organization_id uuid)
 returns jsonb
 language plpgsql stable security definer set search_path='' as $$
@@ -493,23 +575,14 @@ begin
   if not private.can_manage_org(p_organization_id,array['owner','administrator','publisher','member']) then
     raise exception 'Not authorized' using errcode='42501';
   end if;
-  with pledged as (
-    select coalesce(sum(di.amount_minor),0)::bigint total
-    from public.donation_intents di
-    join public.partner_contribution_commitments c on c.id=di.commitment_id
-    where di.partner_organization_id=p_organization_id
-      and c.donation_recipient_id is not null
-      and di.economic_event_id is not null
-      and di.status<>'cancelled'
-      and di.is_demo=false
-  ), payments as (
+  with payments as (
     select p.amount_minor,private.giveback_payment_status(p.id) status
     from public.partner_giveback_payments p
     where p.partner_organization_id=p_organization_id and p.is_demo=false
   )
   select jsonb_build_object(
     'currency_code','USD',
-    'pledged_minor',(select total from pledged),
+    'pledged_minor',coalesce((select sum(amount_minor) from private.giveback_ledger(p_organization_id)),0)::bigint,
     'paid_to_giving_partner_minor',coalesce((select sum(amount_minor) from payments where status in ('paid_to_giving_partner','granted','confirmed_by_recipient')),0)::bigint,
     'confirmed_minor',coalesce((select sum(amount_minor) from payments where status='confirmed_by_recipient'),0)::bigint
   ) into result;
@@ -525,58 +598,69 @@ $$;
 revoke all on function public.partner_giveback_totals(uuid) from public,anon;
 grant execute on function public.partner_giveback_totals(uuid) to authenticated;
 
--- Monthly statement (2A). For each Pawtner x recipient, the statement for month M
--- is M's accruals plus whatever rolled forward earlier in the same quarter. It is
--- due by the 10th of the next month when it reaches $25 (2500 cents) or M ends a
--- quarter; otherwise it rolls forward. Derived from accruals, so a later reversal
--- shows on the next read (annual true-up handles anything already paid).
+-- Monthly statement (2A), per Pawtner x recipient, walking month by month from the
+-- first ledger month: a statement of $25 (2500 cents) or more is due by the 10th
+-- of the next month; a positive amount in a quarter-end month is due whatever its
+-- size; a smaller positive amount rolls forward; a net credit carries forward.
+-- outstanding_minor = everything that has fallen due so far minus every
+-- non-voided payment recorded for a statement month up to this one.
 create or replace function private.giveback_statement_rows(p_month date,p_organization_id uuid)
 returns table(
   partner_organization_id uuid,partner_name text,donation_recipient_id uuid,recipient_name text,
   recipient_designation text,statement_month date,accrued_minor bigint,carried_in_minor bigint,
-  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,currency_code text
+  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,outstanding_minor bigint,
+  currency_code text
 )
 language plpgsql stable security definer set search_path='' as $$
 declare
   v_month date:=date_trunc('month',p_month::timestamp)::date;
-  quarter_start date:=date_trunc('quarter',p_month::timestamp)::date;
   pair record;
-  m date;
-  accrued bigint;
+  mrow record;
   carry bigint;
   total bigint;
+  accrued bigint;
+  carried bigint;
+  due_total bigint;
+  is_due boolean;
+  quarter_end boolean;
+  paid_through bigint;
 begin
   if p_month is null then raise exception 'p_month is required'; end if;
   for pair in
-    select distinct di.partner_organization_id org_id,c.donation_recipient_id recipient_id
-    from public.donation_intents di
-    join public.partner_contribution_commitments c on c.id=di.commitment_id
-    join public.economic_events e on e.id=di.economic_event_id
-    where c.donation_recipient_id is not null
-      and di.status<>'cancelled' and di.is_demo=false
-      and (p_organization_id is null or di.partner_organization_id=p_organization_id)
-      and (e.effective_at at time zone 'America/Detroit')>=quarter_start
-      and (e.effective_at at time zone 'America/Detroit')<v_month+interval '1 month'
+    select l.partner_organization_id org_id,l.donation_recipient_id recipient_id,min(l.ledger_month) first_month
+    from private.giveback_ledger(p_organization_id) l
+    where l.ledger_month<=v_month
+    group by 1,2
     order by 1,2
   loop
-    carry:=0;
-    m:=quarter_start;
+    carry:=0; due_total:=0;
+    for mrow in
+      select g::date m,coalesce(sum(l.amount_minor),0)::bigint amount
+      from generate_series(pair.first_month::timestamp,v_month::timestamp,interval '1 month') g
+      left join private.giveback_ledger(pair.org_id) l
+        on l.donation_recipient_id=pair.recipient_id and l.ledger_month=g::date
+      group by g order by g
     loop
-      select coalesce(sum(di.amount_minor),0)::bigint into accrued
-      from public.donation_intents di
-      join public.partner_contribution_commitments c on c.id=di.commitment_id
-      join public.economic_events e on e.id=di.economic_event_id
-      where di.partner_organization_id=pair.org_id
-        and c.donation_recipient_id=pair.recipient_id
-        and di.status<>'cancelled' and di.is_demo=false
-        and (e.effective_at at time zone 'America/Detroit')>=m
-        and (e.effective_at at time zone 'America/Detroit')<m+interval '1 month';
+      accrued:=mrow.amount;
+      carried:=carry;
       total:=carry+accrued;
-      exit when m=v_month;
-      carry:=case when total>=2500 then 0 else total end;
-      m:=(m+interval '1 month')::date;
+      quarter_end:=extract(month from mrow.m)::int in (3,6,9,12);
+      is_due:=total>=2500 or (quarter_end and total>0);
+      if is_due then due_total:=due_total+total; carry:=0; else carry:=total; end if;
     end loop;
-    if total>0 then
+
+    select coalesce(sum(p.amount_minor),0)::bigint into paid_through
+    from public.partner_giveback_payments p
+    where p.partner_organization_id=pair.org_id and p.donation_recipient_id=pair.recipient_id
+      and p.statement_month<=v_month and p.is_demo=false
+      and private.giveback_payment_status(p.id)<>'voided';
+    select coalesce(sum(p.amount_minor),0)::bigint into paid_minor
+    from public.partner_giveback_payments p
+    where p.partner_organization_id=pair.org_id and p.donation_recipient_id=pair.recipient_id
+      and p.statement_month=v_month and p.is_demo=false
+      and private.giveback_payment_status(p.id)<>'voided';
+
+    if total<>0 or accrued<>0 or due_total-paid_through<>0 then
       partner_organization_id:=pair.org_id;
       donation_recipient_id:=pair.recipient_id;
       select o.public_name into partner_name from public.organizations o where o.id=pair.org_id;
@@ -584,20 +668,22 @@ begin
         from public.donation_recipients r where r.id=pair.recipient_id;
       statement_month:=v_month;
       accrued_minor:=accrued;
-      carried_in_minor:=carry;
+      carried_in_minor:=carried;
       statement_minor:=total;
-      if total>=2500 or extract(month from v_month)::int in (3,6,9,12) then
+      if is_due then
         settlement_status:='due';
         due_on:=(v_month+interval '1 month')::date+9;
-      else
+      elsif total>0 then
         settlement_status:='rolled_to_quarter_end';
-        due_on:=(quarter_start+interval '3 months')::date+9;
+        due_on:=(date_trunc('quarter',v_month::timestamp)+interval '3 months')::date+9;
+      elsif total<0 then
+        settlement_status:='credit_carried_forward';
+        due_on:=null;
+      else
+        settlement_status:='nothing_due';
+        due_on:=null;
       end if;
-      select coalesce(sum(p.amount_minor),0)::bigint into paid_minor
-      from public.partner_giveback_payments p
-      where p.partner_organization_id=pair.org_id and p.donation_recipient_id=pair.recipient_id
-        and p.statement_month=v_month and p.is_demo=false
-        and private.giveback_payment_status(p.id)<>'voided';
+      outstanding_minor:=due_total-paid_through;
       currency_code:='USD';
       return next;
     end if;
@@ -610,7 +696,8 @@ create or replace function private.giveback_settlement_report(p_month date)
 returns table(
   partner_organization_id uuid,partner_name text,donation_recipient_id uuid,recipient_name text,
   recipient_designation text,statement_month date,accrued_minor bigint,carried_in_minor bigint,
-  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,currency_code text
+  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,outstanding_minor bigint,
+  currency_code text
 )
 language plpgsql stable security definer set search_path='' as $$
 begin
@@ -623,7 +710,8 @@ create function public.giveback_settlement_report(p_month date)
 returns table(
   partner_organization_id uuid,partner_name text,donation_recipient_id uuid,recipient_name text,
   recipient_designation text,statement_month date,accrued_minor bigint,carried_in_minor bigint,
-  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,currency_code text
+  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,outstanding_minor bigint,
+  currency_code text
 )
 language sql stable security invoker set search_path='' as $$
   select * from private.giveback_settlement_report(p_month)
@@ -636,7 +724,8 @@ create or replace function private.partner_giveback_statement(p_organization_id 
 returns table(
   partner_organization_id uuid,partner_name text,donation_recipient_id uuid,recipient_name text,
   recipient_designation text,statement_month date,accrued_minor bigint,carried_in_minor bigint,
-  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,currency_code text
+  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,outstanding_minor bigint,
+  currency_code text
 )
 language plpgsql stable security definer set search_path='' as $$
 begin
@@ -651,7 +740,8 @@ create function public.partner_giveback_statement(p_organization_id uuid,p_month
 returns table(
   partner_organization_id uuid,partner_name text,donation_recipient_id uuid,recipient_name text,
   recipient_designation text,statement_month date,accrued_minor bigint,carried_in_minor bigint,
-  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,currency_code text
+  statement_minor bigint,settlement_status text,due_on date,paid_minor bigint,outstanding_minor bigint,
+  currency_code text
 )
 language sql stable security invoker set search_path='' as $$
   select * from private.partner_giveback_statement(p_organization_id,p_month)
@@ -659,9 +749,11 @@ $$;
 revoke all on function public.partner_giveback_statement(uuid,date) from public,anon;
 grant execute on function public.partner_giveback_statement(uuid,date) to authenticated;
 
--- 6. Public disclosure facts for an offer (5A). Returns a row only for an active,
--- in-date give-back whose recipient is authorized; the UI still gates on the
--- default-off givingCommitmentsEnabled flag.
+-- 6. Public disclosure facts for one live offer (5A): the single give-back that
+-- applies now, from an active business, with an authorized recipient. The UI still
+-- gates on the default-off givingCommitmentsEnabled flag. Anonymous visitors have
+-- no usage on the private schema, so this narrowly filtered read is a public
+-- SECURITY DEFINER like public_partner_directory.
 create or replace function public.public_offer_giveback(p_offer_id uuid)
 returns table(
   partner_name text,amount_minor bigint,monthly_cap_minor bigint,currency_code text,
@@ -673,20 +765,12 @@ language sql stable security definer set search_path='' as $$
     ((c.ends_at at time zone 'America/Detroit')::date-1),
     r.public_name,r.designation,p.name
   from public.offers f
-  join public.organizations o on o.id=f.organization_id
+  join public.organizations o on o.id=f.organization_id and o.status='active' and o.is_demo=false
   join public.partner_contribution_commitments c
-    on c.partner_organization_id=f.organization_id and (c.offer_id=f.id or c.offer_id is null)
+    on c.id=private.giveback_commitment_for(f.organization_id,f.id,now())
   join public.donation_recipients r on r.id=c.donation_recipient_id
   join public.giving_providers p on p.id=r.giving_provider_id
-  where f.id=p_offer_id
-    and o.is_demo=false and c.is_demo=false
-    and c.status='active'
-    and c.ends_at>now()
-    and private.giveback_recipient_is_authorized(r.id)
-  order by (c.offer_id is null),c.created_at desc,c.id
-  limit 1
+  where f.id=p_offer_id and f.status='active'
 $$;
--- Anonymous visitors have no usage on the private schema, so this read-only,
--- narrowly filtered function is a public SECURITY DEFINER like public_partner_directory.
 revoke all on function public.public_offer_giveback(uuid) from public;
 grant execute on function public.public_offer_giveback(uuid) to anon,authenticated;
