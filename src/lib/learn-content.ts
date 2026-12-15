@@ -125,7 +125,7 @@ export const learnArticles: LearnArticle[] = [
     title: "Events, markets, and festivals",
     audience: "Everyone",
     summary:
-      "Adoption events, pet-friendly gatherings, festivals, and vendor markets share one events system.",
+      "Adoption events, pet-friendly gatherings, festivals, and Pawtner markets share one events system.",
     steps: [
       {
         heading: "One events model, two audiences",

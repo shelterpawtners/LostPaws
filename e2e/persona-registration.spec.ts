@@ -81,7 +81,7 @@ test.describe("Persona registration and onboarding", () => {
     });
 
     await expect(page.getByRole("status").first()).toContainText(
-      "QA Guardian Pet’s PawsPort is started.",
+      "QA Guardian Pet’s profile is started.",
     );
     await expect(
       page.getByRole("heading", {

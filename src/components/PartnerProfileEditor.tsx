@@ -673,10 +673,7 @@ function PartnerProfileForm({
     <section className="section shell formPage partnerProfilePage">
       <PageHeader
         title="Make your business easy to understand."
-        lead="
-        Your public profile helps guardians find you. Internal contacts stay
-        private and are never shown in the directory.
-      "
+        lead="Your public profile helps shelter pet Guardians find you. Internal contacts stay private and are never shown in the directory."
       />
       {ready && (
         <p>

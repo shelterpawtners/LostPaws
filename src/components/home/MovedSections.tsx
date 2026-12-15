@@ -536,13 +536,15 @@ export function AudienceSwitcher() {
           tabIndex={0}
         >
           <figure className="hvPanelMedia">
-            <img
-              src={asset(landing.photo.src)}
-              alt={landing.photo.alt}
-              width={1600}
-              height={1067}
-              loading="lazy"
-            />
+            {landing.photo && (
+              <img
+                src={asset(landing.photo.src)}
+                alt={landing.photo.alt}
+                width={1600}
+                height={1067}
+                loading="lazy"
+              />
+            )}
             <span className="hvPanelPlate" aria-hidden="true">
               <Plate />
             </span>

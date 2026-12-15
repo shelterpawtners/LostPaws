@@ -83,7 +83,7 @@ export const participationPages = [
       "Talk with local organizations about their priorities before planning an initiative.",
       "Discuss offer participation or ways to encourage direct shelter support with ShelterPawtners.",
     ],
-    action: { label: "Contact ShelterPawtners support", to: "/support" },
+    action: { label: "Start a conversation", to: "/support?topic=sponsor" },
   },
   {
     slug: "technology-providers",
@@ -95,7 +95,7 @@ export const participationPages = [
       "Start with a concrete workflow, such as carrying an adoption record forward with permission.",
       "Discuss authorized interfaces and who controls the information before any integration work begins.",
     ],
-    action: { label: "Contact ShelterPawtners support", to: "/support" },
+    action: { label: "Start a conversation", to: "/support?topic=integration" },
   },
   {
     slug: "animal-welfare-networks",
@@ -107,7 +107,7 @@ export const participationPages = [
       "Point your members to resources that suit their own workflows.",
       "Tell us where existing processes create extra work for shelter staff or Guardians.",
     ],
-    action: { label: "Contact ShelterPawtners support", to: "/support" },
+    action: { label: "Start a conversation", to: "/support?topic=network" },
   },
   {
     slug: "volunteers-and-community",
@@ -119,7 +119,7 @@ export const participationPages = [
       "Ask a shelter or rescue directly about its current fostering, volunteering or supply needs.",
       "Share practical guidance on adoption and caring for pets.",
     ],
-    action: { label: "Explore adoption resources", to: "/learn" },
+    action: { label: "Find local events", to: "/events" },
   },
 ];
 

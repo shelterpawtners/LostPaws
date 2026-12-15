@@ -124,19 +124,25 @@ export function PersonaLanding({
               )}
             </div>
           </div>
-          <figure className="plHeroMedia">
-            <img
-              className="plPhoto"
-              src={asset(landing.photo.src)}
-              alt={landing.photo.alt}
-              width={1600}
-              height={1067}
-              fetchPriority="high"
-            />
-            <div className="plPlateStamp" aria-hidden="true">
+          {landing.photo ? (
+            <figure className="plHeroMedia">
+              <img
+                className="plPhoto"
+                src={asset(landing.photo.src)}
+                alt={landing.photo.alt}
+                width={1600}
+                height={1067}
+                fetchPriority="high"
+              />
+              <div className="plPlateStamp" aria-hidden="true">
+                <Plate className="plPlate" />
+              </div>
+            </figure>
+          ) : (
+            <div className="plHeroMedia plHeroPlate" aria-hidden="true">
               <Plate className="plPlate" />
             </div>
-          </figure>
+          )}
         </div>
       </section>
 
