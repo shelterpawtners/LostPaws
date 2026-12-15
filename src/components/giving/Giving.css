@@ -325,3 +325,8 @@
   text-align: left;
   vertical-align: top;
 }
+
+.giveBackTableWrap:focus-visible {
+  outline: 3px solid var(--color-action-pressed);
+  outline-offset: 2px;
+}

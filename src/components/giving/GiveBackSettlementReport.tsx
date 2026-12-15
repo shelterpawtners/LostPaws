@@ -74,7 +74,13 @@ export function settlementCsv(rows: SettlementRow[]) {
 export function SettlementTable({ rows }: { rows: SettlementRow[] }) {
   if (rows.length === 0) return <p>No give-back pledges for this month.</p>;
   return (
-    <div className="giveBackTableWrap">
+    <div
+      className="giveBackTableWrap"
+      // Scrolls sideways on phones, so it must be reachable by keyboard.
+      tabIndex={0}
+      role="region"
+      aria-label="Statement table"
+    >
       <table className="giveBackTable">
         <caption>Monthly give-back statement</caption>
         <thead>
