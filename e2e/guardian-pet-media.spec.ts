@@ -106,6 +106,7 @@ test("accumulates photos added one at a time on a phone viewport", async ({
   await page.getByLabel("Pet name").fill("Sequential Pup");
   await page.getByLabel("Species").selectOption("dog");
   await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("link", { name: "Go to your dashboard" }).click();
   await page.waitForURL(/\/dashboard$/, { timeout: 30_000 });
 
   await page.getByRole("link", { name: "Open Sequential Pup" }).click();

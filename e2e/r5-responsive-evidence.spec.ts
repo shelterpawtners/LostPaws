@@ -350,7 +350,7 @@ const batches = {
     {
       id: "register",
       path: "/register?type=guardian",
-      ready: (page) => heading(page, "Tell us about your pet"),
+      ready: (page) => heading(page, "Join free as a shelter pet Guardian"),
     },
     {
       id: "forgot-password",

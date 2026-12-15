@@ -535,7 +535,7 @@ const signupJourneys = [
     slug: "guardians",
     action: "Create my free Guardian account",
     type: "guardian",
-    heading: "Tell us about your pet",
+    heading: "Join free as a shelter pet Guardian",
   },
   {
     role: "Shelters and rescues",

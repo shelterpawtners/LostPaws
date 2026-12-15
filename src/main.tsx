@@ -86,6 +86,7 @@ import {
 } from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
+import { GuardianOnboarding } from "./components/GuardianOnboarding";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
@@ -277,7 +278,7 @@ const choices: { kind: Kind; title: string; copy: string }[] = [
   {
     kind: "guardian",
     title: "Pet Guardian",
-    copy: "Create a Pet PawsPort, request adoption confirmation, and find useful savings.",
+    copy: "Start your pet’s free PawsPort, ask your shelter to confirm the adoption, and use ShelterCARD offers.",
   },
   {
     kind: "shelter",
@@ -860,7 +861,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         <I />
         <h1>
           {c.kind === "guardian"
-            ? "Tell us about your pet"
+            ? "Join free as a shelter pet Guardian"
             : `Join as a ${c.title}`}
         </h1>
         <p>{c.copy}</p>
@@ -868,6 +869,12 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
           <small>
             <ShieldCheck /> Add your company name, then make your first offer.
+          </small>
+        )}
+        {c.kind === "guardian" && (
+          <small>
+            <ShieldCheck /> Free for Guardians, with no payment card. Next, add
+            your pet and ask your shelter to confirm the adoption.
           </small>
         )}
         {c.kind === "shelter" && (
@@ -1624,179 +1631,9 @@ function Onboard() {
         <ShelterOnboarding session={session} />
       </Page>
     );
-  return <StandardOnboard />;
-}
-const onboardingPhotoExtensions: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-async function saveOnboardingPetPhoto(
-  petId: string,
-  userId: string,
-  file: File,
-) {
-  if (!db) return "";
-  const extension = onboardingPhotoExtensions[file.type];
-  if (!extension || file.size > 5 * 1024 * 1024) {
-    return " Photo skipped: use a JPEG, PNG, or WebP photo up to 5 MB.";
-  }
-  const path = `${userId}/${petId}/${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await db.storage
-    .from("pet-photos")
-    .upload(path, file, { cacheControl: "3600", upsert: false });
-  if (uploadError) return ` Photo skipped: ${uploadError.message}`;
-  const { data: inserted, error: insertError } = await db
-    .from("pet_media")
-    .insert({
-      pet_id: petId,
-      created_by: userId,
-      media_type: "image",
-      media_context: "passport",
-      storage_bucket: "pet-photos",
-      storage_path: path,
-      alt_text: `${file.name} — pet photo`,
-      sort_order: 0,
-      visibility: "private",
-      provenance_code: "guardian_entered",
-      status: "active",
-    })
-    .select("id")
-    .single();
-  if (insertError || !inserted) {
-    await db.storage.from("pet-photos").remove([path]);
-    return ` Photo skipped: ${insertError?.message || "unable to save photo."}`;
-  }
-  const { error: primaryError } = await db.rpc("set_primary_pet_media", {
-    p_media_id: inserted.id,
-  });
-  return primaryError ? " Photo added but could not be set as primary." : "";
-}
-
-function StandardOnboard() {
-  const navigate = useNavigate();
-  const [status, setStatus] = useState(""),
-    [saving, setSaving] = useState(false);
-  const [guardianPhoto, setGuardianPhoto] = useState<File | null>(null);
-  const [guardianPhotoPreview, setGuardianPhotoPreview] = useState("");
-  const [guardianSubmissionId] = useState(() => crypto.randomUUID());
-  useEffect(() => {
-    if (!guardianPhotoPreview) return;
-    return () => URL.revokeObjectURL(guardianPhotoPreview);
-  }, [guardianPhotoPreview]);
-  function pickGuardianPhoto(file: File | null) {
-    setGuardianPhoto(file);
-    setGuardianPhotoPreview(file ? URL.createObjectURL(file) : "");
-  }
-  async function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!db) return setStatus("Development connection is unavailable.");
-    const f = new FormData(e.currentTarget);
-    if (saving) return;
-    setSaving(true);
-    setStatus("Saving…");
-    let user;
-    try {
-      const { data, error } = await db.auth.getUser();
-      if (error) throw error;
-      user = data.user;
-    } catch {
-      setSaving(false);
-      return setStatus(
-        "Unable to verify your session. Check your connection and try again.",
-      );
-    }
-    if (!user) {
-      setSaving(false);
-      return setStatus("Please sign in before saving.");
-    }
-    const { data: savedPetId, error } = await db.rpc(
-      "save_guardian_onboarding_pet",
-      {
-        p_submission_id: guardianSubmissionId,
-        p_name: String(f.get("name") || ""),
-        p_species: String(f.get("species") || ""),
-      },
-    );
-    if (error) {
-      setSaving(false);
-      return setStatus(`Unable to save your pet. ${error.message}`);
-    }
-    let photoWarning = "";
-    if (guardianPhoto && savedPetId) {
-      photoWarning = await saveOnboardingPetPhoto(
-        savedPetId,
-        user.id,
-        guardianPhoto,
-      );
-    }
-    setStatus(`Pet PawsPort started.${photoWarning}`);
-    window.setTimeout(() => navigate("/dashboard"), 700);
-  }
   return (
     <Page>
-      <section className="section shell narrow">
-        <Link to="/dashboard">← Back to your dashboard</Link>
-        <span className="eyebrow">Pet Guardian setup</span>
-        <h1>Tell us about your pet</h1>
-        <form className="detail" onSubmit={save}>
-          <div className="panel">
-            <h2>Pet basics</h2>
-            <div className="gfFields">
-              <label>
-                Pet name
-                <input name="name" required />
-              </label>
-              <label>
-                Species
-                <select name="species" required defaultValue="">
-                  <option value="">Select one</option>
-                  <option value="dog">Dog</option>
-                  <option value="cat">Cat</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
-              <label className="gfPhotoPicker">
-                {guardianPhotoPreview.startsWith("blob:") ? (
-                  <img
-                    className="gfPhotoPreview"
-                    src={guardianPhotoPreview.replace(/[^\w:/.-]/g, "")}
-                    alt=""
-                  />
-                ) : (
-                  <Camera aria-hidden="true" />
-                )}
-                <span>
-                  {guardianPhoto
-                    ? guardianPhoto.name
-                    : "Add a photo (optional)"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(event) =>
-                    pickGuardianPhoto(event.target.files?.[0] || null)
-                  }
-                />
-              </label>
-            </div>
-          </div>
-          <p className="gfHint">
-            Add the rest — breed, birthday, microchip, vet details, and adoption
-            verification — from your pet's PawsPort whenever you have a minute.
-          </p>
-          <div className="gfStickyBar">
-            <Button variant="save" type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save and continue"}
-            </Button>
-            <p role="status" aria-live="polite" aria-atomic="true">
-              {status}
-            </p>
-          </div>
-        </form>
-      </section>
+      <GuardianOnboarding session={session} />
     </Page>
   );
 }
@@ -2637,10 +2474,14 @@ function Dashboard() {
                   <div>
                     <b>
                       {kind === "guardian"
-                        ? "Browse savings"
+                        ? "Browse ShelterCARD offers"
                         : "View the marketplace"}
                     </b>
-                    <p>Explore active listings in the marketplace.</p>
+                    <p>
+                      {kind === "guardian"
+                        ? "See current offers in the Shelter Saver Marketplace."
+                        : "Explore active listings in the marketplace."}
+                    </p>
                   </div>
                   <ArrowRight />
                 </Link>
