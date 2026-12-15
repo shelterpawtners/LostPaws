@@ -75,6 +75,7 @@ async function install(
   page: Page,
   {
     refusePublish = false,
+    publicReceipt: publicReceiptResult = "visible",
     staleSave = false,
     role = "owner",
     refuseListOnce = false,
@@ -83,6 +84,7 @@ async function install(
     createDelay,
   }: {
     refusePublish?: boolean;
+    publicReceipt?: "visible" | "missing" | "superseded";
     staleSave?: boolean;
     role?: string;
     refuseListOnce?: boolean;
@@ -102,6 +104,7 @@ async function install(
   let stale = staleSave;
   const requests: string[] = [];
   const requestIds: string[] = [];
+  let publicReceiptReads = 0;
   await mockBackend(page, async (route, url, method) => {
     const resource = url.split("/").at(-1);
     const query = new URL(route.request().url()).searchParams;
@@ -269,6 +272,25 @@ async function install(
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
     const args = route.request().postDataJSON();
+    if (resource === "public_structured_offers") {
+      publicReceiptReads++;
+      expect(args).toEqual({ p_organization_id: org.id, p_market_side: null });
+      expect(query.get("offer_id")).toBe(`eq.${offerId}`);
+      expect(query.get("offer_version_id")).toBe(`eq.${versionId}`);
+      await json(
+        route,
+        publicReceiptResult === "missing"
+          ? []
+          : [
+              {
+                offer_id: offerId,
+                offer_version_id:
+                  publicReceiptResult === "superseded" ? org.id : versionId,
+              },
+            ],
+      );
+      return true;
+    }
     requests.push(resource ?? "");
     switch (resource) {
       case "create_structured_offer": {
@@ -441,6 +463,7 @@ async function install(
   return {
     requests,
     requestIds,
+    publicReceiptReads: () => publicReceiptReads,
     draft: () => draft,
     allowList: () => {
       refuseList = false;
@@ -652,9 +675,15 @@ test("previews and schedules a group offer using separate eligibility tiers", as
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
   await publish.click();
+  const receipt = page.getByRole("region", { name: "Offer scheduled" });
+  await expect(receipt.getByText(/^Starts/)).toContainText("2099");
   await expect(
-    page.getByRole("heading", { name: "Offer scheduled" }),
+    receipt.getByRole("button", { name: "Manage offers" }),
   ).toBeVisible();
+  await expect(
+    receipt.getByRole("link", { name: "View public reward" }),
+  ).toHaveCount(0);
+  expect(fixture.publicReceiptReads()).toBe(0);
   expect(fixture.draft().benefits).toEqual({
     standard: { kind: "percent_off", percent_bps: 1025 },
     certified: { kind: "percent_off", percent_bps: 2050 },
@@ -889,6 +918,40 @@ for (const width of [390, 768, 1280]) {
     await expect(
       page.getByRole("heading", { name: "Offer published" }),
     ).toBeFocused();
+    const receipt = page.getByRole("region", { name: "Offer published" });
+    await expect(
+      receipt.getByRole("link", { name: "View public reward" }),
+    ).toHaveAttribute("href", `/offers/structured/${offerId}`);
+    await expect(
+      receipt.getByRole("button", { name: "Manage offers" }),
+    ).toBeVisible();
+  });
+}
+
+for (const publicReceipt of ["missing", "superseded"] as const) {
+  test(`returns to management when the public reward is ${publicReceipt}`, async ({
+    page,
+  }) => {
+    await install(page, { publicReceipt });
+    await percentOfferToReview(page);
+    await page
+      .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+      .check();
+    const publicRead = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith(
+        "/rpc/public_structured_offers",
+      ),
+    );
+    await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+    await (await publicRead).finished();
+    const receipt = page.getByRole("region", { name: "Offer published" });
+    await expect(
+      receipt.getByRole("link", { name: "View public reward" }),
+    ).toHaveCount(0);
+    await receipt.getByRole("button", { name: "Manage offers" }).click();
+    await expect(
+      page.getByRole("region", { name: "Structured offers" }),
+    ).toBeVisible();
   });
 }
 
