@@ -1274,8 +1274,9 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
   return (
     <Page>
       <section className="section shell narrow partnerOnboarding">
-        <Link to="/dashboard">← Back to your dashboard</Link>
-        <span className="eyebrow">{choice.title} setup</span>
+        <Link className="textButton" to="/dashboard">
+          Back to your dashboard
+        </Link>
         <h1>Start with your business details.</h1>
         <p className="lead">
           Just the business name to start — add the rest whenever you're ready.
@@ -1288,68 +1289,66 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
               createOrganization();
             }}
           >
-            <div className="panel">
-              <label>
-                Public business name
-                <input
-                  value={form.name}
-                  onChange={(event) => update("name", event.target.value)}
-                  required
-                  autoComplete="organization"
-                  enterKeyHint="done"
-                />
-              </label>
+            <Field label="Public business name">
+              <input
+                value={form.name}
+                onChange={(event) => update("name", event.target.value)}
+                required
+                autoComplete="organization"
+                enterKeyHint="done"
+              />
+            </Field>
+            <div className="sp-visually-hidden" aria-live="polite">
+              {visibleMatches.length > 0 &&
+                "Possible matches found. Review them before creating a new business."}
             </div>
-            <div
-              className="panel matchPanel"
-              aria-label="Possible organization matches"
-            >
-              <span className="eyebrow">Assisted matching</span>
-              <h2>Possible matches</h2>
-              <p aria-live="polite">
-                {visibleMatches.length
-                  ? "Review these before creating a new business."
-                  : "Add a name plus a website, phone, or location to check for possible matches."}
-              </p>
-              {visibleMatches.map((candidate) => (
-                <article className="candidate" key={candidate.organization_id}>
-                  <h3>{candidate.public_name}</h3>
-                  {(candidate.city || candidate.state_province) && (
-                    <p>
-                      {[candidate.city, candidate.state_province]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  )}
-                  <small>
-                    {organizationMatchSummary(candidate.match_reasons)}
-                  </small>
-                  <div className="candidateActions">
-                    <button
-                      type="button"
-                      className="btn quiet"
-                      onClick={() => request(candidate, "membership")}
-                    >
-                      Request access
-                    </button>
-                    <button
-                      type="button"
-                      className="textButton"
-                      onClick={() => request(candidate, "ownership_claim")}
-                    >
-                      Claim review
-                    </button>
-                    <button
-                      type="button"
-                      className="textButton"
-                      onClick={() => dismiss(candidate)}
-                    >
-                      Not my business
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+            {visibleMatches.length > 0 && (
+              <section
+                className="panel matchPanel"
+                aria-label="Possible organization matches"
+              >
+                <h2>Possible matches</h2>
+                <p>Review these before creating a new business.</p>
+                {visibleMatches.map((candidate) => (
+                  <article
+                    className="candidate"
+                    key={candidate.organization_id}
+                  >
+                    <h3>{candidate.public_name}</h3>
+                    {(candidate.city || candidate.state_province) && (
+                      <p>
+                        {[candidate.city, candidate.state_province]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                    )}
+                    <small>
+                      {organizationMatchSummary(candidate.match_reasons)}
+                    </small>
+                    <div className="candidateActions">
+                      <Button
+                        variant="secondary"
+                        onClick={() => request(candidate, "membership")}
+                      >
+                        Request access
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => request(candidate, "ownership_claim")}
+                      >
+                        Claim review
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => dismiss(candidate)}
+                      >
+                        Not my business
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
             <details className="offerOptionalDetails">
               <summary>Add more business details now (optional)</summary>
               <div className="fields">
@@ -1590,13 +1589,13 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
               )}
             </details>
             <div className="partnerOnboardingSticky">
-              <button className="btn full" disabled={submitting}>
+              <Button type="submit" block disabled={submitting}>
                 {submitting
                   ? "Creating your business…"
                   : visibleMatches.length
-                    ? "None of these — create a new business"
+                    ? "Create a separate business"
                     : "Create my business"}
-              </button>
+              </Button>
               <p role="status" aria-live="polite" aria-atomic="true">
                 {status}
               </p>
