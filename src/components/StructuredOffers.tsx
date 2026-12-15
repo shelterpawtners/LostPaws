@@ -127,6 +127,7 @@ export function StructuredOffers({ userId }: { userId: string }) {
           <BusinessOffers
             key={org.id}
             organizationId={org.id}
+            businessName={org.public_name}
             canWrite={canWrite}
             onEditorChange={setEditorOpen}
           />
@@ -146,10 +147,12 @@ type EditorSelection =
 
 function BusinessOffers({
   organizationId,
+  businessName,
   canWrite,
   onEditorChange,
 }: {
   organizationId: string;
+  businessName: string;
   canWrite: boolean;
   onEditorChange: (open: boolean) => void;
 }) {
@@ -394,6 +397,7 @@ function BusinessOffers({
         <StructuredOfferForm
           key={openAttempt}
           organizationId={organizationId}
+          businessName={businessName}
           catalog={workspace.catalog}
           sides={activeSides}
           initial={selection.kind === "edit" ? existing : undefined}

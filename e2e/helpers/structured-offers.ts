@@ -1,22 +1,88 @@
 import { expect, type Page } from "@playwright/test";
 import type { MarketSide } from "../../src/lib/business-catalog";
 
+export const offerSideLabels: Record<MarketSide, string> = {
+  pets: "Pet care and products",
+  people: "Something for the person",
+};
+
+/** Continue, or Confirm and continue on step 4 of the Reward builder. */
+export function continueOffer(page: Page) {
+  return page
+    .getByRole("button", { name: /^(Continue|Confirm and continue)$/ })
+    .click();
+}
+
+export async function offerStep(page: Page) {
+  const text = await page.getByText(/^Step \d of 6/).textContent();
+  return Number(/Step (\d)/.exec(text ?? "")?.[1] ?? 0);
+}
+
+/** Continue (saving each step) until the builder shows step `number`. */
+export async function goToOfferStep(page: Page, number: number) {
+  for (let step = await offerStep(page); step < number;) {
+    await continueOffer(page);
+    await expect.poll(() => offerStep(page)).toBeGreaterThan(step);
+    step = await offerStep(page);
+  }
+  expect(await offerStep(page)).toBe(number);
+}
+
+/** Back, without saving, until the builder shows step `number`. */
+export async function backToOfferStep(page: Page, number: number) {
+  for (let step = await offerStep(page); step > number;) {
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect.poll(() => offerStep(page)).toBeLessThan(step);
+    step = await offerStep(page);
+  }
+}
+
+/**
+ * Walks Reward builder steps 1 to 4 for a whole-catalog percent reward and
+ * stops on step 4 with the terms filled. Each Continue saves the draft.
+ * `onWhen` runs on step 3 before its Continue (events, links, dates).
+ */
 export async function fillStructuredOffer(
   page: Page,
-  { side, title, terms }: { side: MarketSide; title: string; terms: string },
+  {
+    side,
+    title,
+    terms,
+    start,
+    onWhen,
+  }: {
+    side: MarketSide;
+    title: string;
+    terms: string;
+    start?: string;
+    onWhen?: (page: Page) => Promise<void>;
+  },
 ) {
   await page.getByRole("button", { name: "Create structured offer" }).click();
-  await page.getByRole("combobox", { name: "Market side" }).selectOption(side);
-  await page.getByLabel("Offer scope").selectOption("all");
-  await page.getByRole("radio", { name: "No expiration" }).check();
-  await page.getByLabel("Reward form").selectOption("greater_value");
-  await page.getByLabel("Benefit type").selectOption("percent_off");
-  await page.getByLabel("Standard discount (%)").fill("10");
-  await page.getByLabel("Certified discount (%)").fill("20");
+  await page.getByRole("radio", { name: offerSideLabels[side] }).check();
+  await page.getByRole("radio", { name: "Everything I sell" }).check();
+  await goToOfferStep(page, 2);
+  await page.getByRole("radio", { name: "% off" }).check();
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("20");
+  await page.getByLabel("Everyone else discount (%)").fill("10");
   await page.getByLabel("Offer title").fill(title);
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A test-only business offer.");
+  await goToOfferStep(page, 3);
+  if (start) {
+    await page
+      .getByRole("group", { name: "When does it start?" })
+      .getByRole("radio", { name: "On a date" })
+      .check();
+    await page.getByLabel("Start date and time").fill(start);
+  }
+  await page
+    .getByRole("group", { name: "When does it end?" })
+    .getByRole("radio", { name: "No expiration" })
+    .check();
+  if (onWhen) await onWhen(page);
+  await goToOfferStep(page, 4);
   await page.getByRole("textbox", { name: "Merchant terms" }).fill(terms);
   if (side === "pets") {
     await page
@@ -25,21 +91,19 @@ export async function fillStructuredOffer(
   }
 }
 
+/** Saves the remaining steps and opens Review with the server preview. */
 export async function saveStructuredOffer(page: Page) {
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await goToOfferStep(page, 6);
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview).toBeVisible();
   return preview;
 }
 
 export async function publishStructuredOffer(page: Page, scheduled = false) {
-  const preview = page.getByRole("region", { name: "Offer preview" });
-  await preview
+  await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await preview
-    .getByRole("button", { name: /Publish (offer|changes)/ })
-    .click();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
   await expect(
     page.getByRole("heading", {
       name: scheduled ? "Offer scheduled" : "Offer published",

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 import {
   fillStructuredOffer,
+  goToOfferStep,
   managedOfferRow,
   publicOfferCard,
   publishStructuredOffer,
@@ -119,15 +120,19 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
 
     const row = managedOfferRow(page, offerTitle);
     await row.getByRole("button", { name: "Edit offer" }).click();
-    const side = page.getByRole("region", { name: "Market side and catalog" });
-    await expect(side).toContainText("Market side People");
+    const side = page.locator('[data-form-step="who"]');
+    await expect(side).toContainText(
+      "This reward is for Something for the person",
+    );
     await expect(
-      side.getByRole("combobox", { name: "Market side", exact: true }),
+      side.getByRole("radio", { name: "Something for the person" }),
     ).toHaveCount(0);
+    await goToOfferStep(page, 3);
     const event = page.getByLabel("Event (optional)");
     await event.selectOption({ label: eventTitle });
     const eventId = await event.inputValue();
     expect(eventId).toBeTruthy();
+    await goToOfferStep(page, 4);
     await page
       .getByRole("textbox", { name: "Merchant terms" })
       .fill("Revised terms for the event.");
@@ -140,7 +145,9 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
 
     await page.goto("/partner/offers");
     await row.getByRole("button", { name: "Edit draft " + offerTitle }).click();
-    await expect(side).toContainText("Market side People");
+    await expect(side).toContainText(
+      "This reward is for Something for the person",
+    );
     await expect(event).toHaveValue(eventId);
     await expect(
       page.getByRole("textbox", { name: "Merchant terms" }),

@@ -38,7 +38,10 @@ async function createPartnerOffer(page: Page, title: string) {
     title,
     terms: `Issue 5 terms ${runSuffix}`,
   });
-  await page.getByLabel("Claims per Guardian (optional)").fill("1");
+  // Once per Guardian is the default claim limit (owner decision, #581).
+  await expect(
+    page.getByRole("radio", { name: "Yes, once per Guardian" }),
+  ).toBeChecked();
   await saveStructuredOffer(page);
   await publishStructuredOffer(page);
   await page.getByRole("button", { name: "Back to structured offers" }).click();

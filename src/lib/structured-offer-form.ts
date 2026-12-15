@@ -2,6 +2,8 @@ import {
   applicabilityNames,
   localOfferDate,
   toHundredths,
+  type DraftPreview,
+  type PublicBenefit,
   type RewardForm,
   type StructuredBenefit,
   type StructuredDraft,
@@ -277,4 +279,250 @@ export function benefitInputValue(
   if (benefit.kind === "percent_off") return String(benefit.percent_bps / 100);
   if (benefit.kind === "amount_off") return String(benefit.amount_minor / 100);
   return String(benefit.reward_quantity);
+}
+
+/* ------------------------------------------------------------------------
+ * Reward builder (#581): six steps over the same draft, RPCs and checks.
+ * ---------------------------------------------------------------------- */
+
+export const builderSteps = [
+  { id: "who", label: "Who it’s for" },
+  { id: "reward", label: "The reward" },
+  { id: "when", label: "When and where" },
+  { id: "use", label: "How to use it" },
+  { id: "give", label: "Give back" },
+  { id: "review", label: "Review and publish" },
+] as const;
+export type BuilderStep = (typeof builderSteps)[number]["id"];
+
+/** The reward shape a Partner picks first; each maps to one benefit kind. */
+export const rewardShapes: Record<OfferKind, { label: string; hint: string }> =
+  {
+    percent_off: { label: "% off", hint: "A percentage off the price" },
+    amount_off: { label: "$ off", hint: "A dollar amount off the price" },
+    free_item: { label: "A free item", hint: "Something given at no cost" },
+    buy_x_get_y: {
+      label: "Bundle deal",
+      hint: "Buy a number, get a reward",
+    },
+  };
+export const rewardShapeOrder: readonly OfferKind[] = [
+  "percent_off",
+  "amount_off",
+  "free_item",
+  "buy_x_get_y",
+];
+
+/** Percent and amount rewards always give everyone else a smaller value. */
+export function fixedRewardForm(kind: OfferKind | ""): RewardForm | "" {
+  return kind === "percent_off" || kind === "amount_off" ? "greater_value" : "";
+}
+
+export type ClaimLimitChoice = "once" | "pet" | "unlimited" | "custom";
+/** Owner decision 2026-12-15 (#581): once per Guardian unless changed. */
+export const defaultClaimLimitChoice: ClaimLimitChoice = "once";
+
+export function claimLimitChoice(
+  draft: StructuredDraft | undefined,
+): ClaimLimitChoice {
+  if (!draft) return defaultClaimLimitChoice;
+  const guardian = draft.per_guardian_limit ?? null;
+  const pet = draft.per_pet_limit ?? null;
+  const total = draft.availability_limit ?? null;
+  if (guardian === null && pet === null && total === null) return "unlimited";
+  if (guardian === 1 && pet === null && total === null) return "once";
+  if (guardian === null && pet === 1 && total === null) return "pet";
+  return "custom";
+}
+
+/** The hidden limit values a preset choice saves. Custom uses its own inputs. */
+export function presetClaimLimits(
+  choice: Exclude<ClaimLimitChoice, "custom">,
+): Partial<Record<"per_guardian_limit" | "per_pet_limit", string>> {
+  if (choice === "once") return { per_guardian_limit: "1" };
+  if (choice === "pet") return { per_pet_limit: "1" };
+  return {};
+}
+
+type StepInput = Omit<DraftInput, "side" | "partial"> & {
+  side: MarketSide | "";
+};
+
+/** The first problem that should stop Continue on a step, or undefined. */
+export function stepProblem(
+  step: BuilderStep,
+  { form, side, scopeKind, rewardForm, benefitKind, initial }: StepInput,
+): string | undefined {
+  try {
+    if (step === "who") {
+      if (!side) return "Choose what this reward is for.";
+      formScope(scopeKind, form);
+      return;
+    }
+    if (step === "reward") {
+      if (!benefitKind) return "Choose what people get.";
+      if (!rewardForm) return "Choose what everyone else gets.";
+      formBenefits(form, rewardForm, benefitKind);
+      if (!text(form, "title")) return "Enter an offer title.";
+      if (!text(form, "summary")) return "Enter an offer summary.";
+      return;
+    }
+    if (step === "when") {
+      const startChoice = text(form, "startChoice");
+      if (startChoice === "date" && !text(form, "start"))
+        return "Enter the start date and time, or choose When I publish.";
+      const endChoice = text(form, "endChoice");
+      if (!endChoice) return "Choose an end date or No expiration.";
+      if (endChoice === "date" && !text(form, "end"))
+        return "Enter the end date and time, or choose No expiration.";
+      const start = formDate(text(form, "start"), initial?.starts_at);
+      const end =
+        endChoice === "date"
+          ? formDate(text(form, "end"), initial?.ends_at)
+          : null;
+      if (start && end && Date.parse(end) <= Date.parse(start))
+        return "The end date must be after the start date.";
+      const url = text(form, "destination");
+      if (url && !/^https:\/\/[^\s]+$/i.test(url))
+        return "Enter a destination link beginning with https://.";
+      if (!Object.hasOwn(applicabilityNames, text(form, "applicability")))
+        return "Choose where the offer applies.";
+      return;
+    }
+    if (step === "use") {
+      if (side === "pets" && !text(form, "redemption"))
+        return "Explain how shelter pet Guardians use this reward.";
+      if (!text(form, "terms")) return "Enter the merchant terms.";
+      readClaimLimits(form);
+      return;
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : "Check this step.";
+  }
+}
+
+function money(minor: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: defaultCurrency,
+  }).format(minor / 100);
+}
+
+/**
+ * A worked example that turns the two values into what each person pays.
+ * Returns undefined until both values are valid and the Guardian's is bigger.
+ */
+export function workedExample(
+  kind: OfferKind | "",
+  standardText: string,
+  certifiedText: string,
+) {
+  if (kind !== "percent_off" && kind !== "amount_off") return;
+  const standard = toHundredths(standardText);
+  const certified = toHundredths(certifiedText);
+  if (!standard || !certified || certified <= standard) return;
+  if (kind === "percent_off" && certified > 10_000) return;
+  // A $60 example, or a larger round price when the discount is bigger.
+  const price =
+    kind === "amount_off" && certified >= 6_000
+      ? Math.ceil((certified * 2) / 1_000) * 1_000
+      : 6_000;
+  const pays = (value: number) =>
+    kind === "percent_off"
+      ? price - Math.round((price * value) / 10_000)
+      : price - value;
+  return `For example, on a ${money(price)} purchase a shelter pet Guardian pays ${money(pays(certified))} and everyone else pays ${money(pays(standard))}.`;
+}
+
+function publicBenefit(
+  benefit: StructuredBenefit | null | undefined,
+  itemNames: Map<string, string>,
+): PublicBenefit | null {
+  if (!benefit) return null;
+  return {
+    kind: benefit.kind,
+    percent_bps: "percent_bps" in benefit ? benefit.percent_bps : null,
+    amount_minor: "amount_minor" in benefit ? benefit.amount_minor : null,
+    currency_code: "currency_code" in benefit ? benefit.currency_code : null,
+    buy_quantity: "buy_quantity" in benefit ? benefit.buy_quantity : null,
+    reward_quantity:
+      "reward_quantity" in benefit ? benefit.reward_quantity : null,
+    get_discount_bps:
+      "get_discount_bps" in benefit ? benefit.get_discount_bps : null,
+    free_item_label:
+      "free_item_id" in benefit && benefit.free_item_id
+        ? (itemNames.get(benefit.free_item_id) ?? null)
+        : "free_item_label" in benefit
+          ? (benefit.free_item_label ?? null)
+          : null,
+  };
+}
+
+/**
+ * The live card shown beside the builder while a Partner works. It is built
+ * in the browser from the same partial draft the next Continue would save;
+ * the Review step always shows the server's own preview instead.
+ */
+export function livePreview({
+  input,
+  organizationId,
+  businessName,
+  versionId,
+  versionNumber,
+  items,
+  groupName,
+  eventTitle,
+}: {
+  input: Omit<DraftInput, "partial">;
+  organizationId: string;
+  businessName: string;
+  versionId?: string;
+  versionNumber: number;
+  items: { id: string; display_name: string }[];
+  groupName?: string;
+  eventTitle?: string;
+}): DraftPreview | undefined {
+  const result = makeStructuredDraft({ ...input, partial: true });
+  if ("error" in result) return;
+  const { draft } = result;
+  const names = new Map(items.map((item) => [item.id, item.display_name]));
+  const scope = draft.scope;
+  return {
+    ready: false,
+    issues: [],
+    offer: {
+      offer_id: "",
+      offer_version_id: versionId ?? "",
+      version_number: versionNumber,
+      organization_id: organizationId,
+      business_name: businessName,
+      market_side: input.side,
+      title: draft.title || "Untitled offer",
+      summary: draft.summary || null,
+      details: draft.details ?? null,
+      terms: draft.terms || null,
+      redemption_instructions: draft.redemption_instructions ?? null,
+      disclosure: draft.disclosure ?? null,
+      destination_url: draft.destination_url ?? null,
+      event_title: draft.event_id ? (eventTitle ?? null) : null,
+      image_path: null,
+      applicability: draft.applicability ? [draft.applicability] : [],
+      starts_at: draft.starts_at ?? null,
+      ends_at: draft.ends_at ?? null,
+      open_ended: draft.open_ended,
+      published_at: null,
+      scope_kind: scope?.kind ?? null,
+      scope_group_name: scope?.kind === "group" ? (groupName ?? null) : null,
+      scope_item_names:
+        scope?.kind === "items"
+          ? scope.item_ids.flatMap((id) => names.get(id) ?? [])
+          : [],
+      reward_form: draft.reward_form ?? null,
+      standard_benefit: publicBenefit(draft.benefits?.standard, names),
+      certified_benefit: publicBenefit(draft.benefits?.certified, names),
+      per_guardian_limit: draft.per_guardian_limit ?? null,
+      per_pet_limit: draft.per_pet_limit ?? null,
+      availability_limit: draft.availability_limit ?? null,
+    },
+  };
 }
