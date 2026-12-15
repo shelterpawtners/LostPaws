@@ -45,6 +45,8 @@ import {
   rewardShapeOrder,
   rewardShapes,
   stepProblem,
+  suggestMerchantTerms,
+  suggestOfferTitle,
   workedExample,
   type BuilderStep,
   type ClaimLimitChoice,
@@ -72,7 +74,10 @@ const scopeChoices: Record<
 > = {
   all: { label: "Everything I sell", hint: "Every item on this side" },
   items: { label: "Only some things", hint: "Pick items from your catalog" },
-  group: { label: "A catalog group", hint: "Items you grouped together" },
+  group: {
+    label: "A catalog group",
+    hint: "Choose a group you already set up",
+  },
 };
 
 const limitChoices: Record<ClaimLimitChoice, { label: string; hint?: string }> =
@@ -155,6 +160,8 @@ export function StructuredOfferForm({
   const [formValues, setFormValues] = useState<FormData>();
   const [draftStatus, setDraftStatus] = useState("");
   const editor = useRef<HTMLFormElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const termsField = useRef<HTMLTextAreaElement>(null);
   const builder = useRef<HTMLDivElement>(null);
   const formId = useId();
   const [error, setError] =
@@ -290,6 +297,23 @@ export function StructuredOfferForm({
     if (!error?.stale) setError(undefined);
     setPreview(undefined);
     setCheckedTerms(false);
+  }
+
+  function insertTitle(title: string) {
+    const field = titleField.current;
+    if (!field || field.value.trim()) return;
+    field.value = title;
+    fieldsChanged();
+    field.focus();
+  }
+
+  function insertTerms(suggestions: string[]) {
+    const field = termsField.current;
+    if (!field) return;
+    const existing = field.value.trimEnd();
+    field.value = [existing, ...suggestions].filter(Boolean).join("\n");
+    fieldsChanged();
+    field.focus();
   }
 
   function goTo(index: number) {
@@ -495,6 +519,9 @@ export function StructuredOfferForm({
   const standardText = String(formValues?.get("standardValue") ?? "");
   const certifiedText = String(formValues?.get("certifiedValue") ?? "");
   const example = workedExample(kind, standardText, certifiedText);
+  const titleSuggestion =
+    formValues && suggestOfferTitle(formValues, reward, kind, initialData);
+  const termsSuggestions = formValues ? suggestMerchantTerms(formValues) : [];
   const blocked = !!busy || !!error?.stale;
   const liveHeadline = shownLive?.offer.certified_benefit
     ? `${benefitDescription(shownLive.offer.certified_benefit)} for shelter pet Guardians`
@@ -626,7 +653,11 @@ export function StructuredOfferForm({
                       </select>
                     </Field>
                     {!groups.length && (
-                      <p>No active groups on this market side.</p>
+                      <p>
+                        No active catalog groups for this reward. Choose a
+                        different option above, or set up a group in your
+                        catalog.
+                      </p>
                     )}
                     {reconnect && (
                       <label className="structuredOfferCheck">
@@ -640,7 +671,10 @@ export function StructuredOfferForm({
                   <fieldset className="structuredOfferChoice">
                     <legend>Which items?</legend>
                     {!items.length && (
-                      <p>No active items on this market side.</p>
+                      <p>
+                        No active catalog items for this reward. Choose a
+                        different option above, or add items to your catalog.
+                      </p>
                     )}
                     {items.map((item) => (
                       <label key={item.id} className="structuredOfferCheck">
@@ -732,18 +766,36 @@ export function StructuredOfferForm({
                   A shelter pet Guardian has a verified adoption from a shelter
                   or rescue. Their reward must be bigger than everyone else’s.
                 </p>
+                <div className="rewardCopyField">
+                  <Field
+                    label="Offer title"
+                    help="Lead with the reward and name what it covers, for example “20% off grooming”."
+                  >
+                    <input
+                      ref={titleField}
+                      name="title"
+                      required
+                      maxLength={160}
+                      defaultValue={initialData?.title}
+                    />
+                  </Field>
+                  {titleSuggestion && (
+                    <div className="rewardCopySuggestion">
+                      <p>{titleSuggestion}</p>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => insertTitle(titleSuggestion)}
+                      >
+                        Use suggested title
+                      </Button>
+                    </div>
+                  )}
+                </div>
                 <Field
-                  label="Offer title"
-                  help="Guardians see this first, for example “20% off grooming”."
+                  label="Summary"
+                  help="Tell Guardians what the reward covers in one short sentence."
                 >
-                  <input
-                    name="title"
-                    required
-                    maxLength={160}
-                    defaultValue={initialData?.title}
-                  />
-                </Field>
-                <Field label="Summary">
                   <textarea
                     name="summary"
                     required
@@ -814,8 +866,8 @@ export function StructuredOfferForm({
                   </div>
                 </fieldset>
                 <p className="rewardHelp">
-                  Times use your device’s time zone. An end date tells Guardians
-                  how long they have.
+                  Check your device’s time zone before you schedule the reward.
+                  The dates and times you enter use that time zone.
                 </p>
                 <fieldset className="rewardChoices">
                   <legend>Where can people use it?</legend>
@@ -838,7 +890,7 @@ export function StructuredOfferForm({
                 </fieldset>
                 <Field
                   label="Destination link (optional)"
-                  help="Where Guardians use an online reward. Begins with https://."
+                  help="Link to the page where Guardians can use the reward. Start with https://."
                 >
                   <input
                     name="destination"
@@ -894,20 +946,6 @@ export function StructuredOfferForm({
                     defaultValue={initialData?.redemption_instructions ?? ""}
                   />
                 </Field>
-                <div>
-                  <Field label="Merchant terms">
-                    <textarea
-                      name="terms"
-                      required
-                      rows={3}
-                      defaultValue={initialData?.terms ?? ""}
-                    />
-                  </Field>
-                  <FieldHelp field="merchant terms">
-                    Explain who can use the offer and any purchase, appointment
-                    or location requirements.
-                  </FieldHelp>
-                </div>
                 <fieldset className="rewardChoices rewardLimit">
                   <legend>Each Guardian can use it once. Is that right?</legend>
                   {(["once", "pet", "unlimited", "custom"] as const)
@@ -957,6 +995,34 @@ export function StructuredOfferForm({
                     limit they were made under.
                   </p>
                 </fieldset>
+                <div className="rewardCopyField">
+                  <Field label="Merchant terms">
+                    <textarea
+                      ref={termsField}
+                      name="terms"
+                      required
+                      rows={3}
+                      defaultValue={initialData?.terms ?? ""}
+                    />
+                  </Field>
+                  <FieldHelp field="merchant terms">
+                    Include any requirements a Guardian should know before
+                    claiming, such as a minimum purchase or a required
+                    appointment.
+                  </FieldHelp>
+                  {termsSuggestions.length > 0 && (
+                    <div className="rewardCopySuggestion">
+                      <p>{termsSuggestions.join(" ")}</p>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => insertTerms(termsSuggestions)}
+                      >
+                        Add suggested terms
+                      </Button>
+                    </div>
+                  )}
+                </div>
                 <details
                   className="rewardMore"
                   open={!!(initialData?.details || initialData?.disclosure)}
@@ -1005,8 +1071,8 @@ export function StructuredOfferForm({
             {preview && (
               <>
                 <p>
-                  This is what Guardians will see. Check the value, dates, limit
-                  and terms before you publish.
+                  Check what Guardians will see, including the reward, dates and
+                  terms. Use Back to make changes before you publish.
                 </p>
                 <section
                   className="panel structuredOfferPanel"

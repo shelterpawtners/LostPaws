@@ -260,7 +260,7 @@
   }
 }
 
-/* #581 Reward builder: six steps, one primary action each. Phones get the
+/* issue 581 Reward builder: six steps, one primary action each. Phones get the
    live card as a bar above the actions; from 768 px it is a right rail, and
    from 1024 px the step list becomes a left column. */
 .rewardBuilder,
@@ -414,6 +414,22 @@
 
 .rewardHelp {
   max-inline-size: 65ch;
+  color: var(--color-ink-muted);
+}
+
+.rewardCopyField,
+.rewardCopySuggestion {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.rewardCopySuggestion {
+  justify-items: start;
+}
+
+.rewardCopySuggestion p {
+  margin: 0;
   color: var(--color-ink-muted);
 }
 

@@ -282,7 +282,7 @@ export function benefitInputValue(
 }
 
 /* ------------------------------------------------------------------------
- * Reward builder (#581): six steps over the same draft, RPCs and checks.
+ * Reward builder (issue 581): six steps over the same draft, RPCs and checks.
  * ---------------------------------------------------------------------- */
 
 export const builderSteps = [
@@ -319,7 +319,7 @@ export function fixedRewardForm(kind: OfferKind | ""): RewardForm | "" {
 }
 
 export type ClaimLimitChoice = "once" | "pet" | "unlimited" | "custom";
-/** Owner decision 2026-12-15 (#581): once per Guardian unless changed. */
+/** Owner decision 2026-12-15 (issue 581): once per Guardian unless changed. */
 export const defaultClaimLimitChoice: ClaimLimitChoice = "once";
 
 export function claimLimitChoice(
@@ -406,6 +406,67 @@ function money(minor: number) {
     style: "currency",
     currency: defaultCurrency,
   }).format(minor / 100);
+}
+
+export function suggestOfferTitle(
+  form: FormData,
+  rewardForm: RewardForm | "",
+  kind: OfferKind | "",
+  initial?: StructuredDraft,
+) {
+  if (!rewardForm || !kind || text(form, "title")) return;
+  const previous = initial?.benefits?.certified;
+  if (
+    kind === "amount_off" &&
+    previous?.kind === "amount_off" &&
+    previous.currency_code !== defaultCurrency
+  ) {
+    return;
+  }
+  let certified: StructuredBenefit | null;
+  try {
+    ({ certified } = formBenefits(form, rewardForm, kind));
+  } catch {
+    return;
+  }
+  if (!certified) return;
+  switch (certified.kind) {
+    case "percent_off":
+      return `${certified.percent_bps / 100}% off for shelter pet Guardians`;
+    case "amount_off":
+      return `${money(certified.amount_minor)} off for shelter pet Guardians`;
+    case "free_item":
+      return "A free item for shelter pet Guardians";
+    case "buy_x_get_y":
+      return "Bundle reward for shelter pet Guardians";
+  }
+}
+
+export function suggestMerchantTerms(form: FormData): string[] {
+  let limits: ReturnType<typeof readClaimLimits>;
+  try {
+    limits = readClaimLimits(form);
+  } catch {
+    return [];
+  }
+  const terms = text(form, "terms");
+  const suggestions: string[] = [];
+  for (const [count, scope] of [
+    [limits.per_guardian_limit, "per Guardian"],
+    [limits.per_pet_limit, "per pet"],
+    [limits.availability_limit, "in total"],
+  ] as const) {
+    if (count === 1) suggestions.push(`Limit of 1 claim ${scope}.`);
+    if (count && count > 1)
+      suggestions.push(
+        `Limit of ${count.toLocaleString("en-US")} claims ${scope}.`,
+      );
+  }
+  const applicability = text(form, "applicability");
+  if (applicability === "online") suggestions.push("Valid online.");
+  if (applicability === "all_organization_locations")
+    suggestions.push("Valid at all business locations.");
+  return suggestions.filter((suggestion) => !terms.includes(suggestion));
 }
 
 /**
