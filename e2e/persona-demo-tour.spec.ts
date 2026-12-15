@@ -67,6 +67,8 @@ async function capture(page: Page, persona: PersonaDemo, step: string) {
       shots.push(file);
     }
   }
+  // Lazy routes render after network idle on slow runners; wait for a heading.
+  await expect(page.locator("h1").first()).toBeVisible({ timeout: 15_000 });
   const h1 = await page.locator("h1").allInnerTexts();
   expect.soft(h1, `${step}: exactly one h1`).toHaveLength(1);
   expect(h1.join(" "), `${step}: reached the not-found page`).not.toContain(
