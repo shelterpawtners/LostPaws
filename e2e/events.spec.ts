@@ -1,4 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import {
+  blockEverythingElse,
+  blocked,
+  json,
+  mockBackend,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
 
 /**
  * Events had schema, RLS, and pgTAP coverage but no interface, so the feature
@@ -245,3 +253,101 @@ test.describe("Events", () => {
     expect(error!.message).toMatch(/not authorized/i);
   });
 });
+
+for (const width of [390, 768, 1280]) {
+  test(`Pawtners and attendance on event details at ${width}px`, async ({
+    page,
+  }, info) => {
+    const intercepted = Boolean(info.config.metadata.interceptedBackend);
+    const eventId = "40000000-0000-0000-0000-0000000000f2";
+    await page.setViewportSize({ width, height: 900 });
+
+    if (intercepted) {
+      resetBlocked();
+      await blockEverythingElse(page);
+      await mockBackend(
+        page,
+        async (route, path, method) => {
+          if (method === "GET" && path === "/rest/v1/events") {
+            await json(route, {
+              id: eventId,
+              title: "Demo Makers Market",
+              audience: "human",
+              category: "Vendor Market",
+              summary: "An event for local makers.",
+            });
+            return true;
+          }
+          if (method === "POST" && path.endsWith("/event_attendance_count")) {
+            await json(route, 0);
+            return true;
+          }
+          if (
+            method === "POST" &&
+            path.endsWith("/event_participant_organizations")
+          ) {
+            await json(route, [
+              {
+                organization_id: "20000000-0000-0000-0000-000000000003",
+                public_name: "Demo Makers",
+                role: "vending",
+              },
+            ]);
+            return true;
+          }
+          if (method === "POST" && path.endsWith("/public_structured_offers")) {
+            await json(route, []);
+            return true;
+          }
+          return false;
+        },
+        { mockPasswordSignIn: true },
+      );
+    }
+
+    await page.goto(`/events/${eventId}`);
+    const details = page.locator(".evPage");
+    await expect(details.getByRole("heading", { level: 1 })).toHaveText(
+      "Demo Makers Market",
+    );
+    if (intercepted) {
+      await expect(
+        details.getByText("Pawtner Market", { exact: true }),
+      ).toBeVisible();
+    }
+    const pawtners = details.getByRole("region", {
+      name: "Pawtners at this event",
+    });
+    await expect(pawtners).toHaveAttribute(
+      "aria-labelledby",
+      "event-pawtners-heading",
+    );
+    await expect(pawtners.getByRole("link")).toBeVisible();
+    await expect(pawtners.getByText("Selling", { exact: true })).toBeVisible();
+    await expect(details).not.toContainText(/\bvendor(s)?\b/i);
+
+    const attendance = details.getByRole("link", {
+      name: "Sign in to mark attendance",
+    });
+    await expect(details.locator(".sp-btn--primary")).toHaveCount(1);
+    await expect(attendance).toHaveClass(/\bsp-btn--primary\b/);
+    expect(
+      await details.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+    const audit = await new AxeBuilder({ page })
+      .include(".evPage")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(audit.violations).toEqual([]);
+    await details.screenshot({
+      path: info.outputPath(`event-detail-${width}.png`),
+    });
+    await attendance.focus();
+    await expect(attendance).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/login$/);
+    if (intercepted) expect(blocked).toEqual([]);
+  });
+}
