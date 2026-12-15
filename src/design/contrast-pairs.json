@@ -1,5 +1,5 @@
 {
-  "$comment": "Readable Text Rule (DESIGN.md). Every text-on-background pair the design system uses. Values are --color-* token names from tokens.css. min: 7 on navy and on coloured fills or tints; 4.5 elsewhere. Add a pair in the same PR as a new pairing.",
+  "$comment": "Readable Text Rule (DESIGN.md). Every text-on-background pair the design system uses. Values are --color-* token names from tokens.css or named colors from the legacy root. min: 7 on navy and on coloured fills or tints; 4.5 elsewhere. Add a pair in the same PR as a new pairing.",
   "pairs": [
     {
       "use": "Body text",
@@ -200,10 +200,22 @@
       "min": 7
     },
     {
-      "use": "Certified PawsPort cover",
+      "use": "Certified PawsPort cover and selected shelter onboarding option",
       "fg": "ink",
       "bg": "action-bg",
       "min": 7
+    },
+    {
+      "use": "Guardian onboarding hint and shelter search status on the page",
+      "fg": "ink-muted",
+      "bg": "legacy-page",
+      "min": 4.5
+    },
+    {
+      "use": "Pawtner onboarding match details on the match panel",
+      "fg": "legacy-muted",
+      "bg": "surface-subtle",
+      "min": 4.5
     },
     {
       "use": "PawsPort: Pet PawsPort cover lettering on cloth",
