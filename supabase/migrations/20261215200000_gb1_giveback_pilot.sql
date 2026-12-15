@@ -771,6 +771,7 @@ language sql stable security definer set search_path='' as $$
   join public.donation_recipients r on r.id=c.donation_recipient_id
   join public.giving_providers p on p.id=r.giving_provider_id
   where f.id=p_offer_id and f.status='active'
+    and (f.expires_at is null or f.expires_at>now())
 $$;
 revoke all on function public.public_offer_giveback(uuid) from public;
 grant execute on function public.public_offer_giveback(uuid) to anon,authenticated;
