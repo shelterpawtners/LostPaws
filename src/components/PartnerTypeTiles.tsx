@@ -54,27 +54,33 @@ export function PartnerTypeField({
   onChange: (next: PartnerTypeId) => void;
 }) {
   return (
-    <fieldset className="partnerTypeField">
-      <legend>What kind of Pawtner are you?</legend>
-      <div className="partnerTiles">
-        {partnerTypes.map((type) => {
-          const Icon = icons[type.id];
-          return (
-            <label className="partnerTile" key={type.id}>
-              <input
-                type="radio"
-                name="partnerType"
-                value={type.id}
-                checked={value === type.id}
-                onChange={() => onChange(type.id)}
-              />
-              <Icon aria-hidden="true" />
-              <b>{type.label}</b>
-              <span>{type.copy}</span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+    <details className="partnerTypeDisclosure">
+      <summary>
+        Pawtner type:{" "}
+        <b>{partnerTypes.find((type) => type.id === value)?.label}</b>
+      </summary>
+      <fieldset className="partnerTypeField">
+        <legend>What kind of Pawtner are you?</legend>
+        <div className="partnerTiles">
+          {partnerTypes.map((type) => {
+            const Icon = icons[type.id];
+            return (
+              <label className="partnerTile" key={type.id}>
+                <input
+                  type="radio"
+                  name="partnerType"
+                  value={type.id}
+                  checked={value === type.id}
+                  onChange={() => onChange(type.id)}
+                />
+                <Icon aria-hidden="true" />
+                <b>{type.label}</b>
+                <span>{type.copy}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    </details>
   );
 }

@@ -2451,7 +2451,9 @@ function Dashboard() {
                   <b>Not one of these?</b>
                   <p>
                     Veterinary practices, sponsors, technology providers,
-                    networks and volunteers join as Pawtners too.
+                    networks and volunteers join as Pawtners too. See{" "}
+                    <Link to="/participate">ways to participate</Link> or{" "}
+                    <Link to="/support">start a conversation with us</Link>.
                   </p>
                   <button
                     type="button"

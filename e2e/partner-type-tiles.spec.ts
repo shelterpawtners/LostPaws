@@ -53,6 +53,7 @@ for (const width of [390, 1280]) {
     });
 
     await page.goto("/onboarding/petbiz");
+    await page.getByText("Pawtner type:").click();
     const types = page.getByRole("group", {
       name: "What kind of Pawtner are you?",
     });

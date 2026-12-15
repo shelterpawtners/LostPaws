@@ -145,7 +145,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
     const choice = page.getByRole("group", {
       name: "Choose a role to get started",
     });
-    await expect(choice.getByRole("button")).toHaveCount(4);
+    await expect(choice.getByRole("button")).toHaveCount(5);
     await expect(
       choice.getByRole("button", { name: /Pet Guardian/ }),
     ).toBeVisible();

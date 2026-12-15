@@ -1,4 +1,4 @@
-// DEC-7 (#607): every Pawtner picks one type. Organization type codes are
+// DEC-7 (issue 607): every Pawtner picks one type. Organization type codes are
 // platform-owned (L3 guard), so the choice maps to the two existing onboarding
 // kinds and an existing partner category. No schema change.
 
