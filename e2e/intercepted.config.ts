@@ -36,6 +36,7 @@ export default defineConfig({
     "royal-oak-locals.spec.ts",
     "dashboard-focus-sweep.spec.ts",
     "pawsport-book.spec.ts",
+    "shelter-onboarding.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

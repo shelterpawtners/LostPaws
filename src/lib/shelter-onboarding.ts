@@ -1,0 +1,97 @@
+import type { BadgeTone } from "../design/ui/Badge";
+import type { WelfareKind } from "./directory-listings";
+import type { ShelterMatch } from "./shelter-lookup";
+
+/** What shelter sign-up offers for one listed page, by its listing status.
+ * Copy follows docs/data/SHELTER-PRELOAD-ROYAL-OAK.md: an unclaimed page is
+ * never called joined, verified or participating. */
+export type ListingState = {
+  badge: string;
+  tone: BadgeTone;
+  /** The listing can be claimed now through the existing claim flow. */
+  claimable: boolean;
+  /** One plain sentence on what the person can do next. */
+  next: string;
+};
+
+export function listingState(status: string): ListingState {
+  if (status === "unclaimed")
+    return {
+      badge: "Ready to claim",
+      tone: "info",
+      claimable: true,
+      next: "Claim it to manage this page.",
+    };
+  if (status === "claim_pending")
+    return {
+      badge: "Claim in review",
+      tone: "warning",
+      claimable: false,
+      next: "Someone has already asked to manage this page.",
+    };
+  return {
+    badge: "Managed",
+    tone: "neutral",
+    claimable: false,
+    next: "Its team manages this page. Ask them to add you.",
+  };
+}
+
+/** Lower case letters and digits only, like the Pawtner match check, so
+ * "Maple St. Animal Shelter" and "maple st animal shelter" are one name. */
+export function nameKey(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/** Listed pages whose name is the same as the one being registered. */
+export function sameNameListings(name: string, listings: ShelterMatch[]) {
+  const key = nameKey(name);
+  if (!key) return [];
+  return listings.filter((listing) => nameKey(listing.display_name) === key);
+}
+
+export type ShelterRegistration = {
+  name: string;
+  kind: WelfareKind;
+  email: string;
+  phone: string;
+  website: string;
+  instagram: string;
+};
+
+/** A typed website with a scheme, so "example.org" links correctly. */
+export function websiteUrl(value: string) {
+  const site = value.trim();
+  if (!site) return null;
+  return /^https?:\/\//i.test(site) ? site : `https://${site}`;
+}
+
+/** The organization row a self-serve shelter or rescue registration
+ * inserts. Status stays `submitted` until the platform checks it. */
+export function registrationRow(form: ShelterRegistration, userId: string) {
+  const text = (value: string) => value.trim() || null;
+  return {
+    created_by: userId,
+    organization_type: form.kind,
+    organization_type_code: form.kind,
+    public_name: form.name.trim(),
+    public_email: text(form.email),
+    public_phone: text(form.phone),
+    website_url: websiteUrl(form.website),
+    instagram_handle: text(form.instagram),
+    status: "submitted" as const,
+  };
+}
+
+/** The first problem that stops a registration, or "" when it can go. */
+export function registrationProblem(form: ShelterRegistration) {
+  if (!form.name.trim())
+    return "Enter the public name of your shelter or rescue.";
+  const email = form.email.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return "Check the contact email. It should look like name@example.org.";
+  const website = form.website.trim();
+  if (website && !/^(https?:\/\/)?[^\s/.]+\.[^\s]+$/i.test(website))
+    return "Check the website. It should look like example.org.";
+  return "";
+}

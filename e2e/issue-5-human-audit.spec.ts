@@ -334,7 +334,7 @@ test.describe
     await expect(adminQaBanner(page)).toContainText("Shelter Admin (Shelter)");
     await page.goto("/onboarding/shelter");
     await expect(
-      page.getByRole("heading", { name: "Tell us about your organization" }),
+      page.getByRole("heading", { name: "Find your shelter or rescue" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Return to Admin" }).click();
     await page.goto("/admin-qa");
