@@ -88,7 +88,7 @@ export const footerColumns: FooterColumn[] = [
     links: [
       { label: "Marketplace", to: "/marketplace" },
       { label: "Find a shelter", to: "/shelters" },
-      { label: "PawsPort", to: "/passport" },
+      { label: "ShelterCARD profile", to: "/passport" },
       { label: "Savings explorer", to: "/learn/savings-explorer" },
       {
         label: "Adoption savings calculator",
@@ -191,12 +191,12 @@ export const siteMapGroups: SiteMapGroup[] = [
   {
     id: "guardians",
     heading: "Pet guardians",
-    intro: "Savings, offers and your pet’s PawsPort after adoption.",
+    intro: "Savings, offers and your pet’s profile after adoption.",
     audience: "everyone",
     links: [
       { label: "For guardians", to: "/participate/guardians" },
       { label: "Marketplace", to: "/marketplace" },
-      { label: "PawsPort", to: "/passport" },
+      { label: "ShelterCARD profile", to: "/passport" },
       { label: "Savings explorer", to: "/learn/savings-explorer" },
       {
         label: "Adoption savings calculator",

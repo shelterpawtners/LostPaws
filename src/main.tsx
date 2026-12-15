@@ -86,6 +86,7 @@ import {
 } from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
+import { BrandTagline } from "./components/BrandTagline";
 import { GuardianOnboarding } from "./components/GuardianOnboarding";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
@@ -637,7 +638,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
       <div className="shell foot" role="navigation" aria-label="Footer">
         <div className="footBrand">
           <BrandLockup tone="dark" size={36} responsive={false} />
-          <p>Care, savings, and community supporting shelter adoption.</p>
+          <BrandTagline />
         </div>
         {footerColumns.map((column) => (
           <div key={column.heading}>
@@ -1666,17 +1667,17 @@ const publicFoundations: Record<
   }
 > = {
   passport: {
-    eyebrow: "PawsPort",
+    eyebrow: "ShelterCARD",
     title: "A private record that can grow with your pet.",
     copy: "Identity, guardianship, adoption history, and future care records stay connected without making private information public.",
     points: [
-      "Private by default. Following an organization never grants access to PawsPort information.",
+      "Private by default. Following an organization never grants access to pet profile information.",
       "A shelter confirms the adoption; until it does, the pet is shown as self-reported rather than shelter-confirmed.",
       "Verified shelter adoption is what some participating offers use to decide eligibility.",
     ],
-    learn: { label: "How the PawsPort works", to: "/learn/passport" },
+    learn: { label: "How the ShelterCARD works", to: "/learn/passport" },
     primary: {
-      label: "Start your pet's PawsPort",
+      label: "Start your pet's profile",
       to: "/register?type=guardian",
     },
   },
@@ -1756,7 +1757,7 @@ const legalPlaceholders: Record<
     needs: [
       "Account eligibility, registration accuracy, and acceptable use across Guardian, shelter, PetBiz, and RAVE Shelter roles.",
       "Marketplace terms: how offers are listed, claimed, and redeemed, and each party's responsibilities when a redemption is disputed.",
-      "PawsPort data ownership and what a Guardian controls versus what a confirming shelter can see.",
+      "Pet profile data ownership and what a Guardian controls versus what a confirming shelter can see.",
       "Giving and Hero Vendor commitments: that a commitment is a pledge, not a payment, and platform limitation of liability around third-party giving processors once one is selected.",
       "Disclaimers, limitation of liability, dispute resolution, and termination.",
       "Governing law and any required arbitration or class-action provisions.",
@@ -2399,6 +2400,13 @@ function Dashboard() {
                       ? "Platform administration"
                       : "Manage your organization"}
               </h2>
+              {kind === "guardian" && (
+                <p>
+                  Your ShelterCARD is three things in one: your card, your pet’s
+                  profile and a personalized booklet of local offers. The
+                  booklet is coming soon.
+                </p>
+              )}
               {kind === "guardian" && petsLoading && (
                 <LoadingState>Loading your pets…</LoadingState>
               )}
@@ -2429,7 +2437,7 @@ function Dashboard() {
                         )}
                       </div>
                       <span className="petTileOpen">
-                        Open PawsPort <ArrowRight aria-hidden="true" />
+                        Open pet profile <ArrowRight aria-hidden="true" />
                       </span>
                     </Link>
                   ))}
@@ -2468,8 +2476,8 @@ function Dashboard() {
                     <Link className="next primary" to="/pets/new">
                       <PawPrint />
                       <div>
-                        <b>Set up your pet</b>
-                        <p>Start a private PawsPort and adoption story.</p>
+                        <b>Set up your pet and ShelterCARD</b>
+                        <p>Start a private pet profile and adoption story.</p>
                       </div>
                       <ArrowRight />
                     </Link>
@@ -2521,7 +2529,8 @@ function Dashboard() {
                     <div>
                       <b>Add another pet</b>
                       <p>
-                        Create a separate PawsPort for another pet in your care.
+                        Create a separate pet profile for another pet in your
+                        care.
                       </p>
                     </div>
                     <ArrowRight />
@@ -3052,7 +3061,7 @@ function App() {
           [
             "/community",
             "Community",
-            "Connect without granting access to private PawsPort data.",
+            "Connect without granting access to private pet profile data.",
           ],
           [
             "/business",

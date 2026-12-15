@@ -1,5 +1,5 @@
 /**
- * PawsPort P3 (issue 558): turns the `pawsport_view` jsonb into the page model the
+ * pet profile P3 (issue 558): turns the `pawsport_view` jsonb into the page model the
  * book renders. Blank values stay undefined so every field can hide itself.
  * Contract: docs/data/PAWSPORT-P1.md (P1 and P1c).
  */
@@ -202,7 +202,7 @@ function weight(minor: unknown, unit: unknown) {
 }
 
 /**
- * The readable QR No.: SH, the pet's first two letters, then the PawsPort
+ * The readable QR No.: SH, the pet's first two letters, then the pet profile
  * number's digits (SHBI0001847). A label only: the QR itself carries the
  * hard-to-guess certificate code, so this number cannot be used to look a
  * certificate up. It follows the pet's current name.

@@ -491,7 +491,7 @@ for (const width of [390, 768, 1280]) {
     await expect(
       editor.getByRole("link", { name: "Manage market sides and catalog" }),
     ).toHaveCount(0);
-    await expect(editor.getByText("Giving and impact")).toHaveCount(0);
+    await expect(editor.getByText("Give back, coming soon")).toHaveCount(0);
     const descriptionField = editor.getByLabel("Public description");
     await expect(descriptionField).toHaveValue(description);
 
@@ -586,7 +586,7 @@ for (const width of [390, 768, 1280]) {
       await expect(
         editor.getByRole("link", { name: "Manage market sides and catalog" }),
       ).toBeVisible();
-      await expect(editor.getByText("Giving and impact")).toBeVisible();
+      await expect(editor.getByText("Give back, coming soon")).toBeVisible();
     }
     expect(blocked).toEqual([]);
   });

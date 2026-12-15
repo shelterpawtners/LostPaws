@@ -10,7 +10,7 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// PawsPort P2/P3 (#558): the book renders from pawsport_view and every offer
+// pet profile P2/P3 (#558): the book renders from pawsport_view and every offer
 // stamp opens that pet's claim. Synthetic record shaped like the P1/P1c view.
 const petId = "10000000-0000-4000-8000-000000000558";
 const photo = fileURLToPath(
@@ -264,18 +264,16 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(blocked).toEqual([]));
 
-test("PawsPort opens from the database and an offer stamp links to its claim", async ({
+test("Pet profile opens from the database and an offer stamp links to its claim", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/pets/${petId}/pawsport`);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Biscuit’s PawsPort" }),
+    page.getByRole("heading", { level: 1, name: "Biscuit’s profile" }),
   ).toBeVisible();
   await expect(
-    page.getByText(
-      "Shelter Certified PawsPort. The shelter confirmed this adoption.",
-    ),
+    page.getByText("ShelterCARD. The shelter confirmed this adoption."),
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("desktop-cover.png") });
 
@@ -340,7 +338,7 @@ test("an offer stamp opens its claim with terms and no redemption code", async (
     path: info.outputPath("phone-claim.png"),
     fullPage: true,
   });
-  await page.getByRole("link", { name: "Back to the PawsPort" }).click();
+  await page.getByRole("link", { name: "Back to the pet profile" }).click();
   await expect(page).toHaveURL(new RegExp(`/pets/${petId}/pawsport$`));
 
   await page.goto(`/pets/${petId}/offers/SPX-2222-222`);

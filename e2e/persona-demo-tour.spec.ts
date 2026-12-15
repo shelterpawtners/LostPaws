@@ -24,7 +24,7 @@ const notFoundHeading = "That trail does not lead anywhere yet.";
 
 /** Copy worth a human look: retired names or terms the persona rules avoid. */
 const wordingFlags: [string, RegExp][] = [
-  ["retired PawsPort name", /PawsPort/],
+  ["retired pet profile name", /Pet profile/],
   ["'vendor' wording", /\bvendors?\b/i],
   ["'partner' instead of Pawtner", /\bpartners?\b/i],
   ["savings claim (OD-003)", /\bsav(e|ings)\b/i],

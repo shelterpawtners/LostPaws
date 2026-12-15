@@ -1,5 +1,5 @@
 /**
- * Home page PawsPort story (issue 558, P5), ported from the approved round 4
+ * Home page pet profile story (issue 558, P5), ported from the approved round 4
  * prototype (branch prototype/pawsport-r4, reference only):
  *
  * - HomeWorkingPawsPort: the hero book (R5.6). It lands, opens and turns a
@@ -72,11 +72,11 @@ function StatusChip({ status }: { status: Status }) {
 
 const useReducedMotion = () => useMedia("(prefers-reduced-motion: reduce)");
 
-/* ============ Hero: the working Pet PawsPort, page by page ============ */
+/* ============ Hero: the working pet profile, page by page ============ */
 
 /** One caption per spread, following buildBook for a certified record. */
 const STEPS: { status: Status; text: string }[] = [
-  { status: "Today", text: "One Pet PawsPort, for your pet’s whole life." },
+  { status: "Today", text: "One ShelterCARD, for your pet’s whole life." },
   { status: "Today", text: "Who they are, then their health and vet details." },
   { status: "Today", text: "Home, contacts and the daily care they need." },
   {
@@ -170,13 +170,13 @@ export function HomeWorkingPawsPort() {
           />
         </div>
         <figcaption className="hpFigNote">
-          Example PawsPort. Names, codes and details are examples.
+          Example pet profile. Names, codes and details are examples.
         </figcaption>
       </figure>
       <div
         className="hpWorkingPanel"
         role="group"
-        aria-label="The working Pet PawsPort"
+        aria-label="The working ShelterCARD"
       >
         <p className="hpWorkingCaption" aria-live={playing ? "off" : "polite"}>
           <StatusChip status={step.status} />
@@ -219,7 +219,7 @@ export function HomeWorkingPawsPort() {
             <ChevronRight aria-hidden="true" />
           </button>
         </div>
-        <ul className="hpPageTabs" aria-label="PawsPort pages">
+        <ul className="hpPageTabs" aria-label="Profile pages">
           {tabs.map((t) => (
             <li key={t.key}>
               <button
@@ -266,7 +266,7 @@ export function HomePawsPortPair() {
       <figure className="hpPairItem">
         {cover(SAMPLE_STANDARD, standard)}
         <figcaption>
-          <strong>Pet PawsPort</strong>
+          <strong>Pet profile</strong>
           <span>For every pet</span>
         </figcaption>
         <ul className="hpPairList">
@@ -286,12 +286,12 @@ export function HomePawsPortPair() {
       <figure className="hpPairItem is-certified">
         {cover(SAMPLE_PAWSPORT, certified)}
         <figcaption>
-          <strong>Shelter Certified PawsPort</strong>
+          <strong>ShelterCARD</strong>
           <span>For adopted shelter pets</span>
         </figcaption>
         <ul className="hpPairList">
           <li>
-            <Check aria-hidden="true" /> Everything in the Pet PawsPort
+            <Check aria-hidden="true" /> Everything in the pet profile
           </li>
           <li>
             <ShieldCheck aria-hidden="true" /> The Certified Shelter Pet Stamp,
@@ -332,12 +332,12 @@ const CHAPTERS: Chapter[] = [
     key: "intake",
     status: "Planned",
     title: "A good pet waits at a local shelter.",
-    line: "The shelter starts their PawsPort on day one, so everything anyone learns about them goes home with them.",
+    line: "The shelter starts their profile on day one, so everything anyone learns about them goes home with them.",
     scene: { plate: "shelter", hue: "teal" },
     artifact: (
       <div className="hpCard">
         <p className="hpCardHead">
-          <Plus aria-hidden="true" /> PawsPort started, day 1
+          <Plus aria-hidden="true" /> Pet profile started, day 1
         </p>
         <ul className="hpChecks">
           <li>
@@ -383,7 +383,7 @@ const CHAPTERS: Chapter[] = [
     key: "home",
     status: "Today",
     title: "Home, with one record for everything.",
-    line: "Identity, health, care and contacts live in one PawsPort, private to the Guardian.",
+    line: "Identity, health, care and contacts live in one pet profile, private to the Guardian.",
     scene: { photo: IMG("guardian-hero.webp"), pos: "58% 40%" },
     artifact: (
       <div className="hpCard">
@@ -418,7 +418,7 @@ const CHAPTERS: Chapter[] = [
     key: "offers",
     status: "Today",
     title: "Local Pawtners reward the adoption.",
-    line: "Businesses make offers just for adopted shelter pets. Each one claimed is stamped into the PawsPort with the date and a unique code.",
+    line: "Businesses make offers just for adopted shelter pets. Each one claimed is stamped into the pet profile with the date and a unique code.",
     scene: { photo: IMG("petbiz-hero.webp"), pos: "58% 45%" },
     artifact: (
       <div className="hpCard">
@@ -438,7 +438,7 @@ const CHAPTERS: Chapter[] = [
           <strong>SPX-EXAMPLE</strong>
         </p>
         <p className="hpCardFine">
-          <Check aria-hidden="true" /> Stamped in Biscuit’s PawsPort
+          <Check aria-hidden="true" /> Stamped in Biscuit’s profile
         </p>
       </div>
     ),
@@ -454,7 +454,7 @@ const CHAPTERS: Chapter[] = [
     key: "events",
     status: "Planned",
     title: "Invites that bring neighbors together.",
-    line: "Accept a partner’s event invite and it is stamped into the PawsPort.",
+    line: "Accept a partner’s event invite and it is stamped into the pet profile.",
     scene: { photo: IMG("rave-hero.webp"), pos: "48% 40%" },
     artifact: (
       <div className="hpCard">
@@ -508,7 +508,7 @@ const CHAPTERS: Chapter[] = [
     key: "lost",
     status: "Planned",
     title: "If they are ever lost, they get home faster.",
-    line: "A shelter or vet scans the PawsPort code and reaches the Guardian privately.",
+    line: "A shelter or vet scans the ShelterCARD code and reaches the Guardian privately.",
     scene: { plate: "map", hue: "blue" },
     artifact: (
       <div className="hpCard is-alert">
@@ -635,7 +635,7 @@ function NetworkGraph({
         <span className="hpNetBook">
           <img src={MARK_COLOR} alt="" />
         </span>
-        <span className="hpNetLabel">PawsPort</span>
+        <span className="hpNetLabel">Pet profile</span>
       </span>
       {NODES.map((n) => (
         <span
@@ -731,7 +731,7 @@ export function HomeNetworkStory() {
     const url = window.location.origin + base;
     const data = {
       title: "ShelterPawtners",
-      text: "Adoption now has rewards. Shelter pets get a Pet PawsPort and exclusive offers from local businesses.",
+      text: "Adoption now has rewards. Shelter pets get a ShelterCARD and exclusive offers from local businesses.",
       url,
     };
     try {
@@ -751,7 +751,7 @@ export function HomeNetworkStory() {
       <div className="sp-container">
         <div className="hpNetworkHead">
           <h2 id="hp-network-title" className="hvH2">
-            How the PawsPort works: the next big thing in your local pet
+            How the ShelterCARD works: the next big thing in your local pet
             community
           </h2>
           <p className="hvLead">
@@ -766,7 +766,7 @@ export function HomeNetworkStory() {
           className={`hpStory ${moved ? "is-moved" : ""}`}
           role="region"
           aria-roledescription="carousel"
-          aria-label="A pet’s life with a PawsPort"
+          aria-label="A pet’s life with a pet profile"
           onKeyDown={onKey}
         >
           <div

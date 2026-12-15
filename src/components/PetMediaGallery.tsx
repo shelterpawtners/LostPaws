@@ -116,13 +116,13 @@ export function PetMediaGallery({
     const selected = Array.from(files);
     if (remainingPhotoSlots === 0) {
       setStatus(
-        "This PawsPort already has 5 photos. Remove one before adding another.",
+        "This pet profile already has 5 photos. Remove one before adding another.",
       );
       return;
     }
     if (selected.length > remainingPhotoSlots) {
       setStatus(
-        `You can add ${remainingPhotoSlots} more photo${remainingPhotoSlots === 1 ? "" : "s"}. A Pet PawsPort can keep up to 5 active photos. No files were uploaded.`,
+        `You can add ${remainingPhotoSlots} more photo${remainingPhotoSlots === 1 ? "" : "s"}. A pet profile can keep up to 5 active photos. No files were uploaded.`,
       );
       return;
     }
@@ -247,7 +247,7 @@ export function PetMediaGallery({
         .remove([archived.storage_path]);
       if (storageError) {
         storageWarning =
-          " The photo is off the PawsPort, but its stored file could not be cleaned up yet.";
+          " The photo is off the pet profile, but its stored file could not be cleaned up yet.";
       }
     }
     setStatus(`Photo removed.${storageWarning}`);
@@ -262,9 +262,9 @@ export function PetMediaGallery({
       <div className="petMediaHeader">
         <div>
           <span className="eyebrow">Pet photos</span>
-          <h2 id="pet-photos-heading">PawsPort gallery</h2>
+          <h2 id="pet-photos-heading">Profile gallery</h2>
           <p>
-            Keep up to 5 recognizable photos with this PawsPort. Photos are
+            Keep up to 5 recognizable photos with this pet profile. Photos are
             private by default and can later carry source information from
             approved imports.
           </p>
@@ -368,7 +368,7 @@ export function PetMediaGallery({
             <b>Add the photos people recognize fastest.</b>
             <p>
               Start with a clear face or full-body photo. You can keep up to 5
-              and choose the primary PawsPort image.
+              and choose the primary profile image.
             </p>
           </div>
         </div>

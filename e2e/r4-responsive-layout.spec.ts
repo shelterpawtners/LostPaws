@@ -268,7 +268,7 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole("heading", { name: pet.name, exact: true }),
     ).toBeVisible();
-    d8["PawsPort"] = await axeViolations(page);
+    d8["Pet profile"] = await axeViolations(page);
     await page.goto(offerPath);
     await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
     await page.getByRole("button", { name: "Get my code" }).click();

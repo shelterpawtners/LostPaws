@@ -14,9 +14,10 @@ import { HomeHeroMark } from "./HomeHeroMark";
 import "./home-value.css";
 import "./home-story.css";
 
-// PawsPort story (issue 558): its own chunk, so the entry bundle that every
+// pet profile story (issue 558): its own chunk, so the entry bundle that every
 // visitor downloads stays within budget. All three come from one module; the
 // hero copy around the book is eager, so the heading never waits on it.
+import { BrandTagline } from "./BrandTagline";
 const HomeWorkingPawsPort = lazy(() =>
   import("./pawsport/HomeStory").then((m) => ({
     default: m.HomeWorkingPawsPort,
@@ -36,10 +37,10 @@ const HomeNetworkStory = lazy(() =>
 /**
  * Public home (R5.6, issue 558): one story from top to bottom.
  *
- * 1. Hook: adoption now has rewards, beside the working Pet PawsPort.
- * 2. Local businesses become Pawtners; the PawsPort keeps track.
- * 3. Every pet can have a Pet PawsPort; shelter pets get more.
- * 4. How the PawsPort works (the network story).
+ * 1. Hook: adoption now has rewards, beside the working pet profile.
+ * 2. Local businesses become Pawtners; the pet profile keeps track.
+ * 3. Every pet can have a pet profile; shelter pets get more.
+ * 4. How the ShelterCARD works (the network story).
  * 5. Why we are doing this.
  * 6. Where you fit: Guardians and pets, then shelters, then vets,
  *    businesses and partners. Each links to its landing page first.
@@ -63,8 +64,9 @@ export function HomePage({ petPath }: { petPath: string }) {
         <div className="sp-container spHeroLayout hhHeroLayout">
           <div className="spHeroCopy hhHeroTop">
             <h1 id="u1-home-title">Adoption now has rewards.</h1>
+            <BrandTagline />
             <p className="hhHook">
-              Meet the Pet PawsPort. Once your shelter confirms the adoption, it
+              Meet the ShelterCARD. Once your shelter confirms the adoption, it
               unlocks exclusive savings for your pet, for life.
             </p>
           </div>
@@ -93,7 +95,7 @@ export function HomePage({ petPath }: { petPath: string }) {
                 </Button>
               )}
               <Button href="#how-pawsport" variant="secondary">
-                How the PawsPort works
+                How the ShelterCARD works
               </Button>
             </div>
             <p className="spHeroLaunch">
@@ -136,18 +138,18 @@ const flow: { icon: LucideIcon; title: string; body: string }[] = [
   },
   {
     icon: BookHeart,
-    title: "Your PawsPort keeps track",
-    body: "Each claim is stamped into your pet’s PawsPort with the date and a unique code, so nothing gets lost.",
+    title: "Your pet profile keeps track",
+    body: "Each claim is stamped into your pet’s profile with the date and a unique code, so nothing gets lost.",
   },
 ];
 
-/** Business Pawtners make the offers; the PawsPort tracks every claim. */
+/** Business Pawtners make the offers; the pet profile tracks every claim. */
 function Pawtners() {
   return (
     <section className="hhPawtners" aria-labelledby="hh-pawtners-title">
       <div className="sp-container">
         <h2 id="hh-pawtners-title" className="hvH2 hhH2">
-          Local businesses become Pawtners. Your PawsPort keeps track.
+          Local businesses become Pawtners. Your pet profile keeps track.
         </h2>
         <p className="hvLead">
           Pawtners are businesses that want to help shelter pets find homes.
@@ -191,7 +193,7 @@ function TwoPawsPorts() {
       <div className="sp-container hhTwoLayout">
         <div className="hhTwoCopy">
           <h2 id="hh-two-title" className="hvH2 hhH2">
-            Every pet can have a PawsPort. Shelter pets get more.
+            Every pet can have a profile. Shelter pets get a ShelterCARD.
           </h2>
           <p className="hvLead">
             All pets benefit: one private record for their whole life, and
@@ -199,11 +201,11 @@ function TwoPawsPorts() {
           </p>
           <p className="hhTwoExtra">
             Adopted from a shelter or rescue? Once the shelter confirms it, your
-            pet’s PawsPort becomes Shelter Certified and unlocks extra,
-            exclusive rewards just for them.
+            pet’s profile becomes Shelter Certified and unlocks extra, exclusive
+            rewards just for them.
           </p>
           <Link className="spTextLink" to="/passport">
-            Inside the Pet PawsPort <ArrowRight aria-hidden="true" />
+            Inside the pet profile <ArrowRight aria-hidden="true" />
           </Link>
         </div>
         <Suspense fallback={<div className="hhPairHold" aria-hidden="true" />}>
@@ -265,7 +267,7 @@ const roles: {
         status: "Today",
       },
       {
-        text: "Start your free Pet PawsPort and ask your shelter to confirm.",
+        text: "Start your free pet profile and ask your shelter to confirm.",
         status: "Today",
       },
       {
@@ -289,7 +291,7 @@ const roles: {
         status: "Today",
       },
       {
-        text: "Start a pet’s PawsPort on the day they arrive.",
+        text: "Start a pet’s profile on the day they arrive.",
         status: "Planned",
       },
     ],
@@ -312,7 +314,7 @@ const roles: {
         status: "Planned",
       },
       {
-        text: "Give back to local shelters through pledges.",
+        text: "Give back to local shelters. Coming soon.",
         status: "Planned",
       },
     ],
@@ -383,7 +385,7 @@ function ClosingCall({
             Read exactly what Guardians get, how the shelter confirms, and which
             offers your pet can claim. Joining is free.
           </p>
-          <p className="hhTagline">Rewarding Adoption. Everyone Saves.</p>
+          <BrandTagline />
         </div>
         <div className="hsCloseActions">
           {signedInGuardian ? (

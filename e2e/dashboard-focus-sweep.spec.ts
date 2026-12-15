@@ -10,7 +10,7 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// Issue #507 keyboard-focus sweep of the signed-in Dashboard and the PawsPort
+// Issue #507 keyboard-focus sweep of the signed-in Dashboard and the pet profile
 // siblings outside GuardianPetPassport. Runs only under
 // e2e/intercepted.config.ts: every backend call is answered in the browser.
 
@@ -125,7 +125,7 @@ async function tabUntil(page: Page, stop: Locator, limit = 60) {
   return stops;
 }
 
-test.describe("Signed-in Dashboard and PawsPort keyboard focus (#507)", () => {
+test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () => {
   test.beforeEach(requireInterceptedConfig);
   test.beforeEach(async ({ page, baseURL }) => {
     expect(baseURL).toBe(APP_ORIGIN);
@@ -311,7 +311,7 @@ test.describe("Signed-in Dashboard and PawsPort keyboard focus (#507)", () => {
       expect(active, "focus fell back to the page body").not.toBe("body");
     });
 
-    test(`PawsPort offer retry keeps keyboard focus in its section at ${width}px`, async ({
+    test(`Pet profile offer retry keeps keyboard focus in its section at ${width}px`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
@@ -361,7 +361,7 @@ test.describe("Signed-in Dashboard and PawsPort keyboard focus (#507)", () => {
     });
   }
 
-  test("PawsPort offer history retry returns focus to its heading", async ({
+  test("Pet profile offer history retry returns focus to its heading", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });

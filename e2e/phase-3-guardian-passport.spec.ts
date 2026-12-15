@@ -28,7 +28,7 @@ async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
+test.describe.serial("Phase 3 Guardian pet profile foundation", () => {
   test("Guardian private profile-lite and avatar persist and reload", async ({
     page,
   }) => {
@@ -82,7 +82,7 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
     ).toBeVisible();
   });
 
-  test("primary Guardian edits and reloads PawsPort basics", async ({
+  test("primary Guardian edits and reloads Profile basics", async ({
     page,
   }) => {
     await signIn(page, guardianA.email, guardianA.password);
@@ -94,7 +94,7 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
     // split and this assertion had been failing ever since.
     const passportIntro = page.locator(".passportLead");
     const optionalBasics = page.getByRole("region", {
-      name: "Complete this PawsPort",
+      name: "Complete this pet profile",
     });
     await expect(
       passportIntro.getByRole("heading", { name: "Demo Pet A" }),
@@ -111,10 +111,10 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
     await optionalBasics
       .getByLabel("Spay/neuter status")
       .selectOption("neutered");
-    await page.getByRole("button", { name: "Save PawsPort" }).click();
+    await page.getByRole("button", { name: "Save pet profile" }).click();
     await expect(
       page.locator(".pawsPortSave").getByRole("status"),
-    ).toContainText("PawsPort saved.");
+    ).toContainText("Pet profile saved.");
 
     await page.reload();
     await expect(optionalBasics.getByLabel("Breed")).toHaveValue(
@@ -131,7 +131,7 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
     await expect(page.getByText("Phase 3 Labrador mix")).toBeVisible();
   });
 
-  test("another Guardian cannot open or edit the pet PawsPort", async ({
+  test("another Guardian cannot open or edit the pet pet profile", async ({
     page,
   }) => {
     await signIn(page, guardianA.email, guardianA.password);
@@ -143,7 +143,7 @@ test.describe.serial("Phase 3 Guardian PawsPort foundation", () => {
       page.getByRole("heading", { name: "Pet unavailable" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Save PawsPort" }),
+      page.getByRole("button", { name: "Save pet profile" }),
     ).toHaveCount(0);
   });
 });

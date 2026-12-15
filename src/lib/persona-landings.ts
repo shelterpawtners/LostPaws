@@ -113,8 +113,8 @@ const signupLandings: PersonaLanding[] = [
       alt: "A person on a sofa scratching their dog under the chin",
     },
     label: "Pet Guardians",
-    title: "Adoption now has rewards. Your Pet PawsPort keeps them coming.",
-    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Shelter Pet Stamp. It unlocks exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. Already have a shelter pet? You can start today.",
+    title: "Your ShelterCARD: card, pet profile and offers in one.",
+    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Shelter Pet Stamp. It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. A personalized discount booklet is coming soon. Already have a shelter pet? You can start today.",
     primary: {
       label: "Create my free Guardian account",
       to: accountRegistrationPath("guardian"),
@@ -124,7 +124,7 @@ const signupLandings: PersonaLanding[] = [
       headline:
         "Adopted from a shelter or rescue? Get bigger offers once it’s confirmed.",
       points: [
-        "A free PawsPort for your pet’s record and shelter adoption",
+        "A free pet profile for your pet’s record and shelter adoption",
         "Greater value from participating businesses once your shelter confirms",
         "Offers for food, care and everyday services, with terms shown up front",
       ],
@@ -138,7 +138,7 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         icon: "passport",
-        title: "One Pet PawsPort for your pet",
+        title: "One pet profile for your pet",
         body: "Keep your pet’s identity, care details and shelter adoption together in one record that’s private by default.",
       },
       {
@@ -174,15 +174,15 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         title: "Add your pet and ask for confirmation",
-        body: "Start your pet’s Pet PawsPort and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
+        body: "Start your pet’s profile and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
       },
       {
         title: "Get the Certified Shelter Pet Stamp",
-        body: "Once the shelter confirms, the Stamp is added to your pet’s PawsPort and stays with them for life.",
+        body: "Once the shelter confirms, the Stamp is added to your pet’s profile and stays with them for life.",
       },
       {
         title: "Use offers from business Pawtners",
-        body: "Claim an offer in the Marketplace and redeem it with the business, following its terms. Each claim is stamped into the PawsPort.",
+        body: "Claim an offer in the Marketplace and redeem it with the business, following its terms. Each claim is stamped into the pet profile.",
       },
     ],
     faq: [
@@ -192,16 +192,16 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         q: "My pet wasn’t adopted from a shelter. Can I still join?",
-        a: "Yes. You can create a PawsPort and use offers that are open to all pets. Offers marked for Certified Shelter Pets need a confirmed shelter or rescue adoption.",
+        a: "Yes. You can create a pet profile and use offers that are open to all pets. Offers marked for Certified Shelter Pets need a confirmed shelter or rescue adoption.",
       },
       {
         q: "How does my shelter confirm the adoption?",
-        a: "From your pet’s PawsPort, the primary Guardian gives us the shelter or rescue’s contact details, and we send them a private link to confirm the adoption. They don’t need an account. Once the confirmation is accepted (some need a quick review by our team), your pet becomes a Certified Shelter Pet.",
+        a: "From your pet’s profile, the primary Guardian gives us the shelter or rescue’s contact details, and we send them a private link to confirm the adoption. They don’t need an account. Once the confirmation is accepted (some need a quick review by our team), your pet becomes a Certified Shelter Pet.",
       },
       { q: "Where is it available?", a: michigan },
     ],
     closing: {
-      title: "Adoption now has rewards. Start your pet’s PawsPort today.",
+      title: "Adoption now has rewards. Start your ShelterCARD today.",
       body: "Free for Guardians. Add another role later with the same login.",
     },
   },

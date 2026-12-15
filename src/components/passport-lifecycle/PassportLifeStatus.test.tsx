@@ -51,11 +51,11 @@ describe("PassportLifeStatus", () => {
   });
 
   it.each(["archived", "withdrawn"] as const)(
-    "hides the reporting form for a %s PawsPort",
+    "hides the reporting form for a %s pet profile",
     (record_status) => {
       const markup = renderStatus({ pet: { ...data.pet, record_status } });
 
-      expect(markup).toContain("No death report is on this PawsPort.");
+      expect(markup).toContain("No death report is on this pet profile.");
       expect(markup).not.toContain("Submit death report");
     },
   );
