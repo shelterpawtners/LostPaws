@@ -118,6 +118,7 @@ import {
   QaBanner,
 } from "./components/AdminQaMode";
 import { BrandLockup, Button, Field } from "./design/ui";
+import { GiveBackSettlementReport } from "./components/giving/GiveBackSettlementReport";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { lazyPage } from "./lib/lazy-page";
@@ -2592,6 +2593,7 @@ function AdministrationRoute() {
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
       )}
+      {session && <GiveBackSettlementReport />}
     </Page>
   );
 }

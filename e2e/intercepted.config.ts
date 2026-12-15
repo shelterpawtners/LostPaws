@@ -41,6 +41,7 @@ export default defineConfig({
     "guardian-signup.spec.ts",
     "sheltercard-book.spec.ts",
     "giveback-builder.spec.ts",
+    "giveback-guardian.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
