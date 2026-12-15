@@ -39,6 +39,7 @@ export default defineConfig({
     "shelter-onboarding.spec.ts",
     "persona-demo-tour.spec.ts",
     "guardian-signup.spec.ts",
+    "partner-type-tiles.spec.ts",
     "sheltercard-book.spec.ts",
     "giveback-builder.spec.ts",
   ],

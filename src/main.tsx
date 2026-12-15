@@ -86,6 +86,15 @@ import {
 } from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
+import {
+  PartnerTypeField,
+  PartnerTypeLinks,
+} from "./components/PartnerTypeTiles";
+import {
+  findPartnerType,
+  partnerTypeStorageKey,
+  type PartnerTypeId,
+} from "./lib/partner-types";
 import { BrandTagline } from "./components/BrandTagline";
 import { GuardianOnboarding } from "./components/GuardianOnboarding";
 import { titleForPath } from "./lib/document-title";
@@ -771,6 +780,10 @@ function Register() {
               </p>
             </div>
             <Cards headingLevel={2} />
+            <div className="partnerTileSection">
+              <h2>Join as a Pawtner</h2>
+              <PartnerTypeLinks />
+            </div>
           </>
         ) : (
           <Signup c={c} />
@@ -790,7 +803,16 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     signInReturnPath(requestedNext) === requestedNext
       ? requestedNext
       : null;
-  const afterSignup = claimReturn ?? `/onboarding/${c.kind}`;
+  const partner = findPartnerType(
+    new URLSearchParams(useLocation().search).get("partner"),
+  );
+  const onboardingPath = partner
+    ? `onboarding/${c.kind}?partner=${partner.id}`
+    : `onboarding/${c.kind}`;
+  const afterSignup = claimReturn ?? `/${onboardingPath}`;
+  function rememberPartnerType() {
+    if (partner) localStorage.setItem(partnerTypeStorageKey, partner.id);
+  }
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
@@ -805,6 +827,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       fail("The development connection will be added during deployment.");
       return;
     }
+    rememberPartnerType();
     const fd = new FormData(e.currentTarget);
     if (fd.get("password") !== fd.get("password_confirm"))
       return fail("Passwords don't match.");
@@ -832,6 +855,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    rememberPartnerType();
     takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
@@ -839,7 +863,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          `onboarding/${c.kind}`,
+          onboardingPath,
         ),
       },
     });
@@ -852,6 +876,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    rememberPartnerType();
     takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
@@ -859,7 +884,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          `onboarding/${c.kind}`,
+          onboardingPath,
         ),
       },
     });
@@ -873,7 +898,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         <h1>
           {c.kind === "guardian"
             ? "Join free as a shelter pet Guardian"
-            : `Join as a ${c.title}`}
+            : `Join as a ${partner ? `${partner.label} Pawtner` : c.title}`}
         </h1>
         <p>{c.copy}</p>
         <SignupValue kind={c.kind} />
@@ -991,6 +1016,7 @@ type PartnerForm = {
   email: string;
   instagram: string;
   relationship: "independent" | "corporate_child" | "franchise";
+  partnerType?: PartnerTypeId;
   parentId: string;
   street: string;
   city: string;
@@ -1042,6 +1068,27 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
   const [submitting, setSubmitting] = useState(false);
   const [createdOrgId, setCreatedOrgId] = useState("");
   const choice = choices.find((item) => item.kind === kind)!;
+  const chosenType = findPartnerType(
+    new URLSearchParams(useLocation().search).get("partner") ??
+      localStorage.getItem(partnerTypeStorageKey),
+  );
+  // Set at once on a click, so the radio does not wait for the URL to change.
+  const [pickedType, setPickedType] = useState<PartnerTypeId>();
+  const partnerType =
+    findPartnerType(pickedType) ??
+    (chosenType?.kind === kind ? chosenType : undefined) ??
+    findPartnerType(form.partnerType) ??
+    findPartnerType(
+      kind === "rave_vendor" ? "local_business" : "pet_business",
+    )!;
+  // Switching type can switch the onboarding kind the server expects.
+  function selectPartnerType(next: PartnerTypeId) {
+    const type = findPartnerType(next)!;
+    setPickedType(next);
+    update("partnerType", next);
+    localStorage.setItem(partnerTypeStorageKey, next);
+    navigate(`/onboarding/${type.kind}?partner=${next}`, { replace: true });
+  }
   const offersHref =
     kind === "rave_vendor" ? "/partner/offers?channel=rave" : "/partner/offers";
   const update = (key: keyof PartnerForm, value: string) => {
@@ -1060,7 +1107,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
         {
           created_by: session.user.id,
           partner_kind: kind,
-          form_data: form,
+          form_data: { ...form, partnerType: partnerType.id },
         },
         { onConflict: "created_by" },
       )
@@ -1204,6 +1251,23 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
     setDismissed((current) => [...current, candidate.organization_id]);
     setStatus("Marked as not my business. Your entry remains saved privately.");
   }
+  // The category is how the chosen type shows on the profile. It stays
+  // editable there, so a failure here never blocks the new business.
+  async function assignCategory(organizationId: string) {
+    if (!db || !session) return;
+    const { data: category } = await db
+      .from("partner_categories")
+      .select("id")
+      .eq("code", partnerType.category)
+      .maybeSingle();
+    if (!category) return;
+    await db.from("organization_categories").insert({
+      organization_id: organizationId,
+      category_id: category.id,
+      is_primary: true,
+      assigned_by: session.user.id,
+    });
+  }
   async function createOrganization() {
     if (!db || !session || submitting) return;
     if (!form.name.trim())
@@ -1217,7 +1281,8 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
         "Review the possible matches first. If this is genuinely separate, choose Create a separate business again.",
       );
     }
-    const id = draftId || (await saveDraft());
+    // Always save first: the draft must carry the kind of the chosen type.
+    const id = await saveDraft();
     if (!id) return;
     setSubmitting(true);
     setStatus("Creating your organization…");
@@ -1225,7 +1290,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       "create_partner_organization",
       {
         p_partner_kind: kind,
-        p_form: form,
+        p_form: { ...form, partnerType: partnerType.id },
         p_draft_id: id,
       },
     );
@@ -1239,6 +1304,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       selectedOrgStorageKey(session.user.id),
       String(newOrganizationId),
     );
+    await assignCategory(String(newOrganizationId));
     setStatus("Organization created.");
     setCreatedOrgId(String(newOrganizationId));
   }
@@ -1250,7 +1316,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       <Page>
         <section className="section shell narrow">
           <Link to="/dashboard">← Back to your dashboard</Link>
-          <span className="eyebrow">{choice.title} setup</span>
+          <span className="eyebrow">{partnerType.label} setup</span>
           <h1>This onboarding is already complete.</h1>
           <p className="lead">
             Your saved onboarding is already linked to an organization. Continue
@@ -1270,18 +1336,33 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
     return (
       <Page>
         <section className="section shell narrow partnerOnboardingDone">
-          <span className="eyebrow">{choice.title} setup</span>
+          <span className="eyebrow">{partnerType.label} setup</span>
           <h1>Your organization is ready.</h1>
           <p className="lead">
-            Make your first offer now, or finish your profile later.
+            {partnerType.offersFirst
+              ? "Make your first offer now, or finish your profile later."
+              : "Finish your profile so people can find you."}
           </p>
           <div className="actions">
-            <Link className="btn full" to={offersHref}>
-              Make your first offer
-            </Link>
-            <Link className="textButton" to="/business">
-              Finish your profile later
-            </Link>
+            {partnerType.offersFirst ? (
+              <>
+                <Link className="btn full" to={offersHref}>
+                  Make your first offer
+                </Link>
+                <Link className="textButton" to="/business">
+                  Finish your profile later
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link className="btn full" to="/business">
+                  Finish your profile
+                </Link>
+                <Link className="textButton" to={offersHref}>
+                  Make an offer
+                </Link>
+              </>
+            )}
           </div>
           <div className="notice publishChecklist">
             <b>Still to add, whenever you're ready:</b>
@@ -1307,6 +1388,10 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
           Just the business name to start — add the rest whenever you're ready.
         </p>
         <div className="partnerOnboardingForm">
+          <PartnerTypeField
+            value={partnerType.id}
+            onChange={selectPartnerType}
+          />
           <form
             className="detail"
             onSubmit={(event) => {
@@ -2376,10 +2461,17 @@ function Dashboard() {
                   <b>Not one of these?</b>
                   <p>
                     Veterinary practices, sponsors, technology providers,
-                    networks and volunteers can start from{" "}
+                    networks and volunteers join as Pawtners too. See{" "}
                     <Link to="/participate">ways to participate</Link> or{" "}
                     <Link to="/support">start a conversation with us</Link>.
                   </p>
+                  <button
+                    type="button"
+                    className="textButton"
+                    onClick={() => addRole("petbiz")}
+                  >
+                    Choose your Pawtner type
+                  </button>
                 </div>
               </fieldset>
             )
