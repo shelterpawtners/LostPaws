@@ -1840,7 +1840,7 @@ const publicFoundations: Record<
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
       "Registration and publishing offers are free.",
-      "Register before January 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+      "Register before March 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
       "You write your own terms, eligibility, and timing, and can unpublish at any time.",
       "Pet businesses are not shown festival concepts unless they choose that audience.",
     ],
@@ -1865,7 +1865,7 @@ const publicFoundations: Record<
   about: {
     eyebrow: "Care. Savings. Community.",
     title: "Built to support the full life after adoption.",
-    copy: "ShelterPawtners connects guardians, shelters, providers, and businesses around better continuity of care and measurable support.",
+    copy: "ShelterPawtners connects guardians, shelters, providers, and businesses around better continuity of care and support we can show.",
     points: [
       "Guardian accounts are free, and always will be. The point is to lower the cost of owning a pet.",
       "Participating businesses, not Guardians, are asked to fund shelter support.",
