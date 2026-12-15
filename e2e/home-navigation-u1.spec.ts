@@ -120,7 +120,7 @@ test.describe("U1 public", () => {
           level: 1,
           name: "Adoption now has rewards.",
         }),
-        page.getByText(/Meet the pet profile/),
+        page.getByText(/Meet the ShelterCARD/),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();
