@@ -695,6 +695,18 @@ test("guided profile saves edited hours and gates publication on required detail
   await expect(
     page.getByText("Required to publish", { exact: true }),
   ).toBeVisible();
+  // One Action Rule (W-015): nothing to unpublish while the profile is private.
+  await expect(
+    page.getByRole("button", { name: "Unpublish profile" }),
+  ).toHaveCount(0);
+  await expect(publish).toHaveAccessibleDescription(/Required to publish/);
+  const offers = page.getByRole("region", { name: "Your offers" });
+  const manage = offers.getByRole("link", {
+    name: /Create your first ShelterCARD offer|Manage offers/,
+  });
+  await expect(manage).toHaveAttribute("href", "/partner/offers");
+  await manage.focus();
+  await expect(manage).toBeFocused();
   await page
     .getByRole("button", { name: "Business hours", exact: true })
     .click();

@@ -17,6 +17,7 @@ import {
   partnerDayNames,
   partnerSocialPlatforms,
 } from "../lib/partner-profile";
+import { YourOffers } from "./YourOffers";
 import "./partner-onboarding.css";
 import "./shelter-profile.css";
 
@@ -520,10 +521,9 @@ function PartnerProfileForm({
         ? "A saved city or state, or an online, national, mobile or service-area setting"
         : "A saved city or state, or an online, national, mobile or service-area business model"),
   ].filter((item): item is string => Boolean(item));
-  const emphasizePublish =
-    isShelterProfile &&
-    (publication === "draft" || publication === "unpublished") &&
-    missing.length === 0;
+  // One Action Rule (W-015): a private profile leads with Publish, a published
+  // one with saving changes. Unpublish only exists once something is published.
+  const isPrivate = publication === "draft" || publication === "unpublished";
 
   async function save(action: "publish" | "unpublish" | null = null) {
     if (
@@ -735,6 +735,7 @@ function PartnerProfileForm({
           </Link>
         </p>
       )}
+      {ready && !isShelterProfile && <YourOffers organizationId={id} />}
       <div className="panel">
         <div className="partnerProfileHeader">
           <Field label="Organization">
@@ -1071,41 +1072,37 @@ function PartnerProfileForm({
             </p>
           )}
           <div className="partnerOnboardingSticky actions">
+            {isPrivate && (
+              <Button
+                variant="publish"
+                disabled={stale || missing.length > 0}
+                aria-describedby={
+                  missing.length ? "partner-profile-missing" : undefined
+                }
+                onClick={() => void save("publish")}
+              >
+                Publish profile
+              </Button>
+            )}
             <Button
               variant={
-                isShelterProfile
-                  ? emphasizePublish
-                    ? "secondary"
-                    : "primary"
-                  : "save"
+                isPrivate ? "secondary" : isShelterProfile ? "primary" : "save"
               }
               disabled={stale}
               onClick={() => void save()}
             >
-              {publication === "draft" || publication === "unpublished"
-                ? "Save draft"
-                : "Save changes"}
+              {isPrivate ? "Save draft" : "Save changes"}
             </Button>
-            <Button
-              variant="ghost"
-              className="partnerProfileUnpublish"
-              disabled={stale || !canChangePublication}
-              onClick={() => void save("unpublish")}
-            >
-              Unpublish profile
-            </Button>
-            <Button
-              variant={
-                isShelterProfile && !emphasizePublish ? "secondary" : "publish"
-              }
-              disabled={stale || !canChangePublication || missing.length > 0}
-              aria-describedby={
-                missing.length ? "partner-profile-missing" : undefined
-              }
-              onClick={() => void save("publish")}
-            >
-              Publish profile
-            </Button>
+            {publication === "published" && (
+              <Button
+                variant="ghost"
+                className="partnerProfileUnpublish"
+                disabled={stale}
+                onClick={() => void save("unpublish")}
+              >
+                Unpublish profile
+              </Button>
+            )}
           </div>
         </fieldset>
         <p
