@@ -37,6 +37,7 @@ export default defineConfig({
     "dashboard-focus-sweep.spec.ts",
     "pawsport-book.spec.ts",
     "shelter-onboarding.spec.ts",
+    "persona-demo-tour.spec.ts",
     "guardian-signup.spec.ts",
   ],
   outputDir: "../test-results",
