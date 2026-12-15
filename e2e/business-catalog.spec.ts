@@ -562,6 +562,7 @@ test("activates both sides and creates, edits, reorders and retires catalog reco
   const items = catalog.getByRole("region", { name: "Items" });
   const editor = catalog.getByRole("form");
 
+  await expect(catalog.locator(".sp-btn--primary")).toHaveText("Activate Pets");
   await catalog.getByRole("button", { name: "Activate People" }).click();
   await expect(catalog.getByRole("status")).toHaveText("People is active.");
   await catalog.getByRole("button", { name: "Activate Pets" }).click();
@@ -571,7 +572,7 @@ test("activates both sides and creates, edits, reorders and retires catalog reco
     exact: true,
   });
   if (!(await groups.isVisible())) await groupSettings.click();
-  await expect(groups.getByText("No groups on this side.")).toBeVisible();
+  await expect(groups.getByText("No groups yet.")).toBeVisible();
   await catalog.getByRole("radio", { name: "Pets" }).check();
 
   if (!(await groups.isVisible())) await groupSettings.click();
@@ -594,7 +595,7 @@ test("activates both sides and creates, edits, reorders and retires catalog reco
     .getByRole("combobox", { name: "Group", exact: true })
     .selectOption(createdGroupId);
   await editor.getByRole("button", { name: "Save" }).click();
-  await expect(items.getByText("draft · service · Grooming")).toBeVisible();
+  await expect(items.getByText("Draft · Service · Grooming")).toBeVisible();
   await items.getByRole("button", { name: "Edit item Nail trim" }).click();
   await editor.getByLabel("Item name").fill("Paw balm");
   await editor.getByLabel("Item type").selectOption("product");
@@ -603,17 +604,17 @@ test("activates both sides and creates, edits, reorders and retires catalog reco
     .selectOption("");
   await editor.getByRole("button", { name: "Save" }).click();
   await items.getByRole("button", { name: "Activate item Paw balm" }).click();
-  await expect(items.getByText("active · product · Ungrouped")).toBeVisible();
+  await expect(items.getByText("Active · Product · Ungrouped")).toBeVisible();
   await items.getByRole("button", { name: "Retire item Paw balm" }).click();
   await editor.getByRole("button", { name: "Confirm retirement" }).click();
-  await expect(items.getByText("retired · product · Ungrouped")).toBeVisible();
+  await expect(items.getByText("Retired · Product · Ungrouped")).toBeVisible();
 
   await groups.getByRole("button", { name: "Retire group Grooming" }).click();
   await editor.getByRole("button", { name: "Confirm retirement" }).click();
-  await expect(groups.getByText("retired · Position 20")).toBeVisible();
+  await expect(groups.getByText("Retired · Position 20")).toBeVisible();
   await page.reload();
-  await expect(groups.getByText("retired · Position 20")).toBeVisible();
-  await expect(items.getByText("retired · product · Ungrouped")).toBeVisible();
+  await expect(groups.getByText("Retired · Position 20")).toBeVisible();
+  await expect(items.getByText("Retired · Product · Ungrouped")).toBeVisible();
 });
 
 test("keeps a stale edit visible until the user reloads the catalog", async ({
@@ -674,10 +675,17 @@ for (const width of [390, 768, 1280]) {
     await installCatalog(page, { active: true });
     await page.goto(catalogPath);
     const region = page.getByRole("region", { name: "Business catalog" });
+    const primary = region.locator(".sp-btn--primary");
+    await expect(primary).toHaveText("Add item");
+    await expect(region.getByText("No items for pets yet.")).toBeVisible();
+    await expect(
+      region.getByRole("link", { name: "Reward Builder" }),
+    ).toHaveAttribute("href", "/partner/offers");
     const open = region.getByRole("button", { name: "Add group" });
     await open.focus();
     await page.keyboard.press("Enter");
     const editor = region.getByRole("form", { name: "Add group" });
+    await expect(primary).toHaveText("Save");
     await expect(
       editor.getByRole("heading", { name: "Add group" }),
     ).toBeFocused();
@@ -712,5 +720,6 @@ for (const width of [390, 768, 1280]) {
     await expect(editor.getByRole("button", { name: "Cancel" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(open).toBeFocused();
+    await expect(primary).toHaveText("Add item");
   });
 }

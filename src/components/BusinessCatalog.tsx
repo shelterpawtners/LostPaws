@@ -30,6 +30,7 @@ import {
   resolveDefaultOrgId,
   selectedOrgStorageKey,
 } from "../lib/organization-selection";
+import { structuredOfferPath } from "../lib/structured-offer";
 import "./business-catalog.css";
 
 const initialSide: MarketSide = "pets";
@@ -37,6 +38,17 @@ const initialItemKind = "service";
 const initialItemStatus = "draft";
 const groupPositionStep = 10;
 const maxGroupPosition = 10_000;
+const statusLabels: Record<string, string> = {
+  active: "Active",
+  draft: "Draft",
+  ended: "Ended",
+  paused: "Paused",
+  retired: "Retired",
+};
+const itemKindLabels: Record<string, string> = {
+  product: "Product",
+  service: "Service",
+};
 
 type Editor =
   | { type: "group"; record?: CatalogGroup }
@@ -88,22 +100,18 @@ export function BusinessCatalog({ userId }: { userId: string }) {
       {failed && (
         <div role="alert">
           <p>We couldn’t load your businesses.</p>
-          <button
-            type="button"
-            className="btn"
+          <Button
             onClick={() => {
               setFailed(false);
               setAttempt(attempt + 1);
             }}
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
       {!failed && !account && <p role="status">Loading businesses…</p>}
-      {account && !organization && (
-        <p>No business organization is available for this account.</p>
-      )}
+      {account && !organization && <p>This account has no business profile.</p>}
       {account && organization && (
         <>
           <label>
@@ -302,15 +310,13 @@ function OrganizationCatalog({
       {loadFailed && (
         <div role="alert">
           <p>We couldn’t load the current catalog.</p>
-          <button type="button" className="btn" onClick={() => void reload()}>
-            Reload catalog
-          </button>
+          <Button onClick={() => void reload()}>Reload catalog</Button>
         </div>
       )}
       {catalog && (
         <>
           <section aria-labelledby="market-sides-title">
-            <h2 id="market-sides-title">Market sides</h2>
+            <h2 id="market-sides-title">Who you serve</h2>
             <ul className="catalogSides">
               {marketSides.map((marketSide) => {
                 const status = sideStatus(marketSide);
@@ -318,13 +324,16 @@ function OrganizationCatalog({
                 return (
                   <li className="panel" key={marketSide}>
                     <h3>{label}</h3>
-                    <p className="catalogStatus">{status ?? "Not active"}</p>
+                    <p>{statusLabels[status ?? ""] ?? "Not active"}</p>
                     {canActivateSide &&
                       isActiveBusiness &&
                       status !== "active" && (
-                        <button
-                          type="button"
-                          className="btn"
+                        <Button
+                          variant={
+                            marketSide === side && !editor && !failure?.stale
+                              ? "primary"
+                              : "secondary"
+                          }
                           disabled={controlsLocked}
                           onClick={(event) => {
                             origin.current = event.currentTarget;
@@ -343,7 +352,7 @@ function OrganizationCatalog({
                           }}
                         >
                           Activate {label}
-                        </button>
+                        </Button>
                       )}
                   </li>
                 );
@@ -355,7 +364,7 @@ function OrganizationCatalog({
               Manage catalog
             </h2>
             <fieldset className="catalogSidePicker" disabled={controlsLocked}>
-              <legend>Catalog side</legend>
+              <legend>Show items for</legend>
               {marketSides.map((marketSide) => (
                 <label key={marketSide}>
                   <input
@@ -375,17 +384,16 @@ function OrganizationCatalog({
             {!canEditCatalog && <p>Your role can view this catalog.</p>}
             {canEditCatalog && !canAdd && (
               <p>
-                This business and its {marketSideNames[side]} market side must
-                be active to add catalog records.
+                Your business and the catalog for{" "}
+                {marketSideNames[side].toLowerCase()} must be active before you
+                can add items.
               </p>
             )}
             {failure && (
               <div className="notice" role="alert">
                 <p>{failure.message}</p>
                 {failure.stale && (
-                  <button
-                    type="button"
-                    className="btn"
+                  <Button
                     onClick={() => {
                       closeEditor();
                       void reload();
@@ -394,7 +402,7 @@ function OrganizationCatalog({
                     {editor
                       ? "Reload catalog and close editor"
                       : "Reload catalog"}
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -415,18 +423,30 @@ function OrganizationCatalog({
               <section className="panel" aria-labelledby="catalog-items-title">
                 <h3 id="catalog-items-title">Items</h3>
                 {canAdd && (
-                  <button
-                    type="button"
-                    className="btn"
+                  <Button
+                    variant={editor || failure?.stale ? "secondary" : "primary"}
                     disabled={controlsLocked}
                     onClick={(event) =>
                       openEditor({ type: "item" }, event.currentTarget)
                     }
                   >
                     Add item
-                  </button>
+                  </Button>
                 )}
-                {items.length === 0 && <p>No items on this side.</p>}
+                {items.length === 0 && (
+                  <div className="catalogEmpty">
+                    <p>
+                      No items for {marketSideNames[side].toLowerCase()} yet.
+                    </p>
+                    {canEditCatalog && !editor && (
+                      <p>
+                        To make an offer without adding individual items, choose
+                        “Everything I sell” in the{" "}
+                        <Link to={structuredOfferPath}>Reward Builder</Link>.
+                      </p>
+                    )}
+                  </div>
+                )}
                 {listIds.map((groupId) => {
                   const list = lists.get(groupId);
                   if (!list?.length) return null;
@@ -475,10 +495,11 @@ function OrganizationCatalog({
                                 {item.display_name}
                               </h5>
                               <p>
-                                <span className="catalogStatus">
-                                  {item.status}
-                                </span>{" "}
-                                · {item.kind} · {group?.name ?? "Ungrouped"}
+                                {statusLabels[item.status] ?? "Unknown status"}
+                                {" · "}
+                                {itemKindLabels[item.kind] ?? "Other item"}
+                                {" · "}
+                                {group?.name ?? "Ungrouped"}
                                 {group?.status === "retired"
                                   ? " (retired group)"
                                   : ""}
@@ -619,14 +640,14 @@ function OrganizationCatalog({
                       Add group
                     </button>
                   )}
-                  {groups.length === 0 && <p>No groups on this side.</p>}
+                  {groups.length === 0 && <p>No groups yet.</p>}
                   <ul className="catalogRecords">
                     {groups.map((group) => (
                       <li key={group.id}>
                         <h4>{group.name}</h4>
                         <p>
-                          <span className="catalogStatus">{group.status}</span>{" "}
-                          · Position {group.sort_order}
+                          {statusLabels[group.status] ?? "Unknown status"}
+                          {" · "}Position {group.sort_order}
                         </p>
                         {canEditCatalog && group.status === "active" && (
                           <div className="catalogActions">
@@ -938,7 +959,7 @@ function CatalogEditor({
         {fields}
         <div className="catalogActions">
           <Button
-            variant={retiring ? "publish" : "save"}
+            variant={stale ? "secondary" : "primary"}
             type="submit"
             disabled={stale}
           >
