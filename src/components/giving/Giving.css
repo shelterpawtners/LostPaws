@@ -194,3 +194,51 @@
   outline: 3px solid #14b8a6;
   outline-offset: 2px;
 }
+
+/* GB-2: Reward builder step 5 while givingCommitmentsEnabled is on. */
+.giveBackStep {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.giveBackFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .giveBackFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.giveBackProblem {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.giveBackPreview {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  line-height: var(--text-base--line-height);
+}
+
+.giveBackPreview h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-base);
+}
+
+.giveBackPreview p {
+  margin: 0;
+}
+
+.giveBackCost {
+  margin-top: 0.75rem !important;
+  font-weight: 700;
+}

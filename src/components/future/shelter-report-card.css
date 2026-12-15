@@ -1,0 +1,87 @@
+.shelterReportCardHero {
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+  padding-block: clamp(2.75rem, 7vw, 6rem);
+}
+
+.shelterReportCardHeroInner {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+.shelterReportCardHero .sp-page-header {
+  margin: 0;
+  padding: 0;
+}
+
+.shelterReportCardHero .sp-page-header__title {
+  max-inline-size: 15ch;
+  color: var(--color-ink-inverse);
+  text-wrap: balance;
+}
+
+.shelterReportCardHero .sp-page-header__lead {
+  max-inline-size: 48ch;
+  color: var(--color-ink-inverse-muted);
+}
+
+.shelterReportCardNext {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.shelterReportCardPage h2 {
+  margin-block: 0;
+  text-wrap: balance;
+}
+
+.shelterReportCardNext p,
+.shelterReportCardHandoff p {
+  max-inline-size: 66ch;
+  margin-block: 0.75rem 1.25rem;
+  color: var(--color-ink-muted);
+}
+
+.shelterReportCardContents dl {
+  max-inline-size: 75ch;
+  margin: 1.25rem 0 0;
+}
+
+.shelterReportCardContents dl > div {
+  border-block-start: 1px solid var(--color-border);
+  padding-block: 1rem;
+}
+
+.shelterReportCardContents dt {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.shelterReportCardContents dd {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink-muted);
+}
+
+.shelterReportCardHandoff .sp-btn {
+  white-space: normal;
+}
+
+@media (min-width: 768px) {
+  .shelterReportCardHeroInner {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .shelterReportCardContents dl > div {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+    gap: 1rem;
+  }
+
+  .shelterReportCardContents dd {
+    margin-block-start: 0;
+  }
+}
