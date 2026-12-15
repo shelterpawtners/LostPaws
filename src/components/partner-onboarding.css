@@ -25,34 +25,6 @@
   font-size: 16px;
 }
 
-.partnerOnboardingForm {
-  display: grid;
-  gap: 20px;
-  max-width: 640px;
-  margin-top: calc(var(--spacing) * 6);
-}
-.partnerOnboardingForm .detail {
-  gap: calc(var(--spacing) * 4);
-  margin-top: 0;
-}
-.partnerOnboardingForm .matchPanel {
-  position: static;
-  top: auto;
-  padding: calc(var(--spacing) * 4);
-  border-color: var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-subtle);
-}
-.partnerOnboardingForm .candidate {
-  border-color: var(--color-border);
-}
-.partnerOnboardingForm .offerOptionalDetails {
-  margin: 0;
-  padding: 0;
-}
-.partnerOnboardingForm .partnerOnboardingSticky > p:empty {
-  margin: 0;
-}
 .partnerOnboardingSticky {
   position: sticky;
   bottom: 0;
