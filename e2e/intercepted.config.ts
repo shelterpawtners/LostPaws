@@ -40,6 +40,7 @@ export default defineConfig({
     "persona-demo-tour.spec.ts",
     "guardian-signup.spec.ts",
     "sheltercard-book.spec.ts",
+    "giveback-builder.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
