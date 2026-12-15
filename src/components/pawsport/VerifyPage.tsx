@@ -1,5 +1,5 @@
 /**
- * /verify/:code (issue 558): the public check a PawsPort certificate QR
+ * /verify/:code (issue 558): the public check a ShelterCARD certificate QR
  * opens. Anyone can use it, signed in or not. It shows only the four fields
  * verify_pawsport_certificate returns: certified, shelter, issue date and
  * whether the certificate was withdrawn. Nothing about the pet or Guardian.
@@ -87,11 +87,11 @@ export function VerifyPage() {
   }[result.state];
   const line = {
     certified:
-      "ShelterPawtners issued this Shelter Certified PawsPort after the shelter confirmed the adoption.",
+      "ShelterPawtners issued this ShelterCARD after the shelter confirmed the adoption.",
     revoked:
       "This certificate was issued but has since been withdrawn. It no longer certifies a shelter adoption.",
     unknown:
-      "No PawsPort certificate matches this code. Check the code and try again.",
+      "No ShelterCARD certificate matches this code. Check the code and try again.",
     limited:
       "Too many incorrect codes were checked from here. Wait a few minutes and try again.",
     error: "Check your connection and try again.",
@@ -104,7 +104,7 @@ export function VerifyPage() {
       className="section shell narrow ppVerify"
       aria-labelledby="pp-verify-title"
     >
-      <h1 id="pp-verify-title">PawsPort certificate check</h1>
+      <h1 id="pp-verify-title">ShelterCARD certificate check</h1>
       <div className={`ppVerifyResult ${tone}`} role="status">
         <Icon aria-hidden="true" />
         <div>
@@ -133,7 +133,7 @@ export function VerifyPage() {
       <p className="ppVerifyNote">
         This check shows only whether a certificate is valid. It never shows the
         pet’s or the Guardian’s details.{" "}
-        <Link to="/learn/passport">How the PawsPort works</Link>
+        <Link to="/learn/passport">How the pet profile works</Link>
       </p>
     </section>
   );

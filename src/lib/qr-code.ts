@@ -1,7 +1,7 @@
 /**
  * A small QR Code encoder (ISO/IEC 18004): byte mode, error correction
  * level M, versions 1-10 (up to 213 bytes). Enough for a verify link drawn
- * in the browser (PawsPort P3, issue 558) without a new dependency. Follows the
+ * in the browser (pet profile P3, issue 558) without a new dependency. Follows the
  * reference construction in Project Nayuki's QR Code generator (MIT).
  */
 

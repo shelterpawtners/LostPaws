@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// R5.6 (#558): the home page tells one story. The working Pet PawsPort is the
+// R5.6 (#558): the home page tells one story. The working pet profile is the
 // hero, then business Pawtners, the standard and Shelter Certified PawsPorts
-// side by side, how the PawsPort works, and where each role fits. Sections
+// side by side, how the pet profile works, and where each role fits. Sections
 // that left the home page live on other pages. Public pages, no backend.
 const sizes = [
   { name: "phone", width: 390, height: 844 },
@@ -17,7 +17,7 @@ async function openHome(page: Page) {
     page.getByRole("heading", { level: 1, name: "Adoption now has rewards." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: /How the PawsPort works/ }),
+    page.getByRole("heading", { name: /How the pet profile works/ }),
   ).toBeVisible();
 }
 
@@ -43,10 +43,10 @@ for (const size of sizes) {
     // Standard and Shelter Certified PawsPorts, side by side.
     const two = page.locator(".hhTwo");
     await expect(
-      two.getByRole("figure", { name: /^Pet PawsPort For every pet/ }),
+      two.getByRole("figure", { name: /^pet profile For every pet/ }),
     ).toBeVisible();
     await expect(
-      two.getByRole("figure", { name: /^Shelter Certified PawsPort/ }),
+      two.getByRole("figure", { name: /^ShelterCARD/ }),
     ).toBeVisible();
 
     // Where you fit: Guardians and pets, then shelters, then partners.
@@ -58,7 +58,7 @@ for (const size of sizes) {
 
     // The network story: keyboard, inert hidden slides, Today and Planned.
     const story = page.getByRole("region", {
-      name: "A pet’s life with a PawsPort",
+      name: "A pet’s life with a pet profile",
     });
     await expect(story.getByText("Planned").first()).toBeVisible();
     const next = story.getByRole("button", { name: "Next step" });
@@ -96,12 +96,12 @@ for (const size of sizes) {
   });
 }
 
-test("the hero PawsPort turns every two seconds and can be paused", async ({
+test("the hero pet profile turns every two seconds and can be paused", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
-  const hero = page.getByRole("group", { name: "The working Pet PawsPort" });
+  const hero = page.getByRole("group", { name: "The working pet profile" });
   const cover = hero.getByRole("button", { name: "Cover", exact: true });
   await expect(hero.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(cover).toHaveAttribute("aria-pressed", "false", {
@@ -118,7 +118,7 @@ test("the hero PawsPort turns every two seconds and can be paused", async ({
   await expect(hero.getByRole("button", { name: "Play" })).toBeVisible();
 });
 
-test("reduced motion shows a still, open PawsPort with no autoplay", async ({
+test("reduced motion shows a still, open pet profile with no autoplay", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -147,7 +147,7 @@ test("sections moved off the home page are kept on other pages", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
-      name: "Pet PawsPort: one record that follows your pet.",
+      name: "Pet profile: one record that follows your pet.",
     }),
   ).toBeVisible();
   await expect(

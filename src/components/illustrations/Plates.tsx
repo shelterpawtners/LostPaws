@@ -5,7 +5,7 @@ import { illustrationA11y, type IllustrationProps } from "./illustrationA11y";
 const WASH = { fill: "var(--plate-wash, var(--color-brand-fill))" } as const;
 const ACCENT = { fill: "var(--plate-accent, var(--color-info-fill))" } as const;
 
-/** PawsPort booklet tilted with a collar ID tag on a ring and a checked price tag: your pet's record and adoption savings in one place. */
+/** pet profile booklet tilted with a collar ID tag on a ring and a checked price tag: your pet's record and adoption savings in one place. */
 export function PlateGuardian({ className, title }: IllustrationProps) {
   return (
     <svg
@@ -302,7 +302,7 @@ export function PlateRaveVendor({ className, title }: IllustrationProps) {
   );
 }
 
-/** Wide path running left to right past a logo-style house, a PawsPort booklet and a checked price tag: adopt, keep the record, save. */
+/** Wide path running left to right past a logo-style house, a pet profile booklet and a checked price tag: adopt, keep the record, save. */
 export function PlateHomePath({ className, title }: IllustrationProps) {
   return (
     <svg

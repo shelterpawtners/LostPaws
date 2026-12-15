@@ -84,7 +84,7 @@ export const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
  * One audience's landing page, top to bottom: promise, benefits, a labelled
  * example, how to start, questions and a close. `afterExample` and
  * `afterSteps` let a page add sections in the story (the Guardian page shows
- * the example PawsPort and the trust principles moved from the home page).
+ * the example pet profile and the trust principles moved from the home page).
  */
 export function PersonaLanding({
   landing,

@@ -22,7 +22,7 @@ const exactTitles: Record<string, string> = {
   "/learn/adoption-savings": "Adoption savings calculator",
   "/faq": "Frequently asked questions",
   "/hero-vendor": "RAVE Shelter Hero Vendor program",
-  "/passport": "PawsPort",
+  "/passport": "Pet profile",
   "/partners": "PetBiz and community partners",
   "/shelters": "Michigan shelters and rescues",
   "/about": "About ShelterPawtners",

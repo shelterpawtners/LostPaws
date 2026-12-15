@@ -19,7 +19,7 @@ const tiles = [
   },
   {
     Icon: BadgeCheck,
-    title: "Shelter Certified PawsPort",
+    title: "Your ShelterCARD",
     body: "Your pet receives a lasting, private record of identity and history.",
   },
   {

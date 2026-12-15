@@ -109,7 +109,7 @@ export function LostPawsActivation({
             className="lpTextLink lpHeroTextLink"
             to="/register?type=guardian"
           >
-            Have a pet? Start a free PawsPort
+            Have a pet? Start a free pet profile
           </Link>
         </div>
       </section>

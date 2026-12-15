@@ -220,7 +220,7 @@ export function GuardianPetPassport({
 
     saveInFlight.current = true;
     setSaving(true);
-    setStatus("Saving PawsPort…");
+    setStatus("Saving pet profile…");
     const values = {
       name: form.name.trim(),
       species: form.species,
@@ -247,7 +247,7 @@ export function GuardianPetPassport({
           .select("id")
           .single();
         if (error) {
-          setStatus("Unable to save PawsPort details. Please try again.");
+          setStatus("Unable to save profile details. Please try again.");
           return;
         }
         setPet({ ...pet, ...values });
@@ -279,8 +279,8 @@ export function GuardianPetPassport({
         if (error || !data) {
           setStatus(
             error?.code === "23505"
-              ? "PawsPort details saved. The microchip number is already registered. Check the number before trying again."
-              : "PawsPort details saved. The microchip number could not be saved. Try saving it again.",
+              ? "Profile details saved. The microchip number is already registered. Check the number before trying again."
+              : "Profile details saved. The microchip number could not be saved. Try saving it again.",
           );
           return;
         }
@@ -290,7 +290,7 @@ export function GuardianPetPassport({
         const input = formElement.elements.namedItem(name);
         if (input instanceof HTMLInputElement) input.value = "";
       }
-      setStatus("PawsPort saved.");
+      setStatus("Pet profile saved.");
     } finally {
       saveInFlight.current = false;
       setSaving(false);
@@ -301,7 +301,7 @@ export function GuardianPetPassport({
     <section className="section shell narrow petDetail pawsPort">
       <Link to="/dashboard">Back to your pets</Link>
       {loading ? (
-        <LoadingState>Loading PawsPort…</LoadingState>
+        <LoadingState>Loading pet profile…</LoadingState>
       ) : pet ? (
         <>
           <div
@@ -320,7 +320,7 @@ export function GuardianPetPassport({
               />
               <PageHeader title={pet.name} />
               <Badge tone={certified ? "brand" : "neutral"}>
-                {certified ? "Shelter Certified PawsPort" : "Pet PawsPort"}
+                {certified ? "ShelterCARD" : "Pet profile"}
               </Badge>
               <p>
                 {[
@@ -339,7 +339,7 @@ export function GuardianPetPassport({
                   className={buttonClass({ variant: "secondary" })}
                   to={`/pets/${pet.id}/pawsport`}
                 >
-                  <BookOpen aria-hidden="true" /> Open {pet.name}’s PawsPort
+                  <BookOpen aria-hidden="true" /> Open {pet.name}’s profile
                 </Link>
               </p>
             </div>
@@ -368,9 +368,9 @@ export function GuardianPetPassport({
                 </select>
               </Field>
             )}
-            <div role="navigation" aria-label="PawsPort sections">
+            <div role="navigation" aria-label="Profile sections">
               <a href="#pawsport-today">Today</a>
-              <a href="#pawsport-cover">PawsPort</a>
+              <a href="#pawsport-cover">Pet profile</a>
               <a href="#pawsport-care">Care</a>
               <a href="#pawsport-offers">Offers</a>
               <a href="#pawsport-sharing">Sharing</a>
@@ -382,7 +382,7 @@ export function GuardianPetPassport({
             id="pawsport-care"
             aria-labelledby="pawsport-basics"
           >
-            <h2 id="pawsport-basics">PawsPort basics</h2>
+            <h2 id="pawsport-basics">Profile basics</h2>
             <form id="pawsport-form" onSubmit={save} noValidate>
               <fieldset className="gfFields" disabled={saving}>
                 <Field label="Pet name">
@@ -442,7 +442,7 @@ export function GuardianPetPassport({
               aria-labelledby="pawsport-complete"
             >
               <div className="gfChecklistIntro">
-                <h2 id="pawsport-complete">Complete this PawsPort</h2>
+                <h2 id="pawsport-complete">Complete this pet profile</h2>
                 {canEdit && (
                   <p>Optional details can be saved together below.</p>
                 )}
@@ -588,7 +588,7 @@ export function GuardianPetPassport({
                     </summary>
                     <div className="gfAccordionBody">
                       <p>
-                        Private to your PawsPort. Full microchip numbers are
+                        Private to your pet profile. Full microchip numbers are
                         never shown on {pet.name}'s public profile.
                       </p>
                       {microchipLoading ? (
@@ -655,7 +655,7 @@ export function GuardianPetPassport({
                     form="pawsport-form"
                     disabled={saving}
                   >
-                    {saving ? "Saving…" : "Save PawsPort"}
+                    {saving ? "Saving…" : "Save pet profile"}
                   </Button>
                   <p role="status" aria-live="polite" aria-atomic="true">
                     {status}

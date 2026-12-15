@@ -119,7 +119,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     await page.goto(`/pets/${petId}`);
     await expect(page.getByText(/Allergies:/)).toHaveCount(0);
     const optional = page.getByRole("region", {
-      name: "Complete this PawsPort",
+      name: "Complete this pet profile",
     });
     const breed = optional.getByLabel("Breed", { exact: true });
     await expect(breed).toHaveCount(0);
@@ -130,11 +130,11 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
       .click();
     await expect(breed).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Save PawsPort" }),
+      page.getByRole("button", { name: "Save pet profile" }),
     ).toHaveCount(1);
   });
 
-  test("PawsPort switches pets and uses verified adoption for the certified cover", async ({
+  test("Pet profile switches pets and uses verified adoption for the certified cover", async ({
     page,
   }) => {
     const other = {
@@ -179,17 +179,13 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/pets/" + petId);
-    await expect(
-      page.getByText("Shelter Certified PawsPort", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("ShelterCARD", { exact: true })).toBeVisible();
     await page.getByLabel("Choose a pet").selectOption(other.id);
     await expect(
       page.getByRole("heading", { name: "Other Pet" }),
     ).toBeVisible();
-    await expect(page.getByText("Pet PawsPort", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Shelter Certified PawsPort", { exact: true }),
-    ).toHaveCount(0);
+    await expect(page.getByText("Pet profile", { exact: true })).toBeVisible();
+    await expect(page.getByText("ShelterCARD", { exact: true })).toHaveCount(0);
   });
 
   for (const [status, label] of [

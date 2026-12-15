@@ -64,7 +64,7 @@ async function savePhoto(petId: string, userId: string, file: File) {
  * shelter (#597) and Pawtner (#588) entries: one short form, then the one
  * step that matters next. A shelter pet's ShelterCARD eligibility comes from
  * a confirmed shelter adoption, so the second step finds the shelter or
- * rescue and asks it to confirm, reusing the PawsPort request form. Skipping
+ * rescue and asks it to confirm, reusing the pet profile request form. Skipping
  * is always allowed. Writes are unchanged: the existing pet RPC and the
  * existing adoption verification request.
  */

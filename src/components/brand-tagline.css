@@ -1,0 +1,15 @@
+/* Colour is inherited so the line stays readable on navy and light surfaces. */
+.brandTagline {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  color: inherit;
+}
+.brandTagline strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-wrap: balance;
+}
+.brandTagline span {
+  font-size: 0.875rem;
+}

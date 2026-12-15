@@ -1,6 +1,6 @@
 ---
 name: ShelterPawtners
-description: "Rewarding Adoption. Everyone Saves."
+description: "Exclusive Shelter Pet Discounts & Donations!"
 colors:
   ink: "#13213b"
   ink-muted: "#4a5878"

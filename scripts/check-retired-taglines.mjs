@@ -14,11 +14,15 @@ const retired = [
   "Rave with purpose. Browse with impact.",
   "Rave with purpose. Shop with impact.",
   "Deals for ravers",
+  "Rewarding Adoption. Everyone Saves.",
 ];
 const excluded = new Set([
   "docs/archive",
   "docs/DECISIONS.md",
   "scripts/check-retired-taglines.mjs",
+  // Outlined artwork with the superseded line; unused, awaiting regenerated art.
+  "public/brand/sp/sp-lockup-horizontal-dark-tagline-outlined.svg",
+  "public/brand/sp/sp-lockup-horizontal-light-tagline-outlined.svg",
 ]);
 const textExtensions = new Set([
   ".ts",

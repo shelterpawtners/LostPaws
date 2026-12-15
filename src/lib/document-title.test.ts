@@ -17,8 +17,8 @@ describe("per-route document titles", () => {
   });
 
   it("uses a supplied learn article title for article routes", () => {
-    expect(titleForPath("/learn/passport", "The PawsPort")).toBe(
-      "The PawsPort | ShelterPawtners",
+    expect(titleForPath("/learn/passport", "The pet profile")).toBe(
+      "The pet profile | ShelterPawtners",
     );
   });
 

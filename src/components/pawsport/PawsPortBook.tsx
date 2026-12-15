@@ -1,5 +1,5 @@
 /**
- * PawsPort book (issue 558, P2): the approved round 4 design (issue 398 comment
+ * pet profile book (issue 558, P2): the approved round 4 design (issue 398 comment
  * 7622504858) as production components. Cover C (logo medallion) for both
  * editions, the identity page inside the cover, then health, home, care,
  * Guardian, certification (Shelter Certified only), journey, offers, events
@@ -71,7 +71,7 @@ export function useMedia(query: string) {
 
 /* ================= Marks ================= */
 
-/** A generic dog and cat print for the Pet PawsPort. Not the logo. */
+/** A generic dog and cat print for the pet profile. Not the logo. */
 function PetPrintsEmblem({ className = "" }: { className?: string }) {
   return (
     <svg
@@ -123,7 +123,7 @@ function StandardCover() {
           <PetPrintsEmblem />
         </span>
         <span className="ppStdTitle">
-          <span>Pet</span> PawsPort
+          <span>Pet</span> Profile
         </span>
         <Chip />
       </div>
@@ -146,7 +146,7 @@ function CertifiedCover() {
         <span className="ppMedallion">
           <img src={MARK_COLOR} alt="" />
         </span>
-        <span className="ppCertTitle">PawsPort</span>
+        <span className="ppCertTitle">Pet profile</span>
         <span className="ppIssuer">
           <Chip /> ShelterPawtners
         </span>
@@ -214,7 +214,7 @@ function PageShell({
         </h2>
         {r.passportNo && (
           <span className="ppPageNo">
-            <span className="ppSr">PawsPort number </span>No. {r.passportNo}
+            <span className="ppSr">Profile number </span>No. {r.passportNo}
           </span>
         )}
       </div>
@@ -308,7 +308,7 @@ function IdentityPage({ r, photo }: { r: PetRecord; photo?: string }) {
         )}
         <div>
           <h2 className="ppIdEdition">
-            {certified ? "Shelter Certified PawsPort" : "Pet PawsPort"}
+            {certified ? "ShelterCARD" : "Pet profile"}
           </h2>
           <p className="ppIdIssuer">
             Issued by ShelterPawtners{r.issued ? ` · ${r.issued}` : ""}
@@ -341,7 +341,7 @@ function IdentityPage({ r, photo }: { r: PetRecord; photo?: string }) {
         <F k="Coat" v={id.coat} />
         <F k="Eyes" v={id.eyes} />
         <F k="Microchip" v={id.microchip} />
-        <F k="PawsPort No." v={r.passportNo} />
+        <F k="Profile No." v={r.passportNo} />
       </dl>
       <p className="ppMrz" aria-hidden="true">
         <span>{mrz1}</span>
@@ -608,7 +608,7 @@ function JourneyPage({ r, num }: { r: PetRecord; num: number }) {
       )}
       <p className="ppLock">
         <Lock aria-hidden="true" />
-        Only {r.identity.name}’s current Guardians can open this PawsPort.
+        Only {r.identity.name}’s current Guardians can open this pet profile.
       </p>
     </PageShell>
   );
@@ -685,7 +685,7 @@ function NextPage({ r, num }: { r: PetRecord; num: number }) {
           <Plus />
         </span>
         <p>
-          New pages are added as {r.identity.name}’s story grows. A PawsPort
+          New pages are added as {r.identity.name}’s story grows. A pet profile
           never runs out of pages.
         </p>
       </div>

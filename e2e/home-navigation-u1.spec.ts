@@ -113,14 +113,14 @@ test.describe("U1 public", () => {
         size.scroll,
         `horizontal overflow at ${width}px`,
       ).toBeLessThanOrEqual(size.client);
-      // R5.6 (#558): the hook and the Pet PawsPort lead the first screen;
+      // R5.6 (#558): the hook and the pet profile lead the first screen;
       // the calls to action follow the book.
       for (const element of [
         page.getByRole("heading", {
           level: 1,
           name: "Adoption now has rewards.",
         }),
-        page.getByText(/Meet the Pet PawsPort/),
+        page.getByText(/Meet the pet profile/),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();
@@ -222,7 +222,7 @@ test.describe("U1 public", () => {
   test("home hero mark is a quiet watermark behind the hero copy and fades in under reduced motion", async ({
     page,
   }) => {
-    // R5.6 (#558): the Pet PawsPort replaced the mark at the top of the hero;
+    // R5.6 (#558): the pet profile replaced the mark at the top of the hero;
     // the mark moved behind the copy as a decorative watermark.
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [320, 390, 768, 1280]) {

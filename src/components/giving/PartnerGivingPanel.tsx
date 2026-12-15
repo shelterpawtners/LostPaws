@@ -48,11 +48,30 @@ function formatMinor(minor: number, currency: string) {
  * payment it made off-platform, which only counts publicly once a platform
  * admin verifies it.
  */
+// Commitments stay off until give-back is approved to go live (OD-007).
+const givingCommitmentsEnabled: boolean = false;
+
 export function PartnerGivingPanel({
   organizationId,
 }: {
   organizationId: string;
 }) {
+  if (givingCommitmentsEnabled)
+    return <GivingCommitments organizationId={organizationId} />;
+  return (
+    <section className="givingPanel" aria-labelledby="giving-panel-title">
+      <h2 id="giving-panel-title">
+        <HandHeart aria-hidden="true" /> Give back, coming soon
+      </h2>
+      <p className="givingPanelLead">
+        Giving to shelters and rescues is coming soon. There’s nothing to set up
+        yet, and it is never required to publish or manage your offers.
+      </p>
+    </section>
+  );
+}
+
+function GivingCommitments({ organizationId }: { organizationId: string }) {
   const [commitments, setCommitments] = useState<Commitment[]>([]);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [summary, setSummary] = useState<ImpactSummary | null>(null);
@@ -61,7 +80,7 @@ export function PartnerGivingPanel({
   const [saving, setSaving] = useState(false);
 
   const [kind, setKind] = useState<CommitmentKind>("percent_of_paid_amount");
-  const [percent, setPercent] = useState("5");
+  const [percent, setPercent] = useState("");
   const [amount, setAmount] = useState("");
   const [recipientId, setRecipientId] = useState("");
 

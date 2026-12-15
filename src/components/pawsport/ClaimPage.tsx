@@ -1,6 +1,6 @@
 /**
  * /pets/:petId/offers/:claimCode (issue 558, P4): the claimed offer a
- * PawsPort offer stamp opens. Read from `pawsport_claim`: active Guardians,
+ * pet profile offer stamp opens. Read from `pawsport_claim`: active Guardians,
  * own claims only. The private redemption code is shown once at claim time
  * and is never stored readable, so this page shows the claim code as a
  * reference only. Businesses keep using /redeem/:code.
@@ -96,7 +96,7 @@ export function ClaimPage() {
   const backLink = (
     <Link className="ppClaimBack" to={back}>
       <ChevronLeft aria-hidden="true" />
-      Back to the PawsPort
+      Back to the pet profile
     </Link>
   );
 

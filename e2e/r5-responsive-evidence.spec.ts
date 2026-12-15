@@ -272,10 +272,7 @@ const batches = {
       id: "guardian-participation",
       path: "/participate/guardians",
       ready: (page) =>
-        heading(
-          page,
-          "Adoption now has rewards. Your Pet PawsPort keeps them coming.",
-        ),
+        heading(page, "Your ShelterCARD: card, pet profile and offers in one."),
     },
     {
       id: "adoption-savings",
