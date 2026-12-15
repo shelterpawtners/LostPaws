@@ -1,7 +1,7 @@
-import { Button } from "../../design/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Badge, Button, EmptyState } from "../../design/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CalendarPlus, Pencil, Plus, Users } from "lucide-react";
+import { Pencil, Plus, Users } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../../lib/supabase";
 import {
@@ -23,6 +23,7 @@ import { FieldHelp } from "../FieldHelp";
 import { mediaPublicUrl } from "../../lib/offer-media";
 import { EventDateBadge } from "./EventSpotlight";
 import { EventMetadata } from "./EventMetadata";
+import { eventTiming, eventTimingLabels } from "./event-timing";
 import "./Events.css";
 
 type ManageableOrg = { organization_id: string; public_name: string };
@@ -47,6 +48,14 @@ export function EventsPage({ session }: { session: Session | null }) {
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [publishBusyId, setPublishBusyId] = useState<string | null>(null);
+  const [formFocusRequest, setFormFocusRequest] = useState(0);
+  const formHeading = useRef<HTMLHeadingElement>(null);
+
+  // Move focus to the editor's heading when someone opens it, so keyboard and
+  // screen-reader users land on the form they asked for.
+  useEffect(() => {
+    if (formFocusRequest) formHeading.current?.focus();
+  }, [formFocusRequest]);
 
   const blankForm = {
     title: "",
@@ -74,6 +83,7 @@ export function EventsPage({ session }: { session: Session | null }) {
     setForm(blankForm);
     setStatus("");
     setShowForm(true);
+    setFormFocusRequest((n) => n + 1);
   }
 
   function startEdit(item: PublicEvent) {
@@ -92,6 +102,7 @@ export function EventsPage({ session }: { session: Session | null }) {
     });
     setStatus("");
     setShowForm(true);
+    setFormFocusRequest((n) => n + 1);
   }
 
   const load = useCallback(async () => {
@@ -112,9 +123,7 @@ export function EventsPage({ session }: { session: Session | null }) {
     if (error) {
       // The table does not exist until the Track 2 migration is applied, so
       // say that plainly rather than showing an empty calendar.
-      setLoadError(
-        "Events are not available on this deployment yet. The events migration has not been applied here.",
-      );
+      setLoadError("Please check back soon.");
       setEvents([]);
     } else {
       const items = (data as EventWithSource[]) ?? [];
@@ -317,362 +326,364 @@ export function EventsPage({ session }: { session: Session | null }) {
     void loadMyEvents();
   }
 
+  const editor = showForm && session && (
+    <form className="evForm" onSubmit={submit}>
+      <h3 ref={formHeading} tabIndex={-1}>
+        {editingId ? "Edit event" : "Add an event"}
+      </h3>
+      <div className="evFormGrid">
+        <div>
+          <label>
+            <span>Who is it for?</span>
+            <select
+              value={form.audience}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  audience: e.target.value as EventAudience,
+                })
+              }
+            >
+              {Object.entries(eventAudienceLabels).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <FieldHelp field="event audience">
+            Choose Pet for pet-centered events, Human for music and community
+            events, or Both when both audiences are welcome.
+          </FieldHelp>
+        </div>
+        <label>
+          <span>Category</span>
+          <select
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+          >
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="evFormWide">
+          <span>Title</span>
+          <input
+            value={form.title}
+            maxLength={180}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            required
+          />
+        </label>
+        <label className="evFormWide">
+          <span>Summary</span>
+          <textarea
+            value={form.summary}
+            maxLength={600}
+            rows={3}
+            onChange={(e) => setForm({ ...form, summary: e.target.value })}
+            required
+          />
+        </label>
+        <label>
+          <span>Starts</span>
+          <input
+            type="datetime-local"
+            value={form.startsAt}
+            onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
+          />
+        </label>
+        <label>
+          <span>Ends</span>
+          <input
+            type="datetime-local"
+            value={form.endsAt}
+            onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
+          />
+        </label>
+        <label>
+          <span>Location or service area</span>
+          <input
+            value={form.serviceArea}
+            maxLength={180}
+            placeholder="Legend Valley, OH"
+            onChange={(e) => setForm({ ...form, serviceArea: e.target.value })}
+          />
+        </label>
+        <div>
+          <label>
+            <span>Hosting organization</span>
+            <select
+              value={form.organizationId}
+              onChange={(e) =>
+                setForm({ ...form, organizationId: e.target.value })
+              }
+            >
+              <option value="">No organization (community event)</option>
+              {orgs.map((org) => (
+                <option key={org.organization_id} value={org.organization_id}>
+                  {org.public_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <FieldHelp field="hosting organization">
+            Select your organization when it hosts the event. Leave it blank for
+            a community event.
+          </FieldHelp>
+        </div>
+        <label className="evCheckbox">
+          <input
+            type="checkbox"
+            checked={form.isOnline}
+            onChange={(e) => setForm({ ...form, isOnline: e.target.checked })}
+          />
+          <span>This event is online</span>
+        </label>
+        <label className="fields-wide">
+          Cover photo
+          <MediaUpload
+            ownerId={form.organizationId || session?.user.id || ""}
+            recordId={editingId ?? ""}
+            value={form.imagePath}
+            onChange={(path) =>
+              setForm((current) => ({ ...current, imagePath: path }))
+            }
+          />
+        </label>
+      </div>
+      <div className="evFormActions">
+        <Button variant="save" type="submit" disabled={submitting}>
+          {submitting ? "Saving…" : editingId ? "Save changes" : "Save event"}
+        </Button>
+      </div>
+    </form>
+  );
+
   return (
     <div className="evPage">
       <section className="evHero">
         <div className="evWrap">
-          <span className="evEyebrow">
-            <CalendarDays aria-hidden="true" /> Events
-          </span>
           <h1>Adoption days, festivals, and markets in one place.</h1>
           <p className="evLead">
-            Pet events and human events share one system, so an adoption day and
-            a music festival can sit side by side without either audience wading
-            through the other's listings.
+            Find adoption days, pet-friendly gatherings, vendor markets and
+            community events. Filter by who each event is for.
           </p>
         </div>
       </section>
 
-      <section className="evBody">
+      <div className="evBody">
         <div className="evWrap">
-          <div className="evToolbar">
-            <div
-              className="evFilters"
-              role="group"
-              aria-label="Filter events by audience"
-            >
-              {filters.map((option) => (
-                <button
-                  type="button"
-                  key={option.value}
-                  className={audience === option.value ? "active" : ""}
-                  aria-pressed={audience === option.value}
-                  onClick={() => setAudience(option.value)}
+          {session && (
+            <section className="evManage" aria-labelledby="my-events">
+              <div className="evManageHead">
+                <div>
+                  <h2 id="my-events">Your events</h2>
+                  <p>
+                    Drafts stay private until you publish them. You can edit or
+                    unpublish an event at any time.
+                  </p>
+                </div>
+                <Button
+                  variant="secondary"
+                  aria-expanded={showForm}
+                  onClick={() => {
+                    if (showForm) {
+                      setShowForm(false);
+                      setEditingId(null);
+                    } else {
+                      startCreate();
+                    }
+                  }}
                 >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {session && (
-              <button
-                type="button"
-                className="evAddButton"
-                aria-expanded={showForm}
-                onClick={() => {
-                  if (showForm) {
-                    setShowForm(false);
-                    setEditingId(null);
-                  } else {
-                    startCreate();
-                  }
-                }}
-              >
-                <Plus /> {showForm ? "Close" : "Add an event"}
-              </button>
-            )}
-          </div>
-
-          {session && status && (
-            <p className="evStatus" role="status" aria-live="polite">
-              {status}
-            </p>
-          )}
-
-          {showForm && session && (
-            <form className="evForm" onSubmit={submit}>
-              <h2>{editingId ? "Edit event" : "Add an event"}</h2>
-              <div className="evFormGrid">
-                <div>
-                  <label>
-                    <span>Who is it for?</span>
-                    <select
-                      value={form.audience}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          audience: e.target.value as EventAudience,
-                        })
-                      }
-                    >
-                      {Object.entries(eventAudienceLabels).map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <FieldHelp field="event audience">
-                    Choose Pet for pet-centered events, Human for music and
-                    community events, or Both when both audiences are welcome.
-                  </FieldHelp>
-                </div>
-                <label>
-                  <span>Category</span>
-                  <select
-                    value={form.category}
-                    onChange={(e) =>
-                      setForm({ ...form, category: e.target.value })
-                    }
-                  >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="evFormWide">
-                  <span>Title</span>
-                  <input
-                    value={form.title}
-                    maxLength={180}
-                    onChange={(e) =>
-                      setForm({ ...form, title: e.target.value })
-                    }
-                    required
-                  />
-                </label>
-                <label className="evFormWide">
-                  <span>Summary</span>
-                  <textarea
-                    value={form.summary}
-                    maxLength={600}
-                    rows={3}
-                    onChange={(e) =>
-                      setForm({ ...form, summary: e.target.value })
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  <span>Starts</span>
-                  <input
-                    type="datetime-local"
-                    value={form.startsAt}
-                    onChange={(e) =>
-                      setForm({ ...form, startsAt: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  <span>Ends</span>
-                  <input
-                    type="datetime-local"
-                    value={form.endsAt}
-                    onChange={(e) =>
-                      setForm({ ...form, endsAt: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  <span>Location or service area</span>
-                  <input
-                    value={form.serviceArea}
-                    maxLength={180}
-                    placeholder="Legend Valley, OH"
-                    onChange={(e) =>
-                      setForm({ ...form, serviceArea: e.target.value })
-                    }
-                  />
-                </label>
-                <div>
-                  <label>
-                    <span>Hosting organization</span>
-                    <select
-                      value={form.organizationId}
-                      onChange={(e) =>
-                        setForm({ ...form, organizationId: e.target.value })
-                      }
-                    >
-                      <option value="">
-                        No organization (community event)
-                      </option>
-                      {orgs.map((org) => (
-                        <option
-                          key={org.organization_id}
-                          value={org.organization_id}
-                        >
-                          {org.public_name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <FieldHelp field="hosting organization">
-                    Select your organization when it hosts the event. Leave it
-                    blank for a community event.
-                  </FieldHelp>
-                </div>
-                <label className="evCheckbox">
-                  <input
-                    type="checkbox"
-                    checked={form.isOnline}
-                    onChange={(e) =>
-                      setForm({ ...form, isOnline: e.target.checked })
-                    }
-                  />
-                  <span>This event is online</span>
-                </label>
-                <label className="fields-wide">
-                  Cover photo
-                  <MediaUpload
-                    ownerId={form.organizationId || session?.user.id || ""}
-                    recordId={editingId ?? ""}
-                    value={form.imagePath}
-                    onChange={(path) =>
-                      setForm((current) => ({ ...current, imagePath: path }))
-                    }
-                  />
-                </label>
-              </div>
-              <div className="evFormActions">
-                <Button variant="save" type="submit" disabled={submitting}>
-                  {submitting
-                    ? "Saving…"
-                    : editingId
-                      ? "Save changes"
-                      : "Save event"}
+                  {showForm ? (
+                    "Close"
+                  ) : (
+                    <>
+                      <Plus aria-hidden="true" /> Add an event
+                    </>
+                  )}
                 </Button>
               </div>
-            </form>
+
+              <p className="evStatus" role="status" aria-live="polite">
+                {status}
+              </p>
+
+              {editor}
+
+              {myEvents.length > 0 && (
+                <div className="evDrafts">
+                  <ul>
+                    {myEvents.map((item) => {
+                      const isPublished = item.status === "active";
+                      const busy = publishBusyId === item.id;
+                      return (
+                        <li key={item.id} className="evMyEvent">
+                          <div className="evMyEventInfo">
+                            <Badge tone={isPublished ? "success" : "neutral"}>
+                              {isPublished ? "Published" : "Draft"}
+                            </Badge>
+                            <strong>{item.title}</strong>
+                            <span className="evMyEventCategory">
+                              {item.category}
+                            </span>
+                          </div>
+                          <div className="evMyEventActions">
+                            <Button
+                              variant="ghost"
+                              onClick={() => startEdit(item)}
+                            >
+                              <Pencil aria-hidden="true" /> Edit
+                            </Button>
+                            {isPublished ? (
+                              <Button
+                                variant="secondary"
+                                disabled={busy}
+                                onClick={() => void unpublishEvent(item)}
+                              >
+                                {busy ? "Working…" : "Unpublish"}
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="publish"
+                                disabled={busy}
+                                onClick={() => void publishEvent(item)}
+                              >
+                                {busy ? "Working…" : "Publish"}
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              className="evRemoveButton"
+                              disabled={busy}
+                              onClick={() => void removeEvent(item)}
+                            >
+                              {busy
+                                ? "Working…"
+                                : isPublished
+                                  ? "Remove"
+                                  : "Delete"}
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </section>
           )}
 
-          {session && myEvents.length > 0 && (
-            <section className="evDrafts" aria-labelledby="my-events">
-              <h2 id="my-events">Your events</h2>
-              <p>
-                Drafts are saved but not public. Publish one to add it to the
-                listing below; you can edit or unpublish it at any time.
-              </p>
-              <ul>
-                {myEvents.map((item) => {
-                  const isPublished = item.status === "active";
+          <section className="evBrowse" aria-labelledby="browse-events">
+            <div className="evToolbar">
+              <h2 id="browse-events">Browse events</h2>
+              <div
+                className="evFilters"
+                role="group"
+                aria-label="Filter events by audience"
+              >
+                {filters.map((option) => (
+                  <button
+                    type="button"
+                    key={option.value}
+                    className={audience === option.value ? "active" : ""}
+                    aria-pressed={audience === option.value}
+                    onClick={() => setAudience(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {loading ? (
+              <LoadingState>Loading events…</LoadingState>
+            ) : loadError ? (
+              <EmptyState
+                headingLevel={3}
+                title="Events can't be shown right now"
+              >
+                {loadError}
+              </EmptyState>
+            ) : events.length === 0 ? (
+              <EmptyState
+                headingLevel={3}
+                title="No published events yet"
+                action={
+                  session ? undefined : (
+                    <Button variant="secondary" to="/register">
+                      Create an account to add one
+                    </Button>
+                  )
+                }
+              >
+                Adoption events, festivals, vendor markets, and pet-friendly
+                gatherings will appear here as organizers add them.
+              </EmptyState>
+            ) : (
+              <ul className="evGrid">
+                {events.map(({ event: item, organizer }) => {
+                  const timing =
+                    eventTimingLabels[
+                      eventTiming(item.starts_at, item.ends_at)
+                    ];
+                  const photo = mediaPublicUrl(item.image_path);
                   return (
-                    <li key={item.id} className="evMyEvent">
-                      <div className="evMyEventInfo">
-                        <span
-                          className={
-                            isPublished
-                              ? "evStatusBadge evStatusBadgeLive"
-                              : "evStatusBadge"
-                          }
-                        >
-                          {isPublished ? "Published" : "Draft"}
+                    <li
+                      className={`evCard${timing === "Ended" ? " evCardEnded" : ""}`}
+                      key={item.id}
+                    >
+                      {photo && (
+                        <img
+                          className="evCardPhoto"
+                          src={photo}
+                          alt=""
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="evCardHead">
+                        <EventDateBadge startsAt={item.starts_at} />
+                        <span className="evCardTags">
+                          {timing && (
+                            <Badge
+                              tone={timing === "Ended" ? "neutral" : "success"}
+                            >
+                              {timing}
+                            </Badge>
+                          )}
+                          <Badge tone="brand">
+                            {eventAudienceLabels[item.audience]}
+                          </Badge>
+                          {item.category && <Badge>{item.category}</Badge>}
                         </span>
-                        <strong>{item.title}</strong>
-                        <span>{item.category}</span>
                       </div>
-                      <div className="evMyEventActions">
-                        <button
-                          type="button"
-                          className="evEditButton"
-                          onClick={() => startEdit(item)}
-                        >
-                          <Pencil aria-hidden="true" /> Edit
-                        </button>
-                        {isPublished ? (
-                          <button
-                            type="button"
-                            className="evUnpublishButton"
-                            disabled={publishBusyId === item.id}
-                            onClick={() => void unpublishEvent(item)}
-                          >
-                            {publishBusyId === item.id
-                              ? "Working…"
-                              : "Unpublish"}
-                          </button>
-                        ) : (
-                          <Button
-                            variant="publish"
-                            type="button"
-                            size="sm"
-                            disabled={publishBusyId === item.id}
-                            onClick={() => void publishEvent(item)}
-                          >
-                            {publishBusyId === item.id ? "Working…" : "Publish"}
-                          </Button>
-                        )}
-                        <button
-                          type="button"
-                          className="evDeleteButton"
-                          disabled={publishBusyId === item.id}
-                          onClick={() => void removeEvent(item)}
-                        >
-                          {publishBusyId === item.id
-                            ? "Working…"
-                            : isPublished
-                              ? "Delete/Remove"
-                              : "Delete"}
-                        </button>
-                      </div>
+                      <h3>
+                        <Link to={`/events/${item.id}`}>{item.title}</Link>
+                      </h3>
+                      <p>{item.summary}</p>
+                      <EventMetadata event={item} organizer={organizer} />
                     </li>
                   );
                 })}
               </ul>
-            </section>
-          )}
-
-          {loading ? (
-            <LoadingState>Loading events…</LoadingState>
-          ) : loadError ? (
-            <p className="evEmpty">{loadError}</p>
-          ) : events.length === 0 ? (
-            <div className="evEmpty">
-              <span className="evEmptyIcon" aria-hidden="true">
-                <CalendarPlus />
-              </span>
-              <p>
-                <strong>No published events yet.</strong>
-              </p>
-              <p>
-                Adoption events, festivals, vendor markets, and pet-friendly
-                gatherings will appear here as organizers add them.
-              </p>
-              {!session && (
-                <Link className="evSubmit" to="/register">
-                  Create an account to add one
-                </Link>
-              )}
-            </div>
-          ) : (
-            <ul className="evGrid">
-              {events.map(({ event: item, organizer }) => (
-                <li className="evCard" key={item.id}>
-                  {mediaPublicUrl(item.image_path) && (
-                    <img
-                      className="evCardPhoto"
-                      src={mediaPublicUrl(item.image_path)}
-                      alt=""
-                      loading="lazy"
-                    />
-                  )}
-                  <div className="evCardHead">
-                    <EventDateBadge startsAt={item.starts_at} />
-                    <span className="evCardTags">
-                      <em>{eventAudienceLabels[item.audience]}</em>
-                      <span>{item.category}</span>
-                    </span>
-                  </div>
-                  <h2>
-                    <Link to={`/events/${item.id}`}>{item.title}</Link>
-                  </h2>
-                  <p>{item.summary}</p>
-                  <EventMetadata event={item} organizer={organizer} />
-                </li>
-              ))}
-            </ul>
-          )}
+            )}
+          </section>
 
           <p className="evFootNote">
             <Users aria-hidden="true" />
             <span>
-              Businesses control their own participation in an event —
-              attending, vending, hosting, or available for hire. An organizer
-              cannot list another business without that business acting.{" "}
+              Businesses control their own participation in an event: attending,
+              vending, hosting, or available for hire. An organizer cannot list
+              another business without that business acting.{" "}
               <Link to="/learn/events">How events work</Link>
             </span>
           </p>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

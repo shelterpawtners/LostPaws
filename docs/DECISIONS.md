@@ -541,8 +541,8 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-040 — What the founding business account includes
 
-- **Status:** Owner-directed 2026-12-03; site wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342)); firm terms pending legal review
-- **Decision:** For founding business accounts (businesses registering before January 1, 2027), advanced insights and email messages to customers are not paid extras. Text messaging is not part of the free founding promise.
+- **Status:** Owner-directed 2026-12-03; site wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342)); firm terms pending legal review. Amended 2026-12-15: founding period now runs until March 1, 2027 (was January 1, 2027), per the owner's decision on [#581 comment](https://github.com/shelterpawtners/LostPaws/issues/581#issuecomment-7725099069)
+- **Decision:** For founding business accounts (businesses registering before March 1, 2027), advanced insights and email messages to customers are not paid extras. Text messaging is not part of the free founding promise.
 - **Reason:** The owner chose to offer insights and email as partner value. Text messaging adds per-message costs that grow with use, plus carrier registration fees.
 - **Consequence:** Neither advanced insights nor customer email messaging exists yet, so public copy must describe them as planned. Still open: fair-use limits; founding conditions (eligibility, one account per business, transferability, abuse controls); how opt-in works (per business, proposed; the approved site wording already says customers opt in); whether and how texting is priced; and whether businesses registering from 2027 get insights and email free. Public wording stays "intended" until the terms are approved.
 

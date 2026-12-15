@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowLeft, ArrowUpRight, CalendarDays, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Users } from "lucide-react";
+import { Badge, Button, Card, EmptyState } from "../../design/ui";
 import { supabase as db } from "../../lib/supabase";
 import {
   eventAudienceLabels,
@@ -17,6 +18,7 @@ import { LoadingState } from "../LoadingState";
 import { mediaPublicUrl } from "../../lib/offer-media";
 import { EventDateBadge } from "./EventSpotlight";
 import { EventMetadata } from "./EventMetadata";
+import { eventTiming, eventTimingLabels } from "./event-timing";
 import "./Events.css";
 
 type ParticipantOrg = {
@@ -136,19 +138,18 @@ export function EventDetailPage({ session }: { session: Session | null }) {
       <div className="evPage">
         <section className="evBody">
           <div className="evWrap">
-            <div className="evEmpty evNotFound">
-              <span className="evEmptyIcon" aria-hidden="true">
-                <CalendarDays />
-              </span>
-              <h1>Event not found</h1>
-              <p>
-                This event may have been removed, is not yet published, or has
-                ended.
-              </p>
-              <Link className="evBackLink" to="/events">
-                <ArrowLeft aria-hidden="true" /> Back to events
-              </Link>
-            </div>
+            <EmptyState
+              headingLevel={1}
+              title="Event not found"
+              action={
+                <Button variant="secondary" to="/events">
+                  <ArrowLeft aria-hidden="true" /> Back to events
+                </Button>
+              }
+            >
+              This event may have been removed, is not yet published, or has
+              ended.
+            </EmptyState>
           </div>
         </section>
       </div>
@@ -156,6 +157,8 @@ export function EventDetailPage({ session }: { session: Session | null }) {
   }
 
   const coverImage = mediaPublicUrl(event.image_path);
+  const timing = eventTimingLabels[eventTiming(event.starts_at, event.ends_at)];
+  const attending = myStatus === "attending";
 
   return (
     <div className="evPage">
@@ -167,44 +170,60 @@ export function EventDetailPage({ session }: { session: Session | null }) {
           {coverImage && (
             <img className="evCoverPhoto" src={coverImage} alt="" />
           )}
-          <span className="evEyebrow">
-            <CalendarDays aria-hidden="true" />{" "}
-            {eventAudienceLabels[event.audience]}
-          </span>
           <div className="evDetailTitle">
             <EventDateBadge startsAt={event.starts_at} />
             <h1>{event.title}</h1>
           </div>
-          <p className="evLead">{event.summary}</p>
+          <p className="evDetailTags">
+            {timing && (
+              <Badge tone={timing === "Ended" ? "neutral" : "success"}>
+                {timing}
+              </Badge>
+            )}
+            <Badge tone="brand">{eventAudienceLabels[event.audience]}</Badge>
+            {event.category && <Badge>{event.category}</Badge>}
+          </p>
           <EventMetadata event={event} organizer={organizer} detail />
+          <p className="evLead">{event.summary}</p>
           {event.source_kind !== "public_source" && event.details && (
             <p className="evDetailBody">{event.details}</p>
           )}
+        </div>
+      </section>
 
-          <div className="evAttendanceRow">
-            <span className="evAttendanceCount">
-              <Users aria-hidden="true" /> {attendeeCount}{" "}
-              {attendeeCount === 1 ? "person" : "people"} attending
-            </span>
+      <section className="evBody" aria-labelledby="event-attendance-heading">
+        <div className="evWrap">
+          <Card className="evAttendance">
+            <div>
+              <h2 id="event-attendance-heading">Going?</h2>
+              <p className="evAttendanceCount">
+                <Users aria-hidden="true" /> {attendeeCount}{" "}
+                {attendeeCount === 1 ? "person" : "people"} attending
+              </p>
+            </div>
             {session ? (
-              <button
-                type="button"
-                className={`evAttendButton${myStatus === "attending" ? " active" : ""}`}
+              <Button
+                variant={attending ? "secondary" : "primary"}
                 onClick={() => void toggleAttendance()}
                 disabled={updating}
-                aria-pressed={myStatus === "attending"}
+                aria-pressed={attending}
               >
-                {myStatus === "attending" ? "I'm attending ✓" : "I'm attending"}
-              </button>
+                {attending ? "I'm attending ✓" : "I'm attending"}
+              </Button>
             ) : (
-              <Link className="btn quiet" to="/login">
+              <Button variant="secondary" to="/login">
                 Sign in to mark attendance
-              </Link>
+              </Button>
             )}
-          </div>
-          <p role="status" aria-live="polite" aria-atomic="true">
-            {status}
-          </p>
+            <p
+              className="evStatus"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {status}
+            </p>
+          </Card>
         </div>
       </section>
 

@@ -1,12 +1,20 @@
-import { ArrowUpRight, HeartHandshake, MapPin, PawPrint } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Building2,
+  HeartHandshake,
+  MapPin,
+  PawPrint,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button, Card, PageHeader } from "../design/ui";
+import { Button, Card, EmptyState, PageHeader } from "../design/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Database } from "../../supabase/types/database";
 import type { PublicStructuredOffer } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { BusinessIdentity } from "./marketplace/BusinessIdentity";
 import { MarketplaceOfferCard } from "./marketplace/MarketplaceOffer";
+import { LoadingState } from "./LoadingState";
 import "./royal-oak.css";
 
 const officialLinks = {
@@ -22,6 +30,23 @@ type CommunityParticipant =
   Database["public"]["Functions"]["public_community_participants"]["Returns"][number];
 
 const businessesPath = "/royal-oak?view=businesses";
+
+/** A link to the City of Royal Oak's own website, marked as leaving this site. */
+function CityLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a className="royalOakCityLink" href={href}>
+      {children} <ArrowUpRight aria-hidden="true" />
+    </a>
+  );
+}
+
+function BackLink({ to, children }: { to: string; children: string }) {
+  return (
+    <Link className="royalOakBack" to={to}>
+      <ArrowLeft aria-hidden="true" /> {children}
+    </Link>
+  );
+}
 
 export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
   const [params] = useSearchParams();
@@ -53,11 +78,9 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
   if (!shelter && businesses && program) {
     return (
       <article className="shell royalOakPage">
+        <BackLink to="/royal-oak">{`Back to ${program.name}`}</BackLink>
         <div className="royalOakHero">
           <PageHeader title="Royal Oak businesses supporting the mission" />
-          <p>
-            <Link to="/royal-oak">Back to {program.name}</Link>
-          </p>
         </div>
         <RoyalOakProgramResults programId={program.program_id} businesses />
       </article>
@@ -66,6 +89,7 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
 
   return (
     <article className="shell royalOakPage">
+      {shelter && <BackLink to="/royal-oak">Back to Royal Oak Locals</BackLink>}
       <div className="royalOakHero">
         <PageHeader
           title={
@@ -80,26 +104,40 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
                 "Find local resources to help shelter pets, lend your time and get involved in the Royal Oak community.")
           }
         />
-        <p className="royalOakLocation">
-          <MapPin aria-hidden="true" />{" "}
-          {!shelter && program
-            ? [program.city, program.state_province].filter(Boolean).join(", ")
-            : "Royal Oak, Michigan"}
-        </p>
-        {!shelter && program && (
-          <p>
-            Run by{" "}
-            {program.steward_credit &&
-            program.steward_has_public_profile &&
-            program.steward_organization_id ? (
-              <Link to={`/partners/${program.steward_organization_id}`}>
-                {program.steward_credit}
-              </Link>
-            ) : (
-              (program.steward_credit ?? program.operated_by)
-            )}
-          </p>
-        )}
+        <dl className="royalOakFacts">
+          <div>
+            <dt>
+              <MapPin aria-hidden="true" /> Area
+            </dt>
+            <dd>
+              {!shelter && program
+                ? [program.city, program.state_province]
+                    .filter(Boolean)
+                    .join(", ")
+                : "Royal Oak, Michigan"}
+            </dd>
+          </div>
+          {(shelter || program) && (
+            <div>
+              <dt>
+                <Building2 aria-hidden="true" /> Run by
+              </dt>
+              <dd>
+                {shelter ? (
+                  "City of Royal Oak"
+                ) : program?.steward_credit &&
+                  program.steward_has_public_profile &&
+                  program.steward_organization_id ? (
+                  <Link to={`/partners/${program.steward_organization_id}`}>
+                    {program.steward_credit}
+                  </Link>
+                ) : (
+                  (program?.steward_credit ?? program?.operated_by)
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
         {shelter ? (
           <Button href={officialLinks.shelter}>
             Official city shelter page <ArrowUpRight aria-hidden="true" />
@@ -118,71 +156,87 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
         )}
       </div>
       {!shelter && failed && (
-        <div className="royalOakResults">
-          <p role="status">Local program information could not load.</p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((value) => value + 1);
-            }}
+        <div className="royalOakResults" role="status">
+          <EmptyState
+            title="Local program information could not load"
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFailed(false);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                Retry
+              </Button>
+            }
           >
-            Retry
-          </Button>
+            The city resources below are still available.
+          </EmptyState>
         </div>
       )}
       {!shelter && program && (
         <RoyalOakProgramResults programId={program.program_id} />
       )}
-      {shelter ? (
-        <div className="royalOakGrid">
-          <Card as="section" aria-labelledby="ro-adopt">
-            <PawPrint aria-hidden="true" />
-            <h2 id="ro-adopt">Adopt or foster</h2>
-            <p>
-              The city lists where to find animals available for adoption. Check
-              the shelter’s instructions before making a visit.
-            </p>
-            <a href={officialLinks.animals}>City pet listing information</a>
-          </Card>
-          <Card as="section" aria-labelledby="ro-shelter-support">
-            <HeartHandshake aria-hidden="true" />
-            <h2 id="ro-shelter-support">Ask how to help</h2>
-            <p>
-              Check with the shelter about its current volunteer needs and
-              instructions for dropping off supplies.
-            </p>
-            <a href={officialLinks.shelter}>City shelter contact and hours</a>
-          </Card>
-        </div>
-      ) : (
-        <div className="royalOakGrid">
-          <Card as="section" aria-labelledby="ro-volunteer">
-            <HeartHandshake aria-hidden="true" />
-            <h2 id="ro-volunteer">Volunteer locally</h2>
-            <p>
-              Use the city’s listings to find service opportunities that fit
-              your time and interests.
-            </p>
-            <a href={officialLinks.volunteer}>City volunteer opportunities</a>
-          </Card>
-          <Card as="section" aria-labelledby="ro-events">
-            <MapPin aria-hidden="true" />
-            <h2 id="ro-events">Find community events</h2>
-            <p>
-              Check the city’s events page for dates and participation details.
-            </p>
-            <a href={officialLinks.events}>City special events</a>
-          </Card>
-        </div>
-      )}
-      <div className="royalOakSource">
-        <p>
-          ShelterPawtners provides this resource guide. The City of Royal Oak
-          manages the services listed here.
-        </p>
-        {shelter && <Link to="/royal-oak">Back to Royal Oak Locals</Link>}
-      </div>
+      <section className="royalOakCity" aria-labelledby="ro-city">
+        <h2 id="ro-city">City resources</h2>
+        <p>These links open the City of Royal Oak website.</p>
+        {shelter ? (
+          <div className="royalOakGrid">
+            <Card as="section" aria-labelledby="ro-adopt">
+              <PawPrint aria-hidden="true" />
+              <h3 id="ro-adopt">Adopt or foster</h3>
+              <p>
+                The city lists where to find animals available for adoption.
+                Check the shelter’s instructions before making a visit.
+              </p>
+              <CityLink href={officialLinks.animals}>
+                City pet listing information
+              </CityLink>
+            </Card>
+            <Card as="section" aria-labelledby="ro-shelter-support">
+              <HeartHandshake aria-hidden="true" />
+              <h3 id="ro-shelter-support">Ask how to help</h3>
+              <p>
+                Check with the shelter about its current volunteer needs and
+                instructions for dropping off supplies.
+              </p>
+              <CityLink href={officialLinks.shelter}>
+                City shelter contact and hours
+              </CityLink>
+            </Card>
+          </div>
+        ) : (
+          <div className="royalOakGrid">
+            <Card as="section" aria-labelledby="ro-volunteer">
+              <HeartHandshake aria-hidden="true" />
+              <h3 id="ro-volunteer">Volunteer locally</h3>
+              <p>
+                Use the city’s listings to find service opportunities that fit
+                your time and interests.
+              </p>
+              <CityLink href={officialLinks.volunteer}>
+                City volunteer opportunities
+              </CityLink>
+            </Card>
+            <Card as="section" aria-labelledby="ro-events">
+              <MapPin aria-hidden="true" />
+              <h3 id="ro-events">Find community events</h3>
+              <p>
+                Check the city’s events page for dates and participation
+                details.
+              </p>
+              <CityLink href={officialLinks.events}>
+                City special events
+              </CityLink>
+            </Card>
+          </div>
+        )}
+      </section>
+      <p className="royalOakSource">
+        ShelterPawtners provides this resource guide. The City of Royal Oak
+        manages the services listed here.
+      </p>
     </article>
   );
 }
@@ -238,22 +292,27 @@ function RoyalOakProgramResults({
         {businesses ? "Supporting businesses" : "Local offers"}
       </h2>
       {!result ? (
-        <p role="status">Loading {businesses ? "businesses" : "offers"}…</p>
+        <LoadingState>
+          Loading {businesses ? "businesses" : "offers"}…
+        </LoadingState>
       ) : "failed" in result ? (
-        <>
-          <p role="status">
-            The {businesses ? "businesses" : "offers"} could not load.
-          </p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setResult(undefined);
-              setAttempt((value) => value + 1);
-            }}
-          >
-            Retry
-          </Button>
-        </>
+        <div role="status">
+          <EmptyState
+            headingLevel={3}
+            title={`The ${businesses ? "businesses" : "offers"} could not load`}
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setResult(undefined);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                Retry
+              </Button>
+            }
+          />
+        </div>
       ) : "participants" in result ? (
         result.participants.length ? (
           <ul className="royalOakBusinesses">
@@ -275,7 +334,9 @@ function RoyalOakProgramResults({
             ))}
           </ul>
         ) : (
-          <p>No supporting businesses are listed yet.</p>
+          <EmptyState headingLevel={3} title="No businesses yet">
+            No supporting businesses are listed yet.
+          </EmptyState>
         )
       ) : result.offers.length ? (
         <div className="royalOakGrid">
@@ -288,7 +349,9 @@ function RoyalOakProgramResults({
           ))}
         </div>
       ) : (
-        <p>No local offers are available right now.</p>
+        <EmptyState headingLevel={3} title="No offers yet">
+          No local offers are available right now.
+        </EmptyState>
       )}
     </section>
   );

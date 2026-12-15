@@ -223,7 +223,7 @@ export function PartnerGivingPanel({
           </label>
           {kind === "percent_of_paid_amount" ? (
             <label>
-              <span>Percent (5% or more qualifies for Hero Vendor)</span>
+              <span>Percent of eligible sales</span>
               <input
                 type="number"
                 min="0.01"

@@ -85,6 +85,7 @@ import {
   type NavLinkItem,
 } from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
+import { ShelterOnboarding } from "./components/ShelterOnboarding";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
@@ -869,6 +870,12 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             <ShieldCheck /> Add your company name, then make your first offer.
           </small>
         )}
+        {c.kind === "shelter" && (
+          <small>
+            <ShieldCheck /> Already listed here? You can find your page and
+            claim it next.
+          </small>
+        )}
         <small>
           <ShieldCheck /> One login can support multiple roles.
         </small>
@@ -1274,8 +1281,9 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
   return (
     <Page>
       <section className="section shell narrow partnerOnboarding">
-        <Link to="/dashboard">← Back to your dashboard</Link>
-        <span className="eyebrow">{choice.title} setup</span>
+        <Link className="textButton" to="/dashboard">
+          Back to your dashboard
+        </Link>
         <h1>Start with your business details.</h1>
         <p className="lead">
           Just the business name to start — add the rest whenever you're ready.
@@ -1288,68 +1296,66 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
               createOrganization();
             }}
           >
-            <div className="panel">
-              <label>
-                Public business name
-                <input
-                  value={form.name}
-                  onChange={(event) => update("name", event.target.value)}
-                  required
-                  autoComplete="organization"
-                  enterKeyHint="done"
-                />
-              </label>
+            <Field label="Public business name">
+              <input
+                value={form.name}
+                onChange={(event) => update("name", event.target.value)}
+                required
+                autoComplete="organization"
+                enterKeyHint="done"
+              />
+            </Field>
+            <div className="sp-visually-hidden" aria-live="polite">
+              {visibleMatches.length > 0 &&
+                "Possible matches found. Review them before creating a new business."}
             </div>
-            <div
-              className="panel matchPanel"
-              aria-label="Possible organization matches"
-            >
-              <span className="eyebrow">Assisted matching</span>
-              <h2>Possible matches</h2>
-              <p aria-live="polite">
-                {visibleMatches.length
-                  ? "Review these before creating a new business."
-                  : "Add a name plus a website, phone, or location to check for possible matches."}
-              </p>
-              {visibleMatches.map((candidate) => (
-                <article className="candidate" key={candidate.organization_id}>
-                  <h3>{candidate.public_name}</h3>
-                  {(candidate.city || candidate.state_province) && (
-                    <p>
-                      {[candidate.city, candidate.state_province]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  )}
-                  <small>
-                    {organizationMatchSummary(candidate.match_reasons)}
-                  </small>
-                  <div className="candidateActions">
-                    <button
-                      type="button"
-                      className="btn quiet"
-                      onClick={() => request(candidate, "membership")}
-                    >
-                      Request access
-                    </button>
-                    <button
-                      type="button"
-                      className="textButton"
-                      onClick={() => request(candidate, "ownership_claim")}
-                    >
-                      Claim review
-                    </button>
-                    <button
-                      type="button"
-                      className="textButton"
-                      onClick={() => dismiss(candidate)}
-                    >
-                      Not my business
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+            {visibleMatches.length > 0 && (
+              <section
+                className="panel matchPanel"
+                aria-label="Possible organization matches"
+              >
+                <h2>Possible matches</h2>
+                <p>Review these before creating a new business.</p>
+                {visibleMatches.map((candidate) => (
+                  <article
+                    className="candidate"
+                    key={candidate.organization_id}
+                  >
+                    <h3>{candidate.public_name}</h3>
+                    {(candidate.city || candidate.state_province) && (
+                      <p>
+                        {[candidate.city, candidate.state_province]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                    )}
+                    <small>
+                      {organizationMatchSummary(candidate.match_reasons)}
+                    </small>
+                    <div className="candidateActions">
+                      <Button
+                        variant="secondary"
+                        onClick={() => request(candidate, "membership")}
+                      >
+                        Request access
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => request(candidate, "ownership_claim")}
+                      >
+                        Claim review
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => dismiss(candidate)}
+                      >
+                        Not my business
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
             <details className="offerOptionalDetails">
               <summary>Add more business details now (optional)</summary>
               <div className="fields">
@@ -1590,13 +1596,13 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
               )}
             </details>
             <div className="partnerOnboardingSticky">
-              <button className="btn full" disabled={submitting}>
+              <Button type="submit" block disabled={submitting}>
                 {submitting
                   ? "Creating your business…"
                   : visibleMatches.length
-                    ? "None of these — create a new business"
+                    ? "Create a separate business"
                     : "Create my business"}
-              </button>
+              </Button>
               <p role="status" aria-live="polite" aria-atomic="true">
                 {status}
               </p>
@@ -1609,9 +1615,16 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
 }
 function Onboard() {
   const k = useLocation().pathname.split("/").pop() as Kind;
+  const { session } = useAuth();
   if (k === "petbiz" || k === "rave_vendor")
     return <PartnerOrganizationOnboarding kind={k} />;
-  return <StandardOnboard kind={k} />;
+  if (k === "shelter")
+    return (
+      <Page>
+        <ShelterOnboarding session={session} />
+      </Page>
+    );
+  return <StandardOnboard />;
 }
 const onboardingPhotoExtensions: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -1661,27 +1674,13 @@ async function saveOnboardingPetPhoto(
   return primaryError ? " Photo added but could not be set as primary." : "";
 }
 
-function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
-  const c = choices.find((x) => x.kind === k) || choices[0];
+function StandardOnboard() {
   const navigate = useNavigate();
   const [status, setStatus] = useState(""),
     [saving, setSaving] = useState(false);
   const [guardianPhoto, setGuardianPhoto] = useState<File | null>(null);
   const [guardianPhotoPreview, setGuardianPhotoPreview] = useState("");
   const [guardianSubmissionId] = useState(() => crypto.randomUUID());
-  // An organization's contact email starts as the signed-in account's email.
-  const [contactEmail, setContactEmail] = useState("");
-  useEffect(() => {
-    if (k === "guardian" || !db) return;
-    let cancelled = false;
-    void db.auth.getSession().then(({ data }) => {
-      const email = data.session?.user.email;
-      if (!cancelled && email) setContactEmail((current) => current || email);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [k]);
   useEffect(() => {
     if (!guardianPhotoPreview) return;
     return () => URL.revokeObjectURL(guardianPhotoPreview);
@@ -1712,206 +1711,82 @@ function StandardOnboard({ kind: k }: { kind: "guardian" | "shelter" }) {
       setSaving(false);
       return setStatus("Please sign in before saving.");
     }
-    if (k === "guardian") {
-      const { data: savedPetId, error } = await db.rpc(
-        "save_guardian_onboarding_pet",
-        {
-          p_submission_id: guardianSubmissionId,
-          p_name: String(f.get("name") || ""),
-          p_species: String(f.get("species") || ""),
-        },
-      );
-      if (error) {
-        setSaving(false);
-        return setStatus(`Unable to save your pet. ${error.message}`);
-      }
-      let photoWarning = "";
-      if (guardianPhoto && savedPetId) {
-        photoWarning = await saveOnboardingPetPhoto(
-          savedPetId,
-          user.id,
-          guardianPhoto,
-        );
-      }
-      setStatus(`Pet PawsPort started.${photoWarning}`);
-      window.setTimeout(() => navigate("/dashboard"), 700);
-      return;
-    }
-    const orgType =
-      k === "shelter"
-        ? "shelter"
-        : k === "rave_vendor"
-          ? "rave_vendor"
-          : "pet_business";
-    const organizationTypeCode =
-      k === "shelter"
-        ? "shelter"
-        : k === "rave_vendor"
-          ? "community_partner"
-          : "pet_business";
-    const { data: org, error } = await db
-      .from("organizations")
-      .insert({
-        created_by: user.id,
-        organization_type: orgType,
-        organization_type_code: organizationTypeCode,
-        public_name: f.get("name"),
-        public_email: f.get("email") || null,
-        instagram_handle: f.get("instagram") || null,
-        status: k === "shelter" ? "submitted" : "active",
-      })
-      .select("id")
-      .single();
-    if (error || !org) {
-      setSaving(false);
-      return setStatus(error?.message || "Unable to save organization.");
-    }
-    const { error: mError } = await db.from("organization_memberships").insert({
-      organization_id: org.id,
-      user_id: user.id,
-      role: "owner",
-    });
-    if (mError) {
-      setSaving(false);
-      return setStatus(mError.message);
-    }
-    setStatus(
-      k === "shelter"
-        ? "Shelter registration submitted."
-        : "Organization and listing saved.",
+    const { data: savedPetId, error } = await db.rpc(
+      "save_guardian_onboarding_pet",
+      {
+        p_submission_id: guardianSubmissionId,
+        p_name: String(f.get("name") || ""),
+        p_species: String(f.get("species") || ""),
+      },
     );
+    if (error) {
+      setSaving(false);
+      return setStatus(`Unable to save your pet. ${error.message}`);
+    }
+    let photoWarning = "";
+    if (guardianPhoto && savedPetId) {
+      photoWarning = await saveOnboardingPetPhoto(
+        savedPetId,
+        user.id,
+        guardianPhoto,
+      );
+    }
+    setStatus(`Pet PawsPort started.${photoWarning}`);
     window.setTimeout(() => navigate("/dashboard"), 700);
   }
   return (
     <Page>
       <section className="section shell narrow">
         <Link to="/dashboard">← Back to your dashboard</Link>
-        <span className="eyebrow">{c.title} setup</span>
-        <h1>
-          {k === "guardian"
-            ? "Tell us about your pet"
-            : "Tell us about your organization"}
-        </h1>
+        <span className="eyebrow">Pet Guardian setup</span>
+        <h1>Tell us about your pet</h1>
         <form className="detail" onSubmit={save}>
           <div className="panel">
-            <h2>{k === "guardian" ? "Pet basics" : "Organization profile"}</h2>
-            <div className={k === "guardian" ? "gfFields" : "fields"}>
+            <h2>Pet basics</h2>
+            <div className="gfFields">
               <label>
-                {k === "guardian" ? "Pet name" : "Public name"}
+                Pet name
                 <input name="name" required />
               </label>
               <label>
-                {k === "guardian" ? "Species" : "Organization type"}
-                {/* An organization page offers one type, so it starts chosen. */}
-                <select
-                  name="species"
-                  required
-                  defaultValue={k === "guardian" ? "" : k}
-                >
+                Species
+                <select name="species" required defaultValue="">
                   <option value="">Select one</option>
-                  <option
-                    value={
-                      k === "guardian"
-                        ? "dog"
-                        : k === "shelter"
-                          ? "shelter"
-                          : k === "rave_vendor"
-                            ? "rave_vendor"
-                            : "pet_business"
-                    }
-                  >
-                    {k === "guardian"
-                      ? "Dog"
-                      : k === "shelter"
-                        ? "Shelter or rescue"
-                        : k === "rave_vendor"
-                          ? "Festival vendor"
-                          : "Pet business"}
-                  </option>
-                  {k === "guardian" && (
-                    <>
-                      <option value="cat">Cat</option>
-                      <option value="other">Other</option>
-                    </>
-                  )}
+                  <option value="dog">Dog</option>
+                  <option value="cat">Cat</option>
+                  <option value="other">Other</option>
                 </select>
               </label>
-              {k !== "guardian" && (
-                <>
-                  <label>
-                    Contact email
-                    <input
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      value={contactEmail}
-                      onChange={(event) => setContactEmail(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Instagram profile
-                    <input name="instagram" placeholder="@username" />
-                  </label>
-                </>
-              )}
-              {k === "guardian" && (
-                <label className="gfPhotoPicker">
-                  {guardianPhotoPreview.startsWith("blob:") ? (
-                    <img
-                      className="gfPhotoPreview"
-                      src={guardianPhotoPreview.replace(/[^\w:/.-]/g, "")}
-                      alt=""
-                    />
-                  ) : (
-                    <Camera aria-hidden="true" />
-                  )}
-                  <span>
-                    {guardianPhoto
-                      ? guardianPhoto.name
-                      : "Add a photo (optional)"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(event) =>
-                      pickGuardianPhoto(event.target.files?.[0] || null)
-                    }
+              <label className="gfPhotoPicker">
+                {guardianPhotoPreview.startsWith("blob:") ? (
+                  <img
+                    className="gfPhotoPreview"
+                    src={guardianPhotoPreview.replace(/[^\w:/.-]/g, "")}
+                    alt=""
                   />
-                </label>
-              )}
+                ) : (
+                  <Camera aria-hidden="true" />
+                )}
+                <span>
+                  {guardianPhoto
+                    ? guardianPhoto.name
+                    : "Add a photo (optional)"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(event) =>
+                    pickGuardianPhoto(event.target.files?.[0] || null)
+                  }
+                />
+              </label>
             </div>
           </div>
-          {k === "guardian" && (
-            <p className="gfHint">
-              Add the rest — breed, birthday, microchip, vet details, and
-              adoption verification — from your pet's PawsPort whenever you have
-              a minute.
-            </p>
-          )}
-          {k !== "guardian" && k !== "shelter" && (
-            <div className="panel">
-              <h2>Your first listing</h2>
-              <p>
-                Publish once required terms are complete. Publication does not
-                imply endorsement.
-              </p>
-              <div className="fields">
-                <label>
-                  Offer title
-                  <input name="offer" />
-                </label>
-                <label>
-                  Short description
-                  <input name="offer_summary" />
-                </label>
-                <label>
-                  Expiration date
-                  <input name="expires" type="date" />
-                </label>
-              </div>
-            </div>
-          )}
+          <p className="gfHint">
+            Add the rest — breed, birthday, microchip, vet details, and adoption
+            verification — from your pet's PawsPort whenever you have a minute.
+          </p>
           <div className="gfStickyBar">
             <Button variant="save" type="submit" disabled={saving}>
               {saving ? "Saving…" : "Save and continue"}
@@ -1964,7 +1839,7 @@ const publicFoundations: Record<
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
       "Registration and publishing offers are free.",
-      "Register before January 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+      "Register before March 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
       "You write your own terms, eligibility, and timing, and can unpublish at any time.",
       "Pet businesses are not shown festival concepts unless they choose that audience.",
     ],
@@ -1989,7 +1864,7 @@ const publicFoundations: Record<
   about: {
     eyebrow: "Care. Savings. Community.",
     title: "Built to support the full life after adoption.",
-    copy: "ShelterPawtners connects guardians, shelters, providers, and businesses around better continuity of care and measurable support.",
+    copy: "ShelterPawtners connects guardians, shelters, providers, and businesses around better continuity of care and support we can show.",
     points: [
       "Guardian accounts are free, and always will be. The point is to lower the cost of owning a pet.",
       "Participating businesses, not Guardians, are asked to fund shelter support.",

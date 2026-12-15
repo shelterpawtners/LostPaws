@@ -1,10 +1,17 @@
-import { Button } from "../design/ui";
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { BadgeCheck, ShieldCheck } from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  PageHeader,
+} from "../design/ui";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useParams } from "react-router-dom";
+import { BadgeCheck, CircleSlash, Clock, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
-import "./guardian-forms.css";
+import "./adoption-verification.css";
 
 type VerificationContext = {
   shelter_name: string;
@@ -15,14 +22,38 @@ type VerificationContext = {
   token_expires_at: string | null;
 };
 
+type FieldErrors = { responder_name?: string; adoption_date?: string };
+
+/** Formats a date-only value (YYYY-MM-DD) without shifting it across time zones. */
+export function formatDateOnly(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value;
+  const [, year, month, day] = match;
+  return new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+  ).toLocaleDateString(undefined, { dateStyle: "long" });
+}
+
+function formatTimestamp(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, { dateStyle: "long" });
+}
+
 export function AdoptionVerificationResponder() {
   const { token = "" } = useParams();
   const [context, setContext] = useState<VerificationContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState<"confirmed" | "declined" | null>(
     null,
   );
+  const outcomeHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (!db || !token) {
@@ -42,17 +73,37 @@ export function AdoptionVerificationResponder() {
       });
   }, [token]);
 
+  // Announce the outcome where focus rests once the response is recorded.
+  useEffect(() => {
+    if (completed) outcomeHeading.current?.focus();
+  }, [completed]);
+
   async function respond(formElement: HTMLFormElement, confirmed: boolean) {
-    if (!db || !token || !context) return;
+    if (!db || !token || !context || submitting) return;
     const form = new FormData(formElement);
     const adoptionDate = String(form.get("adoption_date") || "") || null;
-    const responderName = String(form.get("responder_name") || "") || null;
-    if (confirmed && (!adoptionDate || !responderName)) {
-      setStatus(
-        "Responder name and adoption date are required to confirm the adoption.",
+    const responderName =
+      String(form.get("responder_name") || "").trim() || null;
+    if (confirmed) {
+      const next: FieldErrors = {};
+      if (!responderName)
+        next.responder_name = "Enter your name to confirm the adoption.";
+      if (!adoptionDate)
+        next.adoption_date = "Enter the adoption date to confirm the adoption.";
+      setErrors(next);
+      const firstInvalid = (["responder_name", "adoption_date"] as const).find(
+        (name) => next[name],
       );
-      return;
+      if (firstInvalid) {
+        setStatus("");
+        const control = formElement.elements.namedItem(firstInvalid);
+        if (control instanceof HTMLElement) control.focus();
+        return;
+      }
+    } else {
+      setErrors({});
     }
+    setSubmitting(true);
     setStatus(confirmed ? "Confirming adoption…" : "Recording response…");
     const { data, error } = await db.rpc("respond_to_adoption_verification", {
       p_token: token,
@@ -62,6 +113,7 @@ export function AdoptionVerificationResponder() {
       p_responder_role: String(form.get("responder_role") || "") || null,
       p_notes: String(form.get("notes") || "") || null,
     });
+    setSubmitting(false);
     if (error || data === "unavailable") {
       setStatus("This verification link is invalid, expired, or already used.");
       return;
@@ -72,138 +124,200 @@ export function AdoptionVerificationResponder() {
 
   if (loading) {
     return (
-      <section className="section shell narrow formPage">
-        <div className="panel">
+      <section className="shell avrPage">
+        <Card>
           <LoadingState>Checking secure verification link…</LoadingState>
-        </div>
+        </Card>
       </section>
     );
   }
 
   if (!context && !completed) {
     return (
-      <section className="section shell narrow formPage">
-        <div className="panel">
-          <span className="eyebrow">Adoption verification</span>
-          <h1>Verification link unavailable</h1>
-          <p>
+      <section className="shell avrPage">
+        <Card>
+          <EmptyState
+            headingLevel={1}
+            title="Verification link unavailable"
+            action={
+              <Button variant="secondary" to="/support">
+                Contact support
+              </Button>
+            }
+          >
             This link is invalid, expired, revoked, or has already been used. No
             account or pet information has been exposed.
-          </p>
-        </div>
+          </EmptyState>
+        </Card>
       </section>
     );
   }
 
   if (completed) {
+    const confirmed = completed === "confirmed";
     return (
-      <section className="section shell narrow formPage">
-        <div className="panel">
-          <BadgeCheck />
-          <span className="eyebrow">Response recorded</span>
-          <h1>
-            {completed === "confirmed"
-              ? "Adoption verified"
-              : "Response complete"}
+      <section className="shell avrPage">
+        <Card className="avrOutcome">
+          <Badge
+            tone={confirmed ? "success" : "neutral"}
+            icon={
+              confirmed ? (
+                <BadgeCheck aria-hidden="true" />
+              ) : (
+                <CircleSlash aria-hidden="true" />
+              )
+            }
+          >
+            {confirmed ? "Confirmed" : "Not confirmed"}
+          </Badge>
+          <h1 ref={outcomeHeading} tabIndex={-1} className="avrOutcome__title">
+            {confirmed ? "Adoption verified" : "Response complete"}
           </h1>
           <p>
             Thank you. The Guardian can now see the updated verification state
             in their private PawsPort.
           </p>
-          <div className="notice">
-            <p>
-              ShelterPawtners is free for shelters and rescues. Organizations
-              can create profiles, help pets carry verified history forward, and
-              participate without paying to respond to verification requests.
-            </p>
-          </div>
-          <Link className="btn" to="/register">
+        </Card>
+        <section className="avrFree" aria-labelledby="avr-free-title">
+          <h2 id="avr-free-title">Free for shelters and rescues</h2>
+          <p>
+            Organizations can create profiles, help pets carry verified history
+            forward, and participate without paying to respond to verification
+            requests.
+          </p>
+          <Button variant="secondary" to="/participate/shelters-and-rescues">
             Explore a free shelter account
-          </Link>
-        </div>
+          </Button>
+        </section>
       </section>
     );
   }
 
-  return (
-    <section className="section shell narrow formPage">
-      <div className="panel">
-        <div className="notice">
-          <ShieldCheck />
-          <p>
-            Secure shelter response. No ShelterPawtners account is required, and
-            this link reveals only the adoption context needed to respond.
-          </p>
-        </div>
-        <span className="eyebrow">Adoption verification</span>
-        <h1>Can {context!.shelter_name} confirm this adoption?</h1>
-        <p>
-          <b>Pet:</b> {context!.pet_name_at_adoption || context!.pet_name}
-        </p>
-        {context!.approximate_adoption_date ? (
-          <p>
-            <b>Guardian-provided approximate date:</b>{" "}
-            {context!.approximate_adoption_date}
-          </p>
-        ) : null}
-        {context!.token_expires_at ? (
-          <p>
-            Secure link expires{" "}
-            {new Date(context!.token_expires_at).toLocaleDateString()}.
-          </p>
-        ) : null}
-      </div>
+  const request = context!;
+  const petName = request.pet_name_at_adoption || request.pet_name;
+  const pending = request.verification_status === "pending";
 
-      <form
-        className="panel detail"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void respond(event.currentTarget, true);
-        }}
-      >
-        <h2>Shelter or rescue response</h2>
-        <div className="gfFields">
-          <label>
-            Your name
-            <input name="responder_name" autoComplete="name" />
-          </label>
-          <label>
-            Your role
-            <input
-              name="responder_role"
-              placeholder="Adoption coordinator, staff member…"
-            />
-          </label>
-          <label>
-            Adoption date
-            <input
-              name="adoption_date"
-              type="date"
-              defaultValue={context!.approximate_adoption_date || ""}
-            />
-          </label>
-          <label>
-            Notes (optional)
-            <textarea name="notes" rows={4} />
-          </label>
-        </div>
-        <Button variant="save" type="submit">
-          Confirm this adoption
-        </Button>
-        <button
-          className="btn quiet"
-          type="button"
-          onClick={(event) => {
-            const form = event.currentTarget.form;
-            if (form) void respond(form, false);
-          }}
+  return (
+    <section className="shell avrPage">
+      <PageHeader
+        title={`Can ${request.shelter_name} confirm this adoption?`}
+        lead="A Guardian asked you to confirm they adopted this pet from you. Check the details, then confirm or decline."
+      />
+      <p className="avrSecure">
+        <ShieldCheck aria-hidden="true" />
+        <span>
+          Secure shelter response. No ShelterPawtners account is required, and
+          this link reveals only the adoption context needed to respond.
+        </span>
+      </p>
+
+      <div className="avrLayout">
+        <Card as="section" className="avrRequest" aria-labelledby="avr-request">
+          <div className="avrRequest__head">
+            <h2 id="avr-request">Adoption request</h2>
+            {pending ? (
+              <Badge tone="warning" icon={<Clock aria-hidden="true" />}>
+                Waiting for you
+              </Badge>
+            ) : null}
+          </div>
+          <dl className="avrFacts">
+            <div>
+              <dt>Pet</dt>
+              <dd>{petName}</dd>
+            </div>
+            {request.approximate_adoption_date ? (
+              <div>
+                <dt>Guardian-provided approximate date</dt>
+                <dd>{formatDateOnly(request.approximate_adoption_date)}</dd>
+              </div>
+            ) : null}
+            {request.token_expires_at ? (
+              <div>
+                <dt>Secure link expires</dt>
+                <dd>{formatTimestamp(request.token_expires_at)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </Card>
+
+        <Card
+          as="section"
+          className="avrResponse"
+          aria-labelledby="avr-response"
         >
-          I cannot confirm this adoption
-        </button>
-        <p role="status" aria-live="polite" aria-atomic="true">
-          {status}
-        </p>
-      </form>
+          <form
+            noValidate
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              void respond(event.currentTarget, true);
+            }}
+          >
+            <h2 id="avr-response">Shelter or rescue response</h2>
+            <p className="avrHint">
+              Your name and the adoption date are needed to confirm. Declining
+              needs neither.
+            </p>
+            <div className="avrFields">
+              <Field label="Your name" error={errors.responder_name}>
+                <input
+                  name="responder_name"
+                  autoComplete="name"
+                  aria-required="true"
+                />
+              </Field>
+              <Field label="Your role (optional)">
+                <input
+                  name="responder_role"
+                  placeholder="Adoption coordinator, staff member…"
+                />
+              </Field>
+              <Field
+                label="Adoption date"
+                help={
+                  request.approximate_adoption_date
+                    ? "Filled in from the Guardian's estimate. Change it if your records differ."
+                    : undefined
+                }
+                error={errors.adoption_date}
+              >
+                <input
+                  name="adoption_date"
+                  type="date"
+                  aria-required="true"
+                  defaultValue={request.approximate_adoption_date || ""}
+                />
+              </Field>
+              <Field label="Notes (optional)">
+                <textarea name="notes" rows={4} />
+              </Field>
+            </div>
+            <div className="avrActions">
+              <Button
+                variant="cancel"
+                disabled={submitting}
+                onClick={(event) => {
+                  const form = event.currentTarget.form;
+                  if (form) void respond(form, false);
+                }}
+              >
+                I cannot confirm this adoption
+              </Button>
+              <Button variant="publish" type="submit" disabled={submitting}>
+                Confirm this adoption
+              </Button>
+            </div>
+            <p
+              className="avrStatus"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {status}
+            </p>
+          </form>
+        </Card>
+      </div>
     </section>
   );
 }
