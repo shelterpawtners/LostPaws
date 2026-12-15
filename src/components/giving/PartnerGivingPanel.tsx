@@ -2,6 +2,7 @@ import { Button } from "../../design/ui";
 import { useEffect, useState } from "react";
 import { HandHeart, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../../lib/supabase";
+import { toHundredths } from "../../lib/structured-offer";
 import { LoadingState } from "../LoadingState";
 import "./Giving.css";
 
@@ -110,7 +111,15 @@ export function PartnerGivingPanel({
       const bps = Math.round(Number(percent) * 100);
       terms.percentage_bps = bps;
     } else {
-      terms.amount_minor = Math.round(Number(amount) * 100);
+      const amountMinor = toHundredths(amount);
+      if (amountMinor === null) {
+        setSaving(false);
+        setStatus(
+          "We could not save that commitment. Check the amount or percentage and try again.",
+        );
+        return;
+      }
+      terms.amount_minor = amountMinor;
       if (kind === "recurring") terms.cadence = "monthly";
     }
     const { error } = await db.rpc("create_partner_contribution_commitment", {
