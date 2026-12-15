@@ -7,6 +7,7 @@ import { supabase as db } from "../../lib/supabase";
 import {
   audiencesFor,
   eventAudienceLabels,
+  eventCategoryLabel,
   eventWithSourceColumns,
   humanEventCategories,
   loadPublicEventOrganizers,
@@ -364,7 +365,7 @@ export function EventsPage({ session }: { session: Session | null }) {
           >
             {categories.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {eventCategoryLabel(c)}
               </option>
             ))}
           </select>
@@ -488,7 +489,7 @@ export function EventsPage({ session }: { session: Session | null }) {
                   </p>
                 </div>
                 <Button
-                  variant="secondary"
+                  variant={showForm ? "secondary" : "primary"}
                   aria-expanded={showForm}
                   onClick={() => {
                     if (showForm) {
@@ -529,7 +530,7 @@ export function EventsPage({ session }: { session: Session | null }) {
                             </Badge>
                             <strong>{item.title}</strong>
                             <span className="evMyEventCategory">
-                              {item.category}
+                              {eventCategoryLabel(item.category)}
                             </span>
                           </div>
                           <div className="evMyEventActions">
@@ -549,7 +550,7 @@ export function EventsPage({ session }: { session: Session | null }) {
                               </Button>
                             ) : (
                               <Button
-                                variant="publish"
+                                variant="secondary"
                                 disabled={busy}
                                 onClick={() => void publishEvent(item)}
                               >
@@ -615,9 +616,7 @@ export function EventsPage({ session }: { session: Session | null }) {
                 title="No published events yet"
                 action={
                   session ? undefined : (
-                    <Button variant="secondary" to="/register">
-                      Create an account to add one
-                    </Button>
+                    <Button to="/register">Create an account to add one</Button>
                   )
                 }
               >
@@ -658,7 +657,9 @@ export function EventsPage({ session }: { session: Session | null }) {
                           <Badge tone="brand">
                             {eventAudienceLabels[item.audience]}
                           </Badge>
-                          {item.category && <Badge>{item.category}</Badge>}
+                          {item.category && (
+                            <Badge>{eventCategoryLabel(item.category)}</Badge>
+                          )}
                         </span>
                       </div>
                       <h3>
@@ -677,7 +678,7 @@ export function EventsPage({ session }: { session: Session | null }) {
             <Users aria-hidden="true" />
             <span>
               Businesses control their own participation in an event: attending,
-              vending, hosting, or available for hire. An organizer cannot list
+              selling, hosting, or available for hire. An organizer cannot list
               another business without that business acting.{" "}
               <Link to="/learn/events">How events work</Link>
             </span>
