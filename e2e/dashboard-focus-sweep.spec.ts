@@ -136,6 +136,43 @@ test.describe("Signed-in Dashboard and PawsPort keyboard focus (#507)", () => {
     expect(blocked, "unexpected requests were attempted").toEqual([]);
   });
 
+  test("a user with no role gets role choices, not an empty menu (#598)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await mockSignedIn(page, []);
+    await page.goto("/dashboard");
+    const choice = page.getByRole("group", {
+      name: "Choose a role to get started",
+    });
+    await expect(choice.getByRole("button")).toHaveCount(4);
+    await expect(
+      choice.getByRole("button", { name: /Pet Guardian/ }),
+    ).toBeVisible();
+    await expect(
+      choice.getByRole("link", { name: "ways to participate" }),
+    ).toHaveAttribute("href", "/participate");
+    await expect(
+      page.getByRole("navigation", { name: "Your roles" }),
+    ).toHaveCount(0);
+  });
+
+  test("platform admins land on administration, not organization setup (#598)", async ({
+    page,
+  }) => {
+    await mockSignedIn(page, ["platform_admin"]);
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Platform administration" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Administration/ }).last(),
+    ).toHaveAttribute("href", "/administration");
+    await expect(
+      page.getByRole("link", { name: /Complete your organization/ }),
+    ).toHaveCount(0);
+  });
+
   test("a shelter membership does not complete Pawtner setup", async ({
     page,
   }) => {

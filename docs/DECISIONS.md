@@ -85,6 +85,12 @@ Guardian/Partner savings labels and totals, reporting, dashboards, exports, anal
 Resolution:
 PENDING
 
+Amendment (owner, 2026-12-15, [#607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-7750202609)):
+
+- Offers may be ranked or sorted by the offer value the business states. That value is labeled "as set by the business".
+- Paid placement is allowed when the placement is labeled "Sponsored". This does not authorize billing or money movement.
+- The rule against unverified savings claims stays: no `verified savings` label or total, and no claimed saving, until this decision is resolved.
+
 ### OD-004 — Charitable giving provider / production money movement
 
 Status: BLOCKING
@@ -596,7 +602,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-047 — Approved and retired brand taglines
 
-- **Status:** Owner-decided 2026-12-08 in chat (design pilot brief); supersedes the 2026-09-15 RAVE Shelter tagline direction recorded on #201
+- **Status:** Owner-decided 2026-12-08 in chat (design pilot brief); ShelterPawtners line amended 2026-12-15 (below); supersedes the 2026-09-15 RAVE Shelter tagline direction recorded on #201
 - **Decision:** The only approved lines are:
   - ShelterPawtners: "Rewarding Adoption. Everyone Saves."
   - RAVE Shelter: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives". The expansion is the descriptor line; RAVE Shelter has no separate tagline for now.
@@ -605,6 +611,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 - **Reason:** One short line per brand, consistent across the site, logo lockups and docs, and without "Shop" or a savings guarantee.
 - **Consequence:** `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails when a retired line appears in `src/`, `public/` or `docs/` outside `docs/archive/` and this file. Raster images that still carry an old tagline are not edited by this decision and need regenerated artwork; the D-009 V2 RAVE Shelter PNG and GIFs are among them.
+- **Amendment (owner, 2026-12-15, [#607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-7750202609)):** The ShelterPawtners line is now "Exclusive Shelter Pet Discounts & Donations!", with "powered by ShelterCARD". "Donations coming soon" must be visible wherever the line appears until give-back is live ([OD-007](#od-007--donation-basis-discount-separation-and-tax-wording)). "Exclusive" means ShelterCARD-only offers; do not claim an offer is not available anywhere else unless the business attests to it. The RAVE Shelter line is unchanged. "Rewarding Adoption. Everyone Saves." is superseded: the copy sweep replaces it and then adds it to the retired-tagline guard.
 
 ---
 
@@ -637,6 +644,13 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** Shelters were sent to a Guardian account to claim their own page. The owner asked for a claim that needs no account first and uses an emailed unique link.
 - **Trade-off against the 2026-12-08 design:** CL-04B chose a code with no links in the email, so the message could not be mistaken for or copied into a phishing template. A link is easier on a phone but trains people to click sign-in links. Mitigations: the link is Supabase Auth's own sign-in email from the verified sending domain, it only signs in (approval still needs an administrator), and the server accepts it for 30 minutes after it is opened. The hosted email template and link lifetime are owner-gated settings.
 - **Consequence:** Look-alike domains and "very close" matches are not accepted (see [CL-08](data/CLAIM-EMAIL-LINK-CL-08.md)). People without a matching email sign in or register and send proof, as before.
+
+### D-052 — Pet and Guardian data in marketing (after the MVP)
+
+- **Status:** Owner-decided 2026-12-15 ([#607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-7750202609)); future direction, **not part of the MVP and not implemented**.
+- **Decision:** Pet data may be used in marketing. Guardian name and contact details may be used in marketing with the Guardian's consent. Other Guardian personal data may not be used.
+- **Reason:** Local, pet-relevant offers need pet data and a way to reach the Guardian.
+- **Consequence:** Before any such use: update the privacy policy and consent screens, and collect TCPA-compliant prior express written consent for SMS marketing. The clinical-history rule in `AGENTS.md` still applies and changes only in its own owner-approved PR. No collection, sharing or schema change is authorized by this entry.
 
 ## Autonomous agent decisions (AD-)
 
