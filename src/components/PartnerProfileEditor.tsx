@@ -723,7 +723,7 @@ function PartnerProfileForm({
         lead={
           isShelterProfile
             ? "Review your public listing details, visiting hours and links."
-            : "Your public profile helps guardians find you. Internal contacts stay private and are never shown in the directory."
+            : "Your public profile helps shelter pet Guardians find you. Internal contacts stay private and are never shown in the directory."
         }
         actions={isShelterProfile ? statusBadge : undefined}
         className={isShelterProfile ? "shelterProfileIntro" : undefined}

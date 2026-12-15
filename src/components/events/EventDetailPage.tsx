@@ -228,9 +228,9 @@ export function EventDetailPage({ session }: { session: Session | null }) {
       </section>
 
       {organizations.length > 0 && (
-        <section className="evBody" aria-labelledby="event-vendors-heading">
+        <section className="evBody" aria-labelledby="event-pawtners-heading">
           <div className="evWrap">
-            <h2 id="event-vendors-heading">Businesses at this event</h2>
+            <h2 id="event-pawtners-heading">Businesses at this event</h2>
             <ul className="evVendorList">
               {organizations.map((org) => (
                 <li
