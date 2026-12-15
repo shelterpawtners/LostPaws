@@ -46,6 +46,12 @@ for file in "${changed_files[@]}"; do
           shared_app=true
           persona=true
           ;;
+        src/components/PersonaLanding.tsx|src/components/persona-landing.css|\
+        src/components/SignupValue.tsx|src/components/signup-value.css|\
+        src/components/*Onboarding.tsx|src/components/*-onboarding.css|\
+        src/components/GuardianAdoptionVerification.tsx)
+          persona=true
+          ;;
         src/components/OfferMarketplace.tsx|src/components/OfferCard.tsx)
           # Marketplace offer presentation owns the Guardian-facing path into
           # offer detail/claim behavior. Changes here require the full Persona
