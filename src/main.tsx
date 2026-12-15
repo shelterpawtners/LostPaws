@@ -131,6 +131,16 @@ const ShelterCardPage = lazyPage(() =>
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
 );
+const PetBookPage = lazyPage(() =>
+  import("./components/sheltercard-book/ShelterCardBook").then(
+    (m) => m.PetBookPage,
+  ),
+);
+const RoyalOakBookPage = lazyPage(() =>
+  import("./components/sheltercard-book/ShelterCardBook").then(
+    (m) => m.RoyalOakBookPage,
+  ),
+);
 const ClaimPage = lazyPage(() =>
   import("./components/pawsport/ClaimPage").then((m) => m.ClaimPage),
 );
@@ -2844,6 +2854,16 @@ function App() {
           }
         />
         <Route
+          path="/pets/:petId/book"
+          element={
+            <Protected>
+              <Page>
+                <PetBookPage />
+              </Page>
+            </Protected>
+          }
+        />
+        <Route
           path="/pets/:petId/offers/:claimCode"
           element={
             <Protected>
@@ -2926,6 +2946,14 @@ function App() {
           element={
             <Page>
               <RoyalOakPages />
+            </Page>
+          }
+        />
+        <Route
+          path="/royal-oak/book"
+          element={
+            <Page>
+              <RoyalOakBookPage />
             </Page>
           }
         />
