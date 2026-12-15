@@ -272,7 +272,7 @@ export function WhoPaysWhat() {
           </tbody>
         </table>
         <p className="hsFootnote">
-          Businesses that register before January 1, 2027 are intended to stay
+          Businesses that register before March 1, 2027 are intended to stay
           free of subscription fees. Final terms are still being confirmed.
         </p>
       </div>

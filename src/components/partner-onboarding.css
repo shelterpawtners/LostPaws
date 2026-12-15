@@ -25,21 +25,6 @@
   font-size: 16px;
 }
 
-.partnerOnboardingForm {
-  display: grid;
-  gap: 20px;
-  max-width: 640px;
-  margin-top: 28px;
-}
-.partnerOnboardingForm .detail {
-  margin-top: 0;
-}
-/* The assisted-matching panel now sits inline in the single-column flow
-   instead of a sticky side rail. */
-.partnerOnboardingForm .matchPanel {
-  position: static;
-  top: auto;
-}
 .partnerOnboardingSticky {
   position: sticky;
   bottom: 0;

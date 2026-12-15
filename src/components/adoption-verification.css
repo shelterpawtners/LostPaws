@@ -1,0 +1,138 @@
+/* Shelter adoption confirmation (/verify/adoption/:token). Tokens only. */
+.avrPage {
+  max-width: 60rem;
+  padding-block: clamp(2rem, 6vw, 4rem);
+  display: grid;
+  gap: 1.5rem;
+}
+
+.avrSecure {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.avrSecure svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-success-strong);
+}
+
+.avrLayout {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .avrLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.avrRequest__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.avrRequest h2,
+.avrResponse h2,
+.avrFree h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.avrFacts {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+}
+
+.avrFacts dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.avrFacts dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.avrHint {
+  margin: 0.5rem 0 0;
+  color: var(--color-ink-muted);
+}
+
+.avrFields {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.avrActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 30rem) {
+  .avrActions > * {
+    flex: 1 1 100%;
+  }
+}
+
+.avrStatus {
+  margin: 0.75rem 0 0;
+  min-height: var(--text-base--line-height);
+}
+
+.avrStatus:empty {
+  margin: 0;
+  min-height: 0;
+}
+
+.avrOutcome {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.avrOutcome__title {
+  margin: 0;
+}
+
+.avrOutcome__title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.avrOutcome p,
+.avrFree p {
+  margin: 0;
+}
+
+.avrFree {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
