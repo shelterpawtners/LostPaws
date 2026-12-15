@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { APP_ORIGIN } from "./helpers/intercepted-backend";
 import {
   blocked,
@@ -29,6 +30,24 @@ const guardianship = {
   },
 };
 const widths = [390, 1280];
+const businessMembership = {
+  role: "administrator",
+  organizations: {
+    id: "20000000-0000-4000-8000-000000000507",
+    public_name: "Fern Pet Care",
+    organization_type: "pet_business",
+    status: "active",
+  },
+};
+const shelterMembership = {
+  role: "owner",
+  organizations: {
+    id: "20000000-0000-4000-8000-000000000508",
+    public_name: "Maple Street Animal Shelter",
+    organization_type: "shelter",
+    status: "active",
+  },
+};
 
 type Rpc = (name: string) => unknown | undefined;
 
@@ -117,6 +136,68 @@ test.describe("Signed-in Dashboard and PawsPort keyboard focus (#507)", () => {
     expect(blocked, "unexpected requests were attempted").toEqual([]);
   });
 
+  test("a shelter membership does not complete Pawtner setup", async ({
+    page,
+  }) => {
+    await mockSignedIn(page, ["partner_admin"], {
+      organization_memberships: [shelterMembership],
+    });
+    await page.goto("/dashboard");
+    const setup = page.getByRole("region", { name: "Business setup" });
+    await expect(
+      setup.getByRole("link", { name: "Complete your organization" }),
+    ).toHaveAttribute("href", "/onboarding/petbiz");
+    await expect(setup.getByText("Business added")).toHaveCount(0);
+    await expect(
+      setup.getByRole("link", { name: "Manage offers" }),
+    ).toHaveCount(0);
+  });
+
+  for (const width of [390, 768, 1440]) {
+    test(`Pawtner checklist uses business membership at ${width}px`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockSignedIn(page, ["partner_admin"], {
+        organization_memberships: [shelterMembership, businessMembership],
+      });
+      await page.goto("/dashboard");
+      const setup = page.getByRole("region", { name: "Business setup" });
+      await expect(setup.getByText("Business added")).toBeVisible();
+      await expect(setup.getByText("Fern Pet Care")).toBeVisible();
+      await expect(setup.getByText("Maple Street Animal Shelter")).toHaveCount(
+        0,
+      );
+      await expect(
+        setup.getByRole("link", { name: "Manage business profile" }),
+      ).toHaveAttribute(
+        "href",
+        "/business?organization=" + businessMembership.organizations.id,
+      );
+      await expect(
+        setup.getByRole("link", { name: "Business catalog" }),
+      ).toHaveAttribute("href", "/business/catalog");
+      const offers = setup.getByRole("link", { name: "Manage offers" });
+      await expect(offers).toHaveAttribute("href", "/partner/offers");
+      const stops = await tabUntil(page, offers);
+      expect(stops.at(-1)?.name).toBe("Manage offers");
+      expect(stops.every(({ indicator }) => indicator)).toBe(true);
+      expect(
+        await setup.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page })
+        .include(".pawtnerChecklist")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+      await setup.screenshot({
+        path: testInfo.outputPath(`pawtner-checklist-${width}.png`),
+      });
+    });
+  }
+
   for (const width of widths) {
     test(`Guardian dashboard tab order, focus rings and aria-current at ${width}px`, async ({
       page,
@@ -172,7 +253,7 @@ test.describe("Signed-in Dashboard and PawsPort keyboard focus (#507)", () => {
       await page.setViewportSize({ width, height: 900 });
       await mockSignedIn(page, ["guardian", "partner_admin"], {
         guardianships: [guardianship],
-        organization_memberships: [{ organization_id: "org" }],
+        organization_memberships: [businessMembership],
       });
       await page.goto("/dashboard");
       const roles = page.getByRole("navigation", { name: "Your roles" });

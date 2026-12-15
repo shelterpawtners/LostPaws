@@ -1,0 +1,183 @@
+/* Shelter and rescue sign-up (issue 596). Tokens only. */
+
+.shelterOnboard {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.shelterOnboard .sp-page-header__title:focus {
+  outline: none;
+}
+
+.shelterOnboard .sp-page-header__title:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* The back link sits on its own line above the title, never beside it. */
+.shelterOnboardBack {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.shelterOnboardBack:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.shelterOnboardHint {
+  min-height: 1.5em;
+  margin: -0.5rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.shelterOnboardResults {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelterOnboardResult {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.shelterOnboardResult > svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--color-ink-muted);
+}
+
+.shelterOnboardResult > .sp-btn {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.shelterOnboardResultText {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.shelterOnboardResultText b {
+  color: var(--color-ink);
+  font-size: var(--text-base);
+}
+
+@media (min-width: 640px) {
+  .shelterOnboardResult {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+  }
+
+  .shelterOnboardResult > .sp-btn {
+    grid-column: 3;
+  }
+}
+
+.shelterOnboardPanel {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-subtle);
+}
+
+.shelterOnboardPanel h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.shelterOnboardPanel p,
+.shelterOnboardPanel ul {
+  margin: 0;
+}
+
+.shelterOnboardPanel .shelterOnboardResults {
+  justify-self: stretch;
+}
+
+.shelterOnboardForm {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.shelterOnboardKinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shelterOnboardKinds legend {
+  grid-column: 1 / -1;
+  margin-bottom: 0.375rem;
+  padding: 0;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.shelterOnboardKind {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shelterOnboardKind:has(input:checked) {
+  border-color: var(--color-action);
+  background: var(--color-action-bg);
+}
+
+.shelterOnboardKind:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.shelterOnboardKind input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-action);
+}
+
+.shelterOnboardActions {
+  display: grid;
+  gap: 0.5rem;
+}

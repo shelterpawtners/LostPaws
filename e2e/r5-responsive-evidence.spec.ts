@@ -180,7 +180,7 @@ const batches = {
           .getByRole("button", { name: "Create structured offer" })
           .press("Enter");
         await expect(
-          page.getByRole("heading", { name: "Benefits and eligibility" }),
+          page.getByRole("heading", { name: "Who it’s for" }),
         ).toBeVisible();
       },
     },

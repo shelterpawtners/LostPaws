@@ -258,7 +258,7 @@ for (const width of [390, 1280]) {
     d8["Manage Offers"] = await axeViolations(page);
     await create.click();
     await expect(
-      page.getByRole("heading", { name: "Benefits and eligibility" }),
+      page.getByRole("heading", { name: "Who it’s for" }),
     ).toBeVisible();
     d8["Offer builder"] = await axeViolations(page);
     await page.goto("/business");
@@ -460,7 +460,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     await page.goto("/partner/offers");
     await page.getByRole("button", { name: "Create structured offer" }).click();
     await expect(
-      page.getByRole("heading", { name: "Benefits and eligibility" }),
+      page.getByRole("heading", { name: "Who it’s for" }),
     ).toBeVisible();
     await check("offer-builder");
 

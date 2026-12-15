@@ -38,7 +38,10 @@ async function createPartnerOffer(page: Page, title: string) {
     title,
     terms: `Issue 5 terms ${runSuffix}`,
   });
-  await page.getByLabel("Claims per Guardian (optional)").fill("1");
+  // Once per Guardian is the default claim limit (owner decision, #581).
+  await expect(
+    page.getByRole("radio", { name: "Yes, once per Guardian" }),
+  ).toBeChecked();
   await saveStructuredOffer(page);
   await publishStructuredOffer(page);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
@@ -334,7 +337,7 @@ test.describe
     await expect(adminQaBanner(page)).toContainText("Shelter Admin (Shelter)");
     await page.goto("/onboarding/shelter");
     await expect(
-      page.getByRole("heading", { name: "Tell us about your organization" }),
+      page.getByRole("heading", { name: "Find your shelter or rescue" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Return to Admin" }).click();
     await page.goto("/admin-qa");

@@ -211,7 +211,7 @@ test.describe("Events", () => {
 
     const publishedItem = page.locator(".evDrafts li", { hasText: liveTitle });
     page.once("dialog", (dialog) => dialog.accept());
-    await publishedItem.getByRole("button", { name: "Delete/Remove" }).click();
+    await publishedItem.getByRole("button", { name: "Remove" }).click();
     await expect(page.getByText(/Removed\./)).toBeVisible();
     await page.reload();
     await expect(page.locator(".evCard", { hasText: liveTitle })).toHaveCount(

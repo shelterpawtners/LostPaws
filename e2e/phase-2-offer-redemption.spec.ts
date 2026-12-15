@@ -2,7 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 import {
+  continueOffer,
   fillStructuredOffer,
+  goToOfferStep,
   managedOfferRow,
   publicOfferCard,
   publishStructuredOffer,
@@ -117,15 +119,20 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       side: "pets",
       title: offerTitle,
       terms: offerTerms,
+      onWhen: async () => {
+        const link = page.getByLabel("Destination link (optional)");
+        await link.fill("http://insecure.example.com/listing");
+        await continueOffer(page);
+        await expect(page.getByRole("alert")).toContainText(
+          "Enter a destination link beginning with https://.",
+        );
+        await link.fill(destination);
+      },
     });
-    await page.getByLabel("Claims per Guardian (optional)").fill("1");
-    const link = page.getByLabel("Destination link (optional)");
-    await link.fill("http://insecure.example.com/listing");
-    await page.getByRole("button", { name: "Save and preview" }).click();
-    await expect(page.getByRole("alert")).toContainText(
-      "Enter a destination link beginning with https://.",
-    );
-    await link.fill(destination);
+    // The once-per-Guardian default saves a limit of 1 per Guardian.
+    await expect(
+      page.getByRole("radio", { name: "Yes, once per Guardian" }),
+    ).toBeChecked();
     const preview = await saveStructuredOffer(page);
     await expect(preview).toContainText(offerTerms);
     await expect(preview).toContainText("10% off");
@@ -173,6 +180,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await row
       .getByRole("button", { name: "Edit draft " + journeyOfferTitle })
       .click();
+    await goToOfferStep(page, 2);
     await expect(page.getByLabel("Offer title")).toHaveValue(journeyOfferTitle);
     await page
       .getByRole("textbox", { name: "Summary", exact: true })
@@ -367,8 +375,8 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       side: "pets",
       title,
       terms: "Available on its scheduled date.",
+      start: "2099-07-01T09:00",
     });
-    await page.getByLabel("Starts (optional)").fill("2099-07-01T09:00");
     await saveStructuredOffer(page);
     await publishStructuredOffer(page, true);
 

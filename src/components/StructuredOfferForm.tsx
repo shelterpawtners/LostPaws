@@ -1,8 +1,16 @@
 import { FormStep, FormSteps } from "./FormSteps";
-import { Button, Field } from "../design/ui";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Badge, Button, Field } from "../design/ui";
 import {
-  marketSideNames,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEventHandler,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
   sortCatalogGroups,
   sortCatalogItems,
   type BusinessCatalog,
@@ -10,11 +18,11 @@ import {
 } from "../lib/business-catalog";
 import {
   applicabilityNames,
+  benefitDescription,
   displayOfferDate,
   localOfferDate,
   offerIssueMessage,
   offerOperationFailure,
-  rewardForms,
   type DraftPreview,
   type DraftRevision,
   type PublishedOffer,
@@ -25,22 +33,69 @@ import {
 } from "../lib/structured-offer";
 import {
   benefitInputValue,
+  builderSteps,
+  claimLimitChoice,
   defaultApplicability,
+  defaultClaimLimitChoice,
   defaultCurrency,
+  fixedRewardForm,
+  livePreview,
   makeStructuredDraft,
-  rewardKindNames,
-  rewardKinds,
+  presetClaimLimits,
+  rewardShapeOrder,
+  rewardShapes,
+  stepProblem,
+  suggestMerchantTerms,
+  suggestOfferTitle,
+  workedExample,
+  type BuilderStep,
+  type ClaimLimitChoice,
   type OfferKind,
 } from "../lib/structured-offer-form";
 import { claimLimitFields } from "../lib/offer-claim-limits";
+import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { FieldHelp } from "./FieldHelp";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 
-const offerSteps = [
-  { id: "required", label: "Required offer details" },
-  { id: "optional", label: "Optional offer details" },
-];
+const sideChoices: Record<MarketSide, { label: string; hint: string }> = {
+  pets: {
+    label: "Pet care and products",
+    hint: "Grooming, food, vet visits, training",
+  },
+  people: {
+    label: "Something for the person",
+    hint: "Coffee, a haircut, the gym, a meal",
+  },
+};
+
+const scopeChoices: Record<
+  StructuredScope["kind"],
+  { label: string; hint: string }
+> = {
+  all: { label: "Everything I sell", hint: "Every item on this side" },
+  items: { label: "Only some things", hint: "Pick items from your catalog" },
+  group: {
+    label: "A catalog group",
+    hint: "Choose a group you already set up",
+  },
+};
+
+const limitChoices: Record<ClaimLimitChoice, { label: string; hint?: string }> =
+  {
+    once: { label: "Yes, once per Guardian" },
+    pet: {
+      label: "Once per pet",
+      hint: "A Guardian with two pets can use it twice",
+    },
+    unlimited: { label: "Unlimited", hint: "No limit on claims" },
+    custom: {
+      label: "Set my own limits",
+      hint: "Per Guardian, per pet or a total",
+    },
+  };
+
+const lastStep = builderSteps.length - 1;
 
 export type ExistingOfferDraft = DraftRevision & {
   side: MarketSide;
@@ -49,6 +104,7 @@ export type ExistingOfferDraft = DraftRevision & {
 
 export function StructuredOfferForm({
   organizationId,
+  businessName = "Your business",
   catalog,
   sides,
   initial,
@@ -58,6 +114,7 @@ export function StructuredOfferForm({
   finish,
 }: {
   organizationId: string;
+  businessName?: string;
   catalog: BusinessCatalog;
   sides: MarketSide[];
   initial?: ExistingOfferDraft;
@@ -67,8 +124,17 @@ export function StructuredOfferForm({
   finish: () => void;
 }) {
   const initialData = initial?.data ?? template?.data;
+  const [stepIndex, setStepIndex] = useState(0);
+  // A saved or duplicated offer already has values for every step.
+  const [reached, setReached] = useState(initialData ? lastStep : 0);
+  const [startChoice, setStartChoice] = useState(
+    initialData?.starts_at ? "date" : "now",
+  );
   const [endChoice, setEndChoice] = useState(
     initialData?.ends_at ? "date" : initialData?.open_ended ? "open" : "",
+  );
+  const [limitChoice, setLimitChoice] = useState<ClaimLimitChoice>(
+    initialData ? claimLimitChoice(initialData) : defaultClaimLimitChoice,
   );
   const [eventId, setEventId] = useState(initialData?.event_id ?? "");
   const [events, setEvents] = useState<{ id: string; title: string }[]>([]);
@@ -92,17 +158,17 @@ export function StructuredOfferForm({
   const [reconnect, setReconnect] = useState(false);
   const [checkedTerms, setCheckedTerms] = useState(false);
   const [busy, setBusy] = useState<"draft" | "preview" | "publish">();
-  const [step, setStep] = useState("required");
   const [formValues, setFormValues] = useState<FormData>();
-  const [grouping, setGrouping] = useState(
-    initialData?.scope?.kind === "group",
-  );
   const [draftStatus, setDraftStatus] = useState("");
   const editor = useRef<HTMLFormElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const termsField = useRef<HTMLTextAreaElement>(null);
+  const builder = useRef<HTMLDivElement>(null);
   const formId = useId();
   const [error, setError] =
     useState<ReturnType<typeof offerOperationFailure>>();
   const [published, setPublished] = useState<PublishedOffer>();
+  const [publicOfferPath, setPublicOfferPath] = useState<string>();
   const [rewardPick, setRewardPick] = useState(
     initialData?.benefits?.certified &&
       "free_item_id" in initialData.benefits.certified
@@ -111,10 +177,15 @@ export function StructuredOfferForm({
   );
   const request = useRef<{ fingerprint: string; id: string }>(null);
   const pending = useRef(false);
-  const previewTitle = useRef<HTMLHeadingElement>(null);
+  // Unsaved edits since the last successful save. A new offer has none yet,
+  // but it has no draft either, so its first Continue always saves.
+  const dirty = useRef(false);
+  const shownStep = useRef(stepIndex);
+  const lastLive = useRef<DraftPreview>(undefined);
   const responseTitle = useRef<HTMLHeadingElement>(null);
   const failure = useRef<HTMLDivElement>(null);
   const initialScope = initialData?.scope;
+  const step: BuilderStep = builderSteps[stepIndex].id;
   const groups = sortCatalogGroups(
     catalog.groups.filter(
       (group) => group.market_side === side && group.status === "active",
@@ -132,10 +203,8 @@ export function StructuredOfferForm({
         preview.issues.every(
           (issue) => issue === "merchant_terms_not_acknowledged",
         )));
+  const showGroupChoice = groups.length > 0 || initialScope?.kind === "group";
 
-  useEffect(() => {
-    if (preview) previewTitle.current?.focus();
-  }, [preview]);
   useEffect(() => {
     if (!supabase) {
       setEventRead("failed");
@@ -159,48 +228,107 @@ export function StructuredOfferForm({
       current = false;
     };
   }, []);
+  // Move focus to each new step's heading. Declared before the error effect,
+  // so a step change that also reports a problem focuses the problem.
+  useEffect(() => {
+    if (shownStep.current === stepIndex) return;
+    shownStep.current = stepIndex;
+    builder.current
+      ?.querySelector<HTMLElement>(
+        `[data-form-step="${builderSteps[stepIndex].id}"] h2`,
+      )
+      ?.focus();
+  }, [stepIndex]);
   useEffect(() => {
     if (published) responseTitle.current?.focus();
   }, [published]);
+  useEffect(() => {
+    if (!supabase || published?.version_status !== "published") return;
+    let current = true;
+    const { offer_id: offerId, offer_version_id: versionId } = published;
+    void Promise.resolve(
+      supabase
+        .rpc("public_structured_offers", {
+          p_organization_id: organizationId,
+          p_market_side: null,
+        })
+        .select("offer_id,offer_version_id")
+        .eq("offer_id", offerId)
+        .eq("offer_version_id", versionId),
+    ).then(
+      ({ data, error }) => {
+        if (
+          current &&
+          !error &&
+          Array.isArray(data) &&
+          data.some(
+            (row) =>
+              row.offer_id === offerId && row.offer_version_id === versionId,
+          )
+        ) {
+          setPublicOfferPath(publicStructuredOfferPath(offerId));
+        }
+      },
+      () => {
+        // A failed public read leaves the private management action available.
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [organizationId, published]);
   useEffect(() => {
     if (error) failure.current?.focus();
   }, [error]);
 
   useEffect(() => {
     if (editor.current) setFormValues(new FormData(editor.current));
-  }, [side, scope, reward, kind, rewardPick, endChoice]);
+  }, [
+    side,
+    scope,
+    reward,
+    kind,
+    rewardPick,
+    startChoice,
+    endChoice,
+    limitChoice,
+  ]);
 
-  const missing = [
-    !side && "Select a market side.",
-    !String(formValues?.get("title") ?? "").trim() && "Enter an offer title.",
-    !String(formValues?.get("summary") ?? "").trim() &&
-      "Enter an offer summary.",
-    !String(formValues?.get("terms") ?? "").trim() && "Enter merchant terms.",
-    side === "pets" &&
-      !String(formValues?.get("redemption") ?? "").trim() &&
-      "Enter redemption instructions.",
-    scope === "group" &&
-      !formValues?.get("groupId") &&
-      "Choose an active catalog group.",
-    scope === "items" &&
-      !formValues?.getAll("itemIds").length &&
-      "Choose at least one active catalog item.",
-    (!reward || !kind) && "Choose a reward form and benefit type.",
-  ].filter((item): item is string => Boolean(item));
-
-  if (!missing.length && side && formValues) {
-    const required = makeStructuredDraft({
-      form: formValues,
+  function stepInput(form: FormData) {
+    return {
+      form,
       side,
       scopeKind: scope,
       rewardForm: reward,
       benefitKind: kind,
       initial: initialData,
-    });
-    if ("error" in required) missing.push(required.error);
+    };
   }
 
+  const live = useMemo(() => {
+    if (!side || !formValues) return undefined;
+    const group = groups.find(
+      ({ id }) => id === String(formValues.get("groupId") ?? ""),
+    );
+    return livePreview({
+      input: { ...stepInput(formValues), side },
+      organizationId,
+      businessName,
+      versionId: draft?.offer_version_id,
+      versionNumber: 1,
+      items,
+      groupName: group?.name,
+      eventTitle: events.find(({ id }) => id === eventId)?.title,
+    });
+    // stepInput reads the same state listed here.
+  }, [formValues, side, scope, reward, kind, events, eventId, draft, catalog]);
+  useEffect(() => {
+    if (live) lastLive.current = live;
+  }, [live]);
+  const shownLive = live ?? lastLive.current;
+
   function fieldsChanged() {
+    dirty.current = true;
     if (editor.current) setFormValues(new FormData(editor.current));
     setDraftStatus("");
     if (!error?.stale) setError(undefined);
@@ -208,15 +336,41 @@ export function StructuredOfferForm({
     setCheckedTerms(false);
   }
 
-  async function saveDraft(formElement: HTMLFormElement, withPreview: boolean) {
-    if (pending.current || error?.stale) return;
+  function insertTitle(title: string) {
+    const field = titleField.current;
+    if (!field || field.value.trim()) return;
+    field.value = title;
+    fieldsChanged();
+    field.focus();
+  }
+
+  function insertTerms(suggestions: string[]) {
+    const field = termsField.current;
+    if (!field) return;
+    const existing = field.value.trimEnd();
+    field.value = [existing, ...suggestions].filter(Boolean).join("\n");
+    fieldsChanged();
+    field.focus();
+  }
+
+  function goTo(index: number) {
+    setStepIndex(index);
+    setReached((most) => Math.max(most, index));
+    if (!error?.stale) setError(undefined);
+  }
+
+  function problem(message: string) {
+    setError({ message, issues: [], stale: false });
+  }
+
+  async function saveDraft(
+    formElement: HTMLFormElement,
+    withPreview: boolean,
+  ): Promise<boolean> {
+    if (pending.current || error?.stale) return false;
     if (!side) {
-      setError({
-        message: "Select a market side to save this draft.",
-        issues: [],
-        stale: false,
-      });
-      return;
+      problem("Choose what this reward is for to save this draft.");
+      return false;
     }
     const form = new FormData(formElement);
     // An untouched existing link survives an unavailable event lookup.
@@ -237,8 +391,8 @@ export function StructuredOfferForm({
       partial: !withPreview,
     });
     if ("error" in result) {
-      setError({ message: result.error, issues: [], stale: false });
-      return;
+      problem(result.error);
+      return false;
     }
     const version = draft;
     pending.current = true;
@@ -248,24 +402,28 @@ export function StructuredOfferForm({
     setPreview(undefined);
     setCheckedTerms(false);
     try {
-      const saved = version
-        ? {
-            ...version,
-            ...(await run("save_structured_offer_draft", {
-              p_offer_version_id: version.offer_version_id,
-              p_expected_revision: version.draft_revision,
-              p_draft: result.draft,
-            })),
-          }
-        : await createDraft(side, result.draft);
+      const saved =
+        version && !dirty.current
+          ? version
+          : version
+            ? {
+                ...version,
+                ...(await run("save_structured_offer_draft", {
+                  p_offer_version_id: version.offer_version_id,
+                  p_expected_revision: version.draft_revision,
+                  p_draft: result.draft,
+                })),
+              }
+            : await createDraft(side, result.draft);
+      dirty.current = false;
       setDraft(saved);
       if (!withPreview) {
         setDraftStatus(
           result.draft.benefits || !reward || !kind
             ? "Draft saved."
-            : "Draft saved. Complete the benefit fields to save those changes.",
+            : "Draft saved. Complete the reward values to save those changes.",
         );
-        return;
+        return true;
       }
       const response = await run("preview_structured_offer", {
         p_offer_version_id: saved.offer_version_id,
@@ -274,8 +432,10 @@ export function StructuredOfferForm({
       setReconnect(
         response.issues.includes("scope_group_reconnection_required"),
       );
-    } catch (problem) {
-      setError(offerOperationFailure(problem));
+      return true;
+    } catch (failed) {
+      setError(offerOperationFailure(failed));
+      return false;
     } finally {
       pending.current = false;
       setBusy(undefined);
@@ -292,6 +452,41 @@ export function StructuredOfferForm({
       p_draft: data,
       p_request_id: request.current.id,
     });
+  }
+
+  /** Check every editable step, save the whole draft and load its preview. */
+  async function review() {
+    if (!editor.current) return;
+    const form = new FormData(editor.current);
+    for (const [index, { id }] of builderSteps.entries()) {
+      if (id === "give" || id === "review") continue;
+      const message = stepProblem(id, stepInput(form));
+      if (message) {
+        goTo(index);
+        problem(message);
+        return;
+      }
+    }
+    if (preview && !dirty.current) {
+      goTo(lastStep);
+      return;
+    }
+    if (await saveDraft(editor.current, true)) goTo(lastStep);
+  }
+
+  async function advance() {
+    if (!editor.current || pending.current) return;
+    if (step === "give" || step === "review") return void review();
+    const message = stepProblem(step, stepInput(new FormData(editor.current)));
+    if (message) return problem(message);
+    if (draft && !dirty.current) return goTo(stepIndex + 1);
+    if (await saveDraft(editor.current, false)) goTo(stepIndex + 1);
+  }
+
+  function jump(id: string) {
+    const index = builderSteps.findIndex((item) => item.id === id);
+    if (index === lastStep) void review();
+    else if (index >= 0) goTo(index);
   }
 
   async function publish() {
@@ -321,8 +516,8 @@ export function StructuredOfferForm({
         p_expected_revision: ack.draft_revision,
       });
       setPublished(response);
-    } catch (problem) {
-      const refusal = offerOperationFailure(problem);
+    } catch (failed) {
+      const refusal = offerOperationFailure(failed);
       setError(refusal);
       if (refusal.issues.includes("scope_group_reconnection_required"))
         setReconnect(true);
@@ -352,15 +547,71 @@ export function StructuredOfferForm({
               .
             </p>
           )}
-        <Button type="button" variant="secondary" onClick={finish}>
-          Create another offer
-        </Button>
+        <div className="managedOfferButtons">
+          <Button type="button" onClick={finish}>
+            Manage offers
+          </Button>
+          {publicOfferPath && (
+            <Button to={publicOfferPath} variant="secondary">
+              View public reward
+            </Button>
+          )}
+        </div>
       </section>
     );
 
+  const standardText = String(formValues?.get("standardValue") ?? "");
+  const certifiedText = String(formValues?.get("certifiedValue") ?? "");
+  const example = workedExample(kind, standardText, certifiedText);
+  const titleSuggestion =
+    formValues && suggestOfferTitle(formValues, reward, kind, initialData);
+  const termsSuggestions = formValues ? suggestMerchantTerms(formValues) : [];
+  const blocked = !!busy || !!error?.stale;
+  const liveHeadline = shownLive?.offer.certified_benefit
+    ? `${benefitDescription(shownLive.offer.certified_benefit)} for shelter pet Guardians`
+    : (shownLive?.offer.title ?? "");
+  const primaryLabel =
+    busy === "draft" || busy === "preview"
+      ? "Saving…"
+      : step === "use"
+        ? "Confirm and continue"
+        : step === "review"
+          ? "Save and preview"
+          : "Continue";
+
   return (
-    <div className="structuredOfferBuilder">
-      <div className="structuredOfferBuilderMain">
+    <div className="rewardBuilder" ref={builder}>
+      <FormSteps
+        variant="progress"
+        label="Reward builder steps"
+        steps={builderSteps.map(({ id, label }) => ({ id, label }))}
+        current={step}
+        reachable={reached}
+        onChange={jump}
+        disabled={!!busy}
+      />
+      <div className="rewardBuilderMain">
+        {step !== "review" && (
+          <div className="rewardBuilderSave">
+            <p role="status" className="rewardBuilderStatus">
+              {busy === "draft"
+                ? "Saving the draft."
+                : busy === "preview"
+                  ? "Saving the draft and loading its preview."
+                  : draftStatus}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={blocked}
+              onClick={() => {
+                if (editor.current) void saveDraft(editor.current, false);
+              }}
+            >
+              Save draft
+            </Button>
+          </div>
+        )}
         <form
           id={formId}
           className="structuredOfferEditor"
@@ -370,421 +621,539 @@ export function StructuredOfferForm({
           noValidate
           onSubmit={(event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
-            void saveDraft(event.currentTarget, true);
+            void advance();
           }}
         >
-          <FormSteps
-            label="Offer builder steps"
-            steps={offerSteps}
-            current={step}
-            onChange={setStep}
-            disabled={!!busy}
-          />
           <fieldset disabled={!!busy} className="structuredOfferEditorFields">
-            <FormStep
-              id="required"
-              current="required"
-              title="Required offer details"
-            >
-              <div className="structuredOfferFields">
-                {" "}
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-labelledby="structured-market-title"
-                >
-                  <h2 id="structured-market-title">Market side and catalog</h2>
-                  {draft && side ? (
-                    <p>
-                      Market side <strong>{marketSideNames[side]}</strong>
-                    </p>
-                  ) : (
-                    <Field label="Market side">
-                      <select
-                        required
-                        value={side}
-                        onChange={(event) => {
-                          setSide(event.currentTarget.value as MarketSide | "");
+            <FormStep id="who" current={step} title="Who it’s for">
+              <div className="rewardStepFields">
+                {draft && side ? (
+                  <p>
+                    This reward is for{" "}
+                    <strong>{sideChoices[side].label}</strong>. That can’t
+                    change once the draft is saved.
+                  </p>
+                ) : (
+                  <fieldset className="rewardChoices">
+                    <legend>What will this reward be for?</legend>
+                    {sides.map((option) => (
+                      <Choice
+                        key={option}
+                        name="side"
+                        value={option}
+                        checked={side === option}
+                        onChange={() => {
+                          setSide(option);
                           setScope("all");
                           setRewardPick("");
+                          if (option === "people" && limitChoice === "pet")
+                            setLimitChoice(defaultClaimLimitChoice);
                         }}
+                        label={sideChoices[option].label}
+                        hint={sideChoices[option].hint}
+                      />
+                    ))}
+                    <p className="rewardHelp">
+                      You can’t change this after you continue.
+                    </p>
+                  </fieldset>
+                )}
+                {side && (
+                  <fieldset className="rewardChoices">
+                    <legend>What does it cover?</legend>
+                    {(["all", "items", "group"] as const)
+                      .filter((option) => option !== "group" || showGroupChoice)
+                      .map((option) => (
+                        <Choice
+                          key={option}
+                          name="scopeKind"
+                          value={option}
+                          checked={scope === option}
+                          onChange={() => setScope(option)}
+                          label={scopeChoices[option].label}
+                          hint={scopeChoices[option].hint}
+                        />
+                      ))}
+                  </fieldset>
+                )}
+                {side && scope === "group" && (
+                  <>
+                    <Field label="Catalog group">
+                      <select
+                        name="groupId"
+                        required
+                        defaultValue={
+                          initialScope?.kind === "group"
+                            ? initialScope.group_id
+                            : ""
+                        }
                       >
-                        <option value="">Choose a market side</option>
-                        {sides.map((option) => (
-                          <option key={option} value={option}>
-                            {marketSideNames[option]}
+                        <option value="">Choose a group</option>
+                        {groups.map((group) => (
+                          <option key={group.id} value={group.id}>
+                            {group.name}
                           </option>
                         ))}
                       </select>
                     </Field>
-                  )}
-                  <p>The market side is fixed when you first save the offer.</p>
-                  {side && (
-                    <>
-                      <Field label="Offer scope">
-                        <select
-                          required
-                          value={scope}
-                          onChange={(event) =>
-                            setScope(
-                              event.currentTarget
-                                .value as StructuredScope["kind"],
-                            )
+                    {!groups.length && (
+                      <p>
+                        No active catalog groups for this reward. Choose a
+                        different option above, or set up a group in your
+                        catalog.
+                      </p>
+                    )}
+                    {reconnect && (
+                      <label className="structuredOfferCheck">
+                        <input type="checkbox" name="reconnect" />
+                        Reconnect the restored catalog group
+                      </label>
+                    )}
+                  </>
+                )}
+                {side && scope === "items" && (
+                  <fieldset className="structuredOfferChoice">
+                    <legend>Which items?</legend>
+                    {!items.length && (
+                      <p>
+                        No active catalog items for this reward. Choose a
+                        different option above, or add items to your catalog.
+                      </p>
+                    )}
+                    {items.map((item) => (
+                      <label key={item.id} className="structuredOfferCheck">
+                        <input
+                          type="checkbox"
+                          name="itemIds"
+                          value={item.id}
+                          defaultChecked={
+                            initialScope?.kind === "items" &&
+                            initialScope.item_ids.includes(item.id)
                           }
-                        >
-                          <option value="all">All items on this side</option>
-                          {grouping && (
-                            <option value="group">A catalog group</option>
-                          )}
-                          <option value="items">Selected catalog items</option>
-                        </select>
-                      </Field>
-                      <details
-                        open={grouping}
-                        onToggle={(event) => {
-                          const open = event.currentTarget.open;
-                          setGrouping(open);
-                          if (!open && scope === "group") {
-                            setScope("all");
-                            fieldsChanged();
-                          }
-                        }}
-                      >
-                        <summary>Organize items (optional)</summary>
-                        <FieldHelp field="catalog groups">
-                          Organize items into a group when the same offer needs
-                          to apply to them together.
-                        </FieldHelp>
-                      </details>
-                      {scope === "group" && (
-                        <>
-                          <Field label="Catalog group">
-                            <select
-                              name="groupId"
-                              required
-                              defaultValue={
-                                initialScope?.kind === "group"
-                                  ? initialScope.group_id
-                                  : ""
-                              }
-                            >
-                              <option value="">Choose a group</option>
-                              {groups.map((group) => (
-                                <option key={group.id} value={group.id}>
-                                  {group.name}
-                                </option>
-                              ))}
-                            </select>
-                          </Field>
-                          {!groups.length && (
-                            <p>No active groups on this market side.</p>
-                          )}
-                          {reconnect && (
-                            <label className="structuredOfferCheck">
-                              <input type="checkbox" name="reconnect" />
-                              Reconnect the restored catalog group
-                            </label>
-                          )}
-                        </>
-                      )}
-                      {scope === "items" && (
-                        <fieldset className="structuredOfferChoice">
-                          <legend>Catalog items</legend>
-                          {!items.length && (
-                            <p>No active items on this market side.</p>
-                          )}
-                          {items.map((item) => (
-                            <label
-                              key={item.id}
-                              className="structuredOfferCheck"
-                            >
-                              <input
-                                type="checkbox"
-                                name="itemIds"
-                                value={item.id}
-                                defaultChecked={
-                                  initialScope?.kind === "items" &&
-                                  initialScope.item_ids.includes(item.id)
-                                }
-                              />
-                              {item.display_name}
-                            </label>
-                          ))}
-                        </fieldset>
-                      )}
-                    </>
-                  )}
-                </section>
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-labelledby="structured-benefits-title"
-                >
-                  <h2 id="structured-benefits-title">
-                    Benefits and eligibility
-                  </h2>
-                  <Field label="Reward form">
-                    <select
-                      required
-                      value={reward}
-                      onChange={(event) => {
-                        setReward(event.currentTarget.value as RewardForm | "");
-                        setKind("");
+                        />
+                        {item.display_name}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+              </div>
+            </FormStep>
+
+            <FormStep id="reward" current={step} title="The reward">
+              <div className="rewardStepFields">
+                <fieldset className="rewardChoices rewardChoices--grid">
+                  <legend>What do people get?</legend>
+                  {rewardShapeOrder.map((option) => (
+                    <Choice
+                      key={option}
+                      name="benefitKind"
+                      value={option}
+                      checked={kind === option}
+                      onChange={() => {
+                        setKind(option);
+                        setReward(
+                          fixedRewardForm(option) ||
+                            (reward === "greater_value" ? "" : reward),
+                        );
                         setRewardPick("");
                       }}
-                    >
-                      <option value="">Choose a reward form</option>
-                      {Object.entries(rewardForms).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  {reward && (
-                    <Field label="Benefit type">
-                      <select
-                        required
-                        value={kind}
-                        onChange={(event) => {
-                          setKind(event.currentTarget.value as OfferKind | "");
-                          setRewardPick("");
-                        }}
-                      >
-                        <option value="">Choose a benefit type</option>
-                        {rewardKinds[reward].map((type) => (
-                          <option key={type} value={type}>
-                            {rewardKindNames[type]}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  )}
-                  {reward && kind && (
-                    <RewardInputs
-                      key={`${reward}:${kind}`}
-                      reward={reward}
-                      kind={kind}
-                      items={items}
-                      initial={
-                        initialData?.reward_form === reward &&
-                        initialData.benefits?.certified?.kind === kind
-                          ? initialData.benefits
-                          : undefined
-                      }
-                      rewardPick={rewardPick}
-                      setRewardPick={setRewardPick}
+                      label={rewardShapes[option].label}
+                      hint={rewardShapes[option].hint}
                     />
-                  )}
-                  <p>
-                    The certified benefit is for Guardians with a verified
-                    shelter adoption.
-                  </p>
-                </section>
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-labelledby="structured-terms-title"
-                >
-                  <h2 id="structured-terms-title">Offer details and terms</h2>
-                  <fieldset className="structuredOfferChoice">
-                    <legend>Offer expiration</legend>
-                    <div className="structuredOfferInline">
-                      <label className="structuredOfferCheck">
-                        <input
-                          type="radio"
-                          name="endChoice"
-                          value="date"
-                          checked={endChoice === "date"}
-                          onChange={() => setEndChoice("date")}
-                        />
-                        Set an end date
-                      </label>
-                      <label className="structuredOfferCheck">
-                        <input
-                          type="radio"
-                          name="endChoice"
-                          value="open"
-                          checked={endChoice === "open"}
-                          onChange={() => setEndChoice("open")}
-                        />
-                        No expiration
-                      </label>
-                    </div>
-                    <div hidden={endChoice !== "date"}>
-                      <Field label="End date and time">
-                        <input
-                          name="end"
-                          type="datetime-local"
-                          defaultValue={localOfferDate(initialData?.ends_at)}
-                        />
-                      </Field>
-                    </div>
-                    <FieldHelp field="offer expiration">
-                      End dates use your device's time zone. Choose No
-                      expiration for an offer without a scheduled end.
-                    </FieldHelp>
+                  ))}
+                </fieldset>
+                {kind && !fixedRewardForm(kind) && (
+                  <fieldset className="rewardChoices">
+                    <legend>What does everyone else get?</legend>
+                    <Choice
+                      name="rewardForm"
+                      value="doubled"
+                      checked={reward === "doubled"}
+                      onChange={() => {
+                        setReward("doubled");
+                        setRewardPick("");
+                      }}
+                      label="A smaller reward"
+                      hint="Shelter pet Guardians get twice as much"
+                    />
+                    <Choice
+                      name="rewardForm"
+                      value="certified_only"
+                      checked={reward === "certified_only"}
+                      onChange={() => {
+                        setReward("certified_only");
+                        setRewardPick("");
+                      }}
+                      label="No offer"
+                      hint="Only shelter pet Guardians get this reward"
+                    />
                   </fieldset>
-                  <Field label="Offer title">
+                )}
+                {reward && kind && (
+                  <RewardInputs
+                    key={`${reward}:${kind}`}
+                    reward={reward}
+                    kind={kind}
+                    items={items}
+                    initial={
+                      initialData?.reward_form === reward &&
+                      initialData.benefits?.certified?.kind === kind
+                        ? initialData.benefits
+                        : undefined
+                    }
+                    rewardPick={rewardPick}
+                    setRewardPick={setRewardPick}
+                  />
+                )}
+                {example && <p className="rewardExample">{example}</p>}
+                <p className="rewardHelp">
+                  A shelter pet Guardian has a verified adoption from a shelter
+                  or rescue. Their reward must be bigger than everyone else’s.
+                </p>
+                <div className="rewardCopyField">
+                  <Field
+                    label="Offer title"
+                    help="Lead with the reward and name what it covers, for example “20% off grooming”."
+                  >
                     <input
+                      ref={titleField}
                       name="title"
                       required
                       maxLength={160}
                       defaultValue={initialData?.title}
                     />
                   </Field>
-                  <Field label="Summary">
-                    <textarea
-                      name="summary"
-                      required
-                      rows={2}
-                      defaultValue={initialData?.summary ?? ""}
-                    />
-                  </Field>
-                  <div>
-                    <Field label="Merchant terms">
-                      <textarea
-                        name="terms"
-                        required
-                        rows={3}
-                        defaultValue={initialData?.terms ?? ""}
-                      />
-                    </Field>
-                    <FieldHelp field="merchant terms">
-                      Explain who can use the offer and any purchase,
-                      appointment or location requirements.
-                    </FieldHelp>
-                  </div>
-                  <Field
-                    label={
-                      <>
-                        Redemption instructions
-                        {side === "pets" ? "" : " (optional)"}
-                      </>
-                    }
-                  >
-                    <textarea
-                      name="redemption"
-                      required={side === "pets"}
-                      rows={2}
-                      defaultValue={initialData?.redemption_instructions ?? ""}
-                    />
-                  </Field>
-                  <Field label="Where it applies">
-                    <select
-                      name="applicability"
-                      defaultValue={
-                        initialData?.applicability ?? defaultApplicability
-                      }
-                    >
-                      {Object.entries(applicabilityNames).map(
-                        ([value, title]) => (
-                          <option key={value} value={value}>
-                            {title}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </Field>
-                </section>
+                  {titleSuggestion && (
+                    <div className="rewardCopySuggestion">
+                      <p>{titleSuggestion}</p>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => insertTitle(titleSuggestion)}
+                      >
+                        Use suggested title
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <Field
+                  label="Summary"
+                  help="Tell Guardians what the reward covers in one short sentence."
+                >
+                  <textarea
+                    name="summary"
+                    required
+                    rows={2}
+                    defaultValue={initialData?.summary ?? ""}
+                  />
+                </Field>
               </div>
             </FormStep>
-            <FormStep
-              id="optional"
-              current="optional"
-              title="Optional offer details"
-            >
-              <div className="structuredOfferFields">
-                {" "}
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-labelledby="structured-limits-title"
-                >
-                  <h2 id="structured-limits-title">Claim limits</h2>
-                  <p>
-                    Leave any field empty for no limit. Limits apply to this
-                    offer version when claiming opens.
-                  </p>
-                  <div className="structuredOfferColumns">
-                    {claimLimitFields.map(({ key, label }) => (
-                      <Field key={key} label={<>{label} (optional)</>}>
-                        <input
-                          name={key}
-                          inputMode="numeric"
-                          defaultValue={initialData?.[key] ?? ""}
-                        />
-                      </Field>
-                    ))}
+
+            <FormStep id="when" current={step} title="When and where">
+              <div className="rewardStepFields">
+                <fieldset className="rewardChoices">
+                  <legend>When does it start?</legend>
+                  <div className="rewardChoiceRow">
+                    <Choice
+                      name="startChoice"
+                      value="now"
+                      checked={startChoice === "now"}
+                      onChange={() => setStartChoice("now")}
+                      label="When I publish"
+                    />
+                    <Choice
+                      name="startChoice"
+                      value="date"
+                      checked={startChoice === "date"}
+                      onChange={() => setStartChoice("date")}
+                      label="On a date"
+                    />
                   </div>
-                </section>
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-labelledby="additional-offer-fields"
-                >
-                  <h2 id="additional-offer-fields">Schedule and links</h2>{" "}
-                  <Field
-                    label="Event (optional)"
-                    help={
-                      eventRead === "loading"
-                        ? "Loading published events…"
-                        : eventRead === "failed"
-                          ? "Published events couldn’t be loaded."
-                          : "Linked offers appear on the event page while the offer is live."
-                    }
-                  >
-                    <select
-                      name="eventId"
-                      value={eventId}
-                      onChange={(event) => setEventId(event.target.value)}
-                    >
-                      <option value="">No event</option>
-                      {eventId && !events.some(({ id }) => id === eventId) && (
-                        <option value={eventId}>Current event</option>
-                      )}
-                      {events.map(({ id, title }) => (
-                        <option key={id} value={id}>
-                          {title}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Details (optional)">
-                    <textarea
-                      name="details"
-                      rows={2}
-                      defaultValue={initialData?.details ?? ""}
-                    />
-                  </Field>
-                  <Field label="Disclosure (optional)">
-                    <textarea
-                      name="disclosure"
-                      rows={2}
-                      defaultValue={initialData?.disclosure ?? ""}
-                    />
-                  </Field>
-                  <Field label="Destination link (optional)">
-                    <input
-                      name="destination"
-                      type="url"
-                      maxLength={2048}
-                      defaultValue={initialData?.destination_url ?? ""}
-                    />
-                  </Field>
-                  <div className="structuredOfferColumns">
-                    <Field label="Starts (optional)">
+                  <div hidden={startChoice !== "date"}>
+                    <Field label="Start date and time">
                       <input
                         name="start"
                         type="datetime-local"
+                        disabled={startChoice !== "date"}
                         defaultValue={localOfferDate(initialData?.starts_at)}
                       />
                     </Field>
                   </div>
-                  <p>
-                    Start dates use your device's time zone. Leave the start
-                    blank to begin when published.
+                </fieldset>
+                <fieldset className="rewardChoices">
+                  <legend>When does it end?</legend>
+                  <div className="rewardChoiceRow">
+                    <Choice
+                      name="endChoice"
+                      value="date"
+                      checked={endChoice === "date"}
+                      onChange={() => setEndChoice("date")}
+                      label="On a date"
+                    />
+                    <Choice
+                      name="endChoice"
+                      value="open"
+                      checked={endChoice === "open"}
+                      onChange={() => setEndChoice("open")}
+                      label="No expiration"
+                    />
+                  </div>
+                  <div hidden={endChoice !== "date"}>
+                    <Field label="End date and time">
+                      <input
+                        name="end"
+                        type="datetime-local"
+                        defaultValue={localOfferDate(initialData?.ends_at)}
+                      />
+                    </Field>
+                  </div>
+                </fieldset>
+                <p className="rewardHelp">
+                  Check your device’s time zone before you schedule the reward.
+                  The dates and times you enter use that time zone.
+                </p>
+                <fieldset className="rewardChoices">
+                  <legend>Where can people use it?</legend>
+                  <div className="rewardChoiceRow">
+                    {Object.entries(applicabilityNames).map(
+                      ([value, title]) => (
+                        <Choice
+                          key={value}
+                          name="applicability"
+                          value={value}
+                          defaultChecked={
+                            (initialData?.applicability ??
+                              defaultApplicability) === value
+                          }
+                          label={title}
+                        />
+                      ),
+                    )}
+                  </div>
+                </fieldset>
+                <Field
+                  label="Destination link (optional)"
+                  help="Link to the page where Guardians can use the reward. Start with https://."
+                >
+                  <input
+                    name="destination"
+                    type="url"
+                    maxLength={2048}
+                    defaultValue={initialData?.destination_url ?? ""}
+                  />
+                </Field>
+                <Field
+                  label="Event (optional)"
+                  help={
+                    eventRead === "loading"
+                      ? "Loading published events…"
+                      : eventRead === "failed"
+                        ? "Published events couldn’t be loaded."
+                        : "Linked offers appear on the event page while the offer is live."
+                  }
+                >
+                  <select
+                    name="eventId"
+                    value={eventId}
+                    onChange={(event) => setEventId(event.target.value)}
+                  >
+                    <option value="">No event</option>
+                    {eventId && !events.some(({ id }) => id === eventId) && (
+                      <option value={eventId}>Current event</option>
+                    )}
+                    {events.map(({ id, title }) => (
+                      <option key={id} value={id}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </FormStep>
+
+            <FormStep id="use" current={step} title="How to use it">
+              <div className="rewardStepFields">
+                <Field
+                  label={
+                    <>
+                      Redemption instructions
+                      {side === "pets" ? "" : " (optional)"}
+                    </>
+                  }
+                  help="What a Guardian does to use it, for example “Show your code at checkout.”"
+                >
+                  <textarea
+                    name="redemption"
+                    required={side === "pets"}
+                    rows={2}
+                    defaultValue={initialData?.redemption_instructions ?? ""}
+                  />
+                </Field>
+                <fieldset className="rewardChoices rewardLimit">
+                  <legend>Each Guardian can use it once. Is that right?</legend>
+                  {(["once", "pet", "unlimited", "custom"] as const)
+                    .filter((option) => option !== "pet" || side !== "people")
+                    .map((option) => (
+                      <Choice
+                        key={option}
+                        name="limitChoice"
+                        value={option}
+                        checked={limitChoice === option}
+                        onChange={() => setLimitChoice(option)}
+                        label={limitChoices[option].label}
+                        hint={limitChoices[option].hint}
+                      />
+                    ))}
+                  {limitChoice === "custom" ? (
+                    <div className="structuredOfferColumns">
+                      {claimLimitFields.map(({ key, label }) => (
+                        <Field key={key} label={<>{label} (optional)</>}>
+                          <input
+                            name={key}
+                            inputMode="numeric"
+                            defaultValue={
+                              initialData?.[key] ??
+                              (!initialData && key === "per_guardian_limit"
+                                ? 1
+                                : "")
+                            }
+                          />
+                        </Field>
+                      ))}
+                    </div>
+                  ) : (
+                    Object.entries(presetClaimLimits(limitChoice)).map(
+                      ([key, value]) => (
+                        <input
+                          key={key}
+                          type="hidden"
+                          name={key}
+                          value={value}
+                        />
+                      ),
+                    )
+                  )}
+                  <p className="rewardHelp">
+                    You can change this later. Claims already made keep the
+                    limit they were made under.
                   </p>
-                </section>
+                </fieldset>
+                <div className="rewardCopyField">
+                  <Field label="Merchant terms">
+                    <textarea
+                      ref={termsField}
+                      name="terms"
+                      required
+                      rows={3}
+                      defaultValue={initialData?.terms ?? ""}
+                    />
+                  </Field>
+                  <FieldHelp field="merchant terms">
+                    Include any requirements a Guardian should know before
+                    claiming, such as a minimum purchase or a required
+                    appointment.
+                  </FieldHelp>
+                  {termsSuggestions.length > 0 && (
+                    <div className="rewardCopySuggestion">
+                      <p>{termsSuggestions.join(" ")}</p>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => insertTerms(termsSuggestions)}
+                      >
+                        Add suggested terms
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <details
+                  className="rewardMore"
+                  open={!!(initialData?.details || initialData?.disclosure)}
+                >
+                  <summary>More details (optional)</summary>
+                  <div className="rewardStepFields">
+                    <Field label="Details (optional)">
+                      <textarea
+                        name="details"
+                        rows={2}
+                        defaultValue={initialData?.details ?? ""}
+                      />
+                    </Field>
+                    <Field label="Disclosure (optional)">
+                      <textarea
+                        name="disclosure"
+                        rows={2}
+                        defaultValue={initialData?.disclosure ?? ""}
+                      />
+                    </Field>
+                  </div>
+                </details>
+              </div>
+            </FormStep>
+
+            <FormStep id="give" current={step} title="Give back (optional)">
+              <div className="rewardStepFields">
+                <p>
+                  <Badge tone="brand">Coming soon</Badge>
+                </p>
+                <p>
+                  Giving back to shelters and rescues through your rewards is
+                  coming soon. There’s nothing to set up yet, and skipping this
+                  step doesn’t change your reward.
+                </p>
               </div>
             </FormStep>
           </fieldset>
         </form>
+
+        <FormStep id="review" current={step} title="Review and publish">
+          <div className="rewardStepFields">
+            {busy === "preview" && (
+              <p role="status">Saving the draft and loading its preview.</p>
+            )}
+            {preview && (
+              <>
+                <p>
+                  Check what Guardians will see, including the reward, dates and
+                  terms. Use Back to make changes before you publish.
+                </p>
+                <section
+                  className="panel structuredOfferPanel"
+                  aria-label="Offer preview"
+                >
+                  <StructuredOfferPreview preview={preview} />
+                </section>
+                {canPublish && (
+                  <label className="structuredOfferCheck structuredOfferTermsCheck">
+                    <input
+                      type="checkbox"
+                      checked={checkedTerms}
+                      disabled={blocked}
+                      onChange={(event) =>
+                        setCheckedTerms(event.currentTarget.checked)
+                      }
+                    />
+                    I confirm the merchant terms shown in this preview.
+                  </label>
+                )}
+                {preview.offer.version_number > 1 && (
+                  <p>Existing claims keep the terms they were claimed under.</p>
+                )}
+              </>
+            )}
+          </div>
+        </FormStep>
+
+        {step !== "review" && shownLive && (
+          <details className="rewardPreviewBar">
+            <summary>
+              <span className="rewardPreviewBarLabel">Preview</span>
+              <span className="rewardPreviewBarText">{liveHeadline}</span>
+            </summary>
+            <StructuredOfferPreview preview={shownLive} showIssues={false} />
+          </details>
+        )}
 
         {error && (
           <div className="notice" role="alert" ref={failure} tabIndex={-1}>
@@ -807,36 +1176,23 @@ export function StructuredOfferForm({
             )}
           </div>
         )}
-        {preview && (
-          <section
-            className="panel structuredOfferPanel"
-            aria-labelledby="structured-preview-title"
-          >
-            <h2 id="structured-preview-title" ref={previewTitle} tabIndex={-1}>
-              Offer preview
-            </h2>
-            <StructuredOfferPreview preview={preview} />
-            {canPublish && (
-              <label className="structuredOfferCheck structuredOfferTermsCheck">
-                <input
-                  type="checkbox"
-                  checked={checkedTerms}
-                  disabled={!!busy || !!error?.stale}
-                  onChange={(event) =>
-                    setCheckedTerms(event.currentTarget.checked)
-                  }
-                />
-                I confirm the merchant terms shown in this preview.
-              </label>
-            )}
-            {preview.offer.version_number > 1 && (
-              <p>Existing claims keep the terms they were claimed under.</p>
-            )}
+
+        <div className="rewardBuilderActions">
+          {stepIndex > 0 && (
             <Button
+              type="button"
+              variant="secondary"
+              disabled={!!busy}
+              onClick={() => goTo(stepIndex - 1)}
+            >
+              Back
+            </Button>
+          )}
+          {step === "review" && preview ? (
+            <Button
+              type="button"
               variant="publish"
-              disabled={
-                !canPublish || !checkedTerms || !!busy || !!error?.stale
-              }
+              disabled={!canPublish || !checkedTerms || blocked}
               onClick={() => void publish()}
             >
               {busy === "publish"
@@ -845,64 +1201,75 @@ export function StructuredOfferForm({
                   ? "Publish changes"
                   : "Publish offer"}
             </Button>
-          </section>
-        )}
-      </div>
-      <aside
-        className="panel structuredOfferSummary"
-        aria-labelledby={`${formId}-summary`}
-      >
-        <h2 id={`${formId}-summary`}>
-          {preview ? "Review and publish" : "Required to publish"}
-        </h2>
-        {preview ? (
-          <p>
-            Check the preview, confirm the merchant terms, then publish from the
-            preview.
-          </p>
-        ) : (
-          <ul className="structuredOfferChecklist">
-            {missing.map((field) => (
-              <li key={field}>{field}</li>
-            ))}
-            <li>
-              Save and review the preview, then confirm the merchant terms.
-            </li>
-          </ul>
-        )}
-        <div className="structuredOfferSummaryActions">
-          <Button
-            variant="save"
-            type="submit"
-            form={formId}
-            disabled={!!busy || !!error?.stale}
-          >
-            {busy === "preview" ? "Saving…" : "Save and preview"}
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={!!busy || !!error?.stale}
-            onClick={() => {
-              if (editor.current) void saveDraft(editor.current, false);
-            }}
-          >
-            {busy === "draft" ? "Saving…" : "Save draft"}
-          </Button>
-          {!preview && (
-            <Button variant="publish" disabled>
-              Publish offer
+          ) : (
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              disabled={blocked}
+            >
+              {primaryLabel}
             </Button>
           )}
         </div>
-        <p role="status" className="structuredOfferSummaryStatus">
-          {busy === "preview"
-            ? "Saving the draft and loading its preview."
-            : busy === "publish"
-              ? "Publishing the reviewed offer."
-              : draftStatus}
-        </p>
-      </aside>
+        {busy === "publish" && (
+          <p role="status" className="rewardBuilderStatus">
+            Publishing the reviewed offer.
+          </p>
+        )}
+      </div>
+      {step !== "review" && shownLive && (
+        <aside className="rewardPreviewRail" aria-labelledby={`${formId}-live`}>
+          <h2 id={`${formId}-live`}>Live preview</h2>
+          <p className="rewardHelp">As Guardians will see it.</p>
+          <div className="panel structuredOfferPanel">
+            <StructuredOfferPreview preview={shownLive} showIssues={false} />
+          </div>
+        </aside>
+      )}
     </div>
+  );
+}
+
+/** A real radio input in a 44 px choice card; the hint is its description. */
+function Choice({
+  name,
+  value,
+  label,
+  hint,
+  checked,
+  defaultChecked,
+  onChange,
+}: {
+  name: string;
+  value: string;
+  label: ReactNode;
+  hint?: ReactNode;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
+}) {
+  const hintId = useId();
+  return (
+    <label className="rewardChoice">
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        defaultChecked={defaultChecked}
+        onChange={onChange}
+        aria-describedby={hint ? hintId : undefined}
+      />
+      <span className="rewardChoiceText">
+        <span className="rewardChoiceLabel">{label}</span>
+        {hint && (
+          <span className="rewardChoiceHint" id={hintId}>
+            {hint}
+          </span>
+        )}
+      </span>
+    </label>
   );
 }
 
@@ -942,18 +1309,8 @@ function RewardInputs({
   return (
     <>
       <div className="structuredOfferColumns">
-        {reward !== "certified_only" && (
-          <Field label={<>Standard {valueLabel}</>}>
-            <input
-              name="standardValue"
-              required
-              inputMode={numeric ? "decimal" : "numeric"}
-              defaultValue={benefitInputValue(initial?.standard)}
-            />
-          </Field>
-        )}
         {!derivesCertifiedQuantity && (
-          <Field label={<>Certified {valueLabel}</>}>
+          <Field label={<>Shelter pet Guardian {valueLabel}</>}>
             <input
               name="certifiedValue"
               required
@@ -962,12 +1319,22 @@ function RewardInputs({
             />
           </Field>
         )}
+        {reward !== "certified_only" && (
+          <Field label={<>Everyone else {valueLabel}</>}>
+            <input
+              name="standardValue"
+              required
+              inputMode={numeric ? "decimal" : "numeric"}
+              defaultValue={benefitInputValue(initial?.standard)}
+            />
+          </Field>
+        )}
       </div>
       {reward === "doubled" && (
-        <p>
+        <p className="rewardHelp">
           {derivesCertifiedQuantity
-            ? "Both tiers share the purchase quantity, discount and reward item. The certified reward quantity is twice the standard quantity."
-            : "Use the same reward for both tiers. The certified quantity must be exactly twice the standard quantity."}
+            ? "Both share the purchase quantity, discount and reward item. Shelter pet Guardians get twice everyone else’s reward quantity."
+            : "Use the same reward for both. The shelter pet Guardian quantity must be exactly twice everyone else’s."}
         </p>
       )}
       {kind === "buy_x_get_y" && (

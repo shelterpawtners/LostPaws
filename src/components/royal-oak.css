@@ -10,10 +10,90 @@
   background: var(--color-success-bg);
 }
 
-.royalOakLocation {
+/* Where and who, kept apart from the page's main action. */
+.royalOakFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 1.25rem 0;
+  padding-block: 1rem;
+  border-block: 1px solid var(--color-border);
+}
+
+.royalOakFacts dt {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  color: var(--color-success-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.royalOakFacts dt svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.royalOakFacts dd {
+  margin: 0.15rem 0 0;
+  color: var(--color-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.royalOakFacts dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.royalOakBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.royalOakBack svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.royalOakCity {
+  margin-block: 2rem 1.5rem;
+}
+
+.royalOakCity > h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.royalOakCity > p {
+  margin: 0.35rem 0 0;
+  color: var(--color-ink-muted);
+}
+
+.royalOakCity .royalOakGrid {
+  margin-block: 1rem 0;
+}
+
+.royalOakGrid section > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-success-strong);
+}
+
+.royalOakCityLink svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-inline-start: 0.25rem;
 }
 
 .royalOakGrid {
@@ -22,12 +102,13 @@
   margin-block: 1.5rem;
 }
 
-.royalOakGrid h2 {
+.royalOakGrid h3 {
   margin-block: 0.5rem;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
 }
 
-.royalOakGrid a,
-.royalOakSource a {
+.royalOakGrid a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -56,12 +137,7 @@
 .royalOakHero .sp-page-header {
   padding-block: 0;
 }
-.royalOakLocation {
-  display: flex;
-  color: var(--color-success-strong);
-}
-.royalOakGrid a,
-.royalOakSource a {
+.royalOakGrid a {
   overflow-wrap: anywhere;
 }
 
@@ -80,4 +156,13 @@
   gap: 0.75rem;
   padding: 0;
   list-style: none;
+}
+
+.royalOakSource {
+  margin: 2rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
 }

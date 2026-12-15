@@ -679,6 +679,34 @@ select:focus {
 .partnerOnboardingGrid .detail {
   margin-top: 0;
 }
+.partnerOnboardingForm {
+  max-inline-size: 40rem;
+  margin-top: calc(var(--spacing) * 6);
+}
+.partnerOnboardingForm .detail {
+  gap: calc(var(--spacing) * 4);
+  margin-top: 0;
+}
+.partnerOnboardingForm .matchPanel {
+  position: static;
+  padding: calc(var(--spacing) * 4);
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-subtle);
+}
+.partnerOnboardingForm .matchPanel h2 {
+  margin-top: 0;
+}
+.partnerOnboardingForm .candidate {
+  border-color: var(--color-border);
+}
+.partnerOnboardingForm .offerOptionalDetails {
+  margin: 0;
+  padding: 0;
+}
+.partnerOnboardingForm .partnerOnboardingSticky > p:empty {
+  margin: 0;
+}
 .matchPanel {
   position: sticky;
   top: 100px;

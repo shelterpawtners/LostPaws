@@ -101,9 +101,12 @@ test.describe("Phase 2 checkpoint 1 partner organization onboarding", () => {
     ).toHaveCount(0);
 
     await page.getByRole("link", { name: /Manage business profile/ }).click();
-    await expect(page).toHaveURL(/\/business$/);
+    await expect(page).toHaveURL(/\/business\?organization=[^&]+$/);
     await expect(page.getByLabel("Organization")).not.toHaveValue("");
     const organizationId = await page.getByLabel("Organization").inputValue();
+    expect(new URL(page.url()).searchParams.get("organization")).toBe(
+      organizationId,
+    );
 
     await page.goto("/dashboard");
     await page.reload();

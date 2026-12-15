@@ -178,7 +178,31 @@ test.describe("Persona registration and onboarding", () => {
     }) => {
       test.skip(hostedQa, hostedSignupReason);
       await register(page, persona);
-      await expect(page.getByText(/setup/i).first()).toBeVisible();
+      if (persona === "shelter")
+        await expect(
+          page.getByRole("heading", {
+            level: 1,
+            name: "Find your shelter or rescue",
+          }),
+        ).toBeVisible();
+      else {
+        await expect(
+          page.getByRole("heading", {
+            level: 1,
+            name: "Start with your business details.",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("textbox", {
+            name: "Public business name",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Create my business", exact: true }),
+        ).toBeEnabled();
+      }
     });
   }
 
@@ -187,8 +211,52 @@ test.describe("Persona registration and onboarding", () => {
   }) => {
     test.skip(hostedQa, hostedSignupReason);
     await register(page, "shelter");
+    await page
+      .getByRole("button", { name: "Register a new shelter or rescue" })
+      .click();
     await expect(page.getByLabel("Contact email")).toBeVisible();
     await expect(page.getByLabel("Instagram profile")).toBeVisible();
+  });
+
+  test("fresh shelter registration saves one submitted rescue and its owner", async ({
+    page,
+  }) => {
+    test.skip(hostedQa, hostedSignupReason);
+    const email = await register(page, "shelter");
+    const name = `QA Rescue ${Date.now()}`;
+    await page.getByLabel("Shelter or rescue name").fill(name);
+    await page
+      .getByRole("button", { name: "Register a new shelter or rescue" })
+      .click();
+    await expect(page.getByLabel("Public name")).toHaveValue(name);
+    await expect(page.getByLabel("Contact email")).toHaveValue(email);
+    await page.getByRole("radio", { name: "Rescue" }).check();
+    await page.getByRole("button", { name: "Send registration" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your registration is in" }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    const qa = client();
+    const { error: signInError } = await qa.auth.signInWithPassword({
+      email,
+      password,
+    });
+    expect(signInError).toBeNull();
+    const { data: orgs, error: orgError } = await qa
+      .from("organizations")
+      .select(
+        "id,status,organization_type,organization_type_code,organization_memberships(role)",
+      )
+      .eq("public_name", name);
+    expect(orgError).toBeNull();
+    expect(orgs).toHaveLength(1);
+    expect(orgs?.[0]).toMatchObject({
+      status: "submitted",
+      organization_type: "rescue",
+      organization_type_code: "rescue",
+    });
+    expect(orgs?.[0].organization_memberships).toEqual([{ role: "owner" }]);
+    await qa.auth.signOut();
   });
 
   test("ordinary registration does not promote adding another role", async ({

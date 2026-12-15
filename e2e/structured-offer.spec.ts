@@ -75,6 +75,7 @@ async function install(
   page: Page,
   {
     refusePublish = false,
+    publicReceipt: publicReceiptResult = "visible",
     staleSave = false,
     role = "owner",
     refuseListOnce = false,
@@ -83,6 +84,7 @@ async function install(
     createDelay,
   }: {
     refusePublish?: boolean;
+    publicReceipt?: "visible" | "missing" | "superseded";
     staleSave?: boolean;
     role?: string;
     refuseListOnce?: boolean;
@@ -99,8 +101,10 @@ async function install(
   let status = "draft";
   let offerStatus: ManagedOffer["status"] = "draft";
   let imagePath: string | null = null;
+  let stale = staleSave;
   const requests: string[] = [];
   const requestIds: string[] = [];
+  let publicReceiptReads = 0;
   await mockBackend(page, async (route, url, method) => {
     const resource = url.split("/").at(-1);
     const query = new URL(route.request().url()).searchParams;
@@ -268,6 +272,25 @@ async function install(
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
     const args = route.request().postDataJSON();
+    if (resource === "public_structured_offers") {
+      publicReceiptReads++;
+      expect(args).toEqual({ p_organization_id: org.id, p_market_side: null });
+      expect(query.get("offer_id")).toBe(`eq.${offerId}`);
+      expect(query.get("offer_version_id")).toBe(`eq.${versionId}`);
+      await json(
+        route,
+        publicReceiptResult === "missing"
+          ? []
+          : [
+              {
+                offer_id: offerId,
+                offer_version_id:
+                  publicReceiptResult === "superseded" ? org.id : versionId,
+              },
+            ],
+      );
+      return true;
+    }
     requests.push(resource ?? "");
     switch (resource) {
       case "create_structured_offer": {
@@ -339,7 +362,7 @@ async function install(
         return true;
       case "save_structured_offer_draft":
         expect(args.p_expected_revision).toBe(revision);
-        if (staleSave) {
+        if (stale) {
           draft = { ...draft, title: "Changed by a teammate" };
           revision++;
           await json(route, { code: "40001", message: "Stale revision" }, 500);
@@ -440,31 +463,111 @@ async function install(
   return {
     requests,
     requestIds,
+    publicReceiptReads: () => publicReceiptReads,
     draft: () => draft,
     allowList: () => {
       refuseList = false;
     },
+    makeStale: () => {
+      stale = true;
+    },
   };
 }
 
-async function startOffer(page: Page, { side = "pets", scope = "group" } = {}) {
+const sideLabels = {
+  pets: "Pet care and products",
+  people: "Something for the person",
+} as const;
+const scopeLabels = {
+  all: "Everything I sell",
+  items: "Only some things",
+  group: "A catalog group",
+} as const;
+
+function continueButton(page: Page) {
+  return page.getByRole("button", {
+    name: /^(Continue|Confirm and continue)$/,
+  });
+}
+
+async function expectStep(page: Page, title: string, number: number) {
+  await expect(
+    page.getByRole("heading", { level: 2, name: title, exact: true }),
+  ).toBeFocused();
+  await expect(page.getByText(`Step ${number} of 6`)).toBeAttached();
+}
+
+/** Step 1, then Continue: the first draft is created here. */
+async function startOffer(
+  page: Page,
+  {
+    side = "pets",
+    scope = "group",
+  }: { side?: "pets" | "people"; scope?: "all" | "items" | "group" } = {},
+) {
   await page.goto(path);
   await page.getByRole("button", { name: "Create structured offer" }).click();
+  await expect(page.getByText("Step 1 of 6")).toBeAttached();
+  await page.getByRole("radio", { name: sideLabels[side] }).check();
   await page
-    .getByRole("combobox", { name: "Market side", exact: true })
-    .selectOption(side);
-  if (scope === "group")
-    await page.getByText("Organize items (optional)", { exact: true }).click();
-  await page.getByRole("combobox", { name: "Offer scope" }).selectOption(scope);
+    .getByRole("group", { name: "What does it cover?" })
+    .getByRole("radio", { name: scopeLabels[scope] })
+    .check();
   if (scope === "group")
     await page
       .getByRole("combobox", { name: "Catalog group", exact: true })
       .selectOption(group.id);
   if (scope === "items")
     await page.getByRole("checkbox", { name: item.display_name }).check();
-  await page.getByRole("radio", { name: "No expiration" }).check();
+  await continueButton(page).click();
+  await expectStep(page, "The reward", 2);
+}
+
+async function nameOffer(page: Page) {
   await page.getByLabel("Offer title").fill("Grooming special");
   await page.getByLabel("Summary", { exact: true }).fill("Save on a service.");
+}
+
+/** Step 2 for a percent reward, then Continue. */
+async function fillPercentOffer(page: Page) {
+  await page.getByRole("radio", { name: "% off" }).check();
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("20.5");
+  await page.getByLabel("Everyone else discount (%)").fill("10.25");
+  await expect(
+    page.getByText(
+      "For example, on a $60.00 purchase a shelter pet Guardian pays $47.70 and everyone else pays $53.85.",
+    ),
+  ).toBeVisible();
+  await nameOffer(page);
+  await continueButton(page).click();
+  await expectStep(page, "When and where", 3);
+}
+
+/** Step 3: no end date unless dates are given, then Continue. */
+async function fillWhen(
+  page: Page,
+  { start, end }: { start?: string; end?: string } = {},
+) {
+  if (start) {
+    await page
+      .getByRole("group", { name: "When does it start?" })
+      .getByRole("radio", { name: "On a date" })
+      .check();
+    await page.getByLabel("Start date and time").fill(start);
+  }
+  const ends = page.getByRole("group", { name: "When does it end?" });
+  if (end) {
+    await ends.getByRole("radio", { name: "On a date" }).check();
+    await page.getByLabel("End date and time").fill(end);
+  } else {
+    await ends.getByRole("radio", { name: "No expiration" }).check();
+  }
+  await continueButton(page).click();
+  await expectStep(page, "How to use it", 4);
+}
+
+/** Step 4 terms; the claim limit stays as chosen. */
+async function fillTerms(page: Page, side: "pets" | "people" = "pets") {
   await page
     .getByRole("textbox", { name: "Merchant terms" })
     .fill("Once per visit. Appointment required.");
@@ -474,15 +577,24 @@ async function startOffer(page: Page, { side = "pets", scope = "group" } = {}) {
       .fill("Tell us before checkout.");
 }
 
-async function fillPercentOffer(page: Page) {
-  await page
-    .getByRole("combobox", { name: "Reward form" })
-    .selectOption("greater_value");
-  await page
-    .getByRole("combobox", { name: "Benefit type" })
-    .selectOption("percent_off");
-  await page.getByLabel("Standard discount (%)").fill("10.25");
-  await page.getByLabel("Certified discount (%)").fill("20.5");
+/** Confirm step 4, skip step 5 and arrive at Review with its preview. */
+async function reviewOffer(page: Page) {
+  await page.getByRole("button", { name: "Confirm and continue" }).click();
+  await expectStep(page, "Give back (optional)", 5);
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await continueButton(page).click();
+  await expectStep(page, "Review and publish", 6);
+  await expect(
+    page.getByRole("region", { name: "Offer preview" }),
+  ).toBeVisible();
+}
+
+async function percentOfferToReview(page: Page) {
+  await startOffer(page);
+  await fillPercentOffer(page);
+  await fillWhen(page);
+  await fillTerms(page);
+  await reviewOffer(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -494,16 +606,62 @@ test.afterEach(() => {
   expect(blocked).toEqual([]);
 });
 
+test("inserts editable title and terms suggestions only when requested", async ({
+  page,
+}) => {
+  const fixture = await install(page);
+  await startOffer(page);
+  await page.getByRole("radio", { name: "% off" }).check();
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("20.5");
+  await page.getByLabel("Everyone else discount (%)").fill("10.25");
+  const title = page.getByLabel("Offer title");
+  const useTitle = page.getByRole("button", { name: "Use suggested title" });
+  await expect(title).toBeEmpty();
+  await useTitle.click();
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue("20.5% off for shelter pet Guardians");
+  await title.fill("20.5% off a dog bath");
+  await expect(useTitle).toBeHidden();
+  await page.getByLabel("Summary", { exact: true }).fill("Save on a bath.");
+  await continueButton(page).click();
+  await fillWhen(page);
+  await fillTerms(page);
+
+  const terms = page.getByRole("textbox", { name: "Merchant terms" });
+  const addTerms = page.getByRole("button", { name: "Add suggested terms" });
+  await expect(terms).toHaveValue("Once per visit. Appointment required.");
+  await addTerms.click();
+  await expect(terms).toBeFocused();
+  await expect(terms).toHaveValue(
+    "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.\nValid online.",
+  );
+  await expect(addTerms).toBeHidden();
+  const edited = "Appointment required. Limit of 1 claim per Guardian.";
+  await terms.fill(edited);
+  await reviewOffer(page);
+  expect(fixture.draft()).toMatchObject({
+    title: "20.5% off a dog bath",
+    terms: edited,
+  });
+});
+
 test("previews and schedules a group offer using separate eligibility tiers", async ({
   page,
 }) => {
   const fixture = await install(page);
   await startOffer(page);
   await fillPercentOffer(page);
-  await page.getByLabel("Starts (optional)").fill("2099-07-01T09:00");
-  await page.getByRole("radio", { name: "Set an end date" }).check();
-  await page.getByLabel("End date and time").fill("2099-07-31T17:00");
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await fillWhen(page, { start: "2099-07-01T09:00", end: "2099-07-31T17:00" });
+  await fillTerms(page);
+  // Owner decision 2026-12-15: once per Guardian unless the Partner changes it.
+  await expect(
+    page
+      .getByRole("group", {
+        name: "Each Guardian can use it once. Is that right?",
+      })
+      .getByRole("radio", { name: "Yes, once per Guardian" }),
+  ).toBeChecked();
+  await reviewOffer(page);
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview.getByText("10.25% off", { exact: true })).toBeVisible();
   await expect(preview.getByText("20.5% off", { exact: true })).toBeVisible();
@@ -511,24 +669,36 @@ test("previews and schedules a group offer using separate eligibility tiers", as
   await expect(
     preview.getByText("Once per visit. Appointment required."),
   ).toBeVisible();
-  await expect(
-    preview.getByRole("button", { name: /Publish (offer|changes)/ }),
-  ).toBeDisabled();
-  await preview
+  const publish = page.getByRole("button", { name: /Publish (offer|changes)/ });
+  await expect(publish).toBeDisabled();
+  await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
-  await preview
-    .getByRole("button", { name: /Publish (offer|changes)/ })
-    .click();
+  await publish.click();
+  const receipt = page.getByRole("region", { name: "Offer scheduled" });
+  await expect(receipt.getByText(/^Starts/)).toContainText("2099");
   await expect(
-    page.getByRole("heading", { name: "Offer scheduled" }),
+    receipt.getByRole("button", { name: "Manage offers" }),
   ).toBeVisible();
+  await expect(
+    receipt.getByRole("link", { name: "View public reward" }),
+  ).toHaveCount(0);
+  expect(fixture.publicReceiptReads()).toBe(0);
   expect(fixture.draft().benefits).toEqual({
     standard: { kind: "percent_off", percent_bps: 1025 },
     certified: { kind: "percent_off", percent_bps: 2050 },
   });
+  expect(fixture.draft()).toMatchObject({
+    per_guardian_limit: 1,
+    per_pet_limit: null,
+    availability_limit: null,
+  });
+  // A draft is saved on each Continue; the untouched Give back step adds none.
   expect(fixture.requests).toEqual([
     "create_structured_offer",
+    "save_structured_offer_draft",
+    "save_structured_offer_draft",
+    "save_structured_offer_draft",
     "preview_structured_offer",
     "acknowledge_structured_offer_terms",
     "publish_structured_offer",
@@ -539,7 +709,7 @@ test("previews and schedules a group offer using separate eligibility tiers", as
     .click();
   await expect(preview.getByText("20.5% off", { exact: true })).toBeVisible();
   await expect(
-    preview.getByRole("button", { name: /Publish (offer|changes)/ }),
+    page.getByRole("button", { name: /Publish (offer|changes)/ }),
   ).toHaveCount(0);
 });
 
@@ -547,9 +717,7 @@ test("leaves a refused publication as a draft and displays the returned blockers
   page,
 }) => {
   await install(page, { refusePublish: true });
-  await startOffer(page);
-  await fillPercentOffer(page);
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await percentOfferToReview(page);
   await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
@@ -571,35 +739,46 @@ test("leaves a refused publication as a draft and displays the returned blockers
 test("keeps edits on a revision refusal and reloads persisted fields on request", async ({
   page,
 }) => {
-  const fixture = await install(page, { staleSave: true });
+  const fixture = await install(page);
   await startOffer(page, { scope: "items" });
+  await page.getByRole("radio", { name: "A free item" }).check();
   await page
-    .getByRole("combobox", { name: "Reward form" })
-    .selectOption("certified_only");
-  await page
-    .getByRole("combobox", { name: "Benefit type" })
-    .selectOption("free_item");
-  await page.getByLabel("Certified reward quantity").fill("1");
+    .getByRole("group", { name: "What does everyone else get?" })
+    .getByRole("radio", { name: "No offer" })
+    .check();
+  await page.getByLabel("Shelter pet Guardian reward quantity").fill("1");
   await page
     .getByRole("combobox", { name: "Reward item", exact: true })
     .selectOption(item.id);
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await nameOffer(page);
+  await continueButton(page).click();
+  await expectStep(page, "When and where", 3);
+  await fillWhen(page);
+  await fillTerms(page);
+  await reviewOffer(page);
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(
     preview.getByText("No benefit for this eligibility tier."),
   ).toBeVisible();
   await expect(preview.getByText("Get 1 free item (Nail trim)")).toBeVisible();
   expect(fixture.draft().scope).toEqual({ kind: "items", item_ids: [item.id] });
+  // A teammate saves first; this editor's next save is refused as stale.
+  fixture.makeStale();
+  const steps = page.getByRole("navigation", { name: "Reward builder steps" });
+  await steps.getByRole("button", { name: /The reward/ }).click();
+  await expectStep(page, "The reward", 2);
   await page.getByLabel("Offer title").fill("My unsaved title");
-  await expect(preview).toHaveCount(0);
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await continueButton(page).click();
   await expect(page.getByRole("alert")).toContainText("This draft changed");
   await expect(page.getByLabel("Offer title")).toHaveValue("My unsaved title");
+  await expect(continueButton(page)).toBeDisabled();
   await page.getByRole("button", { name: "Reload saved draft" }).click();
+  await expect(page.getByText("Step 1 of 6")).toBeAttached();
+  await expect(page.getByRole("checkbox", { name: "Nail trim" })).toBeChecked();
+  await steps.getByRole("button", { name: /The reward/ }).click();
   await expect(page.getByLabel("Offer title")).toHaveValue(
     "Changed by a teammate",
   );
-  await expect(page.getByRole("checkbox", { name: "Nail trim" })).toBeChecked();
 });
 
 test("a read-only member cannot create a structured offer", async ({
@@ -623,31 +802,61 @@ for (const width of [390, 768, 1280]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await install(page);
     await startOffer(page, { side: "people", scope: "all" });
+    await page.getByRole("radio", { name: "Bundle deal" }).check();
+    await page
+      .getByRole("group", { name: "What does everyone else get?" })
+      .getByRole("radio", { name: "A smaller reward" })
+      .check();
+    await page.getByLabel("Everyone else reward quantity").fill("2");
+    await page.getByLabel("Purchase quantity").fill("3");
+    await nameOffer(page);
+    // The live card follows the unsaved values: a bar on phones, a rail from 768 px.
+    const rail = page.getByRole("complementary", { name: "Live preview" });
+    const bar = page.locator("details.rewardPreviewBar");
+    if (width < 768) {
+      await expect(rail).toBeHidden();
+      await bar.locator("summary").click();
+      await expect(
+        bar.getByText("Buy 3, get 4 free", { exact: true }),
+      ).toBeVisible();
+    } else {
+      await expect(bar).toBeHidden();
+      await expect(
+        rail.getByText("Buy 3, get 4 free", { exact: true }),
+      ).toBeVisible();
+    }
+    await continueButton(page).click();
+    await expectStep(page, "When and where", 3);
+    await fillWhen(page);
     const help = page.getByRole("button", { name: "Help with merchant terms" });
     await help.focus();
     await page.keyboard.press("Enter");
     await expect(help).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/Explain who can use the offer/)).toBeVisible();
+    await expect(
+      page.getByText(/Include any requirements a Guardian/),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(help).toHaveAttribute("aria-expanded", "false");
     await expect(help).toBeFocused();
-    await page
-      .getByRole("combobox", { name: "Reward form" })
-      .selectOption("doubled");
-    await page
-      .getByRole("combobox", { name: "Benefit type" })
-      .selectOption("buy_x_get_y");
-    await page.getByLabel("Standard reward quantity").fill("2");
-    await page.getByLabel("Purchase quantity").fill("3");
+    await fillTerms(page, "people");
+    // People rewards have no per-pet preset.
+    const limit = page.getByRole("group", {
+      name: "Each Guardian can use it once. Is that right?",
+    });
+    await expect(
+      limit.getByRole("radio", { name: "Once per pet" }),
+    ).toHaveCount(0);
+    await limit.getByRole("radio", { name: "Set my own limits" }).check();
     await page.getByLabel("Claims per Guardian (optional)").fill("2");
     await page.getByLabel("Total claims available (optional)").fill("20");
-    await page.getByRole("button", { name: "Save and preview" }).focus();
+    await page.getByRole("button", { name: "Confirm and continue" }).focus();
+    await page.keyboard.press("Enter");
+    await expectStep(page, "Give back (optional)", 5);
+    await continueButton(page).focus();
     await page.keyboard.press("Enter");
     const form = page.getByRole("region", { name: "Structured offer builder" });
     const preview = form.getByRole("region", { name: "Offer preview" });
-    await expect(
-      preview.getByRole("heading", { name: "Offer preview" }),
-    ).toBeFocused();
+    await expectStep(page, "Review and publish", 6);
     const accessibilityTree = await preview.ariaSnapshot();
     expect(accessibilityTree).toContain('region "Standard benefit"');
     expect(accessibilityTree).toContain(
@@ -675,7 +884,7 @@ for (const width of [390, 768, 1280]) {
       .analyze();
     expect(audit.violations).toEqual([]);
     if (width === 390) {
-      const confirmation = preview.locator("label", {
+      const confirmation = preview.page().locator("label", {
         has: page.getByRole("checkbox", {
           name: /I confirm the merchant terms/,
         }),
@@ -693,26 +902,93 @@ for (const width of [390, 768, 1280]) {
       path: info.outputPath(`offer-preview-${width}.png`),
     });
     await page.keyboard.press("Tab");
-    await expect(preview.getByRole("checkbox")).toBeFocused();
+    await expect(
+      form.getByRole("checkbox", { name: /I confirm the merchant terms/ }),
+    ).toBeFocused();
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
     await expect(
-      preview.getByRole("button", { name: /Publish (offer|changes)/ }),
+      form.getByRole("button", { name: "Back", exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      form.getByRole("button", { name: /Publish (offer|changes)/ }),
     ).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("heading", { name: "Offer published" }),
     ).toBeFocused();
+    const receipt = page.getByRole("region", { name: "Offer published" });
+    await expect(
+      receipt.getByRole("link", { name: "View public reward" }),
+    ).toHaveAttribute("href", `/offers/structured/${offerId}`);
+    await expect(
+      receipt.getByRole("button", { name: "Manage offers" }),
+    ).toBeVisible();
   });
 }
+
+for (const publicReceipt of ["missing", "superseded"] as const) {
+  test(`returns to management when the public reward is ${publicReceipt}`, async ({
+    page,
+  }) => {
+    await install(page, { publicReceipt });
+    await percentOfferToReview(page);
+    await page
+      .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+      .check();
+    const publicRead = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith(
+        "/rpc/public_structured_offers",
+      ),
+    );
+    await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+    await (await publicRead).finished();
+    const receipt = page.getByRole("region", { name: "Offer published" });
+    await expect(
+      receipt.getByRole("link", { name: "View public reward" }),
+    ).toHaveCount(0);
+    await receipt.getByRole("button", { name: "Manage offers" }).click();
+    await expect(
+      page.getByRole("region", { name: "Structured offers" }),
+    ).toBeVisible();
+  });
+}
+
+test("shows one primary action per step and fits a 360 px phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await install(page);
+  const primaries = page.locator(
+    ".structuredOfferPage .sp-btn--primary:visible, .structuredOfferPage .sp-btn--publish:visible",
+  );
+  const fits = () =>
+    page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    );
+  await startOffer(page);
+  await expect(primaries).toHaveCount(1);
+  await fillPercentOffer(page);
+  await expect(primaries).toHaveCount(1);
+  expect(await fits()).toBe(true);
+  await fillWhen(page);
+  await expect(primaries).toHaveCount(1);
+  expect(await fits()).toBe(true);
+  await fillTerms(page);
+  await reviewOffer(page);
+  await expect(primaries).toHaveCount(1);
+  await expect(primaries).toHaveText("Publish offer");
+  expect(await fits()).toBe(true);
+});
 
 test("manages cover media, a separate duplicate, pause, resume, and a live revision", async ({
   page,
 }) => {
   const fixture = await install(page);
-  await startOffer(page);
-  await fillPercentOffer(page);
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  await percentOfferToReview(page);
   await page
     .getByRole("checkbox", { name: /I confirm the merchant terms/ })
     .check();
@@ -739,15 +1015,16 @@ test("manages cover media, a separate duplicate, pause, resume, and a live revis
     page.getByRole("status").filter({ hasText: "Offer resumed." }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Duplicate as draft" }).click();
+  const steps = page.getByRole("navigation", { name: "Reward builder steps" });
+  await steps.getByRole("button", { name: /The reward/ }).click();
   await expect(page.getByLabel("Offer title")).toHaveValue("Grooming special");
-  await expect(
-    page.getByRole("button", { name: "Save and preview" }),
-  ).toBeEnabled();
+  await expect(continueButton(page)).toBeEnabled();
   expect(
     fixture.requests.filter((name) => name === "create_structured_offer"),
   ).toHaveLength(1);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
   await page.getByRole("button", { name: "Edit offer" }).click();
+  await steps.getByRole("button", { name: /The reward/ }).click();
   await expect(page.getByLabel("Offer title")).toHaveValue("Grooming special");
   expect(fixture.requests).toContain("start_structured_offer_revision");
   expect(fixture.requests).toContain("set_partner_offer_image_path");
@@ -755,12 +1032,7 @@ test("manages cover media, a separate duplicate, pause, resume, and a live revis
 
 test("requires a separate confirmation to end an offer", async ({ page }) => {
   const fixture = await install(page);
-  await startOffer(page);
-  await fillPercentOffer(page);
-  await page.getByRole("button", { name: "Save and preview" }).click();
-  await expect(
-    page.getByRole("region", { name: "Offer preview" }),
-  ).toBeVisible();
+  await percentOfferToReview(page);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
   await page.getByRole("button", { name: "End offer", exact: true }).click();
   const confirm = page.getByRole("group", {
@@ -807,23 +1079,20 @@ test("guards duplicate draft submissions and reuses the request ID on retry", as
     refuseCreateOnce: true,
     createDelay: delay,
   });
-  await startOffer(page);
-  await fillPercentOffer(page);
-  await page
-    .getByRole("button", { name: "Save and preview" })
-    .evaluate((button: HTMLButtonElement) => {
-      button.click();
-      button.click();
-    });
+  await page.goto(path);
+  await page.getByRole("button", { name: "Create structured offer" }).click();
+  await page.getByRole("radio", { name: sideLabels.pets }).check();
+  await continueButton(page).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
   await expect.poll(() => fixture.requestIds.length).toBe(1);
   release();
   await expect(page.getByRole("alert")).toContainText(
     "Some offer details were refused",
   );
-  await page.getByRole("button", { name: "Save and preview" }).click();
-  await expect(
-    page.getByRole("region", { name: "Offer preview" }),
-  ).toBeVisible();
+  await continueButton(page).click();
+  await expectStep(page, "The reward", 2);
   expect(fixture.requestIds).toEqual([
     fixture.requestIds[0],
     fixture.requestIds[0],
@@ -835,22 +1104,31 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
 }) => {
   const fixture = await install(page);
   await startOffer(page, { side: "people", scope: "all" });
+  await page.getByRole("radio", { name: "Bundle deal" }).check();
   await page
-    .getByRole("combobox", { name: "Reward form" })
-    .selectOption("certified_only");
-  await page
-    .getByRole("combobox", { name: "Benefit type" })
-    .selectOption("buy_x_get_y");
+    .getByRole("group", { name: "What does everyone else get?" })
+    .getByRole("radio", { name: "No offer" })
+    .check();
   await page.getByLabel("Purchase quantity").fill("5");
-  await page.getByLabel("Certified reward quantity").fill("2");
+  await page.getByLabel("Shelter pet Guardian reward quantity").fill("2");
+  await nameOffer(page);
+  await continueButton(page).click();
+  await expectStep(page, "When and where", 3);
+  await fillWhen(page);
+  await fillTerms(page, "people");
+  const limit = page.getByRole("group", {
+    name: "Each Guardian can use it once. Is that right?",
+  });
+  await limit.getByRole("radio", { name: "Set my own limits" }).check();
   await page.getByLabel("Claims per pet (optional)").fill("1.5");
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  const sent = fixture.requests.length;
+  await page.getByRole("button", { name: "Confirm and continue" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Claims per pet must be a whole number",
   );
-  expect(fixture.requests).toEqual([]);
-  await page.getByLabel("Claims per pet (optional)").clear();
-  await page.getByRole("button", { name: "Save and preview" }).click();
+  expect(fixture.requests).toHaveLength(sent);
+  await limit.getByRole("radio", { name: "Unlimited" }).check();
+  await reviewOffer(page);
   await expect(
     page.getByRole("region", { name: "Offer preview" }),
   ).toContainText("Buy 5, get 2 free");
@@ -868,29 +1146,35 @@ test("saves a partial draft with whole-catalog scope before publication is avail
   const fixture = await install(page);
   await page.goto(path);
   await page.getByRole("button", { name: "Create structured offer" }).click();
-  await page
-    .getByRole("combobox", { name: "Market side", exact: true })
-    .selectOption("pets");
-  await page.getByLabel("Offer title").fill("Draft in progress");
-  await expect(page.getByRole("combobox", { name: "Offer scope" })).toHaveValue(
-    "all",
-  );
+  await page.getByRole("radio", { name: sideLabels.pets }).check();
   await expect(
-    page.getByRole("button", { name: "Publish offer", exact: true }),
-  ).toBeDisabled();
+    page.getByRole("radio", { name: scopeLabels.all }),
+  ).toBeChecked();
+  await continueButton(page).click();
+  await expectStep(page, "The reward", 2);
+  await page.getByLabel("Offer title").fill("Draft in progress");
+  await expect(
+    page.getByRole("button", { name: /Publish (offer|changes)/ }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
   expect(fixture.draft()).toMatchObject({
     title: "Draft in progress",
     scope: { kind: "all" },
   });
-  await expect(
-    page.getByText("Enter merchant terms.", { exact: true }),
-  ).toBeVisible();
+  // Continue checks the step before it saves anything.
+  const sent = fixture.requests.length;
+  await continueButton(page).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Choose what people get.",
+  );
+  await expect(page.getByRole("alert")).toBeFocused();
+  expect(fixture.requests).toHaveLength(sent);
   await page
-    .getByRole("button", { name: "Optional offer details", exact: true })
+    .getByRole("navigation", { name: "Reward builder steps" })
+    .getByRole("button", { name: /Who it’s for/ })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Optional offer details" }),
+    page.getByRole("heading", { name: "Who it’s for" }),
   ).toBeFocused();
 });
