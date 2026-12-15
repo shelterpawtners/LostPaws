@@ -9,10 +9,7 @@ import type { Database } from "../../supabase/types/database";
 import { Link, useSearchParams } from "react-router-dom";
 import { businessCatalogPath } from "../lib/business-catalog";
 import { supabase as db } from "../lib/supabase";
-import {
-  resolveDefaultOrgId,
-  selectedOrgStorageKey,
-} from "../lib/organization-selection";
+import { selectedOrgStorageKey } from "../lib/organization-selection";
 import { LoadingState } from "./LoadingState";
 import {
   isHttpUrl,
@@ -21,6 +18,7 @@ import {
   partnerSocialPlatforms,
 } from "../lib/partner-profile";
 import "./partner-onboarding.css";
+import "./shelter-profile.css";
 
 const publicationNames: Record<string, string> = {
   draft: "Draft",
@@ -38,7 +36,10 @@ const publicationTone: Record<string, BadgeTone> = {
   removed: "danger",
 };
 
-type Org = { id: string; public_name: string; role: string };
+type Org = Pick<
+  Database["public"]["Tables"]["organizations"]["Row"],
+  "id" | "public_name" | "organization_type_code" | "organization_type"
+> & { role: string };
 type SavePartnerProfile =
   Database["public"]["Functions"]["save_partner_profile"];
 type Hours = { opens_at: string; closes_at: string; is_closed: boolean };
@@ -109,6 +110,11 @@ const profileSteps = [
   { id: "basics", label: "Required details" },
   { id: "hours", label: "Business hours" },
   { id: "additional", label: "Optional details" },
+];
+const shelterProfileSteps = [
+  { id: "basics", label: "Listing details" },
+  { id: "hours", label: "Visiting hours" },
+  { id: "additional", label: "Links and details" },
 ];
 
 const blankHours = () =>
@@ -196,7 +202,12 @@ function PartnerProfileForm({
   const [logoStatus, setLogoStatus] = useState("");
   const logoInputRef = useRef<HTMLInputElement>(null);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
-  const activeRole = orgs.find((org) => org.id === id)?.role;
+  const activeOrg = orgs.find((org) => org.id === id);
+  const activeRole = activeOrg?.role;
+  const orgType =
+    activeOrg?.organization_type_code ?? activeOrg?.organization_type;
+  const isShelterProfile = orgType === "shelter" || orgType === "rescue";
+  const steps = isShelterProfile ? shelterProfileSteps : profileSteps;
   const canManage =
     !!id &&
     (isPlatformAdmin ||
@@ -218,7 +229,9 @@ function PartnerProfileForm({
     void Promise.all([
       db
         .from("organization_memberships")
-        .select("role, organizations(id,public_name)")
+        .select(
+          "role, organizations(id,public_name,organization_type_code,organization_type)",
+        )
         .eq("user_id", userId)
         .eq("status", "active"),
       db
@@ -492,8 +505,10 @@ function PartnerProfileForm({
     }
   }
   const missing = [
-    !orgs.find((org) => org.id === id)?.public_name.trim() &&
-      "A public business name",
+    !activeOrg?.public_name.trim() &&
+      (isShelterProfile
+        ? "A public organization name"
+        : "A public business name"),
     !description.trim() && "A public description",
     ![website, email, phone, booking, order, ...Object.values(socials)].some(
       (value) => value.trim(),
@@ -501,8 +516,14 @@ function PartnerProfileForm({
       "A public contact method such as an email, website, booking or social link",
     !hasPublicLocation &&
       !["online", "national", "mobile", "service_area"].includes(model) &&
-      "A saved city or state, or an online, national, mobile or service-area business model",
+      (isShelterProfile
+        ? "A saved city or state, or an online, national, mobile or service-area setting"
+        : "A saved city or state, or an online, national, mobile or service-area business model"),
   ].filter((item): item is string => Boolean(item));
+  const emphasizePublish =
+    isShelterProfile &&
+    (publication === "draft" || publication === "unpublished") &&
+    missing.length === 0;
 
   async function save(action: "publish" | "unpublish" | null = null) {
     if (
@@ -520,7 +541,9 @@ function PartnerProfileForm({
     if (
       action === "unpublish" &&
       !window.confirm(
-        "Unpublish your business profile? Guardians won't be able to find it in the directory until you publish it again.",
+        isShelterProfile
+          ? "Unpublish this profile? The directory can still show information from public sources."
+          : "Unpublish your business profile? Guardians won't be able to find it in the directory until you publish it again.",
       )
     )
       return;
@@ -628,9 +651,17 @@ function PartnerProfileForm({
       if (changes.hours) setHoursEdited(false);
       setPublication(data.publication_status);
       if (action === "publish")
-        setStatus("Published. Your listing is now visible in the directory.");
+        setStatus(
+          isShelterProfile
+            ? "Profile published."
+            : "Published. Your listing is now visible in the directory.",
+        );
       else if (action === "unpublish")
-        setStatus("Unpublished. Your profile is no longer publicly listed.");
+        setStatus(
+          isShelterProfile
+            ? "Profile unpublished."
+            : "Unpublished. Your profile is no longer publicly listed.",
+        );
       else if (data.publication_status === "published")
         setStatus("Saved. Your profile remains published.");
       else if (["suspended", "removed"].includes(data.publication_status))
@@ -669,16 +700,35 @@ function PartnerProfileForm({
     logoPath && db
       ? db.storage.from(LOGO_BUCKET).getPublicUrl(logoPath).data.publicUrl
       : "";
+  const statusBadge = ready && (
+    <Badge className="partnerProfileStatus" tone={publicationTone[publication]}>
+      <span
+        className={isShelterProfile ? undefined : "partnerProfileStatusLabel"}
+      >
+        Profile status:{" "}
+      </span>
+      {publicationNames[publication] ?? publication}
+    </Badge>
+  );
   return (
-    <section className="section shell formPage partnerProfilePage">
+    <section
+      className={`section shell formPage partnerProfilePage${isShelterProfile ? " shelterProfilePage" : ""}`}
+    >
       <PageHeader
-        title="Make your business easy to understand."
-        lead="
-        Your public profile helps guardians find you. Internal contacts stay
-        private and are never shown in the directory.
-      "
+        title={
+          isShelterProfile
+            ? activeOrg?.public_name.trim() || "Shelter or rescue profile"
+            : "Make your business easy to understand."
+        }
+        lead={
+          isShelterProfile
+            ? "Review your public listing details, visiting hours and links."
+            : "Your public profile helps guardians find you. Internal contacts stay private and are never shown in the directory."
+        }
+        actions={isShelterProfile ? statusBadge : undefined}
+        className={isShelterProfile ? "shelterProfileIntro" : undefined}
       />
-      {ready && (
+      {ready && !isShelterProfile && (
         <p>
           <Link className="textButton" to={businessCatalogPath}>
             Manage market sides and catalog
@@ -700,17 +750,7 @@ function PartnerProfileForm({
               ))}
             </select>
           </Field>
-          {ready && (
-            <Badge
-              className="partnerProfileStatus"
-              tone={publicationTone[publication]}
-            >
-              <span className="partnerProfileStatusLabel">
-                Profile status:{" "}
-              </span>
-              {publicationNames[publication] ?? publication}
-            </Badge>
-          )}
+          {!isShelterProfile && statusBadge}
         </div>
         {loadingProfile && (
           <LoadingState>Loading saved profile details…</LoadingState>
@@ -721,15 +761,22 @@ function PartnerProfileForm({
             administrator to make changes.
           </p>
         )}
-        <fieldset disabled={saving || logoUploading || !ready || !canSave}>
+        <fieldset
+          hidden={!ready}
+          disabled={saving || logoUploading || !ready || !canSave}
+        >
           <FormSteps
-            label="Partner profile steps"
-            steps={profileSteps}
+            label={
+              isShelterProfile
+                ? "Shelter profile sections"
+                : "Partner profile steps"
+            }
+            steps={steps}
             current={step}
             onChange={setStep}
             disabled={saving || logoUploading}
           />
-          <FormStep id="basics" current={step} title="Required details">
+          <FormStep id="basics" current={step} title={steps[0].label}>
             <div className="fields">
               <Field label="Public description">
                 <textarea
@@ -745,14 +792,27 @@ function PartnerProfileForm({
                   "url",
                   !canManage,
                 )}
-                <FieldHelp field="public business contact">
-                  Customers can see the contact details you add here on your
-                  published profile.
+                <FieldHelp
+                  field={
+                    isShelterProfile
+                      ? "public contact"
+                      : "public business contact"
+                  }
+                >
+                  {isShelterProfile
+                    ? "Use contact details you want people to see on your published profile."
+                    : "Customers can see the contact details you add here on your published profile."}
                 </FieldHelp>
               </div>
               {field("Public email", email, setEmail, "email", !canManage)}
               {field("Public phone", phone, setPhone, "tel", !canManage)}
-              <Field label="How customers are served">
+              <Field
+                label={
+                  isShelterProfile
+                    ? "How people can access your services"
+                    : "How customers are served"
+                }
+              >
                 <select
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
@@ -766,19 +826,28 @@ function PartnerProfileForm({
               </Field>
             </div>
 
-            <h2>Locations and service context</h2>
+            {isShelterProfile ? (
+              <h3>Saved locations</h3>
+            ) : (
+              <h2>Locations and service context</h2>
+            )}
             <p>
               {locations.length
                 ? locations.join(" · ")
-                : "No saved locations. An online, national, mobile, or service-area model can publish without a street address."}
+                : isShelterProfile
+                  ? "No locations are saved. Choose a service setting that fits your organization."
+                  : "No saved locations. An online, national, mobile, or service-area model can publish without a street address."}
             </p>
           </FormStep>
-          <FormStep id="hours" current={step} title="Business hours">
+          <FormStep id="hours" current={step} title={steps[1].label}>
             <p>
-              Days start open from 9:00 AM to 5:00 PM. Set your hours and select
-              Closed for any day you are unavailable.
+              {isShelterProfile
+                ? "Confirm the hours people can visit. Days without saved hours start at 9:00 AM to 5:00 PM. Choose Closed for days with no visits."
+                : "Days start open from 9:00 AM to 5:00 PM. Set your hours and select Closed for any day you are unavailable."}
             </p>
-            <FieldHelp field="business hours">
+            <FieldHelp
+              field={isShelterProfile ? "visiting hours" : "business hours"}
+            >
               Saving from this step stores the hours shown here.
             </FieldHelp>
             <div className="fields" onChange={() => setHoursEdited(true)}>
@@ -831,7 +900,7 @@ function PartnerProfileForm({
               ))}
             </div>
           </FormStep>
-          <FormStep id="additional" current={step} title="Optional details">
+          <FormStep id="additional" current={step} title={steps[2].label}>
             <div className="partnerProfileLogo">
               {logoUrl && (
                 <img
@@ -840,7 +909,16 @@ function PartnerProfileForm({
                   alt=""
                 />
               )}
-              <Field className="partnerProfileLogoField" label="Business logo">
+              <Field
+                className="partnerProfileLogoField"
+                label={
+                  orgType === "shelter"
+                    ? "Shelter logo"
+                    : orgType === "rescue"
+                      ? "Rescue logo"
+                      : "Business logo"
+                }
+              >
                 <input
                   ref={logoInputRef}
                   type="file"
@@ -857,16 +935,38 @@ function PartnerProfileForm({
             )}
 
             <details className="offerOptionalDetails">
-              <summary>More about your business</summary>
+              <summary>
+                {isShelterProfile
+                  ? "About and links"
+                  : "More about your business"}
+              </summary>
               <div className="fields">
-                <Field label="About your business">
+                <Field
+                  label={
+                    orgType === "shelter"
+                      ? "About this shelter"
+                      : orgType === "rescue"
+                        ? "About this rescue"
+                        : "About your business"
+                  }
+                >
                   <textarea
                     value={about}
                     onChange={(e) => setAbout(e.target.value)}
                   />
                 </Field>
-                {field("Booking URL", booking, setBooking, "url")}
-                {field("Order or ecommerce URL", order, setOrder, "url")}
+                {field(
+                  isShelterProfile ? "Appointment URL" : "Booking URL",
+                  booking,
+                  setBooking,
+                  "url",
+                )}
+                {field(
+                  isShelterProfile ? "Ordering URL" : "Order or ecommerce URL",
+                  order,
+                  setOrder,
+                  "url",
+                )}
                 {field("Service area", serviceArea, setServiceArea)}
                 {field("Species served (comma separated)", species, setSpecies)}
               </div>
@@ -904,7 +1004,11 @@ function PartnerProfileForm({
 
             {canManage && (
               <details className="offerOptionalDetails">
-                <summary>Private contacts</summary>
+                <summary>
+                  {isShelterProfile
+                    ? "Private team contacts"
+                    : "Private contacts"}
+                </summary>
                 <p className="lead">
                   Only organization owners and administrators can access these
                   contacts.
@@ -924,18 +1028,24 @@ function PartnerProfileForm({
                     "tel",
                   )}
                   {field(
-                    "Operational/redemption contact name",
+                    isShelterProfile
+                      ? "Operational contact name"
+                      : "Operational/redemption contact name",
                     opsName,
                     setOpsName,
                   )}
                   {field(
-                    "Operational/redemption email",
+                    isShelterProfile
+                      ? "Operational contact email"
+                      : "Operational/redemption email",
                     opsEmail,
                     setOpsEmail,
                     "email",
                   )}
                   {field(
-                    "Operational/redemption phone",
+                    isShelterProfile
+                      ? "Operational contact phone"
+                      : "Operational/redemption phone",
                     opsPhone,
                     setOpsPhone,
                     "tel",
@@ -961,7 +1071,17 @@ function PartnerProfileForm({
             </p>
           )}
           <div className="partnerOnboardingSticky actions">
-            <Button variant="save" disabled={stale} onClick={() => void save()}>
+            <Button
+              variant={
+                isShelterProfile
+                  ? emphasizePublish
+                    ? "secondary"
+                    : "primary"
+                  : "save"
+              }
+              disabled={stale}
+              onClick={() => void save()}
+            >
               {publication === "draft" || publication === "unpublished"
                 ? "Save draft"
                 : "Save changes"}
@@ -975,7 +1095,9 @@ function PartnerProfileForm({
               Unpublish profile
             </Button>
             <Button
-              variant="publish"
+              variant={
+                isShelterProfile && !emphasizePublish ? "secondary" : "publish"
+              }
               disabled={stale || !canChangePublication || missing.length > 0}
               aria-describedby={
                 missing.length ? "partner-profile-missing" : undefined
@@ -1021,7 +1143,7 @@ function PartnerProfileForm({
           </Button>
         )}
       </div>
-      {id && <PartnerGivingPanel organizationId={id} />}
+      {id && !isShelterProfile && <PartnerGivingPanel organizationId={id} />}
     </section>
   );
 }
