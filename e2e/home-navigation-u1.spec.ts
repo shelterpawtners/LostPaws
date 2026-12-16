@@ -391,6 +391,7 @@ async function installRoleFixtures(
         "/rest/v1/rpc/get_guardian_profile",
         "/rest/v1/rpc/public_structured_offers",
         "/rest/v1/rpc/organization_access_request_queue",
+        "/rest/v1/rpc/claim_review_queue",
       ].includes(url.pathname)
     ) {
       await json(route, []);

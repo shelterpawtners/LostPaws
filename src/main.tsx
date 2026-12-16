@@ -268,6 +268,11 @@ const AdminPetReviews = lazyPage(() =>
     (m) => m.AdminPetReviews,
   ),
 );
+const ClaimReviewAdmin = lazyPage(() =>
+  import("./components/requests/ClaimReviewAdmin").then(
+    (m) => m.ClaimReviewAdmin,
+  ),
+);
 const StoreRequestsAdmin = lazyPage(() =>
   import("./components/requests/StoreRequestsAdmin").then(
     (m) => m.StoreRequestsAdmin,
@@ -2788,6 +2793,7 @@ function AdministrationRoute() {
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
       )}
+      {platformAdmin && <ClaimReviewAdmin key={`claims-${session.user.id}`} />}
       {platformAdmin && (
         <OrganizationAccessRequests
           key={`access-${session.user.id}`}

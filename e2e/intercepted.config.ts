@@ -49,6 +49,7 @@ export default defineConfig({
     "dashboard-adopted-out-offer-activity.spec.ts",
     "a11y-public-routes.spec.ts",
     "r252-request-queues.spec.ts",
+    "r252-claim-review.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
