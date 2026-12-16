@@ -103,6 +103,7 @@ export const footerColumns: FooterColumn[] = [
       { label: "Events", to: "/events" },
       { label: "News", to: "/news" },
       { label: "Royal Oak Locals", to: "/royal-oak" },
+      { label: "Royal Oak offer book", to: "/royal-oak/book" },
       { label: "Seven Star Shelters", to: "/sevenstars" },
       { label: "Directory", to: "/directory" },
       { label: "Swag", to: "/store" },
@@ -274,6 +275,7 @@ export const siteMapGroups: SiteMapGroup[] = [
       { label: "Events", to: "/events" },
       { label: "News", to: "/news" },
       { label: "Royal Oak Locals", to: "/royal-oak" },
+      { label: "Royal Oak offer book", to: "/royal-oak/book" },
       { label: "Royal Oak Animal Shelter", to: "/royal-oak/animal-shelter" },
       {
         label: "For volunteers and community",
