@@ -119,6 +119,9 @@ function StructuredBenefits({ offer }: { offer: PublicStructuredOffer }) {
         <dd>
           {benefitDescription(offer.certified_benefit) || "Value unavailable"}
         </dd>
+        <dd className="marketBenefitQualify">
+          <Link to="/sheltercard">How to qualify</Link>
+        </dd>
       </div>
     </dl>
   );
@@ -685,7 +688,11 @@ export function MarketplaceOfferDetail({
           <section>
             <h2>Benefits and eligibility</h2>
             <StructuredBenefits offer={offer} />
-            <p>Certified benefits are based on verified shelter adoption.</p>
+            <p>
+              Certified benefits are based on verified shelter adoption. Got a
+              sign-up code from your shelter?{" "}
+              <Link to="/adopted">Add your pet with it</Link>.
+            </p>
           </section>
           <OfferClaimLimits limits={offer} headingLevel={2} />
           <section>

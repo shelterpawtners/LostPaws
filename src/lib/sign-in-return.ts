@@ -3,6 +3,11 @@ import {
   invitationReturn,
   invitationToken,
 } from "./guardianship-invitation-link";
+import {
+  adoptionClaimPath,
+  codeFromHash,
+  normalizeSignupCode,
+} from "./adopted-out";
 
 const pendingReturnKey = "sp-pending-offer-sign-in";
 const offerPath = /^\/offers\/(?:structured\/)?[A-Za-z0-9_-]+\/?$/;
@@ -30,6 +35,12 @@ export function signInReturnPath(next: string | null, hash = ""): string {
       next === invitationPath ? hash : next.slice(invitationPath.length),
     );
     if (token) return invitationReturn(token);
+  }
+  if (next === adoptionClaimPath || next?.startsWith(adoptionClaimPath + "#")) {
+    const code = codeFromHash(
+      next === adoptionClaimPath ? hash : next.slice(adoptionClaimPath.length),
+    );
+    if (normalizeSignupCode(code)) return `${adoptionClaimPath}#code=${code}`;
   }
   return "/dashboard";
 }
