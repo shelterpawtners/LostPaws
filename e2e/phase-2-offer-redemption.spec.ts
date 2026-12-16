@@ -2,10 +2,10 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 import {
-  continueOffer,
   fillStructuredOffer,
   goToOfferStep,
   managedOfferRow,
+  openOfferOptions,
   publicOfferCard,
   publishStructuredOffer,
   saveStructuredOffer,
@@ -119,20 +119,19 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       side: "pets",
       title: offerTitle,
       terms: offerTerms,
-      onWhen: async () => {
-        const link = page.getByLabel("Destination link (optional)");
-        await link.fill("http://insecure.example.com/listing");
-        await continueOffer(page);
-        await expect(page.getByRole("alert")).toContainText(
-          "Enter a destination link beginning with https://.",
-        );
-        await link.fill(destination);
-      },
     });
     // The once-per-Guardian default saves a limit of 1 per Guardian.
     await expect(
       page.getByRole("radio", { name: "Yes, once per Guardian" }),
     ).toBeChecked();
+    await openOfferOptions(page);
+    const link = page.getByLabel("Destination link (optional)");
+    await link.fill("http://insecure.example.com/listing");
+    await page.getByRole("button", { name: "Save and preview" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Enter a destination link beginning with https://.",
+    );
+    await link.fill(destination);
     const preview = await saveStructuredOffer(page);
     await expect(preview).toContainText(offerTerms);
     await expect(preview).toContainText("10% off");

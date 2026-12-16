@@ -466,7 +466,6 @@ export function StructuredOfferForm({
     if (!editor.current) return;
     const form = new FormData(editor.current);
     for (const [index, { id }] of builderSteps.entries()) {
-      if (id === "review") continue;
       const message =
         id === "give"
           ? giveBackProblem(form)
@@ -985,43 +984,6 @@ export function StructuredOfferForm({
                     )}
                   </div>
                 </fieldset>
-                <Field
-                  label="Destination link (optional)"
-                  help="Link to the page where Guardians can use the reward. Start with https://."
-                >
-                  <input
-                    name="destination"
-                    type="url"
-                    maxLength={2048}
-                    defaultValue={initialData?.destination_url ?? ""}
-                  />
-                </Field>
-                <Field
-                  label="Event (optional)"
-                  help={
-                    eventRead === "loading"
-                      ? "Loading published events…"
-                      : eventRead === "failed"
-                        ? "Published events couldn’t be loaded."
-                        : "Linked offers appear on the event page while the offer is live."
-                  }
-                >
-                  <select
-                    name="eventId"
-                    value={eventId}
-                    onChange={(event) => setEventId(event.target.value)}
-                  >
-                    <option value="">No event</option>
-                    {eventId && !events.some(({ id }) => id === eventId) && (
-                      <option value={eventId}>Current event</option>
-                    )}
-                    {events.map(({ id, title }) => (
-                      <option key={id} value={id}>
-                        {title}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
               </div>
             </FormStep>
 
@@ -1059,22 +1021,9 @@ export function StructuredOfferForm({
                       />
                     ))}
                   {limitChoice === "custom" ? (
-                    <div className="structuredOfferColumns">
-                      {claimLimitFields.map(({ key, label }) => (
-                        <Field key={key} label={<>{label} (optional)</>}>
-                          <input
-                            name={key}
-                            inputMode="numeric"
-                            defaultValue={
-                              initialData?.[key] ??
-                              (!initialData && key === "per_guardian_limit"
-                                ? 1
-                                : "")
-                            }
-                          />
-                        </Field>
-                      ))}
-                    </div>
+                    <p className="rewardHelp">
+                      Set the caps under More options on Review.
+                    </p>
                   ) : (
                     Object.entries(presetClaimLimits(limitChoice)).map(
                       ([key, value]) => (
@@ -1155,10 +1104,76 @@ export function StructuredOfferForm({
               <div className="rewardStepFields">
                 <details
                   className="rewardMore"
-                  open={!!(initialData?.details || initialData?.disclosure)}
+                  open={
+                    limitChoice === "custom" ||
+                    !!(
+                      initialData?.destination_url ||
+                      initialData?.event_id ||
+                      initialData?.details ||
+                      initialData?.disclosure
+                    )
+                  }
                 >
                   <summary>More options</summary>
                   <div className="rewardStepFields">
+                    <Field
+                      label="Destination link (optional)"
+                      help="Link to the page where Guardians can use the reward. Start with https://."
+                    >
+                      <input
+                        name="destination"
+                        type="url"
+                        maxLength={2048}
+                        defaultValue={initialData?.destination_url ?? ""}
+                      />
+                    </Field>
+                    <Field
+                      label="Event (optional)"
+                      help={
+                        eventRead === "loading"
+                          ? "Loading published events…"
+                          : eventRead === "failed"
+                            ? "Published events couldn’t be loaded."
+                            : "Linked offers appear on the event page while the offer is live."
+                      }
+                    >
+                      <select
+                        name="eventId"
+                        value={eventId}
+                        onChange={(event) => setEventId(event.target.value)}
+                      >
+                        <option value="">No event</option>
+                        {eventId &&
+                          !events.some(({ id }) => id === eventId) && (
+                            <option value={eventId}>Current event</option>
+                          )}
+                        {events.map(({ id, title }) => (
+                          <option key={id} value={id}>
+                            {title}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <fieldset
+                      className="structuredOfferColumns"
+                      hidden={limitChoice !== "custom"}
+                      disabled={limitChoice !== "custom"}
+                    >
+                      {claimLimitFields.map(({ key, label }) => (
+                        <Field key={key} label={<>{label} (optional)</>}>
+                          <input
+                            name={key}
+                            inputMode="numeric"
+                            defaultValue={
+                              initialData?.[key] ??
+                              (!initialData && key === "per_guardian_limit"
+                                ? 1
+                                : "")
+                            }
+                          />
+                        </Field>
+                      ))}
+                    </fieldset>
                     <Field label="Details (optional)">
                       <textarea
                         name="details"

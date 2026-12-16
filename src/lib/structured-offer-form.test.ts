@@ -153,23 +153,32 @@ describe("stepProblem", () => {
     ).toBeUndefined();
   });
 
-  it("needs redemption on Pets, terms and valid limits on step 4", () => {
+  it("needs redemption on Pets and merchant terms on step 4", () => {
     expect(stepProblem("use", { ...base, form: form({ terms: "T" }) })).toMatch(
       /Explain how shelter pet Guardians use/,
     );
     expect(
       stepProblem("use", {
         ...base,
+        form: form({ terms: "T", redemption: "Show code" }),
+      }),
+    ).toBeUndefined();
+  });
+
+  it("validates advanced fields on Review", () => {
+    expect(
+      stepProblem("review", {
+        ...base,
         side: "people",
         form: form({ terms: "T", per_pet_limit: "1.5" }),
       }),
     ).toMatch(/Claims per pet must be a whole number/);
     expect(
-      stepProblem("use", {
+      stepProblem("review", {
         ...base,
-        form: form({ terms: "T", redemption: "Show code" }),
+        form: form({ destination: "http://example.com" }),
       }),
-    ).toBeUndefined();
+    ).toBe("Enter a destination link beginning with https://.");
   });
 });
 

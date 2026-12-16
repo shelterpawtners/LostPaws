@@ -147,6 +147,9 @@ async function install(
             { market_side: "people", status: "active" },
           ]);
           return true;
+        case "events":
+          await json(route, [{ id: "fixture-event", title: "Adoption fair" }]);
+          return true;
         case "catalog_item_groups":
           await json(route, [group]);
           return true;
@@ -920,7 +923,7 @@ for (const width of [390, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 950 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await install(page);
+    const fixture = await install(page);
     await startOffer(page, { side: "people", scope: "all" });
     await page.getByRole("radio", { name: "Bundle deal" }).check();
     await page
@@ -967,8 +970,6 @@ for (const width of [390, 768, 1280]) {
       limit.getByRole("radio", { name: "Once per pet" }),
     ).toHaveCount(0);
     await limit.getByRole("radio", { name: "Set my own limits" }).check();
-    await page.getByLabel("Claims per Guardian (optional)").fill("2");
-    await page.getByLabel("Total claims available (optional)").fill("20");
     await page.getByRole("button", { name: "Confirm and continue" }).focus();
     await page.keyboard.press("Enter");
     await expectStep(page, "Shelter donation (optional)", 5);
@@ -977,9 +978,29 @@ for (const width of [390, 768, 1280]) {
     const form = page.getByRole("region", { name: "Structured offer builder" });
     const preview = form.getByRole("region", { name: "Offer preview" });
     await expectStep(page, "Review and publish", 6);
-    await page.getByText("More options", { exact: true }).focus();
+    const moreOptions = page.getByText("More options", { exact: true });
+    await moreOptions.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Details (optional)")).toBeHidden();
     await page.keyboard.press("Enter");
     await expect(page.getByLabel("Details (optional)")).toBeVisible();
+    const destination = page.getByLabel("Destination link (optional)");
+    const event = page.getByLabel("Event (optional)");
+    await destination.fill("https://example.com/reward");
+    await event.selectOption({ label: "Adoption fair" });
+    const guardianLimit = page.getByLabel("Claims per Guardian (optional)");
+    const petLimit = page.getByLabel("Claims per pet (optional)");
+    const totalLimit = page.getByLabel("Total claims available (optional)");
+    await guardianLimit.fill("2");
+    await totalLimit.fill("20");
+    await page.getByRole("button", { name: "Save and preview" }).click();
+    await expect(preview).toBeVisible();
+    expect(fixture.draft()).toMatchObject({
+      destination_url: "https://example.com/reward",
+      event_id: "fixture-event",
+      per_guardian_limit: 2,
+      availability_limit: 20,
+    });
     const accessibilityTree = await preview.ariaSnapshot();
     expect(accessibilityTree).toContain('region "Standard benefit"');
     expect(accessibilityTree).toContain(
@@ -1024,6 +1045,17 @@ for (const width of [390, 768, 1280]) {
     await preview.screenshot({
       path: info.outputPath(`offer-preview-${width}.png`),
     });
+    await moreOptions.focus();
+    for (const field of [
+      destination,
+      event,
+      guardianLimit,
+      petLimit,
+      totalLimit,
+    ]) {
+      await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     await expect(page.getByLabel("Details (optional)")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -1264,13 +1296,16 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
     name: "Each Guardian can use it once. Is that right?",
   });
   await limit.getByRole("radio", { name: "Set my own limits" }).check();
+  await reviewOffer(page);
   await page.getByLabel("Claims per pet (optional)").fill("1.5");
   const sent = fixture.requests.length;
-  await page.getByRole("button", { name: "Confirm and continue" }).click();
+  await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Claims per pet must be a whole number",
   );
   expect(fixture.requests).toHaveLength(sent);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await limit.getByRole("radio", { name: "Unlimited" }).check();
   await reviewOffer(page);
   await expect(
