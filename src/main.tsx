@@ -2586,7 +2586,7 @@ function Dashboard() {
               {(kind === "petbiz" || (kind === "shelter" && hasOrg)) &&
                 session && (
                   <OrganizationAccessRequests
-                    key={session.user.id}
+                    key={`access-${session.user.id}`}
                     scope="manager"
                   />
                 )}
@@ -2772,15 +2772,23 @@ function GuardianshipInvitationRoute() {
 }
 function AdministrationRoute() {
   const { session } = useAuth();
+  const { roles, userId } = useActiveRole();
+  // The queues below are admin-only in the database too; this keeps
+  // requesters from seeing their own Store requests in an admin layout.
+  const platformAdmin =
+    !!session && userId === session.user.id && roles.includes("platform_admin");
   return (
     <Page>
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
       )}
-      {session && (
-        <OrganizationAccessRequests key={session.user.id} scope="admin" />
+      {platformAdmin && (
+        <OrganizationAccessRequests
+          key={`access-${session.user.id}`}
+          scope="admin"
+        />
       )}
-      {session && <StoreRequestsAdmin key={session.user.id} />}
+      {platformAdmin && <StoreRequestsAdmin key={`store-${session.user.id}`} />}
       {session && <GiveBackSettlementReport />}
     </Page>
   );
