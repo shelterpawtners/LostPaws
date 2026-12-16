@@ -5,6 +5,7 @@ import {
   fillStructuredOffer,
   goToOfferStep,
   managedOfferRow,
+  openOfferOptions,
   publicOfferCard,
   publishStructuredOffer,
   saveStructuredOffer,
@@ -128,14 +129,15 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
       side.getByRole("radio", { name: "Something for the person" }),
     ).toHaveCount(0);
     await goToOfferStep(page, 3);
-    const event = page.getByLabel("Event (optional)");
-    await event.selectOption({ label: eventTitle });
-    const eventId = await event.inputValue();
-    expect(eventId).toBeTruthy();
     await goToOfferStep(page, 4);
     await page
       .getByRole("textbox", { name: "Merchant terms" })
       .fill("Revised terms for the event.");
+    await openOfferOptions(page);
+    const event = page.getByLabel("Event (optional)");
+    await event.selectOption({ label: eventTitle });
+    const eventId = await event.inputValue();
+    expect(eventId).toBeTruthy();
     await saveStructuredOffer(page);
 
     await page.goto("/marketplace?channel=rave");
@@ -148,10 +150,12 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
     await expect(side).toContainText(
       "This reward is for Something for the person",
     );
-    await expect(event).toHaveValue(eventId);
+    await goToOfferStep(page, 4);
     await expect(
       page.getByRole("textbox", { name: "Merchant terms" }),
     ).toHaveValue("Revised terms for the event.");
+    await openOfferOptions(page);
+    await expect(event).toHaveValue(eventId);
     await expect(await saveStructuredOffer(page)).toContainText(eventTitle);
     await publishStructuredOffer(page);
 

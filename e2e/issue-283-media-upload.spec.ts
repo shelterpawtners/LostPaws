@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   fillStructuredOffer,
   managedOfferRow,
+  openOfferOptions,
   publicOfferCard,
   publishStructuredOffer,
   saveStructuredOffer,
@@ -116,16 +117,14 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     const eventSelect = page.getByRole("combobox", {
       name: "Event (optional)",
     });
-    let eventId = "";
     await fillStructuredOffer(page, {
       side: "people",
       title: offerTitle,
       terms: "Demo only.",
-      onWhen: async () => {
-        await eventSelect.selectOption({ label: eventTitle });
-        eventId = await eventSelect.inputValue();
-      },
     });
+    await openOfferOptions(page);
+    await eventSelect.selectOption({ label: eventTitle });
+    const eventId = await eventSelect.inputValue();
 
     await saveStructuredOffer(page);
     await page
@@ -154,6 +153,7 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
     const uploadedSrc = await image.getAttribute("src");
     await row.getByRole("button", { name: "Edit draft " + offerTitle }).click();
     await expect(page.getByLabel("Offer title")).toHaveValue(offerTitle);
+    await openOfferOptions(page);
     await expect(eventSelect).toHaveValue(eventId);
     await saveStructuredOffer(page);
     await publishStructuredOffer(page);

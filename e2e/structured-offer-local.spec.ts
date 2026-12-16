@@ -7,6 +7,7 @@ import {
   goToOfferStep,
   managedOfferRow,
   offerSideLabels,
+  openOfferOptions,
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
@@ -194,7 +195,6 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     .fill("A grooming reward.");
   await goToOfferStep(page, 3);
   const eventPicker = page.getByRole("combobox", { name: "Event (optional)" });
-  await eventPicker.selectOption({ label: eventTitle });
   await page.getByRole("radio", { name: "No expiration" }).check();
   await goToOfferStep(page, 4);
   await page
@@ -204,6 +204,8 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     .getByLabel("Redemption instructions")
     .fill("Show this offer at checkout.");
   await page.getByRole("radio", { name: "Set my own limits" }).check();
+  await openOfferOptions(page);
+  await eventPicker.selectOption({ label: eventTitle });
   await page.getByLabel("Claims per Guardian (optional)").fill("2");
   await page.getByLabel("Claims per pet (optional)").fill("1");
   await page.getByLabel("Total claims available (optional)").fill("12");
@@ -242,11 +244,11 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await page.getByRole("button", { name: `Edit draft ${title}` }).click();
   await goToOfferStep(page, 3);
   await page.getByRole("radio", { name: "No expiration" }).check();
+  await openOfferOptions(page);
   await expect(eventPicker).toHaveValue(eventId);
   await eventPicker.selectOption({ label: "No event" });
   await saveStructuredOffer(page);
   await expect(preview.getByText(`Event: ${eventTitle}`)).toHaveCount(0);
-  await backToOfferStep(page, 3);
   await eventPicker.selectOption({ label: eventTitle });
   await backToOfferStep(page, 1);
   await expect(
@@ -259,6 +261,10 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     page.getByRole("combobox", { name: "Reward item", exact: true }),
   ).toHaveValue(item.data!.item_id);
   await goToOfferStep(page, 4);
+  await page
+    .getByRole("textbox", { name: "Merchant terms" })
+    .fill(originalTerms);
+  await openOfferOptions(page);
   await expect(page.getByLabel("Claims per Guardian (optional)")).toHaveValue(
     "2",
   );
@@ -267,9 +273,6 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     page.getByLabel("Total claims available (optional)"),
   ).toHaveValue("12");
   await page.getByLabel("Claims per pet (optional)").clear();
-  await page
-    .getByRole("textbox", { name: "Merchant terms" })
-    .fill(originalTerms);
   await saveStructuredOffer(page);
   await expect(preview.getByText(originalTerms)).toBeVisible();
   await page
