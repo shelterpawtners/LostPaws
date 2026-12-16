@@ -5,6 +5,8 @@ import {
   codeFromHash,
   formatSignupCode,
   normalizeSignupCode,
+  pendingSignupCodeCount,
+  pendingSignupCodeLabel,
   reportCardRows,
 } from "./adopted-out";
 
@@ -47,5 +49,27 @@ describe("report card", () => {
       ["Good with cats", "Not tested"],
       ["Energy", "High"],
     ]);
+  });
+});
+
+describe("pending sign-up codes", () => {
+  it("counts only issued codes that can still be used", () => {
+    expect(
+      pendingSignupCodeCount([
+        { status: "invited", signup_code: "ABCDE23456" },
+        { status: "invited", signup_code: null },
+        { status: "expired", signup_code: null },
+        { status: "accepted", signup_code: null },
+        { status: "staged", signup_code: null },
+        { status: "invited", signup_code: "FGHJK23456" },
+      ]),
+    ).toBe(2);
+  });
+  it("labels the count", () => {
+    expect(pendingSignupCodeLabel(0)).toBe(
+      "No sign-up codes waiting to be used",
+    );
+    expect(pendingSignupCodeLabel(1)).toBe("1 sign-up code not used yet");
+    expect(pendingSignupCodeLabel(4)).toBe("4 sign-up codes not used yet");
   });
 });

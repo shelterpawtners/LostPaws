@@ -24,7 +24,6 @@ import {
   ArrowRight,
   CalendarDays,
   Camera,
-  ClipboardCheck,
   Eye,
   EyeOff,
   HeartHandshake,
@@ -87,6 +86,7 @@ import {
 } from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
+import { AdoptedOutCard } from "./components/shelter-adoptions/AdoptedOutCard";
 import {
   PartnerTypeField,
   PartnerTypeLinks,
@@ -2624,17 +2624,7 @@ function Dashboard() {
                   )
                 ) : hasOrg ? (
                   <>
-                    <Link className="next primary" to="/shelter/adoptions">
-                      <ClipboardCheck aria-hidden="true" />
-                      <div>
-                        <b>Record an adoption</b>
-                        <p>
-                          Give the adopter a one-time sign-up code for
-                          ShelterCARD.
-                        </p>
-                      </div>
-                      <ArrowRight aria-hidden="true" />
-                    </Link>
+                    {session && <AdoptedOutCard userId={session.user.id} />}
                     <Link className="next" to="/business">
                       <Store />
                       <div>

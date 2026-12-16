@@ -10,6 +10,7 @@ import {
 } from "../lib/business-catalog";
 import { resolveDefaultOrgId } from "../lib/organization-selection";
 import { structuredOfferPath } from "../lib/structured-offer";
+import { PawtnerOfferActivity } from "./PawtnerOfferActivity";
 import "./pawtner-checklist.css";
 
 type BusinessSetup =
@@ -110,6 +111,7 @@ export function PawtnerChecklist({ userId }: { userId: string }) {
                 <Button to={structuredOfferPath}>Manage offers</Button>
               </li>
             </ul>
+            <PawtnerOfferActivity organizationId={setup.organization.id} />
             <div className="pawtnerChecklistShortcuts">
               <Link to="/events">Manage events</Link>
               <Link to="/onboarding/petbiz">Add another business</Link>

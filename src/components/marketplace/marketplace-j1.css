@@ -541,10 +541,14 @@
   border-radius: var(--radius-lg);
   object-fit: cover;
 }
+/* W-090: the code is read off the phone at the counter, so it leads. */
 .marketCodeRow code {
   overflow-wrap: anywhere;
-  font-size: 19px;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
   font-weight: 800;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
 }
 .marketStickyAction {
   position: sticky;
