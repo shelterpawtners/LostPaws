@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { signInReturnPath } from "./sign-in-return";
 
 describe("sign-in return path", () => {
+  it("returns to the adoption code page with a valid code only", () => {
+    expect(signInReturnPath("/adopted", "#code=ABCDE-12345")).toBe(
+      "/adopted#code=ABCDE-12345",
+    );
+    expect(signInReturnPath("/adopted#code=ABCDE-12345")).toBe(
+      "/adopted#code=ABCDE-12345",
+    );
+    expect(signInReturnPath("/adopted", "#code=nope")).toBe("/dashboard");
+  });
   it("accepts the internal offer detail", () => {
     expect(signInReturnPath("/offers/fixture-123")).toBe("/offers/fixture-123");
     expect(signInReturnPath("/offers/structured/fixture-123")).toBe(
