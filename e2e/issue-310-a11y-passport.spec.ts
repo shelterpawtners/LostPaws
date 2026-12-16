@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { APP_ORIGIN } from "./helpers/intercepted-backend";
 import {
   blocked,
@@ -134,64 +135,74 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     ).toHaveCount(1);
   });
 
-  test("Pet profile switches pets and uses verified adoption for the certified cover", async ({
-    page,
-  }) => {
-    const other = {
-      ...guardianship.pets,
-      id: "30000000-0000-4000-8000-000000000311",
-      name: "Other Pet",
-    };
-    await mockBackend(page, async (route, path, method) => {
-      if (path.endsWith("/guardian_activity_feed")) {
-        await json(route, []);
+  for (const width of [390, 768, 1280]) {
+    test(`Pet profile shows each pet's ShelterCARD status at ${width}px`, async ({
+      page,
+    }) => {
+      const other = {
+        ...guardianship.pets,
+        id: "30000000-0000-4000-8000-000000000311",
+        name: "Other Pet",
+      };
+      await mockBackend(page, async (route, path, method) => {
+        if (path.endsWith("/guardian_activity_feed")) {
+          await json(route, []);
+          return true;
+        }
+        if (method !== "GET" || !path.startsWith("/rest/v1/")) return false;
+        const query = new URL(route.request().url()).searchParams;
+        const single = route
+          .request()
+          .headers()
+          .accept?.includes("vnd.pgrst.object");
+        if (
+          path.endsWith("/guardianships") &&
+          (query.get("select") ?? "").startsWith("relationship,pets(")
+        ) {
+          await json(route, [guardianship, { ...guardianship, pets: other }]);
+        } else if (
+          path.endsWith("/pet_adoption_records") &&
+          query.get("pet_id") === "eq." + petId
+        ) {
+          const record = {
+            id: "40000000-0000-4000-8000-000000000311",
+            adoption_date: null,
+            shelter_name: null,
+            record_status: "verified",
+          };
+          await json(
+            route,
+            query.get("select") === "id,record_status" ? [record] : record,
+          );
+        } else if (path.endsWith("/adoption_verification_requests")) {
+          await json(route, request("submitted"));
+        } else {
+          await json(route, single ? null : []);
+        }
         return true;
-      }
-      if (method !== "GET" || !path.startsWith("/rest/v1/")) return false;
-      const query = new URL(route.request().url()).searchParams;
-      const single = route
-        .request()
-        .headers()
-        .accept?.includes("vnd.pgrst.object");
-      if (
-        path.endsWith("/guardianships") &&
-        (query.get("select") ?? "").startsWith("relationship,pets(")
-      ) {
-        await json(route, [guardianship, { ...guardianship, pets: other }]);
-      } else if (
-        path.endsWith("/pet_adoption_records") &&
-        query.get("pet_id") === "eq." + petId
-      ) {
-        const record = {
-          id: "40000000-0000-4000-8000-000000000311",
-          adoption_date: null,
-          shelter_name: null,
-          record_status: "verified",
-        };
-        await json(
-          route,
-          query.get("select") === "id,record_status" ? [record] : record,
-        );
-      } else {
-        await json(route, single ? null : []);
-      }
-      return true;
+      });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/pets/" + petId);
+      const chip = page.locator("#pawsport-cover .sp-badge");
+      await expect(chip).toHaveText("ShelterCARD active");
+      const petPicker = page.getByLabel("Choose a pet");
+      await petPicker.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(
+        page.getByRole("heading", { name: "Other Pet" }),
+      ).toBeVisible();
+      await expect(chip).toHaveText("Pending confirmation");
+      const audit = await new AxeBuilder({ page })
+        .include("#pawsport-cover")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
     });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/pets/" + petId);
-    await expect(page.getByText("ShelterCARD", { exact: true })).toBeVisible();
-    await page.getByLabel("Choose a pet").selectOption(other.id);
-    await expect(
-      page.getByRole("heading", { name: "Other Pet" }),
-    ).toBeVisible();
-    await expect(
-      page.locator("#pawsport-cover").getByText("Pet profile", { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("ShelterCARD", { exact: true })).toHaveCount(0);
-  });
+  }
 
   for (const [status, label] of [
     ["submitted", "Submitted"],
+    ["draft", "Draft"],
     ["declined", "Unable to verify"],
     ["confirmed", "Verified"],
     [null, "Not started"],
@@ -208,8 +219,26 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
         hasText: "Adoption verification",
       });
       await expect(summary.locator(".gfAccordionHint")).toHaveText(label);
+      await expect(page.locator("#pawsport-cover .sp-badge")).toHaveText(
+        status === "submitted" ? "Pending confirmation" : "Pet profile",
+      );
     });
   }
+
+  test("a revoked adoption never shows an active or pending ShelterCARD", async ({
+    page,
+  }) => {
+    await mockReads(page, {
+      guardianships: [guardianship],
+      pet_adoption_records: [{ id: petId, record_status: "revoked" }],
+      adoption_verification_requests: [request("submitted")],
+    });
+    await page.goto(`/pets/${petId}`);
+    await expect(page.getByText(/Adoption verification removed/)).toBeVisible();
+    await expect(page.locator("#pawsport-cover .sp-badge")).toHaveText(
+      "Pet profile",
+    );
+  });
 
   test("picking a role on a phone keeps keyboard focus", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
