@@ -32,7 +32,7 @@ const sections: OutlineSection[] = [
     ],
   },
   {
-    heading: "PetBiz and partners",
+    heading: "Pet businesses and partners",
     icon: Building2,
     summary:
       "For pet businesses interested in offering adoption-exclusive benefits.",
@@ -49,7 +49,7 @@ const sections: OutlineSection[] = [
     summary:
       "A short form that routes your message to the right team. Not built yet.",
     items: [
-      "Choose a topic: general, adoption support or PetBiz",
+      "Choose a topic: general, adoption support or pet business",
       "Ask only for what is needed to reply: name, email and message",
       "Keyboard and screen-reader friendly, with clear error messages",
       "A confirmation on screen after you send",

@@ -413,7 +413,7 @@ test("Connected Ecosystem links to existing registration choices", async ({
     ["Create a Guardian account", "guardian"],
     ["Register a shelter or rescue", "shelter"],
     ["Register a pet business", "petbiz"],
-    ["Register as a RAVE Shelter vendor", "rave_vendor"],
+    ["Register as a RAVE Shelter Pawtner", "rave_vendor"],
   ]) {
     await expect(main.getByRole("link", { name })).toHaveAttribute(
       "href",
@@ -555,10 +555,10 @@ const signupJourneys = [
     heading: "Join as a Pet Business",
   },
   {
-    role: "RAVE Shelter vendors",
+    role: "RAVE Shelter Pawtners",
     pageTitle: "Human businesses",
     slug: "human-businesses",
-    action: "Register as a vendor",
+    action: "Register as a Pawtner",
     type: "rave_vendor",
     heading: "Join as a RAVE Shelter Vendor",
   },

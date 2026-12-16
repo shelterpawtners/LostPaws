@@ -48,7 +48,7 @@ export function SevenStarSheltersPage() {
             <h1 id="seven-stars-title">Show love. Spread shelter love.</h1>
             <p className="sevenStarsLead">
               Seven Star Shelters is the next RAVE Shelter mission installment —
-              connecting festival community, vendor deals, shelter support, and
+              connecting festival community, Pawtner deals, shelter support, and
               ways to amplify the good already happening around the GRiZ
               community.
             </p>
@@ -63,7 +63,7 @@ export function SevenStarSheltersPage() {
                 className="sevenStarsButton sevenStarsOutline"
                 to="/register?type=rave_vendor"
               >
-                Become a vendor
+                Become a Pawtner
               </Link>
               <Link
                 className="sevenStarsTextLink"
@@ -140,7 +140,7 @@ export function SevenStarSheltersPage() {
       <section className="sevenStarsPaths" aria-labelledby="seven-paths-title">
         <div className="sevenStarsWrap">
           <p className="sevenStarsEyebrow">Meet us where you are</p>
-          <h2 id="seven-paths-title">For ravers, vendors, and shelters.</h2>
+          <h2 id="seven-paths-title">For ravers, Pawtners, and shelters.</h2>
           <div className="sevenStarsPathGrid">
             <article>
               <p className="sevenStarsPathTag">For ravers</p>
@@ -154,14 +154,14 @@ export function SevenStarSheltersPage() {
               </Link>
             </article>
             <article>
-              <p className="sevenStarsPathTag">For vendors</p>
+              <p className="sevenStarsPathTag">For Pawtners</p>
               <h3>Bring your good thing.</h3>
               <p>
                 Reach a values-driven audience through the existing RAVE Shelter
                 marketplace.
               </p>
               <Link to="/register?type=rave_vendor">
-                Become a RAVE vendor <span aria-hidden="true">→</span>
+                Become a RAVE Pawtner <span aria-hidden="true">→</span>
               </Link>
             </article>
             <article>
@@ -221,7 +221,7 @@ export function SevenStarSheltersPage() {
             <article>
               <span>01</span>
               <h3>Join</h3>
-              <p>Sign up as a raver, Guardian, shelter, or vendor.</p>
+              <p>Sign up as a raver, Guardian, shelter, or Pawtner.</p>
             </article>
             <article>
               <span>02</span>
@@ -245,7 +245,7 @@ export function SevenStarSheltersPage() {
             <p className="sevenStarsEyebrow">Before we get to the valley</p>
             <h2 id="seven-early-title">Help build this early.</h2>
             <p>
-              Join early, tell us what vendors and deals you want to see,
+              Join early, tell us what Pawtners and deals you want to see,
               introduce a creator or business that belongs here, and help prove
               that festival communities can create lasting value for shelter
               pets.
@@ -262,7 +262,7 @@ export function SevenStarSheltersPage() {
               className="sevenStarsButton sevenStarsOutline"
               to="/register?type=rave_vendor"
             >
-              Refer a vendor
+              Refer a Pawtner
             </Link>
             <Link className="sevenStarsTextLink" to="/rave">
               Follow RAVE Shelter <span aria-hidden="true">→</span>

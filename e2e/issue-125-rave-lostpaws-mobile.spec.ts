@@ -27,7 +27,7 @@ test.describe("Issue #125 RAVE Shelter and LostPaws launch surfaces", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("heading", {
-        name: "Discover vendors that support shelter adoption.",
+        name: "Discover Pawtners that support shelter adoption.",
       }),
     ).toBeVisible();
     await expect(page.locator(".rsmPage")).toHaveCount(0);
@@ -63,9 +63,9 @@ test.describe("Issue #125 RAVE Shelter and LostPaws launch surfaces", () => {
     await expect(hero).toHaveCSS("object-fit", "contain");
 
     const heroRegion = page.getByRole("region", {
-      name: "Discover vendors that support shelter adoption.",
+      name: "Discover Pawtners that support shelter adoption.",
     });
-    for (const name of ["Browse vendor offers", "Join as a vendor"]) {
+    for (const name of ["Browse Pawtner offers", "Join as a Pawtner"]) {
       const action = heroRegion.getByRole("link", { name, exact: true });
       await expect(action).toBeVisible();
       expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);

@@ -336,8 +336,10 @@ const batches = {
       id: "lostpaws",
       path: "/lostpaws",
       ready: async (page) => {
-        await heading(page, "Discover vendors that support shelter adoption.");
-        const browse = page.getByRole("link", { name: "Browse vendor offers" });
+        await heading(page, "Discover Pawtners that support shelter adoption.");
+        const browse = page.getByRole("link", {
+          name: "Browse Pawtner offers",
+        });
         await expect(browse).toBeVisible();
         expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(browse).toHaveCSS("transition-duration", "0s");
