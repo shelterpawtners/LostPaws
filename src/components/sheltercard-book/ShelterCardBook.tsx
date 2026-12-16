@@ -58,7 +58,12 @@ function useRoyalOakOffers(attempt: number): Offers {
         });
         if (program.error) throw program.error;
         const programId = program.data?.[0]?.program_id;
-        if (!programId) throw new Error("Royal Oak program unavailable");
+        // Until the program is switched on there is nothing to list: open the
+        // book with its empty booklet, not a connection error.
+        if (!programId) {
+          if (current) setResult({ state: "ready", offers: [] });
+          return;
+        }
         const { data, error } = await supabase.rpc("public_structured_offers", {
           p_community_id: programId,
           p_market_side: "pets",

@@ -446,3 +446,22 @@ test("public Royal Oak book has no pet and matches the marketplace", async ({
   for (const href of hrefs)
     await expect(page.locator(`a[href="${href}"]`).first()).toBeAttached();
 });
+
+test("book opens with no offers while the Royal Oak program is off", async ({
+  page,
+}) => {
+  await page.route("**/rest/v1/rpc/public_community_programs", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/royal-oak/book");
+  await page
+    .getByRole("navigation", { name: "Book contents" })
+    .getByRole("link", { name: "Offers" })
+    .click();
+  await expect(
+    page.getByText("No ShelterCARD offers yet this month"),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await expectNoOverflow(page);
+});
