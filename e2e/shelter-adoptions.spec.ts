@@ -7,6 +7,7 @@ import {
   mockBackend,
   requireInterceptedConfig,
   resetBlocked,
+  type Handler,
 } from "./helpers/intercepted-harness";
 
 // W-052 (#598): shelter adopted-out list with a one-time sign-up code and QR,
@@ -49,10 +50,17 @@ const listed = {
 
 type Calls = Record<string, unknown[]>;
 
-async function install(page: Page, calls: Calls, initial: unknown[] = []) {
+async function install(
+  page: Page,
+  calls: Calls,
+  {
+    initial = [],
+    mockPasswordSignIn = false,
+  }: { initial?: unknown[]; mockPasswordSignIn?: boolean } = {},
+) {
   let rows = initial;
   await blockEverythingElse(page);
-  await mockBackend(page, async (route, path, method) => {
+  const handleBackend: Handler = async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
     const body = method === "POST" ? route.request().postDataJSON() : null;
     (calls[name] ??= []).push(body);
@@ -132,7 +140,17 @@ async function install(page: Page, calls: Calls, initial: unknown[] = []) {
         return true;
     }
     return false;
-  });
+  };
+  await mockBackend(page, handleBackend, { mockPasswordSignIn });
+}
+
+async function signInToAddPet(page: Page) {
+  await page.getByRole("link", { name: "Sign in to add your pet" }).click();
+  await page
+    .getByLabel("Email address", { exact: true })
+    .fill("adopter@example.invalid");
+  await page.getByLabel(/^Password/).fill("synthetic-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
 async function expectAccessible(page: Page, scope: string) {
@@ -242,7 +260,7 @@ test("the list shows the code, report card and keyboard actions", async ({
   page,
 }) => {
   const calls: Calls = {};
-  await install(page, calls, [listed]);
+  await install(page, calls, { initial: [listed] });
   await page.goto("/shelter/adoptions");
   const item = page.getByRole("listitem").filter({ hasText: "Pepper" });
   await expect(item.getByText("ABCDE-23456")).toBeVisible();
@@ -261,6 +279,39 @@ test("the list shows the code, report card and keyboard actions", async ({
   ).toBeVisible();
   await item.getByRole("button", { name: "Keep it" }).click();
   expect(calls.withdraw_adoption_activation).toBeUndefined();
+});
+
+test("a signed-out adopter returns to enter a printed code after sign-in", async ({
+  page,
+}) => {
+  const calls: Calls = {};
+  await install(page, calls, { mockPasswordSignIn: true });
+  await page.goto("/adopted");
+  await signInToAddPet(page);
+
+  await expect(page).toHaveURL(/\/adopted$/);
+  const input = page.getByLabel("Sign-up code");
+  await expect(input).toHaveValue("");
+  expect(calls.preview_adoption_signup_code).toBeUndefined();
+
+  await input.fill("ABCDE-23456");
+  await page.getByRole("button", { name: "Check code" }).click();
+  await expect(page.getByRole("region", { name: "Pepper" })).toBeVisible();
+  expect(calls.preview_adoption_signup_code?.[0]).toEqual({ p_code: code });
+});
+
+test("a signed-out adopter returns with the QR code after sign-in", async ({
+  page,
+}) => {
+  const calls: Calls = {};
+  await install(page, calls, { mockPasswordSignIn: true });
+  await page.goto("/adopted#code=ABCDE-23456");
+  await signInToAddPet(page);
+
+  await expect(page).toHaveURL(/\/adopted#code=ABCDE-23456$/);
+  await expect(page.getByLabel("Sign-up code")).toHaveValue("ABCDE-23456");
+  await expect(page.getByRole("region", { name: "Pepper" })).toBeVisible();
+  expect(calls.preview_adoption_signup_code?.[0]).toEqual({ p_code: code });
 });
 
 test("the adopter scans the QR, sees the pet and adds it", async ({ page }) => {

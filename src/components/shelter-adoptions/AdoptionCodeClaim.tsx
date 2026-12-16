@@ -109,9 +109,10 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
 
   if (!signedIn) {
     const normal = normalizeSignupCode(code);
+    const signInPath = `/login?next=${encodeURIComponent(adoptionClaimPath)}`;
     const back = normal
-      ? `/login?next=${encodeURIComponent(adoptionClaimPath)}#code=${formatSignupCode(normal)}`
-      : "/login";
+      ? `${signInPath}#code=${formatSignupCode(normal)}`
+      : signInPath;
     return (
       <div className="adoptionClaim">
         <PageHeader
