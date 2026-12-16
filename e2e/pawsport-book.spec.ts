@@ -288,7 +288,7 @@ test("Pet profile opens from the database and an offer stamp links to its claim"
 
   // Hidden pages stay inert: the offer stamp is not reachable until its page opens.
   const stamp = page.getByRole("link", {
-    name: /Open claimed offer\. Synthetic Grooming Co: 15% off/,
+    name: /Open claimed offer\. .*Synthetic Grooming Co 15% off/,
   });
   await expect(stamp).toHaveCount(0);
   await page.getByRole("button", { name: "Offers" }).click();

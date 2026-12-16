@@ -187,7 +187,7 @@ export function DirectoryListings() {
                         {listing.listing_status !== "claimed" && (
                           <Button
                             variant="secondary"
-                            aria-label={`Claim ${listing.display_name}`}
+                            aria-label={`Claim this listing: ${listing.display_name}`}
                             onClick={() =>
                               setParams({
                                 browse: "listings",

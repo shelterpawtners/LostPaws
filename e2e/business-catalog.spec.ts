@@ -407,13 +407,13 @@ for (const width of [390, 768, 1280]) {
       "Travel bowl",
     ]);
     await expect(
-      grouped.getByRole("button", { name: "Move Zebra leash up" }),
+      grouped.getByRole("button", { name: "Move up: Zebra leash" }),
     ).toBeDisabled();
     await expect(
-      grouped.getByRole("button", { name: "Move Archived collar up" }),
+      grouped.getByRole("button", { name: "Move up: Archived collar" }),
     ).toHaveCount(0);
     await grouped
-      .getByRole("button", { name: "Move Amber harness up" })
+      .getByRole("button", { name: "Move up: Amber harness" })
       .press("Enter");
     await expect(catalog.getByRole("status")).toHaveText("Item order saved.");
     await expect(grouped.getByRole("heading")).toHaveText([
@@ -425,7 +425,7 @@ for (const width of [390, 768, 1280]) {
       grouped.getByRole("heading", { name: "Amber harness" }),
     ).toBeFocused();
     await ungrouped
-      .getByRole("button", { name: "Move Snack pouch down" })
+      .getByRole("button", { name: "Move down: Snack pouch" })
       .press("Enter");
     await expect(ungrouped.getByRole("heading")).toHaveText([
       "Travel bowl",
@@ -475,7 +475,7 @@ test("reloads a stale item list before resending the new complete order", async 
     staleOrder: true,
   });
   await page.goto(catalogPath);
-  const move = page.getByRole("button", { name: "Move Amber harness up" });
+  const move = page.getByRole("button", { name: "Move up: Amber harness" });
   await move.click();
   await expect(page.getByRole("alert")).toContainText("This item list changed");
   await expect(move).toBeDisabled();
@@ -503,7 +503,7 @@ test("shows a safe reorder refusal and keeps the stored order", async ({
     refuseOrder: true,
   });
   await page.goto(catalogPath);
-  await page.getByRole("button", { name: "Move Amber harness up" }).click();
+  await page.getByRole("button", { name: "Move up: Amber harness" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "You don’t have permission",
   );
@@ -539,7 +539,7 @@ test("keeps the displayed catalog order when the server returns an incomplete re
     incompleteOrder: true,
   });
   await page.goto(catalogPath);
-  await page.getByRole("button", { name: "Move Amber harness up" }).click();
+  await page.getByRole("button", { name: "Move up: Amber harness" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "We couldn’t confirm the change.",
   );

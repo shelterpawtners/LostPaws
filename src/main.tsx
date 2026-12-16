@@ -2275,8 +2275,12 @@ function GuardianAccountMenu({
   return (
     <details className="guardianAccountMenu">
       <summary aria-label="Open account menu">
-        <span className="guardianAvatar" aria-hidden="true">
-          {avatarUrl ? <img src={avatarUrl} alt="" /> : initial}
+        <span
+          className="guardianAvatar"
+          aria-hidden="true"
+          data-initial={avatarUrl ? undefined : initial}
+        >
+          {avatarUrl && <img src={avatarUrl} alt="" />}
         </span>
         <span>Account</span>
       </summary>
