@@ -2496,7 +2496,8 @@ function Dashboard() {
                 <p>
                   Your ShelterCARD is three things in one: your card, your pet’s
                   profile and a personalized booklet of local offers. The
-                  booklet is coming soon.
+                  personalized booklet is coming soon; for now, see{" "}
+                  <Link to="/royal-oak/book">the Royal Oak offer book</Link>.
                 </p>
               )}
               {kind === "guardian" && petsLoading && (
