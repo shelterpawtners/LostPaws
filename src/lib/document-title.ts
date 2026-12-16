@@ -12,7 +12,7 @@ const SUFFIX = "ShelterPawtners";
 
 const exactTitles: Record<string, string> = {
   "/": "ShelterPawtners — Care, savings, and community for shelter pets",
-  "/rave": "RAVE Shelter — Rewarding Adoption with Vendor Exclusives",
+  "/rave": "RAVE Shelter — Pawtner exclusives that reward adoption",
   "/lostpaws": "LostPaws — a RAVE Shelter initiative for Lost Lands",
   "/sevenstars": "Seven Star Shelters — Spread shelter love",
   "/marketplace": "Shelter Saver Marketplace",
@@ -21,9 +21,9 @@ const exactTitles: Record<string, string> = {
   "/learn/savings-explorer": "Savings explorer",
   "/learn/adoption-savings": "Adoption savings calculator",
   "/faq": "Frequently asked questions",
-  "/hero-vendor": "RAVE Shelter Hero Vendor program",
+  "/hero-vendor": "RAVE Shelter Hero Pawtner program",
   "/passport": "Pet profile",
-  "/partners": "PetBiz and community partners",
+  "/partners": "Pet businesses and community partners",
   "/shelters": "Michigan shelters and rescues",
   "/about": "About ShelterPawtners",
   "/ecosystem": "Connected Ecosystem",

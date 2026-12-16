@@ -9,7 +9,7 @@ test.describe.serial("Issue #302 LostPaws RAVE vendor acquisition", () => {
   test("keeps signed-out visitors on RAVE registration", async ({ page }) => {
     await page.goto("/lostpaws");
     await expect(
-      page.getByRole("link", { name: "Join as a vendor" }).first(),
+      page.getByRole("link", { name: "Join as a Pawtner" }).first(),
     ).toHaveAttribute("href", "/register?type=rave_vendor");
   });
 
@@ -63,7 +63,7 @@ test.describe.serial("Issue #302 LostPaws RAVE vendor acquisition", () => {
 
     await page.goto("/lostpaws");
     await expect(
-      page.getByRole("link", { name: "Join as a vendor" }).first(),
+      page.getByRole("link", { name: "Join as a Pawtner" }).first(),
     ).toHaveAttribute("href", "/onboarding/rave_vendor");
   });
 });

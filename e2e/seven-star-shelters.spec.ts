@@ -19,7 +19,7 @@ test.describe("Seven Star Shelters", () => {
       page.getByRole("link", { name: "Browse RAVE offers" }),
     ).toHaveAttribute("href", "/marketplace?channel=rave");
     await expect(
-      page.getByRole("link", { name: "Become a vendor" }).first(),
+      page.getByRole("link", { name: "Become a Pawtner" }).first(),
     ).toHaveAttribute("href", "/register?type=rave_vendor");
     await expect(
       page.getByRole("link", { name: /Read the official Seven Pillars/ }),

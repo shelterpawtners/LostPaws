@@ -40,13 +40,13 @@ export function RaveShelterMission({
               title={
                 <>
                   RAVE Shelter{" "}
-                  <span>— Rewarding Adoption with Vendor Exclusives</span>
+                  <span>— Pawtner exclusives that reward adoption</span>
                 </>
               }
             />
             <p className="rsmLead">
               Browse festival gear, art, and everyday finds from participating
-              vendors. Shelter contributions apply to eligible sales under each
+              Pawtners. Shelter contributions apply to eligible sales under each
               offer's terms.
             </p>
             <div className="rsmActions">
@@ -54,7 +54,7 @@ export function RaveShelterMission({
                 Browse RAVE Shelter offers
               </Button>
               <Button variant="secondary" to="/register?type=rave_vendor">
-                Join as a vendor
+                Join as a Pawtner
               </Button>
             </div>
           </div>
@@ -75,18 +75,19 @@ export function RaveShelterMission({
           <div className="rsmBeat">
             <span>01</span>
             <h2>You shop</h2>
-            <p>Gear you actually want, from independent vendors.</p>
+            <p>Gear you actually want, from independent Pawtners.</p>
           </div>
           <div className="rsmBeat">
             <span>02</span>
             <h2>You save</h2>
-            <p>Participating offers, on each vendor's own terms.</p>
+            <p>Participating offers, on each Pawtner's own terms.</p>
           </div>
           <div className="rsmBeat">
             <span>03</span>
             <h2>Shelters gain</h2>
             <p>
-              Vendors can choose to send a share of eligible sales to a shelter.
+              Pawtners can choose to send a share of eligible sales to a
+              shelter.
             </p>
           </div>
         </div>
@@ -119,7 +120,7 @@ export function RaveShelterMission({
                   Join RAVE Shelter
                 </Button>
                 <Link className="rsmTextLink" to="/hero-vendor">
-                  Hero Vendor program
+                  Hero Pawtner program
                 </Link>
               </div>
             </article>
@@ -136,11 +137,11 @@ export function RaveShelterMission({
           <h2 id="rsm-straight-title">Straight answers</h2>
           <ul className="rsmStraightList">
             <li>
-              <b>Free for shoppers and vendors.</b> No subscription to
+              <b>Free for shoppers and Pawtners.</b> No subscription to
               participate.
             </li>
             <li>
-              <b>Vendors set their own offers.</b> We do not promise them
+              <b>Pawtners set their own offers.</b> We do not promise them
               traffic or sales.
             </li>
             <li>

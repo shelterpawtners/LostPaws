@@ -22,9 +22,9 @@ const participants = [
     to: accountRegistrationPath("petbiz"),
   },
   {
-    title: "Human businesses and event vendors",
+    title: "Human businesses and event Pawtners",
     copy: "Use RAVE Shelter’s business registration to explore offering products or services to its music and event community.",
-    action: "Register as a RAVE Shelter vendor",
+    action: "Register as a RAVE Shelter Pawtner",
     to: accountRegistrationPath("rave_vendor"),
   },
   {

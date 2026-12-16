@@ -20,7 +20,7 @@ test.describe("LostPaws and RAVE Shelter mission flow", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /RAVE Shelter — Rewarding Adoption with Vendor Exclusives/,
+        name: /RAVE Shelter — Pawtner exclusives that reward adoption/,
       }),
     ).toBeVisible();
   });
@@ -65,7 +65,7 @@ test.describe("LostPaws and RAVE Shelter mission flow", () => {
       nav.getByRole("link", { name: "RAVE Shelter mission", exact: true }),
     ).toBeVisible();
     await expect(
-      nav.getByRole("link", { name: "Hero Vendor program" }),
+      nav.getByRole("link", { name: "Hero Pawtner program" }),
     ).toBeVisible();
     await nav.getByText("Community", { exact: true }).click();
     await expect(
