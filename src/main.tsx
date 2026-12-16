@@ -112,6 +112,7 @@ import "./components/u1-shell.css";
 import "./desktop-layout.css";
 import { AccountSectionNav } from "./components/AccountSectionNav";
 import { PawtnerChecklist } from "./components/PawtnerChecklist";
+import { OrganizationAccessRequests } from "./components/requests/OrganizationAccessRequests";
 import {
   invitationPath,
   invitationToken,
@@ -265,6 +266,11 @@ const GuardianshipInvitation = lazyPage(() =>
 const AdminPetReviews = lazyPage(() =>
   import("./components/passport-lifecycle/AdminPetReviews").then(
     (m) => m.AdminPetReviews,
+  ),
+);
+const StoreRequestsAdmin = lazyPage(() =>
+  import("./components/requests/StoreRequestsAdmin").then(
+    (m) => m.StoreRequestsAdmin,
   ),
 );
 const SupportPage = lazyPage(() =>
@@ -2577,6 +2583,13 @@ function Dashboard() {
                 <EventAttendancePrompt session={session} />
               )}
               {kind === "guardian" && <GuardianProfileLite session={session} />}
+              {(kind === "petbiz" || (kind === "shelter" && hasOrg)) &&
+                session && (
+                  <OrganizationAccessRequests
+                    key={`access-${session.user.id}`}
+                    scope="manager"
+                  />
+                )}
               {kind === "petbiz" && session && (
                 <PawtnerChecklist
                   key={session.user.id}
@@ -2600,7 +2613,9 @@ function Dashboard() {
                     <ShieldCheck aria-hidden="true" />
                     <div>
                       <b>Administration</b>
-                      <p>Review pending pet records and evidence.</p>
+                      <p>
+                        Review pet records, access requests and Store requests.
+                      </p>
                     </div>
                     <ArrowRight aria-hidden="true" />
                   </Link>
@@ -2757,11 +2772,23 @@ function GuardianshipInvitationRoute() {
 }
 function AdministrationRoute() {
   const { session } = useAuth();
+  const { roles, userId } = useActiveRole();
+  // The queues below are admin-only in the database too; this keeps
+  // requesters from seeing their own Store requests in an admin layout.
+  const platformAdmin =
+    !!session && userId === session.user.id && roles.includes("platform_admin");
   return (
     <Page>
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
       )}
+      {platformAdmin && (
+        <OrganizationAccessRequests
+          key={`access-${session.user.id}`}
+          scope="admin"
+        />
+      )}
+      {platformAdmin && <StoreRequestsAdmin key={`store-${session.user.id}`} />}
       {session && <GiveBackSettlementReport />}
     </Page>
   );
