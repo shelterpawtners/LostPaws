@@ -98,9 +98,11 @@ select is((select status || '/' || signup_code || '/' || microchip_number || '/'
            from public.list_adopted_out_pets('c7b00000-0000-4000-8000-000000000001') where activation_id = pg_temp.id('a1')),
   'invited/' || pg_temp.txt('c1') || '/985112000000771/Loves fetch',
   'the adopted-out list shows status, code, microchip and report card');
+reset role;
 select is((select count(*)::integer from private.secure_tokens t
            where t.target_id = pg_temp.id('a1') and t.token_digest = pg_temp.txt('c1')), 0,
   'the token stores a digest, not the code');
+set local role authenticated;
 
 -- Re-issue revokes the first code.
 insert into t_txt select 'c2', signup_code from public.issue_adoption_signup_code(pg_temp.id('a1'));
@@ -120,6 +122,7 @@ select is((select count(*)::integer from public.preview_adoption_signup_code('ZZ
 insert into t_ids select 'pet1', pet_id from public.accept_adoption_signup_code(pg_temp.txt('c2'));
 set constraints all immediate;
 select isnt(pg_temp.id('pet1'), null, 'the adopter accepts with the code and gets the pet');
+reset role;
 select is((select p.name || '/' || p.altered_status || '/' || p.weight_minor || '/' || p.weight_unit
            from public.pets p where p.id = pg_temp.id('pet1')), 'Pepper/spayed/425/lb',
   'the pet gets its name, spay status and weight from the shelter');
@@ -129,6 +132,7 @@ select is((select first_verification_path from public.pet_adoption_records r
 select is((select identifier_value from public.pet_identifiers i
            where i.pet_id = pg_temp.id('pet1') and i.identifier_type = 'microchip'), '985112000000771',
   'the microchip is carried to the pet');
+set local role authenticated;
 select is((select shelter_name || '/' || (report_card ->> 'color_markings')
            from public.pet_shelter_report_card(pg_temp.id('pet1'))), 'CL07b Humane Society/Brindle, white chest',
   'the Guardian sees the shelter''s report card');

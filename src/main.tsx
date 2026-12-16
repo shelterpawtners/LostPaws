@@ -24,6 +24,7 @@ import {
   ArrowRight,
   CalendarDays,
   Camera,
+  ClipboardCheck,
   Eye,
   EyeOff,
   HeartHandshake,
@@ -151,6 +152,16 @@ const PetBookPage = lazyPage(() =>
 const RoyalOakBookPage = lazyPage(() =>
   import("./components/sheltercard-book/ShelterCardBook").then(
     (m) => m.RoyalOakBookPage,
+  ),
+);
+const ShelterAdoptionsPage = lazyPage(() =>
+  import("./components/shelter-adoptions/ShelterAdoptionsPage").then(
+    (m) => m.ShelterAdoptionsPage,
+  ),
+);
+const AdoptionCodeClaim = lazyPage(() =>
+  import("./components/shelter-adoptions/AdoptionCodeClaim").then(
+    (m) => m.AdoptionCodeClaim,
   ),
 );
 const ClaimPage = lazyPage(() =>
@@ -2589,7 +2600,18 @@ function Dashboard() {
                   )
                 ) : hasOrg ? (
                   <>
-                    <Link className="next primary" to="/business">
+                    <Link className="next primary" to="/shelter/adoptions">
+                      <ClipboardCheck aria-hidden="true" />
+                      <div>
+                        <b>Record an adoption</b>
+                        <p>
+                          Give the adopter a one-time sign-up code for
+                          ShelterCARD.
+                        </p>
+                      </div>
+                      <ArrowRight aria-hidden="true" />
+                    </Link>
+                    <Link className="next" to="/business">
                       <Store />
                       <div>
                         <b>Manage shelter profile</b>
@@ -2673,6 +2695,38 @@ function Dashboard() {
                 : "")}
           </p>
         </div>
+      </section>
+    </Page>
+  );
+}
+function AdoptionCodeRoute() {
+  const { session, loading, signingOut } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {loading || signingOut ? (
+          <p role="status">Loading your account…</p>
+        ) : (
+          <AdoptionCodeClaim
+            key={session?.user.id ?? "anonymous"}
+            signedIn={!!session}
+          />
+        )}
+      </section>
+    </Page>
+  );
+}
+function ShelterAdoptionsRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <ShelterAdoptionsPage
+            key={session.user.id}
+            userId={session.user.id}
+          />
+        )}
       </section>
     </Page>
   );
@@ -3063,6 +3117,15 @@ function App() {
             <Page>
               <RoyalOakPages />
             </Page>
+          }
+        />
+        <Route path="/adopted" element={<AdoptionCodeRoute />} />
+        <Route
+          path="/shelter/adoptions"
+          element={
+            <Protected>
+              <ShelterAdoptionsRoute />
+            </Protected>
           }
         />
         <Route
