@@ -18,7 +18,17 @@ status.
 
 ## Active work and remaining acceptance
 
-### Snapshot 2026-12-06
+### Snapshot 2026-12-16
+
+Verify newer `main`, `integration` and Issue records before relying on this snapshot.
+
+- **Production (`main` `86ca712`):** R5.10 is live (shelter adopted-out list and one-time sign-up code, W-052). R5.8 (Reward builder), R5.9 (persona journeys, give-back pilot schema behind a default-off flag) and the R5.9.1 offer-book autopatch shipped the same week. Records: [#607](https://github.com/shelterpawtners/LostPaws/issues/607).
+- **Direction:** the Local ShelterCARD pivot ([#582](https://github.com/shelterpawtners/LostPaws/issues/582)), Royal Oak first. ShelterCARD leads; the PawsPort name steps back.
+- **Live plan:** the [next boulders on #607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-7766107234) (2026-12-16 to 12-17). The founder approved ungated #607 work on `integration` only.
+- **Codex:** run C under D-046 follows the [#311 run C handoff](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7766114439), one packet per run through the local run queue.
+- **Founder-gated:** the signed-in R5.10 adoption journey on a real phone; claim-PIN email secrets ([#582](https://github.com/shelterpawtners/LostPaws/issues/582)); OD-004 and OD-007 give-back decisions ([#583](https://github.com/shelterpawtners/LostPaws/issues/583)); Supabase Pro before customer data; the Michigan data load (#513); every `main` release.
+
+### Snapshot 2026-12-06 (superseded)
 
 Verify newer `main`, `integration` and Issue records before relying on this snapshot.
 
