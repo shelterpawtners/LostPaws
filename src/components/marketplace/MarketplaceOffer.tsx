@@ -25,6 +25,7 @@ import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
+import { OfferGiveBack } from "../giving/OfferGiveBack";
 import { Button, PoweredBy } from "../../design/ui";
 import { usePublishedPartnerIds } from "../../lib/partner-directory";
 
@@ -709,6 +710,7 @@ export function MarketplaceOfferDetail({
           {offer.disclosure && (
             <p className="marketDisclosure">{offer.disclosure}</p>
           )}
+          <OfferGiveBack offerId={offer.offer_id} />
           {destination && isSafeHttpsUrl(destination) && (
             <a
               className="marketSource"
