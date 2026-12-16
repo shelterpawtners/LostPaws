@@ -12,6 +12,7 @@ import {
   type StoreProduct,
 } from "../../store/catalog";
 import { supabase as db } from "../../lib/supabase";
+import { StoreRequesterHistory } from "./StoreRequesterHistory";
 import "./Store.css";
 
 function productInitials(name: string) {
@@ -33,6 +34,7 @@ export function StoreProductDetail() {
     email: "",
     phone: "",
   });
+  const [requesterId, setRequesterId] = useState<string | null>(null);
   const [requestStatus, setRequestStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -88,8 +90,13 @@ export function StoreProductDetail() {
       }));
     });
 
+    const { data: auth } = client.auth.onAuthStateChange((_event, session) => {
+      setRequesterId(session?.user.id ?? null);
+    });
+
     return () => {
       cancelled = true;
+      auth.subscription.unsubscribe();
     };
   }, []);
 
@@ -279,6 +286,15 @@ export function StoreProductDetail() {
                     {requestStatus}
                   </p>
                 </form>
+              )}
+
+              {requesterId && (
+                <StoreRequesterHistory
+                  key={`${requesterId}:${product.slug}`}
+                  requesterId={requesterId}
+                  productSlug={product.slug}
+                  submitting={submitting}
+                />
               )}
 
               <section
