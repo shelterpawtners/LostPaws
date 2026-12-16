@@ -40,7 +40,7 @@ export function giveBackInputFrom(form: FormData): GiveBackInput {
 }
 
 /**
- * Reward builder step 5 while givingCommitmentsEnabled is on (GB-2, #581).
+ * Reward builder step 5 while givingCommitmentsEnabled is on (GB-2, issue 581).
  * Optional: leaving the amount empty means no give-back. Recipients come only
  * from list_giveback_recipients (written authorization; no default, 4A). The
  * preview is the exact 5A disclosure Guardians will read.
