@@ -242,3 +242,91 @@
   margin-top: 0.75rem !important;
   font-weight: 700;
 }
+
+/* GB-3: the Guardian "Gives back" block on an offer (5A, before claiming). */
+.offerGiveBack {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  line-height: var(--text-base--line-height);
+}
+
+.offerGiveBack h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-base);
+}
+
+.offerGiveBack p {
+  margin: 0;
+}
+
+/* GB-3: Pawtner pledged vs confirmed. */
+.giveBackTotals dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .giveBackTotals dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.giveBackTotals dl > div {
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.giveBackTotals dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.giveBackTotals dd {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* GB-3: admin settlement report. */
+.giveBackReport {
+  display: grid;
+  gap: 1rem;
+}
+
+.giveBackTableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.giveBackTable {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-ink);
+}
+
+.giveBackTable caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.5rem;
+}
+
+.giveBackTable th,
+.giveBackTable td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.giveBackTableWrap:focus-visible {
+  outline: 3px solid var(--color-action-pressed);
+  outline-offset: 2px;
+}

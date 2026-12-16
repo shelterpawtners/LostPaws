@@ -334,6 +334,8 @@ test("with no agreed recipient the step says donations are coming soon", async (
 }) => {
   await install(page, { recipients: [] });
   await toGiveBackStep(page);
-  await expect(page.getByText(/Donations coming soon/)).toBeVisible();
+  await expect(
+    page.locator("[data-form-step='give']").getByText(/Donations coming soon/),
+  ).toBeVisible();
   await expect(page.getByLabel("Who receives the gift")).toHaveCount(0);
 });
