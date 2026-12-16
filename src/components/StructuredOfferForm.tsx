@@ -57,7 +57,11 @@ import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { FieldHelp } from "./FieldHelp";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
-import { givingCommitmentsEnabled, parseGiveBack } from "../lib/giveback";
+import {
+  givingCommitmentsEnabled,
+  parseShelterDonation,
+  pledgeStatusLine,
+} from "../lib/giveback";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 
 const sideChoices: Record<MarketSide, { label: string; hint: string }> = {
@@ -483,14 +487,14 @@ export function StructuredOfferForm({
   /** Step 5 is optional; when the flag is on, a started give-back must be complete. */
   function giveBackProblem(form: FormData) {
     if (!givingCommitmentsEnabled) return undefined;
-    const parsed = parseGiveBack(giveBackInputFrom(form));
+    const parsed = parseShelterDonation(giveBackInputFrom(form));
     return parsed.ok ? undefined : parsed.problem;
   }
 
   /** Read before publishing: the busy fieldset is disabled, and FormData skips disabled fields. */
   function giveBackTerms() {
     if (!givingCommitmentsEnabled || !editor.current) return null;
-    const parsed = parseGiveBack(
+    const parsed = parseShelterDonation(
       giveBackInputFrom(new FormData(editor.current)),
     );
     return parsed.ok ? parsed.terms : null;
@@ -516,7 +520,7 @@ export function StructuredOfferForm({
     setGiveBackNote(
       created.error || !activated || activated.error
         ? "Your reward is live, but the give-back wasn’t saved. Nothing was pledged. Try again from Manage offers."
-        : "Your give-back is active. Guardians see the disclosure with this reward.",
+        : `${pledgeStatusLine} Guardians see the disclosure and a “Gives back” badge with this reward.`,
     );
   }
 
@@ -1141,7 +1145,11 @@ export function StructuredOfferForm({
               </div>
             </FormStep>
 
-            <FormStep id="give" current={step} title="Give back (optional)">
+            <FormStep
+              id="give"
+              current={step}
+              title="Shelter donation (optional)"
+            >
               <div className="rewardStepFields">
                 {givingCommitmentsEnabled ? (
                   <GiveBackStep businessName={businessName} />

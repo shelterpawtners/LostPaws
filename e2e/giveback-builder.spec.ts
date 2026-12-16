@@ -1,4 +1,4 @@
-// GB-2 (#581): Reward builder step 5 "Give back" with the give-back flag on
+// GB-2 (#581, #583): Reward builder step 5 "Shelter donation" with the give-back flag on
 // (dev-only browser switch), against an intercepted backend. Flag off is
 // covered by structured-offer.spec.ts ("Coming soon").
 import AxeBuilder from "@axe-core/playwright";
@@ -60,6 +60,9 @@ async function install(page: Page, { recipients = [rocf] } = {}) {
     switch (resource) {
       case "list_giveback_recipients":
         await json(route, recipients);
+        return true;
+      case "partner_giveback_pledges":
+        await json(route, []);
         return true;
       case "create_structured_offer":
         draft = args.p_draft;
@@ -199,7 +202,7 @@ async function toGiveBackStep(page: Page) {
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: "Give back (optional)",
+      name: "Shelter donation (optional)",
       exact: true,
     }),
   ).toBeFocused();
@@ -215,34 +218,53 @@ test.afterEach(() => {
 });
 
 for (const width of [390, 768, 1280]) {
-  test(`step 5 previews the exact disclosure and is accessible at ${width}px`, async ({
+  test(`step 5 tiles, impact line and disclosure are keyboard-usable and accessible at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await install(page);
     await toGiveBackStep(page);
-    const recipient = page.getByLabel("Who receives the gift");
-    await expect(recipient).toHaveValue("");
     // Keyboard only from here.
-    await page.getByLabel("Amount per reward used").focus();
-    await page.keyboard.type("1");
+    const toggle = page.getByRole("checkbox", {
+      name: "Pledge a shelter donation with this reward",
+    });
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toBeChecked();
     await page.keyboard.press("Tab");
-    await page.keyboard.type("100");
-    await recipient.selectOption(rocf.id);
+    await expect(
+      page.getByRole("textbox", { name: "Typical sale" }),
+    ).toBeFocused();
+    await page.keyboard.type("60");
+    const tiles = page.getByRole("group", {
+      name: "Pledge for each reward used",
+    });
+    await expect(tiles.getByRole("radio", { name: /^5%/ })).toBeChecked();
+    await expect(tiles).toContainText("2%$1.20 per reward");
+    await expect(tiles).toContainText("5%$3.00 per rewardSuggested");
+    await expect(tiles).toContainText("10%$6.00 per reward");
+    await page.keyboard.press("Tab");
+    await expect(tiles.getByRole("radio", { name: /^5%/ })).toBeFocused();
+    await page.getByLabel("Shelter or rescue").selectOption(rocf.id);
+    await expect(page.getByLabel("Monthly cap")).toHaveValue("60");
+    await expect(page.locator(".sdImpact")).toHaveText(
+      "At 20 rewards a month, about $60 a month pledged to Royal Oak Civic Foundation.",
+    );
     await page.getByLabel("Starts").fill("2026-12-01");
-    await page.getByLabel("Ends").fill("2026-12-31");
+    await page.getByLabel("Ends").fill("2027-05-31");
     const preview = page.getByRole("region", {
       name: "What Guardians will read",
     });
     await expect(preview.locator("strong")).toHaveText(
-      "Main Street Pet Supply gives $1 for each ShelterCARD reward used, up to $100 a month, from Dec 1 to Dec 31, 2026.",
+      "Main Street Pet Supply gives $3 for each ShelterCARD reward used, up to $60 a month, from Dec 1, 2026 to May 31, 2027.",
     );
     await expect(preview).toContainText(
-      "The gift is paid monthly to Every.org, recommended for the Royal Oak Civic Foundation for the Royal Oak Animal Shelter, which has agreed to take part.",
+      "Pledged. Collection starts when the rescue confirms.",
     );
-    await expect(preview).toContainText("At most $100 this month.");
-    await expect(preview).not.toContainText(/100%|tax-deductible|goes to/i);
+    await expect(preview).not.toContainText(
+      /100%|tax-deductible|goes to|donated/i,
+    );
     const results = await new AxeBuilder({ page })
       .include("[data-form-step='give']")
       .analyze();
@@ -253,21 +275,25 @@ for (const width of [390, 768, 1280]) {
         document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.screenshot({
-      path: `test-results/giveback-step5-${width}.png`,
-      fullPage: true,
-    });
+    await page
+      .locator("[data-form-step='give']")
+      .screenshot({ path: `test-results/giveback-step5-${width}.png` });
   });
 }
 
-test("publishing records the pledge in whole cents for this offer and activates it", async ({
+test("publishing saves 5% of a typical sale as whole cents per reward, with its basis", async ({
   page,
 }) => {
   const backend = await install(page);
   await toGiveBackStep(page);
-  await page.getByLabel("Amount per reward used").fill("1.25");
+  await page
+    .getByRole("checkbox", {
+      name: "Pledge a shelter donation with this reward",
+    })
+    .check();
+  await page.getByRole("textbox", { name: "Typical sale" }).fill("42.50");
+  await page.getByLabel("Shelter or rescue").selectOption(rocf.id);
   await page.getByLabel("Monthly cap").fill("100");
-  await page.getByLabel("Who receives the gift").selectOption(rocf.id);
   await page.getByLabel("Starts").fill("2026-12-01");
   await page.getByLabel("Ends").fill("2026-12-31");
   await next(page).click();
@@ -278,7 +304,9 @@ test("publishing records the pledge in whole cents for this offer and activates 
   await expect(
     page.getByRole("heading", { name: "Offer published" }),
   ).toBeVisible();
-  await expect(page.getByText("Your give-back is active.")).toBeVisible();
+  await expect(
+    page.getByText("Pledged. Collection starts when the rescue confirms."),
+  ).toBeVisible();
   expect(
     backend.calls.find(
       ({ name }) => name === "create_partner_giveback_commitment",
@@ -287,10 +315,13 @@ test("publishing records the pledge in whole cents for this offer and activates 
     p_organization_id: org.id,
     p_terms: {
       donation_recipient_id: rocf.id,
-      amount_minor: 125,
+      // 5% of $42.50 = $2.125, rounded half up to the cent.
+      amount_minor: 213,
       monthly_cap_minor: 10000,
       starts_on: "2026-12-01",
       ends_on: "2026-12-31",
+      pledge_percent_bps: 500,
+      typical_sale_minor: 4250,
       offer_id: offerId,
     },
   });
@@ -305,19 +336,21 @@ test("publishing records the pledge in whole cents for this offer and activates 
   });
 });
 
-test("an incomplete give-back blocks review; an empty one is skipped", async ({
+test("an incomplete pledge blocks review; turning it off skips it", async ({
   page,
 }) => {
   const backend = await install(page);
   await toGiveBackStep(page);
-  await page.getByLabel("Amount per reward used").fill("1");
+  const toggle = page.getByRole("checkbox", {
+    name: "Pledge a shelter donation with this reward",
+  });
+  await toggle.check();
+  await page.getByRole("textbox", { name: "Typical sale" }).fill("60");
   await next(page).click();
   await expect(
-    page
-      .getByText("Enter a monthly cap at least the amount per reward")
-      .first(),
+    page.getByText("Choose the shelter or rescue.").first(),
   ).toBeVisible();
-  await page.getByLabel("Amount per reward used").fill("");
+  await toggle.uncheck();
   await next(page).click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Review and publish" }),
@@ -337,5 +370,5 @@ test("with no agreed recipient the step says donations are coming soon", async (
   await expect(
     page.locator("[data-form-step='give']").getByText(/Donations coming soon/),
   ).toBeVisible();
-  await expect(page.getByLabel("Who receives the gift")).toHaveCount(0);
+  await expect(page.getByLabel("Shelter or rescue")).toHaveCount(0);
 });

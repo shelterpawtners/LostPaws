@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Badge } from "../../design/ui";
+import { GivesBackBadge } from "../giving/OfferGiveBack";
 import { publicStructuredOfferPath } from "../../lib/marketplace-offers";
 import {
   EDITION_TIME_ZONE,
@@ -52,7 +53,14 @@ export function limitLine(offer: BookOffer) {
   return undefined;
 }
 
-export function OfferCoupon({ offer }: { offer: BookOffer }) {
+export function OfferCoupon({
+  offer,
+  givesBack = false,
+}: {
+  offer: BookOffer;
+  /** The offer has an active shelter donation pledge (issue 583). */
+  givesBack?: boolean;
+}) {
   const kind = guardianKind(offer);
   const reward = guardianReward(offer);
   const limit = limitLine(offer);
@@ -70,6 +78,7 @@ export function OfferCoupon({ offer }: { offer: BookOffer }) {
       <p className="scbMuted">Everyone else: {everyoneElse(offer)}</p>
       <p className="scbChips">
         <Badge tone="brand">ShelterCARD-only</Badge>
+        {givesBack && <GivesBackBadge />}
         <Badge>{endLine(offer)}</Badge>
         {limit && <Badge>{limit}</Badge>}
       </p>

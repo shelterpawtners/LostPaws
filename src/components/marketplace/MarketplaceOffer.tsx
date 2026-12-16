@@ -25,7 +25,7 @@ import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
-import { OfferGiveBack } from "../giving/OfferGiveBack";
+import { GivesBackBadge, OfferGiveBack } from "../giving/OfferGiveBack";
 import { Button, PoweredBy } from "../../design/ui";
 import { usePublishedPartnerIds } from "../../lib/partner-directory";
 
@@ -130,15 +130,19 @@ function StructuredBenefits({ offer }: { offer: PublicStructuredOffer }) {
 export function MarketplaceOfferCard({
   offer,
   linkProvider = true,
+  givesBack = false,
 }: {
   offer: PublicStructuredOffer;
   linkProvider?: boolean;
+  /** The offer has an active shelter donation pledge (issue 583). */
+  givesBack?: boolean;
 }) {
   return (
     <article className="offerCard marketListing marketOfferCard-partner_published">
       <div className="marketListingBody">
         <div className="marketChips">
           <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
+          {givesBack && <GivesBackBadge />}
         </div>
         <h3>
           <Link to={publicStructuredOfferPath(offer.offer_id)}>

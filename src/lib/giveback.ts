@@ -191,3 +191,266 @@ export type GiveBackTotals = {
   paid_to_giving_partner_minor: number;
   confirmed_minor: number;
 };
+
+// ---------------------------------------------------------------------------
+// Shelter donation (issue 583, Phase 1): the business enters a typical sale
+// once and picks a percentage tile. The pledge is saved as the GB-1
+// fixed_per_redemption amount (whole cents), so nothing is entered at the
+// counter. Percentages are integer basis points (500 = 5%).
+
+/** The three fixed tiles; 5% is the suggested one. */
+export const pledgeTiles = [200, 500, 1000] as const;
+export const suggestedPledgeBps = 500;
+
+/** Matches the database checks in the GB-2 migration. */
+export const pledgeLimits = {
+  minTypicalMinor: 100,
+  maxTypicalMinor: 1_000_000,
+  /** Owner decision 2026-12-16: a pledge is 2% to 100% (a full match) of the typical sale. */
+  minBps: 200,
+  maxBps: 10_000,
+  /** Pledges are reminded this many days before they end. */
+  reminderDays: 30,
+} as const;
+
+/** Percent of a typical sale, in whole cents, rounded half up. Integer maths only. */
+export function pledgeAmountMinor(typicalSaleMinor: number, bps: number) {
+  if (!Number.isSafeInteger(typicalSaleMinor) || !Number.isSafeInteger(bps))
+    throw new Error("Whole numbers only");
+  return Math.floor((typicalSaleMinor * bps + 5_000) / 10_000);
+}
+
+/** "5", "7.5" or "7.25%" to basis points; null when not a percentage. */
+export function parsePercentBps(text: string) {
+  return toHundredths(text.trim().replace(/%$/, "").trim());
+}
+
+/** 500 to "5%", 750 to "7.5%", 725 to "7.25%". */
+export function formatPercentBps(bps: number) {
+  const whole = Math.floor(bps / 100);
+  const rest = bps % 100;
+  if (!rest) return `${whole}%`;
+  return `${whole}.${String(rest).padStart(2, "0").replace(/0$/, "")}%`;
+}
+
+/** "$3.00": always two decimals, for tile and per-reward maths. */
+export function formatUsdCents(minor: number) {
+  if (!Number.isSafeInteger(minor) || minor < 0)
+    throw new Error("Invalid cents");
+  const dollars = Math.floor(minor / 100).toLocaleString("en-US");
+  return `$${dollars}.${String(minor % 100).padStart(2, "0")}`;
+}
+
+/** YYYY-MM-DD plus whole days, on the calendar (no time zone drift). */
+export function addDays(day: string, days: number) {
+  const { year, month, day: d } = parseDay(day);
+  return new Date(Date.UTC(year, month - 1, d + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** The same calendar date `count` months later, clamped to that month's last day. */
+export function addMonths(day: string, count: number) {
+  const { year, month, day: d } = parseDay(day);
+  const target = new Date(Date.UTC(year, month - 1 + count, 1));
+  const last = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  target.setUTCDate(Math.min(d, last));
+  return target.toISOString().slice(0, 10);
+}
+
+/** The latest end date allowed: one year after the start, minus a day. */
+export function latestPledgeEnd(startsOn: string) {
+  return addDays(addMonths(startsOn, 12), -1);
+}
+
+/** Whole calendar days from `from` to `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string) {
+  return dayNumber(to) - dayNumber(from);
+}
+
+/**
+ * The live impact line, built only from the business's own numbers. It makes
+ * no claim about what the rescue does with the money, and it says "pledged".
+ */
+export function pledgeImpactLine({
+  rewardsPerMonth,
+  amountMinor,
+  monthlyCapMinor,
+  recipientName,
+}: {
+  rewardsPerMonth: number;
+  amountMinor: number;
+  monthlyCapMinor: number | null;
+  recipientName: string;
+}) {
+  const uncapped = amountMinor * rewardsPerMonth;
+  const capped =
+    monthlyCapMinor !== null && uncapped > monthlyCapMinor
+      ? monthlyCapMinor
+      : uncapped;
+  const rewards =
+    rewardsPerMonth === 1 ? "1 reward" : `${rewardsPerMonth} rewards`;
+  const total = formatUsdMinor(capped);
+  return capped < uncapped
+    ? `At ${rewards} a month, about ${total} a month pledged to ${recipientName}. Your monthly cap stops it there.`
+    : `At ${rewards} a month, about ${total} a month pledged to ${recipientName}.`;
+}
+
+export type ShelterDonationInput = {
+  /** "on" when the business chose to add a shelter donation. */
+  on: string;
+  typicalSale: string;
+  /** "200", "500", "1000" or "custom". */
+  choice: string;
+  customPercent: string;
+  cap: string;
+  recipientId: string;
+  startsOn: string;
+  endsOn: string;
+};
+
+export type ShelterDonationTerms = GiveBackTerms & {
+  pledge_percent_bps: number;
+  typical_sale_minor: number;
+};
+
+/** Typical sale in cents, or null. Accepts "$1,250.50". */
+export function parseTypicalSale(text: string) {
+  return toHundredths(text.trim().replace(/^\$/, "").replace(/,/g, ""));
+}
+
+/** The percentage the input picks, or null. */
+export function chosenBps(
+  input: Pick<ShelterDonationInput, "choice" | "customPercent">,
+) {
+  if (input.choice === "custom") return parsePercentBps(input.customPercent);
+  const bps = Number(input.choice);
+  return (pledgeTiles as readonly number[]).includes(bps) ? bps : null;
+}
+
+/** Validate the Shelter donation step. Off means no pledge (the step is optional). */
+export function parseShelterDonation(
+  input: ShelterDonationInput,
+):
+  | { ok: true; terms: ShelterDonationTerms | null }
+  | { ok: false; problem: string } {
+  if (input.on !== "on") return { ok: true, terms: null };
+  const typical = parseTypicalSale(input.typicalSale);
+  if (
+    typical === null ||
+    typical < pledgeLimits.minTypicalMinor ||
+    typical > pledgeLimits.maxTypicalMinor
+  )
+    return { ok: false, problem: "Enter a typical sale from $1 to $10,000." };
+  const bps = chosenBps(input);
+  if (bps === null || bps < pledgeLimits.minBps || bps > pledgeLimits.maxBps)
+    return {
+      ok: false,
+      problem: "Enter a percentage from 2% to 100% of the typical sale.",
+    };
+  const amount = pledgeAmountMinor(typical, bps);
+  if (amount < 1)
+    return {
+      ok: false,
+      problem:
+        "That is less than a cent per reward. Choose a bigger percentage.",
+    };
+  if (amount > giveBackLimits.maxAmountMinor)
+    return {
+      ok: false,
+      problem:
+        "That is more than $1,000 per reward, the most one pledge can be. Choose a smaller percentage.",
+    };
+  if (!input.recipientId)
+    return { ok: false, problem: "Choose the shelter or rescue." };
+  const parsed = parseGiveBack({
+    amount: (amount / 100).toFixed(2),
+    cap: input.cap,
+    recipientId: input.recipientId,
+    startsOn: input.startsOn,
+    endsOn: input.endsOn,
+  });
+  if (!parsed.ok) return parsed;
+  if (!parsed.terms) return { ok: true, terms: null };
+  return {
+    ok: true,
+    terms: {
+      ...parsed.terms,
+      pledge_percent_bps: bps,
+      typical_sale_minor: typical,
+    },
+  };
+}
+
+/** The status line on every pledge. Never "donated" or "given". */
+export const pledgeStatusLine =
+  "Pledged. Collection starts when the rescue confirms.";
+
+/** Visible disclosure wherever giving offers are placed first. */
+export const givingFirstNotice =
+  "Offers that give back to shelters are shown first.";
+
+/** Stable: offers with an active pledge first, each group keeping its order. */
+export function givingFirst<T extends { offer_id: string }>(
+  offers: readonly T[],
+  givingIds: ReadonlySet<string>,
+) {
+  if (!givingIds.size) return [...offers];
+  return [
+    ...offers.filter((offer) => givingIds.has(offer.offer_id)),
+    ...offers.filter((offer) => !givingIds.has(offer.offer_id)),
+  ];
+}
+
+/** A Pawtner's own pledge, as partner_giveback_pledges returns it. */
+export type PartnerPledge = {
+  commitment_id: string;
+  offer_id: string | null;
+  offer_title: string | null;
+  amount_minor: number;
+  monthly_cap_minor: number;
+  pledge_percent_bps: number | null;
+  typical_sale_minor: number | null;
+  starts_on: string;
+  ends_on: string;
+  days_left: number;
+  recipient_name: string;
+};
+
+/** "Jun 15, 2027". */
+export function pledgeDay(day: string) {
+  const { year, month, day: d } = parseDay(day);
+  return `${months[month - 1]} ${d}, ${year}`;
+}
+
+/** "5% of a $60 sale: $3.00 for each reward used, up to $60 a month, until Jun 15, 2027." */
+export function pledgeSummary(pledge: PartnerPledge) {
+  const each = formatUsdCents(Number(pledge.amount_minor));
+  const basis =
+    pledge.pledge_percent_bps && pledge.typical_sale_minor
+      ? `${formatPercentBps(Number(pledge.pledge_percent_bps))} of a ${formatUsdMinor(Number(pledge.typical_sale_minor))} sale: `
+      : "";
+  return `${basis}${each} for each reward used, up to ${formatUsdMinor(Number(pledge.monthly_cap_minor))} a month, until ${pledgeDay(pledge.ends_on)}.`;
+}
+
+/** Pledges that end within the reminder window, soonest first. */
+export function pledgesEndingSoon(
+  pledges: readonly PartnerPledge[],
+  withinDays: number = pledgeLimits.reminderDays,
+) {
+  return pledges
+    .filter((p) => p.days_left >= 0 && p.days_left <= withinDays)
+    .sort((a, b) => a.days_left - b.days_left);
+}
+
+/**
+ * Owner wording (2026-12-16, issue 583). The two sentences always travel
+ * together. Never "every offer includes a gift" or "every purchase supports
+ * a shelter". Flag-gated like everything else here.
+ */
+export const giveBackInvitation =
+  "We value donations to local shelters, and we invite every Pawtner to add one to each offer they create. Offers marked Gives back pledge a gift to a local rescue.";
+export const giveBackInvitationShort =
+  "Every offer invites a shelter gift. Look for Gives back.";

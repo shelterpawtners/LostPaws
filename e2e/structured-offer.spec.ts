@@ -587,7 +587,7 @@ async function fillTerms(page: Page, side: "pets" | "people" = "pets") {
 /** Confirm step 4, skip step 5 and arrive at Review with its preview. */
 async function reviewOffer(page: Page) {
   await page.getByRole("button", { name: "Confirm and continue" }).click();
-  await expectStep(page, "Give back (optional)", 5);
+  await expectStep(page, "Shelter donation (optional)", 5);
   await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
   await continueButton(page).click();
   await expectStep(page, "Review and publish", 6);
@@ -700,7 +700,7 @@ test("previews and schedules a group offer using separate eligibility tiers", as
     per_pet_limit: null,
     availability_limit: null,
   });
-  // A draft is saved on each Continue; the untouched Give back step adds none.
+  // A draft is saved on each Continue; the untouched Shelter donation step adds none.
   expect(fixture.requests).toEqual([
     "create_structured_offer",
     "save_structured_offer_draft",
@@ -952,7 +952,7 @@ for (const width of [390, 768, 1280]) {
     await page.getByLabel("Total claims available (optional)").fill("20");
     await page.getByRole("button", { name: "Confirm and continue" }).focus();
     await page.keyboard.press("Enter");
-    await expectStep(page, "Give back (optional)", 5);
+    await expectStep(page, "Shelter donation (optional)", 5);
     await continueButton(page).focus();
     await page.keyboard.press("Enter");
     const form = page.getByRole("region", { name: "Structured offer builder" });

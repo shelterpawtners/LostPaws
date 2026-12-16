@@ -43,6 +43,7 @@ export default defineConfig({
     "sheltercard-book.spec.ts",
     "giveback-builder.spec.ts",
     "giveback-guardian.spec.ts",
+    "giveback-placement.spec.ts",
     "shelter-adoptions.spec.ts",
     "admin-login-redirect.spec.ts",
     "dashboard-adopted-out-offer-activity.spec.ts",
