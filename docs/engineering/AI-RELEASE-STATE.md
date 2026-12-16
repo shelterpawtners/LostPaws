@@ -9,10 +9,10 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.8 Reward builder and Pawtner onboarding release is frozen at a575e96. R5.7 remains the last accepted production release; R5.2 founder acceptance is open.
-CURRENT_CHECKPOINT: The founder approved the bounded release repair and go-live after required checks pass on 2026-12-15. The candidate includes the production baseline and the frozen R5.8 application. No production database or configuration changes are in this package.
-NEXT_CHECKPOINT: Verify required checks on the repaired candidate, then merge and verify the production deploy. Run focused changed-route smoke and request founder phone acceptance. Supabase Auth settings for CL-08, R5.2 acceptance, customer-data prerequisites, and giving and verified-savings gates stay open.
-OWNER_DECISION_REQUIRED: NO
+CURRENT_PHASE: R5.9 MVP persona journeys release package is prepared and waits for the founder. R5.8 is live on main at c1b7004.
+CURRENT_CHECKPOINT: R5.9 was released on 2026-12-16 with founder approval: main 166aca8, migration 20261215200000 applied. Post-release smoke found the offer book failing while the Royal Oak program is not live.
+NEXT_CHECKPOINT: Founder decision on the offer book patch (#631) and on switching the Royal Oak program on; founder phone acceptance of R5.9.
+OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
 ACCEPTANCE_RUNTIME: LOCAL_HEAD
