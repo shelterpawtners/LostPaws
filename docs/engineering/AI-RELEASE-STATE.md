@@ -9,10 +9,10 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.9 MVP persona journeys release package is prepared and waits for the founder. R5.8 is live on main at c1b7004.
-CURRENT_CHECKPOINT: R5.9 was released on 2026-12-16 with founder approval: main 166aca8, migration 20261215200000 applied. The offer book autopatch followed (#634, main fc3ef2b).
-NEXT_CHECKPOINT: Founder phone acceptance of R5.9 and the decision on switching the Royal Oak program on.
-OWNER_DECISION_REQUIRED: YES
+CURRENT_PHASE: R5.10 adopted-out list and sign-up code is on main (86ca712). R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.10 was released on 2026-12-16 with founder approval: main 86ca712, migration 20261216120000 applied after a founder manual backup. Signed-out smoke passed.
+NEXT_CHECKPOINT: Founder phone review of R5.9 and R5.10, including the sign-up code journey; decision on switching the Royal Oak program on.
+OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
 ACCEPTANCE_RUNTIME: LOCAL_HEAD
