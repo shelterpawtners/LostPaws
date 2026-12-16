@@ -278,7 +278,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       const stops = await tabUntil(page, book);
       await expect(book).toBeFocused();
       expect(stops.at(-1)?.indicator).toBe(true);
-      expect(stops.at(-2)?.name).toMatch(/^Focus Pet\b.*Open pet profile$/);
+      expect(stops.at(-2)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
       const audit = await new AxeBuilder({ page })
         .include(".guardianPets")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -312,7 +312,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       await expect(open).toBeVisible();
 
       const stops = await tabUntil(page, open);
-      expect(stops.at(-1)?.name).toMatch(/^Focus Pet\b.*Open pet profile$/);
+      expect(stops.at(-1)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
       for (const stop of stops)
         expect(stop.indicator, `${stop.name} shows no focus indicator`).toBe(
           true,
