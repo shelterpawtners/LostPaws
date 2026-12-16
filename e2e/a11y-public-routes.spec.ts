@@ -184,3 +184,21 @@ for (const width of widths) {
     });
   });
 }
+
+for (const width of [360, 390]) {
+  test.describe(`public route overflow at ${width}px`, () => {
+    test.describe.configure({ mode: "parallel" });
+    test.use({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+
+    for (const route of publicRoutes) {
+      test(`${route} fits the viewport`, async ({ page }) => {
+        await openPublicRoute(page, route);
+        const { pageWidth, viewportWidth } = await page.evaluate(() => ({
+          pageWidth: document.documentElement.scrollWidth,
+          viewportWidth: document.documentElement.clientWidth,
+        }));
+        expect(pageWidth).toBeLessThanOrEqual(viewportWidth);
+      });
+    }
+  });
+}
