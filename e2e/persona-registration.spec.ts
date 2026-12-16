@@ -91,7 +91,7 @@ test.describe("Persona registration and onboarding", () => {
     await page.getByRole("link", { name: "Go to your dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
     await expect(
-      page.getByRole("link", { name: "Open QA Guardian Pet" }),
+      page.getByRole("link", { name: /^QA Guardian Pet\b.*Open pet profile$/ }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Set up your pet" }),
@@ -99,7 +99,9 @@ test.describe("Persona registration and onboarding", () => {
     await expect(
       page.getByRole("link", { name: "Add another pet" }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Open QA Guardian Pet" }).click();
+    await page
+      .getByRole("link", { name: /^QA Guardian Pet\b.*Open pet profile$/ })
+      .click();
     await expect(page).toHaveURL(/\/pets\/[0-9a-f-]+$/);
     await expect(page).not.toHaveURL(/\/onboarding\/guardian$/);
     await expect(

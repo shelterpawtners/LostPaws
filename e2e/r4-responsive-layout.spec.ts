@@ -236,7 +236,10 @@ for (const width of [390, 1280]) {
     }
 
     for (const [path, ready] of [
-      ["/dashboard", page.getByRole("link", { name: "Open Juniper" })],
+      [
+        "/dashboard",
+        page.getByRole("link", { name: /^Juniper\b.*Open pet profile$/ }),
+      ],
       ["/business/catalog", page.getByRole("button", { name: "Add item" })],
       [
         "/redeem",
@@ -472,7 +475,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
 
     await page.goto("/dashboard");
     await expect(
-      page.getByRole("link", { name: "Open Juniper" }),
+      page.getByRole("link", { name: /^Juniper\b.*Open pet profile$/ }),
     ).toBeVisible();
     await check("dashboard");
 

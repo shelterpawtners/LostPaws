@@ -54,15 +54,23 @@ test.describe.serial("Hosted shared-dev smoke", () => {
     await page.getByRole("link", { name: "Go to your dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
     await expect(
-      page.getByRole("link", { name: `Open ${petName}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
 
     await page.reload();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(
-      page.getByRole("link", { name: `Open ${petName}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
-    await page.getByRole("link", { name: `Open ${petName}` }).click();
+    await page
+      .getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      })
+      .click();
     await expect(page).toHaveURL(/\/pets\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: petName })).toBeVisible();
   });
@@ -79,7 +87,9 @@ test.describe.serial("Hosted shared-dev smoke", () => {
       settingOrDefault("PLAYWRIGHT_GUARDIAN_PASSWORD", "Demo-only-Guardian-A!"),
     );
     await expect(
-      page.getByRole("link", { name: `Open ${petName}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await page.locator(".guardianAccountMenu summary").click();
     await page.getByRole("button", { name: "Sign out" }).click();
@@ -96,7 +106,9 @@ test.describe.serial("Hosted shared-dev smoke", () => {
       settingOrDefault("PLAYWRIGHT_GUARDIAN_PASSWORD", "Demo-only-Guardian-A!"),
     );
     await expect(
-      page.getByRole("link", { name: `Open ${petName}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
   });
 

@@ -94,7 +94,7 @@ test.describe.serial("Admin QA mode hosted regression", () => {
       "ADMIN QA MODE — Acting as Guardian A (Guardian)",
     );
     await expect(
-      page.getByRole("link", { name: "Open Demo Pet A" }),
+      page.getByRole("link", { name: /^Demo Pet A\b.*Open pet profile$/ }),
     ).toBeVisible();
 
     await page.goto("/marketplace");

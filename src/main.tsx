@@ -2539,11 +2539,7 @@ function Dashboard() {
                     );
                     return (
                       <div className="petCard" key={pet.id}>
-                        <Link
-                          className="petTile"
-                          to={`/pets/${pet.id}`}
-                          aria-label={`Open ${pet.name}`}
-                        >
+                        <Link className="petTile" to={`/pets/${pet.id}`}>
                           <span className="petTileVisual" aria-hidden="true">
                             <PawPrint />
                           </span>
