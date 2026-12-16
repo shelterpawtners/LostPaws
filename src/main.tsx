@@ -1965,11 +1965,21 @@ function Login() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
     const f = new FormData(e.currentTarget),
-      { error } = await db.auth.signInWithPassword({
+      { data, error } = await db.auth.signInWithPassword({
         email: String(f.get("email")),
         password: String(f.get("password")),
       });
     if (error) return fail(error.message);
+    // Platform administrators land on Administration unless a page sent them (W-056).
+    if (next === "/dashboard" && data.user) {
+      const { data: roles } = await db
+        .from("user_roles")
+        .select("role_code")
+        .eq("user_id", data.user.id)
+        .is("revoked_at", null);
+      if (roles?.some((r) => r.role_code === "platform_admin"))
+        return navigate("/administration", { replace: true });
+    }
     navigate(next, { replace: true });
   }
   async function google() {

@@ -720,6 +720,11 @@
 .marketBenefitTiers .marketBenefitTierCertified dt {
   color: var(--market-ink);
 }
+.marketBenefitTiers .marketBenefitQualify {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
 .marketFacts {
   color: var(--market-ink);
   font-weight: 700;
