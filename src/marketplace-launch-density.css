@@ -847,3 +847,7 @@
   background: var(--color-ink);
   color: var(--color-ink-inverse);
 }
+/* Swap colours at once: a fade passes through unreadable mixes. */
+.marketCertified {
+  transition: none;
+}
