@@ -234,18 +234,37 @@ test("Show more pages through every listing and moves focus to the new ones", as
   expect(blocked).toEqual([]);
 });
 
-test("an empty list says so and invites a tip", async ({ page }) => {
-  await mockBackend(page, async (route, routePath) => {
-    if (!routePath.endsWith("/public_directory_listings")) return false;
-    await json(route, []);
-    return true;
+for (const width of [390, 768, 1280]) {
+  test(`an empty shelter directory offers claim-first sign-up at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await install(page, []);
+    await page.goto("/shelters");
+    await expect(
+      page.getByText("No shelters or rescues are listed yet."),
+    ).toBeVisible();
+    const tip = page.getByRole("link", { name: "Tell us" });
+    await expect(tip).toHaveAttribute("href", "/support");
+    const claim = page.getByRole("link", { name: "Claim your page" });
+    await expect(claim).toHaveAttribute("href", "/register?type=shelter");
+    await expect(page.locator("main .sp-btn--primary")).toHaveCount(1);
+    await expect(claim).toHaveClass(/sp-btn--primary/);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`shelters-empty-${width}.png`),
+      fullPage: true,
+    });
+
+    await tip.focus();
+    await page.keyboard.press("Tab");
+    await expect(claim).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/register\?type=shelter$/);
+    expect(blocked).toEqual([]);
   });
-  await page.goto("/shelters");
-  await expect(
-    page.getByText("No shelters or rescues are listed yet."),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tell us" })).toHaveAttribute(
-    "href",
-    "/support",
-  );
-});
+}
