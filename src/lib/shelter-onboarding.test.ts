@@ -4,7 +4,7 @@ import {
   nameKey,
   sameNameQuery,
   registrationProblem,
-  registrationRow,
+  registrationArgs,
   sameNameListings,
   type ShelterRegistration,
 } from "./shelter-onboarding";
@@ -57,17 +57,14 @@ describe("shelter sign-up helpers (issue 596)", () => {
     expect(sameNameListings("  ", found)).toEqual([]);
   });
 
-  it("builds a submitted organization of the chosen type", () => {
-    expect(registrationRow(form, "user-1")).toEqual({
-      created_by: "user-1",
-      organization_type: "rescue",
-      organization_type_code: "rescue",
-      public_name: "Birch Lane Cat Rescue",
-      public_email: "team@birchlane.example",
-      public_phone: null,
-      website_url: "https://birchlane.example",
-      instagram_handle: null,
-      status: "submitted",
+  it("builds the registration call for the chosen type", () => {
+    expect(registrationArgs(form)).toEqual({
+      p_name: "Birch Lane Cat Rescue",
+      p_kind: "rescue",
+      p_email: "team@birchlane.example",
+      p_phone: null,
+      p_website: "https://birchlane.example",
+      p_instagram: null,
     });
   });
 
