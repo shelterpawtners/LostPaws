@@ -95,6 +95,7 @@ import {
   partnerTypeStorageKey,
   type PartnerTypeId,
 } from "./lib/partner-types";
+import { ShelterOfferPreview } from "./components/ShelterOfferPreview";
 import { BrandTagline } from "./components/BrandTagline";
 import { GuardianOnboarding } from "./components/GuardianOnboarding";
 import { titleForPath } from "./lib/document-title";
@@ -2547,7 +2548,13 @@ function Dashboard() {
                   userId={session.user.id}
                 />
               )}
-              <div className="nextCards">
+              <div
+                className={
+                  kind === "shelter"
+                    ? "nextCards shelterDashboard"
+                    : "nextCards"
+                }
+              >
                 {roles.includes("platform_admin") && (
                   <Link
                     className={
@@ -2597,7 +2604,7 @@ function Dashboard() {
                       <ArrowRight />
                     </Link>
                     <Link className="next" to={`/onboarding/${kind}`}>
-                      <PawPrint />
+                      <HeartHandshake aria-hidden="true" />
                       <div>
                         <b>Add another shelter or rescue</b>
                         <p>Set up a separate organization you also run.</p>
@@ -2607,7 +2614,7 @@ function Dashboard() {
                   </>
                 ) : hasOrg === false ? (
                   <Link className="next primary" to={`/onboarding/${kind}`}>
-                    <PawPrint />
+                    <HeartHandshake aria-hidden="true" />
                     <div>
                       <b>Complete your organization</b>
                       <p>
@@ -2619,7 +2626,7 @@ function Dashboard() {
                 ) : null}
                 {kind === "guardian" && pets.length > 0 && (
                   <Link className="next" to="/pets/new">
-                    <PawPrint />
+                    <HeartHandshake aria-hidden="true" />
                     <div>
                       <b>Add another pet</b>
                       <p>
@@ -2651,6 +2658,7 @@ function Dashboard() {
                   <ArrowRight />
                 </Link>
               </div>
+              {kind === "shelter" && <ShelterOfferPreview />}
             </>
           )}
           <p role="status" aria-live="polite" aria-atomic="true">
