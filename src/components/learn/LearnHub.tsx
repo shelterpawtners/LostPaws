@@ -26,8 +26,8 @@ export function LearnHub() {
             </span>
             <h1>Understand how this works before you commit to anything.</h1>
             <p className="learnLead">
-              Plain explanations of the PawsPort, the two marketplaces, events,
-              and how business-funded shelter support is meant to work —
+              Plain explanations of the pet profile, the two marketplaces,
+              events, and how business-funded shelter support is meant to work —
               including what is still being built.
             </p>
             <Button to="/faq">

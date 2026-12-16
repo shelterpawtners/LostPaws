@@ -1,7 +1,7 @@
 import { toPetRecord } from "./pawsport-record";
 
 /**
- * The example PawsPort shown on the home page (issue 558, P5). Built through
+ * The example pet profile shown on the home page (issue 558, P5). Built through
  * the same mapper as a real record, so the banner book renders exactly like
  * the product. Every name, code and date is an example; offers carry no
  * invented amounts (OD-003).
@@ -78,7 +78,7 @@ export const SAMPLE_PAWSPORT = toPetRecord("example", {
 });
 
 /**
- * A standard Pet PawsPort, for the home page comparison beside the
+ * A standard pet profile, for the home page comparison beside the
  * certified one (issue 558, R5.6). Any pet can have one; it carries no Stamp.
  */
 export const SAMPLE_STANDARD = toPetRecord("example-standard", {

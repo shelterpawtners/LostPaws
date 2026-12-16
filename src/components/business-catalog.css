@@ -25,7 +25,7 @@
   overflow-wrap: anywhere;
 }
 
-.businessCatalog .btn {
+.businessCatalog :is(.btn, .sp-btn) {
   justify-self: start;
   min-height: 44px;
 }
@@ -56,8 +56,9 @@
   padding: 0;
 }
 
-.catalogStatus {
-  text-transform: capitalize;
+.catalogEmpty {
+  display: grid;
+  gap: 0.5rem;
 }
 
 .catalogRecords li {

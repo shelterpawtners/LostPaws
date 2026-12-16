@@ -268,7 +268,7 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole("heading", { name: pet.name, exact: true }),
     ).toBeVisible();
-    d8["PawsPort"] = await axeViolations(page);
+    d8["Pet profile"] = await axeViolations(page);
     await page.goto(offerPath);
     await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
     await page.getByRole("button", { name: "Get my code" }).click();
@@ -535,7 +535,7 @@ const signupJourneys = [
     slug: "guardians",
     action: "Create my free Guardian account",
     type: "guardian",
-    heading: "Tell us about your pet",
+    heading: "Join free as a shelter pet Guardian",
   },
   {
     role: "Shelters and rescues",
@@ -608,28 +608,33 @@ for (const journey of signupJourneys) {
 const resourceLandings = [
   {
     slug: "veterinary-practices",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=care",
+    photo: true,
   },
   {
     slug: "retailers-and-sponsors",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=sponsor",
+    photo: true,
   },
   {
     slug: "technology-providers",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=integration",
+    photo: false,
   },
   {
     slug: "animal-welfare-networks",
-    cta: "Contact ShelterPawtners support",
-    to: "/support",
+    cta: "Start a conversation",
+    to: "/support?topic=network",
+    photo: true,
   },
   {
     slug: "volunteers-and-community",
-    cta: "Explore adoption resources",
-    to: "/learn",
+    cta: "Find local events",
+    to: "/events",
+    photo: true,
   },
 ];
 
@@ -644,7 +649,10 @@ for (const landing of resourceLandings) {
     await page.goto(`/participate/${landing.slug}`);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(main.locator("img.plPhoto")).toBeVisible();
+    // Technology providers get the line-art plate alone, not a pet photo.
+    await expect(main.locator("img.plPhoto")).toHaveCount(
+      landing.photo ? 1 : 0,
+    );
     await expect(main.locator(".plPlate")).toBeVisible();
     await expect(main.locator(".plBenefitList li")).toHaveCount(4);
     await expect(main.locator(".plSteps li")).toHaveCount(3);
@@ -687,6 +695,18 @@ test("guided profile saves edited hours and gates publication on required detail
   await expect(
     page.getByText("Required to publish", { exact: true }),
   ).toBeVisible();
+  // One Action Rule (W-015): nothing to unpublish while the profile is private.
+  await expect(
+    page.getByRole("button", { name: "Unpublish profile" }),
+  ).toHaveCount(0);
+  await expect(publish).toHaveAccessibleDescription(/Required to publish/);
+  const offers = page.getByRole("region", { name: "Your offers" });
+  const manage = offers.getByRole("link", {
+    name: /Create your first ShelterCARD offer|Manage offers/,
+  });
+  await expect(manage).toHaveAttribute("href", "/partner/offers");
+  await manage.focus();
+  await expect(manage).toBeFocused();
   await page
     .getByRole("button", { name: "Business hours", exact: true })
     .click();

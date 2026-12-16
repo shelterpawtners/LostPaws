@@ -108,10 +108,14 @@ export const humanEventCategories = [
   "Conference / Expo",
 ];
 
+export function eventCategoryLabel(category: string) {
+  return category === "Vendor Market" ? "Pawtner Market" : category;
+}
+
 export const eventParticipantRoleLabels: Record<EventParticipantRole, string> =
   {
     attending: "Attending",
-    vending: "Vending",
+    vending: "Selling",
     hosting: "Hosting",
     for_hire: "Available for hire",
   };

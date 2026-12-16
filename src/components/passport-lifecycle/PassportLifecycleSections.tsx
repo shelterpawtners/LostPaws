@@ -94,15 +94,17 @@ function LifecycleDetails({
           />
         </>
       )}
-      {loading && <FormStatus message="Loading PawsPort management details…" />}
+      {loading && (
+        <FormStatus message="Loading pet profile management details…" />
+      )}
       {failed && (
         <div className="panel lifecycleStack">
           <FormStatus
-            message="PawsPort management details are unavailable. Try loading them again."
+            message="Profile management details are unavailable. Try loading them again."
             isError
           />
           <Button variant="secondary" type="button" onClick={reload}>
-            Reload PawsPort details
+            Reload profile details
           </Button>
         </div>
       )}

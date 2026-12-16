@@ -1,0 +1,451 @@
+/* ShelterCARD book v1 (issue 610). Tokens only: no raw colours, sizes or
+   radii (DESIGN.md, scripts/check-design-tokens.mjs). */
+
+.scb {
+  display: grid;
+  gap: calc(var(--spacing) * 5);
+  max-width: 72rem;
+  color: var(--color-ink);
+}
+.scb p,
+.scb h1,
+.scb h2,
+.scb h3,
+.scb ul,
+.scb ol,
+.scb dl {
+  margin: 0;
+}
+.scbSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.scbMuted {
+  color: var(--color-ink-muted);
+}
+.scbSmall {
+  font-size: var(--text-sm);
+}
+.scbMono {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.scbHead {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+}
+.scbTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+}
+
+/* Contents: links in reading order, the shown page(s) marked. The legacy
+   global `nav` rules (src/styles.css) style and hide the site menu, so reset
+   them here. */
+.scb nav.scbContents {
+  display: block;
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+}
+.scbContents ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 2);
+  padding: 0;
+  list-style: none;
+}
+.scbContents a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 4);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.scbContents a:hover {
+  text-decoration: underline;
+}
+.scbContents a[aria-current="page"] {
+  background: var(--color-surface-inverse);
+  border-color: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+}
+.scbContents a:focus-visible,
+.scbFilter:focus-visible,
+.scbBook a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* The book: a navy board holding one page, or a two-page spread from 900px. */
+.scbBook {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 2.5);
+  background: var(--color-surface-inverse);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  perspective: 1600px;
+}
+.scbBook.is-spread {
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: calc(var(--spacing) * 5);
+}
+.scbPage {
+  min-width: 0;
+  padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4.5);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm) var(--radius-md) var(--radius-md)
+    var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  transform-origin: left center;
+}
+.scbBook.is-spread .scbPage:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  border-right: 1px solid var(--color-border);
+}
+.scbBook.is-spread .scbPage:last-child:not(:first-child) {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+/* The page-turn is an enhancement: reduced motion swaps instantly. */
+@media (prefers-reduced-motion: no-preference) {
+  .scbPage {
+    animation: scbTurn var(--duration-slow) var(--ease-out) both;
+  }
+}
+@keyframes scbTurn {
+  from {
+    opacity: 0;
+    transform: rotateY(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.scbPageTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+}
+.scbSubTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+/* Cover: the card. Navy cloth with a spine and a stitched mint patch. */
+.scbPage--cover {
+  display: grid;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-surface-inverse-raised);
+  color: var(--color-ink-inverse);
+}
+.scbCover {
+  position: relative;
+  display: grid;
+  min-height: 100%;
+  padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6)
+    calc(var(--spacing) * 8) calc(var(--spacing) * 10);
+}
+.scbCover::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--spacing) * 5);
+  background: var(--color-surface-inverse);
+  border-right: 1px solid var(--color-ink-inverse-muted);
+}
+.scbCoverBody {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: calc(var(--spacing) * 4);
+}
+.scbCoverEdition,
+.scbCoverNo,
+.scbCoverNote {
+  color: var(--color-ink-inverse-muted);
+}
+.scbCoverTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  color: var(--color-ink-inverse);
+}
+.scbPatch {
+  --w: 15rem;
+  display: grid;
+  place-items: center;
+  width: 11rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-fill);
+  color: var(--color-pill-text);
+  outline: 2px dashed var(--color-pill-text);
+  outline-offset: -8px;
+}
+.scbPatch .ppCertStamp {
+  color: var(--color-pill-text);
+}
+.scbCoverActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 3);
+  align-items: center;
+}
+
+/* Profile */
+.scbProfile,
+.scbOffers,
+.scbFront {
+  display: grid;
+  gap: calc(var(--spacing) * 4);
+}
+.scbPhoto {
+  width: 100%;
+  max-height: 18rem;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.scbFacts {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+}
+.scbFacts div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) 1fr;
+  gap: calc(var(--spacing) * 3);
+  padding-bottom: calc(var(--spacing) * 2);
+  border-bottom: 1px solid var(--color-border);
+}
+.scbFacts dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.scbFacts dd {
+  margin: 0;
+}
+.scbJourney {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  padding-left: calc(var(--spacing) * 5);
+}
+.scbPrivacy {
+  padding: calc(var(--spacing) * 3);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+/* Front page: a newspaper. */
+.scbMasthead {
+  display: grid;
+  gap: calc(var(--spacing) * 1.5);
+  padding-bottom: calc(var(--spacing) * 3);
+  border-bottom: 3px double var(--color-ink);
+  text-align: center;
+}
+.scbMastMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.scbMastTitle {
+  padding-top: calc(var(--spacing) * 2);
+  border-top: 1px solid var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: 1;
+}
+.scbMastTag {
+  font-weight: 700;
+}
+.scbSlotLabel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 2);
+  align-items: center;
+}
+.scbFeatured {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+}
+.scbLead {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+}
+.scbLeadImage {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.scbReadMore,
+.scbCouponOpen {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.scbSponsored {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3.5);
+  background: var(--color-surface-subtle);
+  border: 4px double var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+.scbSponsored .scbSlotLabel {
+  justify-content: space-between;
+}
+.scbBriefs {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  padding-top: calc(var(--spacing) * 3);
+  border-top: 1px solid var(--color-ink);
+}
+.scbBriefs ul {
+  padding: 0;
+  list-style: none;
+}
+.scbBriefs li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--color-border);
+}
+.scbBriefs li a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+}
+.scbGive {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3.5);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-md);
+}
+.scbGive .scbSubTitle {
+  color: var(--color-warning-strong);
+}
+.scbEmpty {
+  padding: calc(var(--spacing) * 4);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* Booklet */
+.scbFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1.5);
+}
+.scbFilter {
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 3.5);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.scbFilter[aria-pressed="true"] {
+  background: var(--color-surface-inverse);
+  border-color: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+}
+.scbCoupons {
+  display: grid;
+  gap: calc(var(--spacing) * 3.5);
+  padding: 0;
+  list-style: none;
+}
+.scbCoupon {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3.5);
+  border: 2px dashed var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+.scbCouponTop,
+.scbCouponLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+.scbCouponBiz {
+  font-weight: 700;
+}
+.scbCouponReward {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+}
+.scbChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1.5);
+}
+.scbCouponLinks {
+  padding-top: calc(var(--spacing) * 2);
+  border-top: 1px solid var(--color-border);
+}
+
+.scbTurns {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+}
+.scbTurns > :first-child {
+  justify-self: start;
+}
+.scbTurns > :last-child {
+  justify-self: end;
+}
+
+@media (min-width: 900px) {
+  .scbCoupons {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+}

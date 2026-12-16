@@ -56,7 +56,7 @@ describe("toPetRecord", () => {
     expect(r.offerTally).toEqual({ claimed: 1, redeemed: 0, open: 1 });
   });
 
-  it("builds the readable QR No. from the name and PawsPort number", () => {
+  it("builds the readable QR No. from the name and profile number", () => {
     expect(qrNumber("Biscuit", "SP0001847")).toBe("SHBI0001847");
     expect(qrNumber("Zoë", "SP0001001")).toBe("SHZO0001001");
     expect(qrNumber("8", "SP0001002")).toBe("SHXX0001002");

@@ -1,5 +1,5 @@
 /**
- * /pets/:petId/pawsport (issue 558, P3): the PawsPort book rendered from
+ * /pets/:petId/pawsport (issue 558, P3): the pet profile book rendered from
  * `pawsport_view`. The edition, every field and every stamp come from the
  * database; blank fields are hidden. Lazy-loaded (src/main.tsx).
  */
@@ -74,18 +74,18 @@ export function PawsPortPage() {
   const closeZoom = useCallback((side: "L" | "R" | null) => setZoom(side), []);
 
   if (load.state === "loading")
-    return <LoadingState>Opening the PawsPort…</LoadingState>;
+    return <LoadingState>Opening the pet profile…</LoadingState>;
   if (load.state !== "ready" || !book || !record)
     return (
       <section className="section shell narrow">
         <h1>
           {load.state === "missing"
-            ? "This PawsPort isn’t available"
-            : "The PawsPort didn’t load"}
+            ? "This pet profile isn’t available"
+            : "The pet profile didn’t load"}
         </h1>
         <p>
           {load.state === "missing"
-            ? "Only a pet’s current Guardians can open its PawsPort. Check that you’re signed in to the right account."
+            ? "Only a pet’s current Guardians can open its profile. Check that you’re signed in to the right account."
             : "Check your connection and try again."}
         </p>
         <p>
@@ -121,11 +121,11 @@ export function PawsPortPage() {
     <div className="pp ppScreen section shell">
       <div className="ppScreenHead">
         <Link to={`/pets/${record.petId}`}>Back to {name}’s profile</Link>
-        <h1>{name}’s PawsPort</h1>
+        <h1>{name}’s profile</h1>
         <p>
           {record.edition === "certified"
-            ? "Shelter Certified PawsPort. The shelter confirmed this adoption."
-            : "Pet PawsPort. Private to this pet’s Guardians."}
+            ? "ShelterCARD. The shelter confirmed this adoption."
+            : "Pet profile. Private to this pet’s Guardians."}
         </p>
       </div>
 
@@ -140,7 +140,7 @@ export function PawsPortPage() {
         onZoom={closeZoom}
       />
 
-      <div className="ppControls" role="group" aria-label="PawsPort pages">
+      <div className="ppControls" role="group" aria-label="Profile pages">
         <div className="ppSteps">
           <button
             type="button"

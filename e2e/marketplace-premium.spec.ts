@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { blocked, resetBlocked } from "./helpers/intercepted-harness";
 import {
@@ -43,6 +44,38 @@ test("structured offers omit the retired third-party source badge", async ({
   ).toHaveCount(0);
   expect(blocked).toEqual([]);
 });
+
+for (const width of [390, 1280]) {
+  test(`certified filter works from the URL and keyboard at ${width}px`, async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.config.metadata.interceptedBackend !== true,
+      "Uses the isolated Marketplace fixture.",
+    );
+    resetBlocked();
+    await installFixtures(page);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/marketplace?audience=certified");
+    const filter = page.getByRole("button", {
+      name: "Certified Shelter Pet rewards",
+    });
+    await expect(filter).toHaveAttribute("aria-pressed", "true");
+    await filter.press("Enter");
+    await expect(filter).toHaveAttribute("aria-pressed", "false");
+    await expect(page).not.toHaveURL(/audience=certified/);
+    await filter.press("Enter");
+    await expect(page).toHaveURL(/audience=certified/);
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    expect(blocked).toEqual([]);
+  });
+}
 
 test.describe("Premium Marketplace experience", () => {
   test.skip(

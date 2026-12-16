@@ -10,7 +10,7 @@ import { FutureOutline, type OutlineSection } from "./FutureOutline";
 
 const sections: OutlineSection[] = [
   {
-    heading: "Report a lost pet from the PawsPort",
+    heading: "Report a lost pet from the pet profile",
     icon: PawPrint,
     summary:
       "A Guardian starts a lost-pet report from the pet's Digital Pet Passport, so the photo, description and identifiers are already filled in.",
@@ -81,7 +81,7 @@ export function LostFoundPage() {
       lead="LostPaws lost and found alerts are planned to connect Guardians, finders and shelters quickly, using the pet's Passport while keeping people's locations private."
       status="Planned"
       sections={sections}
-      primary={{ label: "Create a free PawsPort", to: "/register" }}
+      primary={{ label: "Create a free pet profile", to: "/register" }}
       secondary={{ label: "Get support", to: "/support" }}
       related={[
         { label: "Digital Pet Passport", to: "/passport" },

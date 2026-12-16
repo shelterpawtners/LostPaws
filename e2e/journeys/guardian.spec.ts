@@ -6,7 +6,7 @@ import { publishOfferFixture } from "../helpers/structured-offer-fixture";
 const appOrigin = "http://127.0.0.1:5366";
 const backend = "http://127.0.0.1:56821";
 
-test("Guardian starts a PawsPort and gets a pet offer redemption code", async ({
+test("Guardian starts a pet profile and gets a pet offer redemption code", async ({
   page,
 }, info) => {
   const publicKey = process.env.STRUCTURED_OFFER_LOCAL_PUBLIC_KEY;
@@ -77,7 +77,7 @@ test("Guardian starts a PawsPort and gets a pet offer redemption code", async ({
     await expect(page).toHaveURL(/\/pets\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: petName })).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "PawsPort basics" }),
+      page.getByRole("heading", { name: "Profile basics" }),
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath("02-pawsport.png") });
   });

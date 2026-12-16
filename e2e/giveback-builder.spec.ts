@@ -1,0 +1,341 @@
+// GB-2 (#581): Reward builder step 5 "Give back" with the give-back flag on
+// (dev-only browser switch), against an intercepted backend. Flag off is
+// covered by structured-offer.spec.ts ("Coming soon").
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import type { StructuredDraft } from "../src/lib/structured-offer";
+import {
+  blocked,
+  blockEverythingElse,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
+
+const org = {
+  id: "16000000-0000-4000-8000-000000000581",
+  public_name: "Main Street Pet Supply",
+  organization_type: "pet_business",
+  status: "active",
+};
+const offerId = "17000000-0000-4000-8000-000000000581";
+const versionId = "18000000-0000-4000-8000-000000000581";
+const commitmentId = "19000000-0000-4000-8000-000000000581";
+const rocf = {
+  id: "1a000000-0000-4000-8000-000000000581",
+  public_name: "Royal Oak Civic Foundation",
+  designation: "for the Royal Oak Animal Shelter",
+};
+
+async function install(page: Page, { recipients = [rocf] } = {}) {
+  let draft: StructuredDraft = {};
+  let revision = 0;
+  let acknowledged = false;
+  const calls: { name: string; args: unknown }[] = [];
+  await page.addInitScript(() => localStorage.setItem("sp-qa-giving", "on"));
+  await mockBackend(page, async (route, url, method) => {
+    const resource = url.split("/").at(-1);
+    if (method === "GET") {
+      switch (resource) {
+        case "organization_memberships":
+          await json(route, [{ role: "owner", organizations: org }]);
+          return true;
+        case "organization_market_sides":
+          await json(route, [{ market_side: "pets", status: "active" }]);
+          return true;
+        case "catalog_item_groups":
+        case "catalog_items":
+        case "offers":
+        case "events":
+          await json(route, []);
+          return true;
+        default:
+          return false;
+      }
+    }
+    if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
+    const args = route.request().postDataJSON();
+    calls.push({ name: resource ?? "", args });
+    switch (resource) {
+      case "list_giveback_recipients":
+        await json(route, recipients);
+        return true;
+      case "create_structured_offer":
+        draft = args.p_draft;
+        revision = 1;
+        await json(route, [
+          {
+            offer_id: offerId,
+            offer_version_id: versionId,
+            version_number: 1,
+            draft_revision: revision,
+            changed: true,
+          },
+        ]);
+        return true;
+      case "save_structured_offer_draft":
+        draft = args.p_draft;
+        acknowledged = false;
+        await json(route, [
+          {
+            draft_revision: ++revision,
+            issues: ["merchant_terms_not_acknowledged"],
+          },
+        ]);
+        return true;
+      case "preview_structured_offer":
+        await json(route, [
+          {
+            ready: acknowledged,
+            issues: acknowledged ? [] : ["merchant_terms_not_acknowledged"],
+            offer: {
+              offer_id: offerId,
+              offer_version_id: versionId,
+              version_number: 1,
+              organization_id: org.id,
+              business_name: org.public_name,
+              market_side: "pets",
+              title: draft.title ?? "",
+              summary: draft.summary ?? null,
+              details: null,
+              terms: draft.terms ?? null,
+              per_guardian_limit: draft.per_guardian_limit ?? null,
+              per_pet_limit: draft.per_pet_limit ?? null,
+              availability_limit: draft.availability_limit ?? null,
+              redemption_instructions: draft.redemption_instructions ?? null,
+              disclosure: null,
+              destination_url: null,
+              image_path: null,
+              applicability: [draft.applicability ?? "online"],
+              starts_at: null,
+              ends_at: null,
+              published_at: null,
+              scope_kind: "all",
+              scope_group_name: null,
+              scope_item_names: [],
+              reward_form: draft.reward_form ?? null,
+              standard_benefit: {
+                kind: "percent_off",
+                amount_minor: null,
+                currency_code: null,
+                percent_bps: 1000,
+                buy_quantity: null,
+              },
+              certified_benefit: {
+                kind: "percent_off",
+                amount_minor: null,
+                currency_code: null,
+                percent_bps: 2000,
+                buy_quantity: null,
+              },
+            },
+          },
+        ]);
+        return true;
+      case "acknowledge_structured_offer_terms":
+        acknowledged = true;
+        await json(route, [
+          { draft_revision: revision, acknowledged_at: "2026-12-15T12:00:00Z" },
+        ]);
+        return true;
+      case "publish_structured_offer":
+        await json(route, [
+          {
+            offer_id: offerId,
+            offer_version_id: versionId,
+            version_number: 1,
+            version_status: "published",
+            published_at: "2026-12-15T12:00:00Z",
+          },
+        ]);
+        return true;
+      case "public_structured_offers":
+        await json(route, [{ offer_id: offerId, offer_version_id: versionId }]);
+        return true;
+      case "create_partner_giveback_commitment":
+        await json(route, commitmentId);
+        return true;
+      case "set_partner_contribution_commitment_state":
+        await json(route, "active");
+        return true;
+      default:
+        return false;
+    }
+  });
+  return { calls };
+}
+
+const next = (page: Page) =>
+  page.getByRole("button", { name: /^(Continue|Confirm and continue)$/ });
+
+async function toGiveBackStep(page: Page) {
+  await page.goto("/partner/offers");
+  await page.getByRole("button", { name: "Create structured offer" }).click();
+  await page.getByRole("radio", { name: "Pet care and products" }).check();
+  await page
+    .getByRole("group", { name: "What does it cover?" })
+    .getByRole("radio", { name: "Everything I sell" })
+    .check();
+  await next(page).click();
+  await page.getByRole("radio", { name: "% off" }).check();
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("20");
+  await page.getByLabel("Everyone else discount (%)").fill("10");
+  await page.getByLabel("Offer title").fill("20% off grooming");
+  await page.getByLabel("Summary", { exact: true }).fill("Save on grooming.");
+  await next(page).click();
+  await page
+    .getByRole("group", { name: "When does it end?" })
+    .getByRole("radio", { name: "No expiration" })
+    .check();
+  await next(page).click();
+  await page
+    .getByRole("textbox", { name: "Merchant terms" })
+    .fill("Once per visit.");
+  await page
+    .getByLabel("Redemption instructions", { exact: true })
+    .fill("Show the code.");
+  await next(page).click();
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: "Give back (optional)",
+      exact: true,
+    }),
+  ).toBeFocused();
+}
+
+test.beforeEach(async ({ page }) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await blockEverythingElse(page);
+});
+test.afterEach(() => {
+  expect(blocked).toEqual([]);
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`step 5 previews the exact disclosure and is accessible at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await install(page);
+    await toGiveBackStep(page);
+    const recipient = page.getByLabel("Who receives the gift");
+    await expect(recipient).toHaveValue("");
+    // Keyboard only from here.
+    await page.getByLabel("Amount per reward used").focus();
+    await page.keyboard.type("1");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("100");
+    await recipient.selectOption(rocf.id);
+    await page.getByLabel("Starts").fill("2026-12-01");
+    await page.getByLabel("Ends").fill("2026-12-31");
+    const preview = page.getByRole("region", {
+      name: "What Guardians will read",
+    });
+    await expect(preview.locator("strong")).toHaveText(
+      "Main Street Pet Supply gives $1 for each ShelterCARD reward used, up to $100 a month, from Dec 1 to Dec 31, 2026.",
+    );
+    await expect(preview).toContainText(
+      "The gift is paid monthly to Every.org, recommended for the Royal Oak Civic Foundation for the Royal Oak Animal Shelter, which has agreed to take part.",
+    );
+    await expect(preview).toContainText("At most $100 this month.");
+    await expect(preview).not.toContainText(/100%|tax-deductible|goes to/i);
+    const results = await new AxeBuilder({ page })
+      .include("[data-form-step='give']")
+      .analyze();
+    expect(results.violations).toEqual([]);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: `test-results/giveback-step5-${width}.png`,
+      fullPage: true,
+    });
+  });
+}
+
+test("publishing records the pledge in whole cents for this offer and activates it", async ({
+  page,
+}) => {
+  const backend = await install(page);
+  await toGiveBackStep(page);
+  await page.getByLabel("Amount per reward used").fill("1.25");
+  await page.getByLabel("Monthly cap").fill("100");
+  await page.getByLabel("Who receives the gift").selectOption(rocf.id);
+  await page.getByLabel("Starts").fill("2026-12-01");
+  await page.getByLabel("Ends").fill("2026-12-31");
+  await next(page).click();
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offer published" }),
+  ).toBeVisible();
+  await expect(page.getByText("Your give-back is active.")).toBeVisible();
+  expect(
+    backend.calls.find(
+      ({ name }) => name === "create_partner_giveback_commitment",
+    )?.args,
+  ).toEqual({
+    p_organization_id: org.id,
+    p_terms: {
+      donation_recipient_id: rocf.id,
+      amount_minor: 125,
+      monthly_cap_minor: 10000,
+      starts_on: "2026-12-01",
+      ends_on: "2026-12-31",
+      offer_id: offerId,
+    },
+  });
+  expect(
+    backend.calls.find(
+      ({ name }) => name === "set_partner_contribution_commitment_state",
+    )?.args,
+  ).toEqual({
+    p_commitment_id: commitmentId,
+    p_state: "active",
+    p_reason: "Published with the reward",
+  });
+});
+
+test("an incomplete give-back blocks review; an empty one is skipped", async ({
+  page,
+}) => {
+  const backend = await install(page);
+  await toGiveBackStep(page);
+  await page.getByLabel("Amount per reward used").fill("1");
+  await next(page).click();
+  await expect(
+    page
+      .getByText("Enter a monthly cap at least the amount per reward")
+      .first(),
+  ).toBeVisible();
+  await page.getByLabel("Amount per reward used").fill("");
+  await next(page).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Review and publish" }),
+  ).toBeFocused();
+  expect(
+    backend.calls.some(
+      ({ name }) => name === "create_partner_giveback_commitment",
+    ),
+  ).toBe(false);
+});
+
+test("with no agreed recipient the step says donations are coming soon", async ({
+  page,
+}) => {
+  await install(page, { recipients: [] });
+  await toGiveBackStep(page);
+  await expect(
+    page.locator("[data-form-step='give']").getByText(/Donations coming soon/),
+  ).toBeVisible();
+  await expect(page.getByLabel("Who receives the gift")).toHaveCount(0);
+});

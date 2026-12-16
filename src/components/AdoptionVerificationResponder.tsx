@@ -175,7 +175,7 @@ export function AdoptionVerificationResponder() {
           </h1>
           <p>
             Thank you. The Guardian can now see the updated verification state
-            in their private PawsPort.
+            in their private pet profile.
           </p>
         </Card>
         <section className="avrFree" aria-labelledby="avr-free-title">

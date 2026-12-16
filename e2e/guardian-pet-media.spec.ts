@@ -16,11 +16,11 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-test("Guardian manages a five-photo PawsPort gallery", async ({ page }) => {
+test("Guardian manages a five-photo Profile gallery", async ({ page }) => {
   await signIn(page);
   await page.goto(`/pets/${petId}`);
   await expect(
-    page.getByRole("heading", { name: "PawsPort gallery" }),
+    page.getByRole("heading", { name: "Profile gallery" }),
   ).toBeVisible();
   await expect(page.locator(".petMediaPanel")).toBeVisible();
   await expect(page.locator(".passportBasicsPanel")).toBeVisible();
@@ -106,6 +106,7 @@ test("accumulates photos added one at a time on a phone viewport", async ({
   await page.getByLabel("Pet name").fill("Sequential Pup");
   await page.getByLabel("Species").selectOption("dog");
   await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("link", { name: "Go to your dashboard" }).click();
   await page.waitForURL(/\/dashboard$/, { timeout: 30_000 });
 
   await page.getByRole("link", { name: "Open Sequential Pup" }).click();
@@ -114,7 +115,7 @@ test("accumulates photos added one at a time on a phone viewport", async ({
   // which is what gates the upload input existing at all) before touching
   // the file input, rather than racing the page's own async ownership check.
   await expect(
-    page.getByRole("heading", { name: "PawsPort gallery" }),
+    page.getByRole("heading", { name: "Profile gallery" }),
   ).toBeVisible({ timeout: 30_000 });
 
   const fileInput = page.locator('input[type="file"]');

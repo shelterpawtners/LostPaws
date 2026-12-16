@@ -6,6 +6,7 @@ import { Badge, Button, Card, EmptyState } from "../../design/ui";
 import { supabase as db } from "../../lib/supabase";
 import {
   eventAudienceLabels,
+  eventCategoryLabel,
   eventParticipantRoleLabels,
   eventWithSourceColumns,
   loadPublicEventOrganizers,
@@ -142,7 +143,7 @@ export function EventDetailPage({ session }: { session: Session | null }) {
               headingLevel={1}
               title="Event not found"
               action={
-                <Button variant="secondary" to="/events">
+                <Button to="/events">
                   <ArrowLeft aria-hidden="true" /> Back to events
                 </Button>
               }
@@ -181,7 +182,9 @@ export function EventDetailPage({ session }: { session: Session | null }) {
               </Badge>
             )}
             <Badge tone="brand">{eventAudienceLabels[event.audience]}</Badge>
-            {event.category && <Badge>{event.category}</Badge>}
+            {event.category && (
+              <Badge>{eventCategoryLabel(event.category)}</Badge>
+            )}
           </p>
           <EventMetadata event={event} organizer={organizer} detail />
           <p className="evLead">{event.summary}</p>
@@ -211,9 +214,7 @@ export function EventDetailPage({ session }: { session: Session | null }) {
                 {attending ? "I'm attending ✓" : "I'm attending"}
               </Button>
             ) : (
-              <Button variant="secondary" to="/login">
-                Sign in to mark attendance
-              </Button>
+              <Button to="/login">Sign in to mark attendance</Button>
             )}
             <p
               className="evStatus"
@@ -228,9 +229,9 @@ export function EventDetailPage({ session }: { session: Session | null }) {
       </section>
 
       {organizations.length > 0 && (
-        <section className="evBody" aria-labelledby="event-vendors-heading">
+        <section className="evBody" aria-labelledby="event-pawtners-heading">
           <div className="evWrap">
-            <h2 id="event-vendors-heading">Businesses at this event</h2>
+            <h2 id="event-pawtners-heading">Pawtners at this event</h2>
             <ul className="evVendorList">
               {organizations.map((org) => (
                 <li
@@ -257,9 +258,12 @@ export function EventDetailPage({ session }: { session: Session | null }) {
         <div className="evWrap">
           <OfferMarketplace eventId={event.id} />
           <p className="evFootNote">
-            <Link to={`/marketplace?event=${event.id}`}>
+            <Button
+              variant={attending ? "primary" : "ghost"}
+              to={`/marketplace?event=${event.id}`}
+            >
               See all in Marketplace <ArrowUpRight aria-hidden="true" />
-            </Link>
+            </Button>
           </p>
         </div>
       </section>

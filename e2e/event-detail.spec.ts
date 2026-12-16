@@ -30,7 +30,7 @@ test.describe("Event detail page", () => {
     // contact-path function, linking to its existing public profile — no
     // attendee data is ever shown here.
     await expect(
-      page.getByRole("heading", { name: "Businesses at this event" }),
+      page.getByRole("heading", { name: "Pawtners at this event" }),
     ).toBeVisible();
     const vendorLink = page.getByRole("link", { name: "Demo Shelter B" });
     await expect(vendorLink).toBeVisible();

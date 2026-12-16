@@ -56,6 +56,8 @@ import { claimLimitFields } from "../lib/offer-claim-limits";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { FieldHelp } from "./FieldHelp";
+import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
+import { givingCommitmentsEnabled, parseGiveBack } from "../lib/giveback";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 
 const sideChoices: Record<MarketSide, { label: string; hint: string }> = {
@@ -169,6 +171,7 @@ export function StructuredOfferForm({
     useState<ReturnType<typeof offerOperationFailure>>();
   const [published, setPublished] = useState<PublishedOffer>();
   const [publicOfferPath, setPublicOfferPath] = useState<string>();
+  const [giveBackNote, setGiveBackNote] = useState("");
   const [rewardPick, setRewardPick] = useState(
     initialData?.benefits?.certified &&
       "free_item_id" in initialData.benefits.certified
@@ -459,8 +462,11 @@ export function StructuredOfferForm({
     if (!editor.current) return;
     const form = new FormData(editor.current);
     for (const [index, { id }] of builderSteps.entries()) {
-      if (id === "give" || id === "review") continue;
-      const message = stepProblem(id, stepInput(form));
+      if (id === "review") continue;
+      const message =
+        id === "give"
+          ? giveBackProblem(form)
+          : stepProblem(id, stepInput(form));
       if (message) {
         goTo(index);
         problem(message);
@@ -472,6 +478,46 @@ export function StructuredOfferForm({
       return;
     }
     if (await saveDraft(editor.current, true)) goTo(lastStep);
+  }
+
+  /** Step 5 is optional; when the flag is on, a started give-back must be complete. */
+  function giveBackProblem(form: FormData) {
+    if (!givingCommitmentsEnabled) return undefined;
+    const parsed = parseGiveBack(giveBackInputFrom(form));
+    return parsed.ok ? undefined : parsed.problem;
+  }
+
+  /** Read before publishing: the busy fieldset is disabled, and FormData skips disabled fields. */
+  function giveBackTerms() {
+    if (!givingCommitmentsEnabled || !editor.current) return null;
+    const parsed = parseGiveBack(
+      giveBackInputFrom(new FormData(editor.current)),
+    );
+    return parsed.ok ? parsed.terms : null;
+  }
+
+  /** After publishing, record and activate the pledge for this offer (GB-2). */
+  async function saveGiveBack(
+    offerId: string,
+    terms: ReturnType<typeof giveBackTerms>,
+  ) {
+    if (!terms || !supabase) return;
+    const created = await supabase.rpc("create_partner_giveback_commitment", {
+      p_organization_id: organizationId,
+      p_terms: { ...terms, offer_id: offerId },
+    });
+    const activated =
+      !created.error &&
+      (await supabase.rpc("set_partner_contribution_commitment_state", {
+        p_commitment_id: created.data,
+        p_state: "active",
+        p_reason: "Published with the reward",
+      }));
+    setGiveBackNote(
+      created.error || !activated || activated.error
+        ? "Your reward is live, but the give-back wasn’t saved. Nothing was pledged. Try again from Manage offers."
+        : "Your give-back is active. Guardians see the disclosure with this reward.",
+    );
   }
 
   async function advance() {
@@ -498,6 +544,7 @@ export function StructuredOfferForm({
       error?.stale
     )
       return;
+    const giveBack = giveBackTerms();
     pending.current = true;
     setBusy("publish");
     setError(undefined);
@@ -515,6 +562,7 @@ export function StructuredOfferForm({
         p_offer_version_id: versionId,
         p_expected_revision: ack.draft_revision,
       });
+      await saveGiveBack(response.offer_id, giveBack);
       setPublished(response);
     } catch (failed) {
       const refusal = offerOperationFailure(failed);
@@ -540,6 +588,7 @@ export function StructuredOfferForm({
             : "Offer published"}
         </h2>
         <p>{preview?.offer.title}</p>
+        {giveBackNote && <p role="status">{giveBackNote}</p>}
         {published.version_status === "scheduled" &&
           preview?.offer.starts_at && (
             <p>
@@ -1094,14 +1143,20 @@ export function StructuredOfferForm({
 
             <FormStep id="give" current={step} title="Give back (optional)">
               <div className="rewardStepFields">
-                <p>
-                  <Badge tone="brand">Coming soon</Badge>
-                </p>
-                <p>
-                  Giving back to shelters and rescues through your rewards is
-                  coming soon. There’s nothing to set up yet, and skipping this
-                  step doesn’t change your reward.
-                </p>
+                {givingCommitmentsEnabled ? (
+                  <GiveBackStep businessName={businessName} />
+                ) : (
+                  <>
+                    <p>
+                      <Badge tone="brand">Coming soon</Badge>
+                    </p>
+                    <p>
+                      Giving back to shelters and rescues through your rewards
+                      is coming soon. There’s nothing to set up yet, and
+                      skipping this step doesn’t change your reward.
+                    </p>
+                  </>
+                )}
               </div>
             </FormStep>
           </fieldset>

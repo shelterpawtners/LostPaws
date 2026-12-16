@@ -80,6 +80,7 @@ async function install(
     role = "owner",
     refuseListOnce = false,
     endedLegacyRow = false,
+    listedOffers,
     refuseCreateOnce = false,
     createDelay,
   }: {
@@ -89,6 +90,12 @@ async function install(
     role?: string;
     refuseListOnce?: boolean;
     endedLegacyRow?: boolean;
+    listedOffers?: Array<
+      Omit<ManagedOffer, "side"> & {
+        market_side: ManagedOffer["side"];
+        scopes: { scope_kind: "all" }[];
+      }
+    >;
     refuseCreateOnce?: boolean;
     createDelay?: Promise<void>;
   } = {},
@@ -192,7 +199,7 @@ async function install(
               scopes: [],
             });
           }
-          await json(route, rows);
+          await json(route, listedOffers ?? rows);
           return true;
         }
         case "offer_versions":
@@ -795,6 +802,100 @@ test("a read-only member cannot create a structured offer", async ({
 });
 
 for (const width of [390, 768, 1280]) {
+  test(`offer list shows readable status chips at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 950 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const cases = [
+      {
+        title: "First visit",
+        status: "draft",
+        version: "draft",
+        label: "Draft",
+        side: "pets",
+        audience: "Pets",
+      },
+      {
+        title: "Weekend special",
+        status: "active",
+        version: "published",
+        label: "Live",
+        side: "people",
+        audience: "People",
+      },
+      {
+        title: "Spring offer",
+        status: "suspended",
+        version: "paused",
+        label: "Paused",
+        side: "pets",
+        audience: "Pets",
+      },
+      {
+        title: "Winter offer",
+        status: "expired",
+        version: "expired",
+        label: "Ended",
+        side: "pets",
+        audience: "Pets",
+      },
+    ] as const;
+    await install(page, {
+      listedOffers: cases.map(({ title, status, version, side }, index) => {
+        const id = `17000000-0000-4000-8000-00000000032${index}`;
+        const versionId = `18000000-0000-4000-8000-00000000032${index}`;
+        return {
+          id,
+          title,
+          status,
+          image_path: null,
+          market_side: side,
+          current_version_id: versionId,
+          versions: [
+            {
+              id: versionId,
+              title,
+              version_number: 1,
+              status: version,
+              ends_at: null,
+            },
+          ],
+          scopes: [{ scope_kind: "all" }],
+        };
+      }),
+    });
+    await page.goto(path);
+
+    const list = page.getByRole("region", { name: /^Structured offers/ });
+    for (const { title, label, audience } of cases) {
+      const row = list.getByRole("listitem").filter({
+        has: page.getByRole("heading", { name: title, exact: true }),
+      });
+      await expect(row.locator(".managedOfferStatus")).toBeVisible();
+      await expect(row.locator(".managedOfferStatus")).toHaveText(label);
+      await expect(row.getByText(audience, { exact: true })).toBeVisible();
+    }
+    await expect(list.getByText(/^(?:draft|participant)$/)).toHaveCount(0);
+    expect(
+      await list.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+
+    await list.getByRole("button", { name: "Create structured offer" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      list.getByRole("button", { name: "Edit draft First visit" }),
+    ).toBeFocused();
+    const audit = await new AxeBuilder({ page })
+      .include(".structuredOfferPanel[aria-labelledby]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(audit.violations).toEqual([]);
+    await list.screenshot({ path: info.outputPath(`offer-list-${width}.png`) });
+  });
+
   test(`preview exposes accessible names and keyboard publication at ${width}px`, async ({
     page,
   }, info) => {

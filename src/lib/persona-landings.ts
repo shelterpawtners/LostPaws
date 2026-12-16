@@ -77,7 +77,9 @@ export type PersonaLanding = {
   kind: PersonaKind;
   tone: PersonaTone;
   plate: PersonaPlate;
-  photo: { src: string; alt: string };
+  /** Hero photo. Omitted where a photo would not fit the audience, and the
+   *  line-art plate stands alone. */
+  photo?: { src: string; alt: string };
   /** Short audience name for tabs, chips and the closing link. */
   label: string;
   title: string;
@@ -111,8 +113,8 @@ const signupLandings: PersonaLanding[] = [
       alt: "A person on a sofa scratching their dog under the chin",
     },
     label: "Pet Guardians",
-    title: "Adoption now has rewards. Your Pet PawsPort keeps them coming.",
-    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Shelter Pet Stamp. It unlocks exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. Already have a shelter pet? You can start today.",
+    title: "Your ShelterCARD: card, pet profile and offers in one.",
+    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Shelter Pet Stamp. It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. A personalized discount booklet is coming soon. Already have a shelter pet? You can start today.",
     primary: {
       label: "Create my free Guardian account",
       to: accountRegistrationPath("guardian"),
@@ -122,7 +124,7 @@ const signupLandings: PersonaLanding[] = [
       headline:
         "Adopted from a shelter or rescue? Get bigger offers once it’s confirmed.",
       points: [
-        "A free PawsPort for your pet’s record and shelter adoption",
+        "A free pet profile for your pet’s record and shelter adoption",
         "Greater value from participating businesses once your shelter confirms",
         "Offers for food, care and everyday services, with terms shown up front",
       ],
@@ -136,7 +138,7 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         icon: "passport",
-        title: "One Pet PawsPort for your pet",
+        title: "One pet profile for your pet",
         body: "Keep your pet’s identity, care details and shelter adoption together in one record that’s private by default.",
       },
       {
@@ -172,15 +174,15 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         title: "Add your pet and ask for confirmation",
-        body: "Start your pet’s Pet PawsPort and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
+        body: "Start your pet’s profile and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
       },
       {
         title: "Get the Certified Shelter Pet Stamp",
-        body: "Once the shelter confirms, the Stamp is added to your pet’s PawsPort and stays with them for life.",
+        body: "Once the shelter confirms, the Stamp is added to your pet’s profile and stays with them for life.",
       },
       {
         title: "Use offers from business Pawtners",
-        body: "Claim an offer in the Marketplace and redeem it with the business, following its terms. Each claim is stamped into the PawsPort.",
+        body: "Claim an offer in the Marketplace and redeem it with the business, following its terms. Each claim is stamped into the pet profile.",
       },
     ],
     faq: [
@@ -190,16 +192,16 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         q: "My pet wasn’t adopted from a shelter. Can I still join?",
-        a: "Yes. You can create a PawsPort and use offers that are open to all pets. Offers marked for Certified Shelter Pets need a confirmed shelter or rescue adoption.",
+        a: "Yes. You can create a pet profile and use offers that are open to all pets. Offers marked for Certified Shelter Pets need a confirmed shelter or rescue adoption.",
       },
       {
         q: "How does my shelter confirm the adoption?",
-        a: "From your pet’s PawsPort, the primary Guardian gives us the shelter or rescue’s contact details, and we send them a private link to confirm the adoption. They don’t need an account. Once the confirmation is accepted (some need a quick review by our team), your pet becomes a Certified Shelter Pet.",
+        a: "From your pet’s profile, the primary Guardian gives us the shelter or rescue’s contact details, and we send them a private link to confirm the adoption. They don’t need an account. Once the confirmation is accepted (some need a quick review by our team), your pet becomes a Certified Shelter Pet.",
       },
       { q: "Where is it available?", a: michigan },
     ],
     closing: {
-      title: "Adoption now has rewards. Start your pet’s PawsPort today.",
+      title: "Adoption now has rewards. Start your ShelterCARD today.",
       body: "Free for Guardians. Add another role later with the same login.",
     },
   },
@@ -510,7 +512,14 @@ const signupLandings: PersonaLanding[] = [
   },
 ];
 
-const supportCta = { label: "Contact ShelterPawtners support", to: "/support" };
+/**
+ * Resource audiences start a conversation on the support page with their topic
+ * preselected, so the landing's ask carries over (see SupportPage topics).
+ */
+const conversationCta = (topic: string) => ({
+  label: "Start a conversation",
+  to: `/support?topic=${topic}`,
+});
 const noSignup =
   "There is no account type for this audience yet. Nothing on this page is a commitment until we agree it with you.";
 
@@ -533,7 +542,7 @@ const resourceLandings: PersonaLanding[] = [
     label: "Veterinary practices",
     title: "Help Guardians arrive at each visit prepared.",
     lead: "Guardians can keep their own notes and questions about a pet in a Digital Pet Passport. Your practice keeps using its own approved systems for clinical records.",
-    primary: supportCta,
+    primary: conversationCta("care"),
     secondary: { label: "Read about the Passport", to: "/passport" },
     teaser: {
       headline: "Families can bring their own notes to each visit.",
@@ -641,7 +650,7 @@ const resourceLandings: PersonaLanding[] = [
     label: "Retailers and sponsors",
     title: "Explore supporting adoption in the communities you serve.",
     lead: "National retailers and corporate sponsors can talk with us about offers for adopters and about encouraging direct support for shelters. There is no sponsor account yet, so the first step is a conversation.",
-    primary: supportCta,
+    primary: conversationCta("sponsor"),
     secondary: { label: "Browse current offers", to: "/marketplace" },
     teaser: {
       headline: "Start a conversation about supporting adoption at scale.",
@@ -735,15 +744,11 @@ const resourceLandings: PersonaLanding[] = [
     kind: "resource",
     tone: "tech",
     plate: "shelter",
-    photo: {
-      src: "images/placeholder/guardian-hero.webp",
-      alt: "A person on a sofa scratching their dog under the chin",
-    },
     label: "Technology providers",
     title: "Carry care information forward, with permission.",
     lead: "Organizations already use established tools. We want to reduce repeat work by carrying an adoption record forward only where the people involved have authorized it. There is no public API today, so we begin with one workflow.",
-    primary: supportCta,
-    secondary: { label: "Read about the Passport", to: "/passport" },
+    primary: conversationCta("integration"),
+    secondary: { label: "How records stay permissioned", to: "#pl-benefits" },
     teaser: {
       headline: "Start with one workflow, not an integration project.",
       points: [
@@ -842,7 +847,7 @@ const resourceLandings: PersonaLanding[] = [
     label: "Animal welfare networks",
     title: "Help member organizations support families after adoption.",
     lead: "Coalitions, associations and regional networks can point members to resources that suit their own workflows, and tell us where today’s processes create extra work. There is no network account yet.",
-    primary: supportCta,
+    primary: conversationCta("network"),
     secondary: { label: "See the Michigan directory", to: "/shelters" },
     teaser: {
       headline: "Point members to tools that fit how they already work.",
@@ -942,8 +947,8 @@ const resourceLandings: PersonaLanding[] = [
     label: "Volunteers and community",
     title: "Help the shelters near you, starting with what they ask for.",
     lead: "You can find local adoption events, read practical adoption guidance and share it with people thinking about adopting. You do not need an account to browse any of it.",
-    primary: { label: "Explore adoption resources", to: "/learn" },
-    secondary: { label: "Find local events", to: "/events" },
+    primary: { label: "Find local events", to: "/events" },
+    secondary: { label: "Find a shelter near you", to: "/shelters" },
     teaser: {
       headline: "Find events, read guides and ask shelters what they need.",
       points: [

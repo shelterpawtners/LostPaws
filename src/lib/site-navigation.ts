@@ -88,7 +88,7 @@ export const footerColumns: FooterColumn[] = [
     links: [
       { label: "Marketplace", to: "/marketplace" },
       { label: "Find a shelter", to: "/shelters" },
-      { label: "PawsPort", to: "/passport" },
+      { label: "ShelterCARD profile", to: "/passport" },
       { label: "Savings explorer", to: "/learn/savings-explorer" },
       {
         label: "Adoption savings calculator",
@@ -103,6 +103,7 @@ export const footerColumns: FooterColumn[] = [
       { label: "Events", to: "/events" },
       { label: "News", to: "/news" },
       { label: "Royal Oak Locals", to: "/royal-oak" },
+      { label: "Royal Oak offer book", to: "/royal-oak/book" },
       { label: "Seven Star Shelters", to: "/sevenstars" },
       { label: "Directory", to: "/directory" },
       { label: "Swag", to: "/store" },
@@ -191,12 +192,12 @@ export const siteMapGroups: SiteMapGroup[] = [
   {
     id: "guardians",
     heading: "Pet guardians",
-    intro: "Savings, offers and your pet’s PawsPort after adoption.",
+    intro: "Savings, offers and your pet’s profile after adoption.",
     audience: "everyone",
     links: [
       { label: "For guardians", to: "/participate/guardians" },
       { label: "Marketplace", to: "/marketplace" },
-      { label: "PawsPort", to: "/passport" },
+      { label: "ShelterCARD profile", to: "/passport" },
       { label: "Savings explorer", to: "/learn/savings-explorer" },
       {
         label: "Adoption savings calculator",
@@ -274,6 +275,7 @@ export const siteMapGroups: SiteMapGroup[] = [
       { label: "Events", to: "/events" },
       { label: "News", to: "/news" },
       { label: "Royal Oak Locals", to: "/royal-oak" },
+      { label: "Royal Oak offer book", to: "/royal-oak/book" },
       { label: "Royal Oak Animal Shelter", to: "/royal-oak/animal-shelter" },
       {
         label: "For volunteers and community",

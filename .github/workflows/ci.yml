@@ -75,12 +75,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run lint:shell
-      - run: npm test
+      - name: Full deterministic check suite
+        run: npm run check
       - run: npm run build
-      - name: Bundle budget (entry and route chunks)
-        run: node scripts/check-bundle-size.mjs
 
   # Browser regressions run in parallel with lint/unit/build: they start their
   # own dev server and never read the build output, so splitting the job cuts
@@ -97,7 +94,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Cache Playwright browsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -137,7 +134,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Cache Playwright browsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}

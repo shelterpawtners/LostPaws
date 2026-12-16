@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 /**
  * Site-wide hygiene net. Each check here corresponds to a real defect found in
@@ -25,6 +26,7 @@ const routes = [
   "/passport",
   "/partners",
   "/shelters",
+  "/sheltercard",
   "/about",
   "/terms",
   "/data-deletion",
@@ -35,7 +37,6 @@ const routes = [
   "/sitemap",
   // Outline pages for planned features (#507 P7).
   "/how-it-works",
-  "/sheltercard",
   "/shelter-report-card",
   "/impact",
   "/lost-and-found",
@@ -165,4 +166,154 @@ test.describe("site hygiene", () => {
       expect(problems, `${route} image problems`).toEqual([]);
     }
   });
+});
+
+test.describe("ShelterCARD program", () => {
+  for (const width of [390, 768, 1280]) {
+    test(
+      "explains rewards and offers distinct next steps at " + width + "px",
+      async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/sheltercard");
+        const program = page.locator(".shelterCardPage");
+        await expect(program.getByRole("heading", { level: 1 })).toContainText(
+          "ShelterCARD rewards verified adoptions.",
+        );
+        await expect(
+          program.getByText("Standard rewards", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          program.getByText("Certified Shelter Pet rewards", { exact: true }),
+        ).toBeVisible();
+        const browse = program.getByRole("link", { name: "Browse offers" });
+        await expect(browse).toHaveAttribute("href", "/marketplace");
+        await expect(program.locator(".sp-btn--primary")).toHaveCount(1);
+        await expect(
+          program.getByText("Core access is always free for Guardians."),
+        ).toBeVisible();
+        const dashboard = program.getByRole("link", {
+          name: "Go to your dashboard",
+        });
+        const businesses = program.getByRole("link", {
+          name: "Learn how to publish offers",
+        });
+        const shelters = program.getByRole("link", {
+          name: "Find your shelter listing",
+        });
+        await expect(dashboard).toHaveAttribute("href", "/dashboard");
+        await expect(businesses).toHaveAttribute(
+          "href",
+          "/participate/pet-businesses",
+        );
+        await expect(shelters).toHaveAttribute("href", "/shelters");
+
+        for (let i = 0; i < 40; i++) {
+          if (await browse.evaluate((link) => link === document.activeElement))
+            break;
+          await page.keyboard.press("Tab");
+        }
+        await expect(browse).toBeFocused();
+        expect(
+          await browse.evaluate((link) => {
+            const computed = getComputedStyle(link);
+            return (
+              computed.boxShadow !== "none" || computed.outlineStyle !== "none"
+            );
+          }),
+        ).toBe(true);
+        const audit = await new AxeBuilder({ page })
+          .include(".shelterCardPage")
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(audit.violations).toEqual([]);
+        await page.screenshot({
+          path: testInfo.outputPath("sheltercard-" + width + ".png"),
+          fullPage: true,
+        });
+        for (const link of [dashboard, businesses, shelters]) {
+          await page.keyboard.press("Tab");
+          await expect(link).toBeFocused();
+        }
+        if (width === 390) {
+          await page.keyboard.press("Enter");
+          await expect(page).toHaveURL(/\/shelters$/);
+          await page.goBack();
+          await businesses.click();
+          await expect(page).toHaveURL(/\/participate\/pet-businesses$/);
+          await page.goBack();
+          await browse.click();
+          await expect(page).toHaveURL(/\/marketplace$/);
+        }
+      },
+    );
+  }
+});
+
+test.describe("Digital Shelter Report Card", () => {
+  for (const width of [390, 768, 1280]) {
+    test(`shows the planned record and a usable next step at ${width}px`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/shelter-report-card");
+
+      const report = page.locator(".shelterReportCardPage");
+      await expect(
+        report.getByRole("heading", {
+          level: 1,
+          name: "Digital Shelter Report Card",
+        }),
+      ).toBeVisible();
+      await expect(
+        report.getByText(/A planned record of what a shelter or rescue learns/),
+      ).toBeVisible();
+      await expect(
+        report.getByRole("heading", {
+          name: "What the report card would include",
+        }),
+      ).toBeVisible();
+
+      const listing = report.getByRole("link", {
+        name: "Find your shelter listing",
+      });
+      const passport = report.getByRole("link", {
+        name: "Learn about the Digital Pet Passport",
+      });
+      await expect(report.locator(".sp-btn--primary")).toHaveCount(1);
+      await expect(listing).toHaveAttribute("href", "/shelters");
+      await expect(passport).toHaveAttribute("href", "/passport");
+
+      for (let i = 0; i < 40; i++) {
+        if (
+          await listing.evaluate(
+            (element) => element === document.activeElement,
+          )
+        )
+          break;
+        await page.keyboard.press("Tab");
+      }
+      await expect(listing).toBeFocused();
+      expect(
+        await listing.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return style.boxShadow !== "none" || style.outlineStyle !== "none";
+        }),
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page })
+        .include(".shelterReportCardPage")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+      await page.screenshot({
+        path: testInfo.outputPath(`shelter-report-card-${width}.png`),
+        fullPage: true,
+      });
+      await page.keyboard.press("Tab");
+      await expect(passport).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(listing).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/shelters$/);
+    });
+  }
 });

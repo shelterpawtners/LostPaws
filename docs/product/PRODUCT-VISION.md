@@ -2,7 +2,7 @@
 
 ## Mission
 
-**Rewarding Adoption. Everyone Saves.** ([D-047](../DECISIONS.md))
+**Exclusive Shelter Pet Discounts & Donations!** powered by ShelterCARD. Donations coming soon ([D-047](../DECISIONS.md)).
 
 Partner with businesses to reward adoption and help end shelter euthanasia. ShelterPawtners aims to reduce and ultimately eliminate avoidable shelter euthanasia by creating meaningful financial incentives to adopt shelter pets and helping Guardians afford lifelong care.
 

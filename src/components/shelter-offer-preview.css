@@ -1,0 +1,47 @@
+.shelterOffers {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.shelterOffers h3,
+.shelterOffers p {
+  margin: 0;
+}
+.shelterOffers ul {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelterOffers li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.shelterOffers li a {
+  font-weight: 700;
+}
+.shelterOffers li span {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+/* Shelter cards share the sign-up panel treatment (W-020). */
+.nextCards.shelterDashboard .next {
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.nextCards.shelterDashboard .next p {
+  color: var(--color-ink-muted);
+}
+.nextCards.shelterDashboard .next.primary {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}

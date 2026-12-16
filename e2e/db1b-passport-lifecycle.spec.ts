@@ -362,7 +362,7 @@ test("invitation survives password sign-in, previews and accepts a transfer", as
   await expect(
     page.getByRole("heading", { name: "Invitation accepted." }),
   ).toBeFocused();
-  await page.getByRole("link", { name: "Open PawsPort" }).click();
+  await page.getByRole("link", { name: "Open pet profile" }).click();
   await expect(page).toHaveURL(APP_ORIGIN + petPath);
 });
 
@@ -428,7 +428,7 @@ test("invitation can be declined after a self-accept refusal, and an unavailable
   await expect(page.getByRole("heading", { name: pet.name })).toHaveCount(0);
 });
 
-test("co-Guardian acceptance and existing access both open the PawsPort", async ({
+test("co-Guardian acceptance and existing access both open the pet profile", async ({
   page,
 }) => {
   const state = fixture({ role: "none" });
@@ -458,12 +458,12 @@ test("co-Guardian acceptance and existing access both open the PawsPort", async 
   });
   for (const outcome of [
     "Invitation accepted.",
-    "You already have access to this PawsPort.",
+    "You already have access to this pet profile.",
   ]) {
     await page.goto(invitePath);
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(page.getByRole("heading", { name: outcome })).toBeFocused();
-    await page.getByRole("link", { name: "Open PawsPort" }).click();
+    await page.getByRole("link", { name: "Open pet profile" }).click();
     await expect(
       page.getByRole("heading", { name: pet.name, exact: true }),
     ).toBeVisible();
@@ -979,6 +979,7 @@ test("verification request finds a listed shelter and fills its public details",
   );
   expect(requests).toEqual([]);
 
+  await section.getByText("Shelter contact details").click();
   await section.getByLabel("Contact name (optional)").fill("Pat Rivera");
   await section.getByLabel(/I authorize ShelterPawtners/).check();
   await section

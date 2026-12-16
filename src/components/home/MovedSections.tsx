@@ -51,10 +51,10 @@ export function WhyWeExist() {
           </p>
           <p>
             ShelterPawtners asks businesses, not adopters, to reward that
-            choice. When a shelter confirms an adoption, the pet’s free PawsPort
-            shows it, and participating businesses can offer that pet more.
-            Shelters get adopters who are supported after they leave. Businesses
-            reach people who chose to adopt.
+            choice. When a shelter confirms an adoption, the pet’s free pet
+            profile shows it, and participating businesses can offer that pet
+            more. Shelters get adopters who are supported after they leave.
+            Businesses reach people who chose to adopt.
           </p>
           <p className="hsStoryGoal">
             The goal is simple: more adoptions that last, and fewer avoidable
@@ -93,7 +93,7 @@ const steps: {
     role: "guardian",
     icon: Home,
     title: "Adopt from a shelter or rescue",
-    body: "Bring a pet home and start its free PawsPort, the record that will carry its adoption.",
+    body: "Bring a pet home and start its free pet profile, the record that will carry its adoption.",
     link: { label: "What a Guardian gets", to: "/participate/guardians" },
   },
   {
@@ -107,8 +107,8 @@ const steps: {
     role: "guardian",
     icon: BookHeart,
     title: "Your pet becomes a Certified Shelter Pet",
-    body: "The confirmation is kept in the pet’s PawsPort, so it follows the pet instead of living on a coupon.",
-    link: { label: "Inside the PawsPort", to: "/passport" },
+    body: "The confirmation is kept in the pet’s profile, so it follows the pet instead of living on a coupon.",
+    link: { label: "Inside the pet profile", to: "/passport" },
   },
   {
     role: "business",
@@ -202,7 +202,7 @@ const exchange: {
     who: "Pet Guardians",
     icon: PawPrint,
     role: "guardian",
-    does: "Adopt, keep a PawsPort and use offers.",
+    does: "Adopt, keep a pet profile and use offers.",
     gets: "Bigger offers for Certified Shelter Pets, and one private record for the pet.",
     cost: "Free. Guardian accounts are free, and always will be.",
   },
@@ -280,14 +280,14 @@ export function WhoPaysWhat() {
   );
 }
 
-/** A labelled example of what a PawsPort holds, beside what it is for. */
+/** A labelled example of what a pet profile holds, beside what it is for. */
 export function PawsPortPreview() {
   return (
     <section className="hsPassport" aria-labelledby="u1-passport-title">
       <div className="sp-container hsPassportLayout">
         <div>
           <h2 id="u1-passport-title" className="hvH2">
-            Pet PawsPort: one record that follows your pet.
+            Pet profile: one record that follows your pet.
           </h2>
           <p className="hvLead">
             Start a private record of your pet’s identity and shelter adoption.
@@ -309,7 +309,7 @@ export function PawsPortPreview() {
           </ul>
           <div className="hsLinks">
             <Link className="spTextLink" to="/passport">
-              Learn about the PawsPort <ArrowRight aria-hidden="true" />
+              Learn about the pet profile <ArrowRight aria-hidden="true" />
             </Link>
             <Link className="spTextLink" to="/sheltercard">
               About the Certified Shelter Pet Stamp{" "}
@@ -319,7 +319,7 @@ export function PawsPortPreview() {
         </div>
         <figure className="hsPassportCard" aria-labelledby="hs-passport-cap">
           <figcaption id="hs-passport-cap" className="hsExampleTag">
-            Example PawsPort
+            Example pet profile
           </figcaption>
           <div className="hsPassportTop">
             <span className="hsPassportAvatar" aria-hidden="true">
@@ -421,7 +421,7 @@ const planned = [
   },
   {
     title: "Lost and found alerts",
-    body: "Report a lost pet straight from its PawsPort.",
+    body: "Report a lost pet straight from its profile.",
     to: "/lost-and-found",
   },
   {
@@ -536,13 +536,15 @@ export function AudienceSwitcher() {
           tabIndex={0}
         >
           <figure className="hvPanelMedia">
-            <img
-              src={asset(landing.photo.src)}
-              alt={landing.photo.alt}
-              width={1600}
-              height={1067}
-              loading="lazy"
-            />
+            {landing.photo && (
+              <img
+                src={asset(landing.photo.src)}
+                alt={landing.photo.alt}
+                width={1600}
+                height={1067}
+                loading="lazy"
+              />
+            )}
             <span className="hvPanelPlate" aria-hidden="true">
               <Plate />
             </span>

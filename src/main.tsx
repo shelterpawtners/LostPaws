@@ -86,6 +86,18 @@ import {
 } from "./lib/site-navigation";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
+import {
+  PartnerTypeField,
+  PartnerTypeLinks,
+} from "./components/PartnerTypeTiles";
+import {
+  findPartnerType,
+  partnerTypeStorageKey,
+  type PartnerTypeId,
+} from "./lib/partner-types";
+import { ShelterOfferPreview } from "./components/ShelterOfferPreview";
+import { BrandTagline } from "./components/BrandTagline";
+import { GuardianOnboarding } from "./components/GuardianOnboarding";
 import { titleForPath } from "./lib/document-title";
 import { findLearnArticle } from "./lib/learn-content";
 import { HomePage } from "./components/HomePage";
@@ -116,6 +128,7 @@ import {
   QaBanner,
 } from "./components/AdminQaMode";
 import { BrandLockup, Button, Field } from "./design/ui";
+import { GiveBackSettlementReport } from "./components/giving/GiveBackSettlementReport";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { lazyPage } from "./lib/lazy-page";
@@ -129,6 +142,16 @@ const ShelterCardPage = lazyPage(() =>
 );
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
+);
+const PetBookPage = lazyPage(() =>
+  import("./components/sheltercard-book/ShelterCardBook").then(
+    (m) => m.PetBookPage,
+  ),
+);
+const RoyalOakBookPage = lazyPage(() =>
+  import("./components/sheltercard-book/ShelterCardBook").then(
+    (m) => m.RoyalOakBookPage,
+  ),
 );
 const ClaimPage = lazyPage(() =>
   import("./components/pawsport/ClaimPage").then((m) => m.ClaimPage),
@@ -277,22 +300,22 @@ const choices: { kind: Kind; title: string; copy: string }[] = [
   {
     kind: "guardian",
     title: "Pet Guardian",
-    copy: "Create a Pet PawsPort, request adoption confirmation, and find useful savings.",
+    copy: "Free for shelter pet Guardians. Ask your shelter to confirm the adoption and use ShelterCARD offers.",
   },
   {
     kind: "shelter",
     title: "Shelter or Rescue",
-    copy: "Create a free organization profile and help pets carry their history forward.",
+    copy: "Create a free organization profile, confirm adoptions and help pets carry their history forward.",
   },
   {
     kind: "petbiz",
     title: "Pet Business",
-    copy: "List services and publish offers for pets and guardians.",
+    copy: "Pet business Pawtner: publish ShelterCARD offers for shelter pet Guardians.",
   },
   {
     kind: "rave_vendor",
     title: "RAVE Shelter Vendor",
-    copy: "Share products and deals through RAVE Shelter — Rewarding Adoption with Vendor Exclusives.",
+    copy: "Local business Pawtner: publish ShelterCARD offers for shelter pet Guardians through RAVE Shelter.",
   },
 ];
 const icons = {
@@ -626,7 +649,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
       <div className="shell foot" role="navigation" aria-label="Footer">
         <div className="footBrand">
           <BrandLockup tone="dark" size={36} responsive={false} />
-          <p>Care, savings, and community supporting shelter adoption.</p>
+          <BrandTagline />
         </div>
         {footerColumns.map((column) => (
           <div key={column.heading}>
@@ -759,6 +782,10 @@ function Register() {
               </p>
             </div>
             <Cards headingLevel={2} />
+            <div className="partnerTileSection">
+              <h2>Join as a Pawtner</h2>
+              <PartnerTypeLinks />
+            </div>
           </>
         ) : (
           <Signup c={c} />
@@ -778,7 +805,16 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     signInReturnPath(requestedNext) === requestedNext
       ? requestedNext
       : null;
-  const afterSignup = claimReturn ?? `/onboarding/${c.kind}`;
+  const partner = findPartnerType(
+    new URLSearchParams(useLocation().search).get("partner"),
+  );
+  const onboardingPath = partner
+    ? `onboarding/${c.kind}?partner=${partner.id}`
+    : `onboarding/${c.kind}`;
+  const afterSignup = claimReturn ?? `/${onboardingPath}`;
+  function rememberPartnerType() {
+    if (partner) localStorage.setItem(partnerTypeStorageKey, partner.id);
+  }
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
@@ -793,6 +829,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       fail("The development connection will be added during deployment.");
       return;
     }
+    rememberPartnerType();
     const fd = new FormData(e.currentTarget);
     if (fd.get("password") !== fd.get("password_confirm"))
       return fail("Passwords don't match.");
@@ -820,6 +857,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    rememberPartnerType();
     takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
@@ -827,7 +865,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          `onboarding/${c.kind}`,
+          onboardingPath,
         ),
       },
     });
@@ -840,6 +878,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         "The development connection will be added during deployment.",
       );
     localStorage.setItem("sp_kind", c.kind);
+    rememberPartnerType();
     takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
@@ -847,7 +886,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          `onboarding/${c.kind}`,
+          onboardingPath,
         ),
       },
     });
@@ -860,14 +899,20 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         <I />
         <h1>
           {c.kind === "guardian"
-            ? "Tell us about your pet"
-            : `Join as a ${c.title}`}
+            ? "Join free as a shelter pet Guardian"
+            : `Join as a ${partner ? `${partner.label} Pawtner` : c.title}`}
         </h1>
         <p>{c.copy}</p>
         <SignupValue kind={c.kind} />
         {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
           <small>
             <ShieldCheck /> Add your company name, then make your first offer.
+          </small>
+        )}
+        {c.kind === "guardian" && (
+          <small>
+            <ShieldCheck /> Free for Guardians, with no payment card. Next, add
+            your pet and ask your shelter to confirm the adoption.
           </small>
         )}
         {c.kind === "shelter" && (
@@ -973,6 +1018,7 @@ type PartnerForm = {
   email: string;
   instagram: string;
   relationship: "independent" | "corporate_child" | "franchise";
+  partnerType?: PartnerTypeId;
   parentId: string;
   street: string;
   city: string;
@@ -1024,6 +1070,27 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
   const [submitting, setSubmitting] = useState(false);
   const [createdOrgId, setCreatedOrgId] = useState("");
   const choice = choices.find((item) => item.kind === kind)!;
+  const chosenType = findPartnerType(
+    new URLSearchParams(useLocation().search).get("partner") ??
+      localStorage.getItem(partnerTypeStorageKey),
+  );
+  // Set at once on a click, so the radio does not wait for the URL to change.
+  const [pickedType, setPickedType] = useState<PartnerTypeId>();
+  const partnerType =
+    findPartnerType(pickedType) ??
+    (chosenType?.kind === kind ? chosenType : undefined) ??
+    findPartnerType(form.partnerType) ??
+    findPartnerType(
+      kind === "rave_vendor" ? "local_business" : "pet_business",
+    )!;
+  // Switching type can switch the onboarding kind the server expects.
+  function selectPartnerType(next: PartnerTypeId) {
+    const type = findPartnerType(next)!;
+    setPickedType(next);
+    update("partnerType", next);
+    localStorage.setItem(partnerTypeStorageKey, next);
+    navigate(`/onboarding/${type.kind}?partner=${next}`, { replace: true });
+  }
   const offersHref =
     kind === "rave_vendor" ? "/partner/offers?channel=rave" : "/partner/offers";
   const update = (key: keyof PartnerForm, value: string) => {
@@ -1042,7 +1109,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
         {
           created_by: session.user.id,
           partner_kind: kind,
-          form_data: form,
+          form_data: { ...form, partnerType: partnerType.id },
         },
         { onConflict: "created_by" },
       )
@@ -1186,6 +1253,23 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
     setDismissed((current) => [...current, candidate.organization_id]);
     setStatus("Marked as not my business. Your entry remains saved privately.");
   }
+  // The category is how the chosen type shows on the profile. It stays
+  // editable there, so a failure here never blocks the new business.
+  async function assignCategory(organizationId: string) {
+    if (!db || !session) return;
+    const { data: category } = await db
+      .from("partner_categories")
+      .select("id")
+      .eq("code", partnerType.category)
+      .maybeSingle();
+    if (!category) return;
+    await db.from("organization_categories").insert({
+      organization_id: organizationId,
+      category_id: category.id,
+      is_primary: true,
+      assigned_by: session.user.id,
+    });
+  }
   async function createOrganization() {
     if (!db || !session || submitting) return;
     if (!form.name.trim())
@@ -1199,7 +1283,8 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
         "Review the possible matches first. If this is genuinely separate, choose Create a separate business again.",
       );
     }
-    const id = draftId || (await saveDraft());
+    // Always save first: the draft must carry the kind of the chosen type.
+    const id = await saveDraft();
     if (!id) return;
     setSubmitting(true);
     setStatus("Creating your organization…");
@@ -1207,7 +1292,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       "create_partner_organization",
       {
         p_partner_kind: kind,
-        p_form: form,
+        p_form: { ...form, partnerType: partnerType.id },
         p_draft_id: id,
       },
     );
@@ -1221,6 +1306,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       selectedOrgStorageKey(session.user.id),
       String(newOrganizationId),
     );
+    await assignCategory(String(newOrganizationId));
     setStatus("Organization created.");
     setCreatedOrgId(String(newOrganizationId));
   }
@@ -1232,7 +1318,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       <Page>
         <section className="section shell narrow">
           <Link to="/dashboard">← Back to your dashboard</Link>
-          <span className="eyebrow">{choice.title} setup</span>
+          <span className="eyebrow">{partnerType.label} setup</span>
           <h1>This onboarding is already complete.</h1>
           <p className="lead">
             Your saved onboarding is already linked to an organization. Continue
@@ -1252,18 +1338,33 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
     return (
       <Page>
         <section className="section shell narrow partnerOnboardingDone">
-          <span className="eyebrow">{choice.title} setup</span>
+          <span className="eyebrow">{partnerType.label} setup</span>
           <h1>Your organization is ready.</h1>
           <p className="lead">
-            Make your first offer now, or finish your profile later.
+            {partnerType.offersFirst
+              ? "Make your first offer now, or finish your profile later."
+              : "Finish your profile so people can find you."}
           </p>
           <div className="actions">
-            <Link className="btn full" to={offersHref}>
-              Make your first offer
-            </Link>
-            <Link className="textButton" to="/business">
-              Finish your profile later
-            </Link>
+            {partnerType.offersFirst ? (
+              <>
+                <Link className="btn full" to={offersHref}>
+                  Make your first offer
+                </Link>
+                <Link className="textButton" to="/business">
+                  Finish your profile later
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link className="btn full" to="/business">
+                  Finish your profile
+                </Link>
+                <Link className="textButton" to={offersHref}>
+                  Make an offer
+                </Link>
+              </>
+            )}
           </div>
           <div className="notice publishChecklist">
             <b>Still to add, whenever you're ready:</b>
@@ -1289,6 +1390,10 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
           Just the business name to start — add the rest whenever you're ready.
         </p>
         <div className="partnerOnboardingForm">
+          <PartnerTypeField
+            value={partnerType.id}
+            onChange={selectPartnerType}
+          />
           <form
             className="detail"
             onSubmit={(event) => {
@@ -1624,179 +1729,9 @@ function Onboard() {
         <ShelterOnboarding session={session} />
       </Page>
     );
-  return <StandardOnboard />;
-}
-const onboardingPhotoExtensions: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-async function saveOnboardingPetPhoto(
-  petId: string,
-  userId: string,
-  file: File,
-) {
-  if (!db) return "";
-  const extension = onboardingPhotoExtensions[file.type];
-  if (!extension || file.size > 5 * 1024 * 1024) {
-    return " Photo skipped: use a JPEG, PNG, or WebP photo up to 5 MB.";
-  }
-  const path = `${userId}/${petId}/${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await db.storage
-    .from("pet-photos")
-    .upload(path, file, { cacheControl: "3600", upsert: false });
-  if (uploadError) return ` Photo skipped: ${uploadError.message}`;
-  const { data: inserted, error: insertError } = await db
-    .from("pet_media")
-    .insert({
-      pet_id: petId,
-      created_by: userId,
-      media_type: "image",
-      media_context: "passport",
-      storage_bucket: "pet-photos",
-      storage_path: path,
-      alt_text: `${file.name} — pet photo`,
-      sort_order: 0,
-      visibility: "private",
-      provenance_code: "guardian_entered",
-      status: "active",
-    })
-    .select("id")
-    .single();
-  if (insertError || !inserted) {
-    await db.storage.from("pet-photos").remove([path]);
-    return ` Photo skipped: ${insertError?.message || "unable to save photo."}`;
-  }
-  const { error: primaryError } = await db.rpc("set_primary_pet_media", {
-    p_media_id: inserted.id,
-  });
-  return primaryError ? " Photo added but could not be set as primary." : "";
-}
-
-function StandardOnboard() {
-  const navigate = useNavigate();
-  const [status, setStatus] = useState(""),
-    [saving, setSaving] = useState(false);
-  const [guardianPhoto, setGuardianPhoto] = useState<File | null>(null);
-  const [guardianPhotoPreview, setGuardianPhotoPreview] = useState("");
-  const [guardianSubmissionId] = useState(() => crypto.randomUUID());
-  useEffect(() => {
-    if (!guardianPhotoPreview) return;
-    return () => URL.revokeObjectURL(guardianPhotoPreview);
-  }, [guardianPhotoPreview]);
-  function pickGuardianPhoto(file: File | null) {
-    setGuardianPhoto(file);
-    setGuardianPhotoPreview(file ? URL.createObjectURL(file) : "");
-  }
-  async function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!db) return setStatus("Development connection is unavailable.");
-    const f = new FormData(e.currentTarget);
-    if (saving) return;
-    setSaving(true);
-    setStatus("Saving…");
-    let user;
-    try {
-      const { data, error } = await db.auth.getUser();
-      if (error) throw error;
-      user = data.user;
-    } catch {
-      setSaving(false);
-      return setStatus(
-        "Unable to verify your session. Check your connection and try again.",
-      );
-    }
-    if (!user) {
-      setSaving(false);
-      return setStatus("Please sign in before saving.");
-    }
-    const { data: savedPetId, error } = await db.rpc(
-      "save_guardian_onboarding_pet",
-      {
-        p_submission_id: guardianSubmissionId,
-        p_name: String(f.get("name") || ""),
-        p_species: String(f.get("species") || ""),
-      },
-    );
-    if (error) {
-      setSaving(false);
-      return setStatus(`Unable to save your pet. ${error.message}`);
-    }
-    let photoWarning = "";
-    if (guardianPhoto && savedPetId) {
-      photoWarning = await saveOnboardingPetPhoto(
-        savedPetId,
-        user.id,
-        guardianPhoto,
-      );
-    }
-    setStatus(`Pet PawsPort started.${photoWarning}`);
-    window.setTimeout(() => navigate("/dashboard"), 700);
-  }
   return (
     <Page>
-      <section className="section shell narrow">
-        <Link to="/dashboard">← Back to your dashboard</Link>
-        <span className="eyebrow">Pet Guardian setup</span>
-        <h1>Tell us about your pet</h1>
-        <form className="detail" onSubmit={save}>
-          <div className="panel">
-            <h2>Pet basics</h2>
-            <div className="gfFields">
-              <label>
-                Pet name
-                <input name="name" required />
-              </label>
-              <label>
-                Species
-                <select name="species" required defaultValue="">
-                  <option value="">Select one</option>
-                  <option value="dog">Dog</option>
-                  <option value="cat">Cat</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
-              <label className="gfPhotoPicker">
-                {guardianPhotoPreview.startsWith("blob:") ? (
-                  <img
-                    className="gfPhotoPreview"
-                    src={guardianPhotoPreview.replace(/[^\w:/.-]/g, "")}
-                    alt=""
-                  />
-                ) : (
-                  <Camera aria-hidden="true" />
-                )}
-                <span>
-                  {guardianPhoto
-                    ? guardianPhoto.name
-                    : "Add a photo (optional)"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(event) =>
-                    pickGuardianPhoto(event.target.files?.[0] || null)
-                  }
-                />
-              </label>
-            </div>
-          </div>
-          <p className="gfHint">
-            Add the rest — breed, birthday, microchip, vet details, and adoption
-            verification — from your pet's PawsPort whenever you have a minute.
-          </p>
-          <div className="gfStickyBar">
-            <Button variant="save" type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save and continue"}
-            </Button>
-            <p role="status" aria-live="polite" aria-atomic="true">
-              {status}
-            </p>
-          </div>
-        </form>
-      </section>
+      <GuardianOnboarding session={session} />
     </Page>
   );
 }
@@ -1819,17 +1754,17 @@ const publicFoundations: Record<
   }
 > = {
   passport: {
-    eyebrow: "PawsPort",
+    eyebrow: "ShelterCARD",
     title: "A private record that can grow with your pet.",
     copy: "Identity, guardianship, adoption history, and future care records stay connected without making private information public.",
     points: [
-      "Private by default. Following an organization never grants access to PawsPort information.",
+      "Private by default. Following an organization never grants access to pet profile information.",
       "A shelter confirms the adoption; until it does, the pet is shown as self-reported rather than shelter-confirmed.",
       "Verified shelter adoption is what some participating offers use to decide eligibility.",
     ],
-    learn: { label: "How the PawsPort works", to: "/learn/passport" },
+    learn: { label: "How the ShelterCARD works", to: "/learn/passport" },
     primary: {
-      label: "Start your pet's PawsPort",
+      label: "Start your pet's profile",
       to: "/register?type=guardian",
     },
   },
@@ -1909,7 +1844,7 @@ const legalPlaceholders: Record<
     needs: [
       "Account eligibility, registration accuracy, and acceptable use across Guardian, shelter, PetBiz, and RAVE Shelter roles.",
       "Marketplace terms: how offers are listed, claimed, and redeemed, and each party's responsibilities when a redemption is disputed.",
-      "PawsPort data ownership and what a Guardian controls versus what a confirming shelter can see.",
+      "Pet profile data ownership and what a Guardian controls versus what a confirming shelter can see.",
       "Giving and Hero Vendor commitments: that a commitment is a pledge, not a payment, and platform limitation of liability around third-party giving processors once one is selected.",
       "Disclaimers, limitation of liability, dispute resolution, and termination.",
       "Governing law and any required arbitration or class-action provisions.",
@@ -2063,10 +1998,7 @@ function Login() {
           <aside>
             <span className="eyebrow">Welcome back</span>
             <h1>Sign in to ShelterPawtners</h1>
-            <p>
-              One login works across guardian, shelter, PetBiz, and RAVE Shelter
-              experiences.
-            </p>
+            <p>One login for Guardians, shelters and rescues, and Pawtners.</p>
           </aside>
           <form onSubmit={login}>
             <Field label="Email address">
@@ -2343,8 +2275,12 @@ function GuardianAccountMenu({
   return (
     <details className="guardianAccountMenu">
       <summary aria-label="Open account menu">
-        <span className="guardianAvatar" aria-hidden="true">
-          {avatarUrl ? <img src={avatarUrl} alt="" /> : initial}
+        <span
+          className="guardianAvatar"
+          aria-hidden="true"
+          data-initial={avatarUrl ? undefined : initial}
+        >
+          {avatarUrl && <img src={avatarUrl} alt="" />}
         </span>
         <span>Account</span>
       </summary>
@@ -2402,7 +2338,10 @@ function Dashboard() {
       });
   }, [session]);
   const [hasOrg, setHasOrg] = useState<boolean | null>(null);
-  const needsOrganization = !!activeRole && !activeRole.startsWith("partner");
+  const needsOrganization =
+    !!activeRole &&
+    !activeRole.startsWith("partner") &&
+    activeRole !== "platform_admin";
   useEffect(() => {
     if (!db || !session || !needsOrganization) return;
     let current = true;
@@ -2460,7 +2399,7 @@ function Dashboard() {
         </div>
       </section>
       <section className="section shell dashboardWorkspace">
-        {!rolePending && !roleError && (
+        {!rolePending && !roleError && roles.length > 0 && (
           <div className="dashboardRoleNav">
             <AccountSectionNav
               label="Your roles"
@@ -2496,7 +2435,51 @@ function Dashboard() {
             rolePending ? (
               <LoadingState>Loading your roles…</LoadingState>
             ) : (
-              <h2>Choose a role to get started</h2>
+              <fieldset className="roleChoice">
+                <legend>
+                  <h2>Choose a role to get started</h2>
+                </legend>
+                <p className="roleChoiceLead">
+                  Pick how you take part. You can add another role later, and
+                  your login stays the same.
+                </p>
+                <div className="roleChoiceGrid">
+                  {choices.map((c) => {
+                    const I = icons[c.kind];
+                    return (
+                      <button
+                        type="button"
+                        className="next roleChoiceOption"
+                        key={c.kind}
+                        onClick={() => addRole(c.kind)}
+                      >
+                        <I aria-hidden="true" />
+                        <span>
+                          <b>{c.title}</b>
+                          <span className="roleChoiceCopy">{c.copy}</span>
+                        </span>
+                        <ArrowRight aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="roleChoiceOther">
+                  <b>Not one of these?</b>
+                  <p>
+                    Veterinary practices, sponsors, technology providers,
+                    networks and volunteers join as Pawtners too. See{" "}
+                    <Link to="/participate">ways to participate</Link> or{" "}
+                    <Link to="/support">start a conversation with us</Link>.
+                  </p>
+                  <button
+                    type="button"
+                    className="textButton"
+                    onClick={() => addRole("petbiz")}
+                  >
+                    Choose your Pawtner type
+                  </button>
+                </div>
+              </fieldset>
             )
           ) : (
             <>
@@ -2511,8 +2494,18 @@ function Dashboard() {
                     : "Your pet journey starts here"
                   : kind === "shelter"
                     ? "Build your shelter presence"
-                    : "Manage your organization"}
+                    : kind === "platform_admin"
+                      ? "Platform administration"
+                      : "Manage your organization"}
               </h2>
+              {kind === "guardian" && (
+                <p>
+                  Your ShelterCARD is three things in one: your card, your pet’s
+                  profile and a personalized booklet of local offers. The
+                  personalized booklet is coming soon; for now, see{" "}
+                  <Link to="/royal-oak/book">the Royal Oak offer book</Link>.
+                </p>
+              )}
               {kind === "guardian" && petsLoading && (
                 <LoadingState>Loading your pets…</LoadingState>
               )}
@@ -2543,7 +2536,7 @@ function Dashboard() {
                         )}
                       </div>
                       <span className="petTileOpen">
-                        Open PawsPort <ArrowRight aria-hidden="true" />
+                        Open pet profile <ArrowRight aria-hidden="true" />
                       </span>
                     </Link>
                   ))}
@@ -2559,9 +2552,21 @@ function Dashboard() {
                   userId={session.user.id}
                 />
               )}
-              <div className="nextCards">
+              <div
+                className={
+                  kind === "shelter"
+                    ? "nextCards shelterDashboard"
+                    : "nextCards"
+                }
+              >
                 {roles.includes("platform_admin") && (
-                  <Link className="next" to="/administration">
+                  <Link
+                    className={
+                      kind === "platform_admin" ? "next primary" : "next"
+                    }
+                    to="/administration"
+                  >
+                    <ShieldCheck aria-hidden="true" />
                     <div>
                       <b>Administration</b>
                       <p>Review pending pet records and evidence.</p>
@@ -2569,14 +2574,15 @@ function Dashboard() {
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 )}
-                {kind === "petbiz" ? null : kind === "guardian" ? (
+                {kind === "petbiz" ||
+                kind === "platform_admin" ? null : kind === "guardian" ? (
                   !petsLoading &&
                   pets.length === 0 && (
                     <Link className="next primary" to="/pets/new">
                       <PawPrint />
                       <div>
-                        <b>Set up your pet</b>
-                        <p>Start a private PawsPort and adoption story.</p>
+                        <b>Set up your pet and ShelterCARD</b>
+                        <p>Start a private pet profile and adoption story.</p>
                       </div>
                       <ArrowRight />
                     </Link>
@@ -2586,8 +2592,10 @@ function Dashboard() {
                     <Link className="next primary" to="/business">
                       <Store />
                       <div>
-                        <b>Manage business profile</b>
-                        <p>Edit your existing organization's public profile.</p>
+                        <b>Manage shelter profile</b>
+                        <p>
+                          Edit the public profile adopters and Pawtners see.
+                        </p>
                       </div>
                       <ArrowRight />
                     </Link>
@@ -2600,9 +2608,9 @@ function Dashboard() {
                       <ArrowRight />
                     </Link>
                     <Link className="next" to={`/onboarding/${kind}`}>
-                      <PawPrint />
+                      <HeartHandshake aria-hidden="true" />
                       <div>
-                        <b>Add another business</b>
+                        <b>Add another shelter or rescue</b>
                         <p>Set up a separate organization you also run.</p>
                       </div>
                       <ArrowRight />
@@ -2610,7 +2618,7 @@ function Dashboard() {
                   </>
                 ) : hasOrg === false ? (
                   <Link className="next primary" to={`/onboarding/${kind}`}>
-                    <PawPrint />
+                    <HeartHandshake aria-hidden="true" />
                     <div>
                       <b>Complete your organization</b>
                       <p>
@@ -2622,11 +2630,12 @@ function Dashboard() {
                 ) : null}
                 {kind === "guardian" && pets.length > 0 && (
                   <Link className="next" to="/pets/new">
-                    <PawPrint />
+                    <HeartHandshake aria-hidden="true" />
                     <div>
                       <b>Add another pet</b>
                       <p>
-                        Create a separate PawsPort for another pet in your care.
+                        Create a separate pet profile for another pet in your
+                        care.
                       </p>
                     </div>
                     <ArrowRight />
@@ -2637,14 +2646,23 @@ function Dashboard() {
                   <div>
                     <b>
                       {kind === "guardian"
-                        ? "Browse savings"
-                        : "View the marketplace"}
+                        ? "Browse ShelterCARD offers"
+                        : kind === "shelter"
+                          ? "See the offers your adopters can use"
+                          : "View the Shelter Saver Marketplace"}
                     </b>
-                    <p>Explore active listings in the marketplace.</p>
+                    <p>
+                      {kind === "guardian"
+                        ? "See current offers in the Shelter Saver Marketplace."
+                        : kind === "shelter"
+                          ? "Pawtner offers for shelter pet Guardians once you confirm an adoption."
+                          : "Explore current Pawtner offers."}
+                    </p>
                   </div>
                   <ArrowRight />
                 </Link>
               </div>
+              {kind === "shelter" && <ShelterOfferPreview />}
             </>
           )}
           <p role="status" aria-live="polite" aria-atomic="true">
@@ -2680,6 +2698,7 @@ function AdministrationRoute() {
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
       )}
+      {session && <GiveBackSettlementReport />}
     </Page>
   );
 }
@@ -2951,6 +2970,16 @@ function App() {
           }
         />
         <Route
+          path="/pets/:petId/book"
+          element={
+            <Protected>
+              <Page>
+                <PetBookPage />
+              </Page>
+            </Protected>
+          }
+        />
+        <Route
           path="/pets/:petId/offers/:claimCode"
           element={
             <Protected>
@@ -3033,6 +3062,14 @@ function App() {
           element={
             <Page>
               <RoyalOakPages />
+            </Page>
+          }
+        />
+        <Route
+          path="/royal-oak/book"
+          element={
+            <Page>
+              <RoyalOakBookPage />
             </Page>
           }
         />
@@ -3131,7 +3168,7 @@ function App() {
           [
             "/community",
             "Community",
-            "Connect without granting access to private PawsPort data.",
+            "Connect without granting access to private pet profile data.",
           ],
           [
             "/business",

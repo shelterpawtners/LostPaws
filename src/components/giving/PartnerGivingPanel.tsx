@@ -2,6 +2,7 @@ import { Button } from "../../design/ui";
 import { useEffect, useState } from "react";
 import { HandHeart, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../../lib/supabase";
+import { toHundredths } from "../../lib/structured-offer";
 import { LoadingState } from "../LoadingState";
 import "./Giving.css";
 
@@ -47,11 +48,30 @@ function formatMinor(minor: number, currency: string) {
  * payment it made off-platform, which only counts publicly once a platform
  * admin verifies it.
  */
+// Commitments stay off until give-back is approved to go live (OD-007).
+const givingCommitmentsEnabled: boolean = false;
+
 export function PartnerGivingPanel({
   organizationId,
 }: {
   organizationId: string;
 }) {
+  if (givingCommitmentsEnabled)
+    return <GivingCommitments organizationId={organizationId} />;
+  return (
+    <section className="givingPanel" aria-labelledby="giving-panel-title">
+      <h2 id="giving-panel-title">
+        <HandHeart aria-hidden="true" /> Give back, coming soon
+      </h2>
+      <p className="givingPanelLead">
+        Giving to shelters and rescues is coming soon. There’s nothing to set up
+        yet, and it is never required to publish or manage your offers.
+      </p>
+    </section>
+  );
+}
+
+function GivingCommitments({ organizationId }: { organizationId: string }) {
   const [commitments, setCommitments] = useState<Commitment[]>([]);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [summary, setSummary] = useState<ImpactSummary | null>(null);
@@ -60,7 +80,7 @@ export function PartnerGivingPanel({
   const [saving, setSaving] = useState(false);
 
   const [kind, setKind] = useState<CommitmentKind>("percent_of_paid_amount");
-  const [percent, setPercent] = useState("5");
+  const [percent, setPercent] = useState("");
   const [amount, setAmount] = useState("");
   const [recipientId, setRecipientId] = useState("");
 
@@ -110,7 +130,15 @@ export function PartnerGivingPanel({
       const bps = Math.round(Number(percent) * 100);
       terms.percentage_bps = bps;
     } else {
-      terms.amount_minor = Math.round(Number(amount) * 100);
+      const amountMinor = toHundredths(amount);
+      if (amountMinor === null) {
+        setSaving(false);
+        setStatus(
+          "We could not save that commitment. Check the amount or percentage and try again.",
+        );
+        return;
+      }
+      terms.amount_minor = amountMinor;
       if (kind === "recurring") terms.cadence = "monthly";
     }
     const { error } = await db.rpc("create_partner_contribution_commitment", {

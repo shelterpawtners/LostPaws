@@ -26,10 +26,10 @@ export type LearnArticle = {
 export const learnArticles: LearnArticle[] = [
   {
     slug: "passport",
-    title: "The Shelter Certified PawsPort",
+    title: "The ShelterCARD",
     audience: "Guardians",
     summary:
-      "What the PawsPort is, how a shelter adoption gets confirmed, and what it unlocks over your pet's life.",
+      "What the ShelterCARD is, how a shelter adoption gets confirmed, and what it unlocks over your pet's life.",
     steps: [
       {
         heading: "Create your pet's record",
@@ -45,7 +45,7 @@ export const learnArticles: LearnArticle[] = [
       },
     ],
     related: ["marketplace", "savings"],
-    cta: { label: "Start your pet's PawsPort", to: "/register?type=guardian" },
+    cta: { label: "Start your pet's profile", to: "/register?type=guardian" },
     lastUpdated: "2026-09-12",
   },
   {
@@ -109,7 +109,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Confirm adoptions when adopters ask",
-        body: "A confirmation request arrives as a secure, single-purpose link. It opens only that request, never the adopter's account or private PawsPort.",
+        body: "A confirmation request arrives as a secure, single-purpose link. It opens only that request, never the adopter's account or private pet profile.",
       },
       {
         heading: "Help adoption history travel with the pet",
@@ -125,7 +125,7 @@ export const learnArticles: LearnArticle[] = [
     title: "Events, markets, and festivals",
     audience: "Everyone",
     summary:
-      "Adoption events, pet-friendly gatherings, festivals, and vendor markets share one events system.",
+      "Adoption events, pet-friendly gatherings, festivals, and Pawtner markets share one events system.",
     steps: [
       {
         heading: "One events model, two audiences",
@@ -304,7 +304,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Do I have to adopt from a shelter to use ShelterPawtners?",
     answer:
-      "No. Any pet can have a PawsPort. Some participating offers may require a shelter-confirmed adoption for eligibility, and each offer states its own terms.",
+      "No. Any pet can have a pet profile. Some participating offers may require a shelter-confirmed adoption for eligibility, and each offer states its own terms.",
     audience: "Guardians",
   },
   {
@@ -320,9 +320,9 @@ export const faqEntries: FaqEntry[] = [
     audience: "Guardians",
   },
   {
-    question: "Is my PawsPort information public?",
+    question: "Is my pet profile information public?",
     answer:
-      "No. PawsPort data is private by default. Following an organization or connecting with someone never grants them access to private PawsPort information.",
+      "No. Pet profile data is private by default. Following an organization or connecting with someone never grants them access to private pet profile information.",
     audience: "Guardians",
   },
   {

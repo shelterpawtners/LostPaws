@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Readable Text Rule (DESIGN.md): every declared text-on-background pair must
-// meet its contrast floor. Tokens come from src/design/tokens.css; pairs from
-// src/design/contrast-pairs.json. Fails CI when a pair drops below its floor
-// or names a token that does not exist.
+// meet its contrast floor. Colors come from the design tokens and legacy root.
+// Pairs come from src/design/contrast-pairs.json. Unknown colors and ratios
+// below the declared floor fail the check.
 import { readFileSync } from "node:fs";
 
 const tokensCss = readFileSync(
@@ -21,6 +21,18 @@ for (const m of tokensCss.matchAll(
   /--color-([a-z0-9-]+):\s*(#[0-9a-f]{3,8})\b/gi,
 )) {
   tokens.set(m[1].toLowerCase(), m[2].toLowerCase());
+}
+
+const legacyRoot = readFileSync(
+  new URL("../src/styles.css", import.meta.url),
+  "utf8",
+).match(/:root\s*\{([^}]*)\}/)?.[1];
+for (const [name, declaration] of [
+  ["legacy-page", /^\s*background:\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}));/im],
+  ["legacy-muted", /^\s*--muted:\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}));/im],
+]) {
+  const color = legacyRoot?.match(declaration)?.[1];
+  if (color) tokens.set(name, color);
 }
 
 function luminance(hex) {

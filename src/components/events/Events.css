@@ -400,14 +400,14 @@
   line-height: 1.55;
 }
 
-.evFootNote svg {
+.evFootNote > svg {
   flex: none;
   width: 1.05rem;
   height: 1.05rem;
   margin-top: 0.2rem;
 }
 
-.evFootNote a {
+.evFootNote a:not(.sp-btn) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -759,7 +759,7 @@
   box-shadow: var(--shadow-lg);
 }
 
-.evBody h2#event-vendors-heading {
+.evBody h2#event-pawtners-heading {
   margin: 0 0 1rem;
   font-size: var(--text-xl);
   letter-spacing: -0.01em;

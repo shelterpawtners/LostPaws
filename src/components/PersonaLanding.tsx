@@ -84,7 +84,7 @@ export const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
  * One audience's landing page, top to bottom: promise, benefits, a labelled
  * example, how to start, questions and a close. `afterExample` and
  * `afterSteps` let a page add sections in the story (the Guardian page shows
- * the example PawsPort and the trust principles moved from the home page).
+ * the example pet profile and the trust principles moved from the home page).
  */
 export function PersonaLanding({
   landing,
@@ -124,19 +124,25 @@ export function PersonaLanding({
               )}
             </div>
           </div>
-          <figure className="plHeroMedia">
-            <img
-              className="plPhoto"
-              src={asset(landing.photo.src)}
-              alt={landing.photo.alt}
-              width={1600}
-              height={1067}
-              fetchPriority="high"
-            />
-            <div className="plPlateStamp" aria-hidden="true">
+          {landing.photo ? (
+            <figure className="plHeroMedia">
+              <img
+                className="plPhoto"
+                src={asset(landing.photo.src)}
+                alt={landing.photo.alt}
+                width={1600}
+                height={1067}
+                fetchPriority="high"
+              />
+              <div className="plPlateStamp" aria-hidden="true">
+                <Plate className="plPlate" />
+              </div>
+            </figure>
+          ) : (
+            <div className="plHeroMedia plHeroPlate" aria-hidden="true">
               <Plate className="plPlate" />
             </div>
-          </figure>
+          )}
         </div>
       </section>
 

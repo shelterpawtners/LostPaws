@@ -115,6 +115,7 @@ export function GuardianAdoptionVerification({
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [shelter, setShelter] = useState<ShelterFields>(emptyShelterFields);
+  const [contactOpen, setContactOpen] = useState(false);
   const setField =
     (field: keyof ShelterFields) =>
     (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -144,6 +145,8 @@ export function GuardianAdoptionVerification({
     }
     const latest = (data as Verification | null) || null;
     setVerification(latest);
+    // A repeat request shows the details filled in from last time.
+    setContactOpen(latest !== null);
     setShelter(
       latest && !openStates.has(latest.status) && latest.status !== "confirmed"
         ? shelterFieldsFrom(latest)
@@ -161,6 +164,17 @@ export function GuardianAdoptionVerification({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!db || !session || !canEdit || saving) return;
+    if (
+      ![shelter.email, shelter.phone, shelter.website].some((value) =>
+        value.trim(),
+      )
+    ) {
+      setContactOpen(true);
+      setStatus(
+        "Add the shelter’s email, phone or website so we can reach them.",
+      );
+      return;
+    }
     const form = new FormData(event.currentTarget);
     setSaving(true);
     setStatus("Submitting shelter verification request…");
@@ -228,7 +242,7 @@ export function GuardianAdoptionVerification({
             <b>{statusLabels[verification.status] || verification.status}</b>
             <p>
               {verification.shelter_name}. We keep the raw responder link out of
-              your PawsPort and send it only through the outreach service.
+              your pet profile and send it only through the outreach service.
             </p>
             {verification.token_expires_at ? (
               <p>
@@ -252,7 +266,12 @@ export function GuardianAdoptionVerification({
       ) : null}
 
       {canStart ? (
-        <form onSubmit={submit} className="gfFields">
+        <form
+          onSubmit={submit}
+          // A bad address inside the closed section has to be reachable.
+          onInvalidCapture={() => setContactOpen(true)}
+          className="gfFields"
+        >
           <ShelterPicker
             onPick={(contact) =>
               setShelter((current) => applyShelterContact(current, contact))
@@ -268,47 +287,60 @@ export function GuardianAdoptionVerification({
               onChange={setField("name")}
             />
           </Field>
-          <Field label="Contact name (optional)">
-            <input
-              name="shelter_contact_name"
-              autoComplete="off"
-              value={shelter.contactName}
-              onChange={setField("contactName")}
-            />
-          </Field>
-          <Field label="Shelter email">
-            <input
-              name="shelter_email"
-              type="email"
-              autoComplete="off"
-              value={shelter.email}
-              onChange={setField("email")}
-            />
-          </Field>
-          <Field label="Shelter phone">
-            <input
-              name="shelter_phone"
-              type="tel"
-              autoComplete="off"
-              value={shelter.phone}
-              onChange={setField("phone")}
-            />
-          </Field>
-          <Field label="Website or social profile">
-            <input
-              name="shelter_website_or_social"
-              type="url"
-              autoComplete="off"
-              value={shelter.website}
-              onChange={setField("website")}
-            />
-          </Field>
-          <Field label="Pet name at adoption">
-            <input name="pet_name_at_adoption" defaultValue={petName} />
-          </Field>
           <Field label="Approximate adoption date">
             <input name="approximate_adoption_date" type="date" />
           </Field>
+          <details
+            className="gfContact"
+            open={contactOpen}
+            onToggle={(event) => setContactOpen(event.currentTarget.open)}
+          >
+            <summary>Shelter contact details</summary>
+            <div className="gfFields">
+              <p>
+                A listed shelter fills these in. Otherwise add an email, phone
+                or website.
+              </p>
+              <Field label="Contact name (optional)">
+                <input
+                  name="shelter_contact_name"
+                  autoComplete="off"
+                  value={shelter.contactName}
+                  onChange={setField("contactName")}
+                />
+              </Field>
+              <Field label="Shelter email">
+                <input
+                  name="shelter_email"
+                  type="email"
+                  autoComplete="off"
+                  value={shelter.email}
+                  onChange={setField("email")}
+                />
+              </Field>
+              <Field label="Shelter phone">
+                <input
+                  name="shelter_phone"
+                  type="tel"
+                  autoComplete="off"
+                  value={shelter.phone}
+                  onChange={setField("phone")}
+                />
+              </Field>
+              <Field label="Website or social profile">
+                <input
+                  name="shelter_website_or_social"
+                  type="url"
+                  autoComplete="off"
+                  value={shelter.website}
+                  onChange={setField("website")}
+                />
+              </Field>
+              <Field label="Pet name at adoption">
+                <input name="pet_name_at_adoption" defaultValue={petName} />
+              </Field>
+            </div>
+          </details>
           <label className="check">
             <input name="contact_consent" type="checkbox" required />I authorize
             ShelterPawtners to contact this shelter or rescue about this

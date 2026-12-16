@@ -89,9 +89,34 @@ assert_flag "multi-session database test requires database QA" "${out}" requires
 assert_flag "multi-session database test is not unknown" "${out}" unknown false
 git reset --quiet --hard "${BASE_SHA}"
 
+# Persona entry screens and their styles must trigger Persona QA independently.
+for path in \
+  src/components/PersonaLanding.tsx \
+  src/components/persona-landing.css \
+  src/components/SignupValue.tsx \
+  src/components/signup-value.css \
+  src/components/GuardianOnboarding.tsx \
+  src/components/GuardianAdoptionVerification.tsx \
+  src/components/guardian-onboarding.css \
+  src/components/ShelterOnboarding.tsx \
+  src/components/shelter-onboarding.css \
+  src/components/partner-onboarding.css; do
+  commit_file "${path}" "persona entry change"
+  out="$(run_classifier "${BASE_SHA}" "$(git rev-parse HEAD)")"
+  assert_flag "${path} requires Persona QA" "${out}" requires_persona_qa true
+  assert_flag "${path} requires web CI" "${out}" requires_web_ci true
+  assert_flag "${path} retains frontend artifact impact" "${out}" frontend_artifact true
+  git reset --quiet --hard "${BASE_SHA}"
+done
+
+commit_file "src/components/events/EventsPage.tsx" "unrelated frontend change"
+out="$(run_classifier "${BASE_SHA}" "$(git rev-parse HEAD)")"
+assert_flag "unrelated frontend edit does not require Persona QA" "${out}" requires_persona_qa false
+assert_flag "unrelated frontend edit requires web CI" "${out}" requires_web_ci true
+
 if [[ "${fail}" -ne 0 ]]; then
-  echo "classify-change-impact.sh authority-precedence regression test FAILED" >&2
+  echo "classify-change-impact.sh regression test FAILED" >&2
   exit 1
 fi
 
-echo "classify-change-impact.sh authority-precedence regression test passed."
+echo "classify-change-impact.sh regression test passed."

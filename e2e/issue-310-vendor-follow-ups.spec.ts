@@ -132,6 +132,7 @@ test.describe("PR #310 vendor follow-ups", () => {
       } else if (
         [
           "organization_market_sides",
+          "partner_categories",
           "catalog_item_groups",
           "catalog_items",
           "offers",

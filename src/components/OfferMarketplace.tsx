@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams, useParams } from "react-router-dom";
-import { LayoutGrid, List, Search } from "lucide-react";
+import { BadgeCheck, LayoutGrid, List, Search } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { benefitDescription } from "../lib/offer-benefits";
 import {
@@ -140,30 +140,39 @@ export function OfferMarketplace({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("ending");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const certifiedOnly = listing && params.get("audience") === "certified";
+  function showCertified(next: boolean) {
+    const changed = new URLSearchParams(params);
+    if (next) changed.set("audience", "certified");
+    else changed.delete("audience");
+    setParams(changed);
+  }
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
     return sortedBy(
-      (offers ?? []).filter(
-        (offer) =>
-          !search ||
-          [
-            offer.title,
-            offer.summary,
-            offer.business_name,
-            offer.terms,
-            structuredScopeLabel(offer),
-            benefitDescription(offer.standard_benefit),
-            benefitDescription(offer.certified_benefit),
-            ...offer.applicability.map((value) => value.replaceAll("_", " ")),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .includes(search),
-      ),
+      (offers ?? [])
+        .filter((offer) => !certifiedOnly || !!offer.certified_benefit)
+        .filter(
+          (offer) =>
+            !search ||
+            [
+              offer.title,
+              offer.summary,
+              offer.business_name,
+              offer.terms,
+              structuredScopeLabel(offer),
+              benefitDescription(offer.standard_benefit),
+              benefitDescription(offer.certified_benefit),
+              ...offer.applicability.map((value) => value.replaceAll("_", " ")),
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(search),
+        ),
       sort,
     );
-  }, [offers, query, sort]);
+  }, [offers, query, sort, certifiedOnly]);
 
   const state = loading ? (
     <StateBlock
@@ -249,7 +258,7 @@ export function OfferMarketplace({
       data-marketplace-concept="compact"
     >
       <div className="marketBrowseHead">
-        <h1>Marketplace</h1>
+        <h1>Shelter Saver Marketplace</h1>
         <ChannelSwitch
           value={audience}
           onChange={(next) => {
@@ -260,6 +269,14 @@ export function OfferMarketplace({
           }}
         />
       </div>
+      <button
+        type="button"
+        className="marketButton marketButtonSecondary marketCertified"
+        aria-pressed={certifiedOnly}
+        onClick={() => showCertified(!certifiedOnly)}
+      >
+        <BadgeCheck aria-hidden="true" /> Certified Shelter Pet rewards
+      </button>
       {linkedEvent !== undefined && (
         <Link className="marketButton marketButtonSecondary" to="/marketplace">
           Browse all current offers
@@ -355,6 +372,19 @@ export function OfferMarketplace({
                 List your business
               </Link>
             </StateBlock>
+          ) : !visible.length && certifiedOnly && !query.trim() ? (
+            <StateBlock
+              state="empty"
+              title="No current offers with a Certified Shelter Pet reward."
+            >
+              <button
+                type="button"
+                className="marketButton marketButtonSecondary"
+                onClick={() => showCertified(false)}
+              >
+                Show all offers
+              </button>
+            </StateBlock>
           ) : !visible.length ? (
             <StateBlock
               state="empty"
@@ -373,7 +403,7 @@ export function OfferMarketplace({
               className="marketListingGroup"
               aria-labelledby="market-partner-offers"
             >
-              <h2 id="market-partner-offers">Partner offers</h2>
+              <h2 id="market-partner-offers">Pawtner offers</h2>
               <div
                 className={
                   "marketListingGrid" +

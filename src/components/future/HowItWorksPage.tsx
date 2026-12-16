@@ -38,7 +38,7 @@ const sections: OutlineSection[] = [
     ],
   },
   {
-    heading: "3. PawsPort, the Digital Pet Passport",
+    heading: "3. ShelterCARD and the pet profile",
     icon: IdCard,
     summary:
       "One passport per pet keeps key details in one place, controlled by the Guardian.",
@@ -75,7 +75,7 @@ const sections: OutlineSection[] = [
     icon: Building2,
     summary: "Each role has its own path and only sees what it needs.",
     items: [
-      "Guardians: adopt, confirm, keep a PawsPort and use eligible offers. Core access is free",
+      "Guardians: adopt, confirm, keep a pet profile and use eligible offers. Core access is free",
       "Shelters: confirm adoptions, share Report Card details and follow outcomes",
       "PetBiz partners: publish adoption-exclusive offers and track redemptions",
     ],

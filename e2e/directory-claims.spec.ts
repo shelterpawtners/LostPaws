@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { selectedOrgStorageKey } from "../src/lib/organization-selection";
 import {
   blocked,
   blockEverythingElse,
@@ -341,6 +342,256 @@ test("only an active manager sees the claimed listing's management link", async 
   expect(blocked).toEqual([]);
 });
 
+for (const width of [390, 768, 1280]) {
+  test(`claimed shelter staff profile follows the selected organization at ${width}px`, async ({
+    page,
+  }, info) => {
+    const business = {
+      id: "20000000-0000-4000-8000-000000000021",
+      public_name: "Fern Pet Care",
+      organization_type: "pet_business",
+    };
+    const claimedShelter = {
+      id: "20000000-0000-4000-8000-000000000022",
+      public_name: shelter.display_name,
+      organization_type_code: "shelter",
+      organization_type: "pet_business",
+    };
+    const rescue = {
+      id: "20000000-0000-4000-8000-000000000023",
+      public_name: "Fern Foster Rescue",
+      organization_type_code: null,
+      organization_type: "rescue",
+    };
+    const orgs = [business, claimedShelter, rescue];
+    const revision = "2026-12-15T09:00:00Z";
+    const updatedAt = "2026-12-15T09:01:00Z";
+    const publishedAt = "2026-12-15T09:02:00Z";
+    let publication = "draft";
+    let description = "Local shelter with adoption and rehoming services.";
+    const saves: unknown[] = [];
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(
+      ([key, value]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+      },
+      [selectedOrgStorageKey(userId), business.id],
+    );
+    await mockBackend(page, async (route, routePath) => {
+      const query = new URL(route.request().url()).searchParams;
+      const table = routePath.split("/").at(-1);
+      const acceptsObject = route
+        .request()
+        .headers()
+        .accept?.includes("vnd.pgrst.object");
+      const rows = (list: unknown[]) =>
+        json(route, acceptsObject ? (list[0] ?? null) : list);
+      switch (table) {
+        case "public_directory_listing":
+          await rows([
+            {
+              ...shelter,
+              listing_status: "claimed",
+              organization_id: claimedShelter.id,
+            },
+          ]);
+          return true;
+        case "organization_memberships":
+          if (query.has("organization_id")) {
+            await rows([{ role: "owner" }]);
+          } else {
+            expect(query.get("select")).toContain(
+              "organization_type_code,organization_type",
+            );
+            await rows(
+              orgs.map((org) => ({
+                role: org.id === rescue.id ? "publisher" : "owner",
+                organizations: org,
+              })),
+            );
+          }
+          return true;
+        case "user_roles":
+          await rows(query.has("role_code") ? [] : [{ role_code: "guardian" }]);
+          return true;
+        case "organization_partner_profiles":
+          await rows([
+            {
+              public_description:
+                query.get("organization_id") === `eq.${claimedShelter.id}`
+                  ? description
+                  : "Organization profile.",
+              publication_status:
+                query.get("organization_id") === "eq." + claimedShelter.id
+                  ? publication
+                  : "draft",
+              business_model: "physical",
+              updated_at: saves.length ? updatedAt : revision,
+            },
+          ]);
+          return true;
+        case "organizations":
+          await rows(
+            query.has("id")
+              ? [{ public_email: "contact@example.invalid" }]
+              : [],
+          );
+          return true;
+        case "organization_locations":
+          await rows([
+            {
+              city: "Royal Oak",
+              state_province: "MI",
+              location_type: "physical",
+            },
+          ]);
+          return true;
+        case "partner_categories":
+        case "organization_categories":
+        case "organization_social_links":
+        case "organization_business_hours":
+        case "partner_contribution_commitments":
+          await rows([]);
+          return true;
+        case "organization_private_contacts":
+          expect(query.get("organization_id")).not.toBe("eq." + rescue.id);
+          await rows([]);
+          return true;
+        case "public_partner_impact_summary":
+          await json(route, null);
+          return true;
+        case "save_partner_profile": {
+          const body = route.request().postDataJSON();
+          saves.push(body);
+          description = body.p_profile.public_description ?? description;
+          if (body.p_publication === "publish") publication = "published";
+          await json(route, {
+            profile_updated_at:
+              publication === "published" ? publishedAt : updatedAt,
+            publication_status: publication,
+          });
+          return true;
+        }
+        default:
+          return false;
+      }
+    });
+
+    await page.goto(detailPath);
+    await page.getByRole("link", { name: "Manage this page" }).press("Enter");
+    await expect(page).toHaveURL(`/business?organization=${claimedShelter.id}`);
+    const editor = page.locator(".partnerProfilePage");
+    const org = editor.getByLabel("Organization", { exact: true });
+    await expect(org).toHaveValue(claimedShelter.id);
+    await expect(editor.getByRole("heading", { level: 1 })).toHaveText(
+      claimedShelter.public_name,
+    );
+    await expect(editor.getByText("Profile status: Draft")).toBeVisible();
+    await expect(
+      editor.getByRole("link", { name: "Manage market sides and catalog" }),
+    ).toHaveCount(0);
+    await expect(editor.getByText("Give back, coming soon")).toHaveCount(0);
+    const descriptionField = editor.getByLabel("Public description");
+    await expect(descriptionField).toHaveValue(description);
+
+    const hours = editor.getByRole("button", {
+      name: "Visiting hours",
+      exact: true,
+    });
+    await hours.press("Enter");
+    await expect(
+      editor.getByRole("heading", { name: "Visiting hours", exact: true }),
+    ).toBeFocused();
+    await editor
+      .getByRole("button", { name: "Links and details", exact: true })
+      .press("Enter");
+    await expect(
+      editor.getByText("Private team contacts", { exact: true }),
+    ).toBeVisible();
+    await editor
+      .getByRole("button", { name: "Listing details", exact: true })
+      .press("Enter");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include(".partnerProfilePage")
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await info.attach(`shelter-profile-${width}.png`, {
+      body: await page.screenshot({ animations: "disabled", fullPage: true }),
+      contentType: "image/png",
+    });
+    if (width === 390) {
+      const edited = "Meet adoptable pets during visiting hours.";
+      await descriptionField.fill(edited);
+      await editor
+        .getByRole("button", { name: "Save draft", exact: true })
+        .click();
+      await expect(
+        editor.getByTestId("partner-profile-save-status"),
+      ).toHaveText("Saved as a private draft.");
+      expect(saves).toEqual([
+        {
+          p_organization_id: claimedShelter.id,
+          p_profile: { public_description: edited },
+          p_expected_updated_at: revision,
+        },
+      ]);
+      await page.reload();
+      await expect(descriptionField).toHaveValue(edited);
+      await editor
+        .getByRole("button", { name: "Publish profile", exact: true })
+        .click();
+      await expect(
+        editor.getByTestId("partner-profile-save-status"),
+      ).toHaveText("Profile published.");
+      await expect(editor.getByText("Profile status: Published")).toBeVisible();
+      expect(saves[1]).toEqual({
+        p_organization_id: claimedShelter.id,
+        p_profile: {},
+        p_expected_updated_at: updatedAt,
+        p_publication: "publish",
+      });
+      await org.selectOption(rescue.id);
+      await expect(editor.getByRole("heading", { level: 1 })).toHaveText(
+        rescue.public_name,
+      );
+      await expect(
+        editor.getByRole("button", { name: "Visiting hours" }),
+      ).toBeVisible();
+      await expect(descriptionField).toHaveValue("Organization profile.");
+      await expect(descriptionField).toBeEnabled();
+      await expect(editor.getByLabel("Public email")).toBeDisabled();
+      await editor
+        .getByRole("button", { name: "Links and details", exact: true })
+        .press("Enter");
+      await expect(
+        editor.getByRole("heading", { name: "Links and details" }),
+      ).toBeFocused();
+      await expect(
+        editor.getByText("Private team contacts", { exact: true }),
+      ).toHaveCount(0);
+      await page.goto("/business?organization=unavailable");
+      await expect(org).toHaveValue(rescue.id);
+      await org.selectOption(business.id);
+      await expect(editor.getByRole("heading", { level: 1 })).toHaveText(
+        "Make your business easy to understand.",
+      );
+      await expect(
+        editor.getByRole("link", { name: "Manage market sides and catalog" }),
+      ).toBeVisible();
+      await expect(editor.getByText("Give back, coming soon")).toBeVisible();
+    }
+    expect(blocked).toEqual([]);
+  });
+}
+
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test(`signed-out listings link back to the claim after sign-in at ${width}px`, async ({
     page,
@@ -365,7 +616,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       .getByRole("link", { name: "Browse published partner profiles" })
       .boundingBox();
     expect(returnLink?.height).toBeGreaterThanOrEqual(44);
-    const claim = page.getByRole("button", { name: "Claim Fern Pet Services" });
+    const claim = page.getByRole("button", {
+      name: "Claim this listing: Fern Pet Services",
+    });
     await claim.focus();
     await page.keyboard.press("Enter");
     await expect(
@@ -483,7 +736,9 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
     .getByRole("textbox", { name: "City", exact: true })
     .fill("Royal Oak");
   await page.getByRole("button", { name: "Search listings" }).click();
-  await page.getByRole("button", { name: "Claim Fern Pet Services" }).click();
+  await page
+    .getByRole("button", { name: "Claim this listing: Fern Pet Services" })
+    .click();
   await page.getByLabel("Your role at the business").fill("Manager");
   const message = page.getByLabel("Message (optional)");
   await message.fill("I manage this location.");
