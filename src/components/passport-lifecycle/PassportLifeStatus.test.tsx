@@ -9,7 +9,7 @@ import { PassportLifeStatus } from "./PassportLifeStatus";
 vi.mock("../../lib/supabase", () => ({ supabase: null }));
 
 const data: PassportLifecycle = {
-  pet: { life_status: "living", record_status: "active" },
+  pet: { life_status: "living", record_status: "active", status_revision: 0 },
   guardian: {
     id: "guardianship-1",
     guardian_id: "guardian-1",

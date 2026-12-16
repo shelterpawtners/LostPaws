@@ -2226,6 +2226,7 @@ type GuardianPet = {
   species: string;
   breed: string | null;
   adopted_self_reported: boolean | null;
+  record_status?: string;
   pet_adoption_records?: { record_status: string }[];
 };
 // Reachable signed in or out: signed-out visitors get the email routes and a
@@ -2349,7 +2350,7 @@ function Dashboard() {
     setPetsLoading(true);
     db.from("guardianships")
       .select(
-        "pets(id,name,species,breed,adopted_self_reported,pet_adoption_records(record_status))",
+        "pets(id,name,species,breed,adopted_self_reported,record_status,pet_adoption_records(record_status))",
       )
       .eq("guardian_id", session.user.id)
       .eq("status", "active")
@@ -2360,7 +2361,12 @@ function Dashboard() {
         setPets(
           (data || []).flatMap((row) => {
             const pet = row.pets as GuardianPet | GuardianPet[] | null;
-            return Array.isArray(pet) ? pet : pet ? [pet] : [];
+            return (Array.isArray(pet) ? pet : pet ? [pet] : []).filter(
+              // Archived and withdrawn records leave the dashboard (issue 252 E3);
+              // the pet page still opens them so a primary can restore.
+              ({ record_status }) =>
+                record_status !== "archived" && record_status !== "withdrawn",
+            );
           }),
         );
       });

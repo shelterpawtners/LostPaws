@@ -6,6 +6,7 @@ import { FormStatus } from "../FormStatus";
 import { PassportGuardianship } from "./PassportGuardianship";
 import { PassportLifeStatus } from "./PassportLifeStatus";
 import { PassportAdoptionEvidence } from "./PassportAdoptionEvidence";
+import { PassportRecordStatus } from "./PassportRecordStatus";
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
@@ -88,6 +89,12 @@ function LifecycleDetails({
           <PassportAdoptionEvidence
             petId={petId}
             userId={userId}
+            data={data}
+            reload={reload}
+            refreshing={loading}
+          />
+          <PassportRecordStatus
+            petId={petId}
             data={data}
             reload={reload}
             refreshing={loading}
