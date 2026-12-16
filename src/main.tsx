@@ -1970,7 +1970,11 @@ function Login() {
         password: String(f.get("password")),
       });
     if (error) return fail(error.message);
-    navigate(next, { replace: true });
+    // The dashboard sends platform administrators on to Administration (W-056).
+    navigate(next, {
+      replace: true,
+      state: next === "/dashboard" ? { fromSignIn: true } : undefined,
+    });
   }
   async function google() {
     setStatusIsError(false);
@@ -2327,6 +2331,13 @@ function Dashboard() {
   const [petsLoading, setPetsLoading] = useState(true);
   const [status, setStatus] = useState("");
   const navigate = useNavigate();
+  // Right after sign-in, platform administrators go to Administration (W-056).
+  const fromSignIn =
+    (state as { fromSignIn?: boolean } | null)?.fromSignIn === true;
+  useEffect(() => {
+    if (fromSignIn && roles.includes("platform_admin"))
+      navigate("/administration", { replace: true });
+  }, [fromSignIn, roles, navigate]);
   useEffect(() => {
     if (!db || !session) return;
     setPetsLoading(true);

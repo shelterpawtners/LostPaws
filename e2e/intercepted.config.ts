@@ -44,6 +44,7 @@ export default defineConfig({
     "giveback-builder.spec.ts",
     "giveback-guardian.spec.ts",
     "shelter-adoptions.spec.ts",
+    "admin-login-redirect.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
