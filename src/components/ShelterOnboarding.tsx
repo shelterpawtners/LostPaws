@@ -14,7 +14,7 @@ import {
 import {
   listingState,
   registrationProblem,
-  registrationRow,
+  registrationArgs,
   sameNameListings,
   sameNameQuery,
   type ShelterRegistration,
@@ -36,8 +36,9 @@ type Membership = { id: string; name: string };
  * a directory page, so the first step finds that page and sends staff to the
  * existing claim flow. Registering a new organization is the fallback, and an
  * exact name match with a listed page asks before making a second one.
- * Writes are the same as the old form: one `submitted` organization and the
- * creator's owner membership, under the existing RLS.
+ * Registering saves one `submitted` organization and the creator's owner
+ * membership together through register_shelter_organization, which runs
+ * under the caller's RLS (issue 252 P3).
  */
 export function ShelterOnboarding({ session }: { session: Session | null }) {
   const userId = session?.user.id;
@@ -151,31 +152,27 @@ export function ShelterOnboarding({ session }: { session: Session | null }) {
       }
     }
     setStatus("Sending your registration…");
-    const { data: org, error } = await client
-      .from("organizations")
-      .insert(registrationRow(form, userId))
-      .select("id, public_name")
-      .single();
+    const { data, error } = await client.rpc(
+      "register_shelter_organization",
+      registrationArgs(form),
+    );
+    const org = (
+      data as { organization_id: string; public_name: string }[] | null
+    )?.[0];
     if (error || !org) {
       setSaving(false);
       return fail(
         `Your registration didn't go through. ${error?.message ?? "Try again."}`,
       );
     }
-    const { error: membershipError } = await client
-      .from("organization_memberships")
-      .insert({ organization_id: org.id, user_id: userId, role: "owner" });
-    if (membershipError) {
-      setSaving(false);
-      return fail(
-        `${org.public_name} was saved, but you weren't added to it yet. ${membershipError.message}`,
-      );
-    }
     // The profile editor opens the stored organization.
-    localStorage.setItem(selectedOrgStorageKey(userId), String(org.id));
+    localStorage.setItem(
+      selectedOrgStorageKey(userId),
+      String(org.organization_id),
+    );
     setSaving(false);
     setStatus("");
-    setCreated({ id: String(org.id), name: org.public_name });
+    setCreated({ id: String(org.organization_id), name: org.public_name });
     setStep("done");
   }
 

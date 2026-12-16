@@ -10,7 +10,7 @@ SELECT ok(
    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')),
   'every public table has RLS enabled'
 );
-SELECT ok(has_table_privilege('anon', 'public.events', 'SELECT'),
+SELECT ok(has_any_column_privilege('anon', 'public.events', 'SELECT'),
   'anonymous event discovery remains grant-authorized');
 -- DB-1 B (#253, owner-approved 2026-12-05) revoked direct client pet inserts:
 -- pets are created by save_guardian_onboarding_pet. The Passport update stays.

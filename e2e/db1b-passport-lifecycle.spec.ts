@@ -73,6 +73,8 @@ type State = {
   reports: DeathReport[];
   evidence: AdoptionEvidence[];
   adoption: { shelter_name: string; adoption_date: string } | null;
+  record: "active" | "archived" | "withdrawn";
+  revision: number;
 };
 
 function fixture(overrides: Partial<State> = {}): State {
@@ -84,6 +86,8 @@ function fixture(overrides: Partial<State> = {}): State {
     reports: [],
     evidence: [],
     adoption: null,
+    record: "active",
+    revision: 0,
     ...overrides,
   };
 }
@@ -138,7 +142,10 @@ async function install(
         if ((url.searchParams.get("select") ?? "").includes("pets(")) {
           await json(
             route,
-            base.map((row) => ({ relationship: row.relationship, pets: pet })),
+            base.map((row) => ({
+              relationship: row.relationship,
+              pets: { ...pet, record_status: state.record },
+            })),
           );
         } else {
           await json(
@@ -158,7 +165,8 @@ async function install(
         }
       } else if (path.endsWith("/pets")) {
         await json(route, {
-          record_status: "active",
+          record_status: state.record,
+          status_revision: state.revision,
           life_status: state.reports.length ? "deceased" : "living",
         });
       } else if (path.endsWith("/guardianship_invitations")) {
@@ -585,6 +593,106 @@ test("primary can report and withdraw with distinct dates and informational tran
   await expect(life.getByText("COPY REVIEW · Report withdrawn.")).toBeVisible();
   await expect(life.getByText(/Compassionate transition/)).toHaveCount(0);
   await expect(life.getByText(/Report a pet’s death/)).toBeVisible();
+});
+
+test("primary archives behind a confirm, the dashboard hides the pet, and restore brings it back", async ({
+  page,
+}) => {
+  const state = fixture();
+  const calls: unknown[] = [];
+  await install(page, state, async (route) => {
+    if (!rpc(route, "set_pet_record_status")) return false;
+    const args = route
+      .request()
+      .postDataJSON() as LifecycleRpcArgs<"set_pet_record_status">;
+    calls.push(args);
+    state.record = args.p_action === "archive" ? "archived" : "active";
+    state.revision++;
+    await json(route, [
+      {
+        record_status: state.record,
+        status_revision: state.revision,
+        changed: true,
+      },
+    ]);
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 820 });
+  await openPassport(page);
+  const record = page.getByRole("region", { name: "Pet record" });
+  await expect(
+    record.getByText("This pet shows on your dashboard."),
+  ).toBeVisible();
+  const archive = record.getByText("Archive this pet", { exact: true });
+  await archive.focus();
+  await archive.press("Enter");
+  await record.getByRole("button", { name: "Cancel" }).press("Enter");
+  await expect(archive).toBeFocused();
+  expect(calls).toEqual([]);
+  await archive.press("Enter");
+  await record.getByRole("button", { name: "Confirm archive" }).press("Enter");
+  await expect(
+    record.getByText("Pet archived. It no longer shows on your dashboard."),
+  ).toBeVisible();
+  await expect(record.getByText(/This pet is archived/)).toBeVisible();
+  expect(calls).toEqual([
+    { p_pet_id: petId, p_action: "archive", p_expected_revision: 0 },
+  ]);
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    await record.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: test.info().outputPath("pet-archived-" + width + ".png"),
+      animations: "disabled",
+    });
+    expect(await record.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+      await record.evaluate((el) => el.clientWidth),
+    );
+  }
+  const audit = await new AxeBuilder({ page })
+    .include(".passportLifecycle")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+
+  await record.getByRole("link", { name: "Go to your dashboard" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("link", { name: /Clover/ })).toHaveCount(0);
+
+  await page.goto(petPath);
+  await page
+    .getByText("Manage guardianship and records", { exact: true })
+    .click();
+  await page
+    .getByRole("region", { name: "Pet record" })
+    .getByRole("button", { name: "Restore this pet" })
+    .click();
+  await expect(
+    page.getByText("Pet restored. It shows on your dashboard again."),
+  ).toBeVisible();
+  expect(calls.at(-1)).toEqual({
+    p_pet_id: petId,
+    p_action: "restore",
+    p_expected_revision: 1,
+  });
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("link", { name: /Clover/ }).first(),
+  ).toBeVisible();
+});
+
+test("co-Guardian sees the archive state without archive controls", async ({
+  page,
+}) => {
+  await install(page, fixture({ role: "co_guardian" }));
+  await openPassport(page);
+  const record = page.getByRole("region", { name: "Pet record" });
+  await expect(
+    record.getByText(
+      "Only the primary Guardian can archive or restore this pet.",
+    ),
+  ).toBeVisible();
+  await expect(record.getByText("Archive this pet")).toHaveCount(0);
 });
 
 test("evidence upload validates files and reuses the private upload after a stale submission", async ({

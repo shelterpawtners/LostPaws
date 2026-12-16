@@ -11,9 +11,9 @@
 # Markdown files alongside it in the same change.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: "R5.11 adoption follow-through and hidden give-back tiles release is proposed from integration. R5.10 is live on main at 86ca712; R5.7 remains the last accepted production release."
-CURRENT_CHECKPOINT: "The founder approved preparing R5.11 on 2026-12-16. Release PR from integration with one migration (20261216200000); VITE_GIVING_COMMITMENTS_ENABLED stays off. Nothing merged to main or applied."
-NEXT_CHECKPOINT: "Founder manual Supabase backup and release decision for R5.11; founder phone review of R5.9 to R5.11."
+CURRENT_PHASE: "R5.11 adoption follow-through and hidden give-back tiles is on main (1ca765e). R5.7 remains the last accepted production release."
+CURRENT_CHECKPOINT: "R5.11 was released on 2026-12-16 with founder approval: main 1ca765e, migration 20261216200000 applied after a founder manual backup. VITE_GIVING_COMMITMENTS_ENABLED stays off. Signed-out phone smoke passed."
+NEXT_CHECKPOINT: "Founder phone review of R5.9 to R5.11, including the sign-up code journey; decision on switching the Royal Oak program on."
 OWNER_DECISION_REQUIRED: "NO"
 SAFE_TO_CONTINUE: "YES"
 ACCEPTED_CODE_SHA: "2ca5a43cfd674271c1efc741eb9b4773787de5bf"

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { allLandings } from "../src/lib/persona-landings";
 import {
   requireInterceptedConfig,
   resetBlocked,
@@ -194,5 +195,99 @@ test.describe("Persona demo tour (issue 598)", () => {
         );
       }
     });
+  }
+});
+
+test.describe("Persona entry links", () => {
+  test.describe.configure({ mode: "parallel", timeout: 120_000 });
+  test.beforeEach(requireInterceptedConfig);
+
+  const entries = [
+    ...allLandings.map(({ slug }) => `/participate/${slug}`),
+    "/register",
+  ];
+
+  for (const width of widths) {
+    for (const entry of entries) {
+      test(`${entry} keyboard navigation at ${width}px`, async ({
+        page,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await installPersonaDemo(page, PERSONA_DEMOS[0]);
+        await page.goto(entry);
+
+        const main = page.getByRole("main");
+        const heading = main.getByRole("heading", { level: 1 });
+        await expect(heading).toBeVisible();
+        const entryHeading = await heading.innerText();
+        const links = main.getByRole("link");
+        const labels = await links.allTextContents();
+        expect(labels.length).toBeGreaterThan(0);
+
+        const axe = await new AxeBuilder({ page }).analyze();
+        expect
+          .soft(
+            axe.violations
+              .filter(
+                ({ impact }) => impact === "serious" || impact === "critical",
+              )
+              .map(({ id, nodes }) => ({
+                id,
+                targets: nodes.map(({ target }) => target),
+              })),
+          )
+          .toEqual([]);
+
+        for (const [index, label] of labels.entries()) {
+          await test.step(label.replace(/\s+/g, " ").trim(), async () => {
+            if (index > 0) await page.goBack();
+            await expect(page).toHaveURL(new URL(entry, baseURL).href);
+            await expect(heading).toHaveText(entryHeading, { timeout: 20_000 });
+            await expect(links).toHaveCount(labels.length);
+            const link = links.nth(index);
+            const href = await link.getAttribute("href");
+            expect(href).toBeTruthy();
+            const source = new URL(page.url());
+            const destination = new URL(href!, source);
+            expect(destination.origin).toBe(baseURL);
+            expect(destination.href).not.toBe(source.href);
+
+            await link.focus();
+            await expect(link).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(page).toHaveURL(destination.href);
+
+            if (
+              destination.pathname === source.pathname &&
+              destination.search === source.search
+            ) {
+              expect(destination.hash).not.toBe("");
+              const target = main.locator(
+                `[id=${JSON.stringify(decodeURIComponent(destination.hash.slice(1)))}]`,
+              );
+              await expect(target).toBeVisible();
+              await expect(target).toBeInViewport();
+              return;
+            }
+
+            await expect(async () => {
+              const title = await heading.innerText({ timeout: 1_000 });
+              expect(title).not.toBe(notFoundHeading);
+              expect(title).not.toBe(entryHeading);
+            }).toPass({ timeout: 20_000 });
+            if (
+              destination.pathname === "/register" &&
+              destination.searchParams.has("type")
+            ) {
+              await expect(
+                main.getByRole("button", { name: "Create account" }),
+              ).toBeVisible();
+            }
+          });
+        }
+      });
+    }
   }
 });

@@ -33,6 +33,7 @@ const emptyReads = new Set(
     "pet_media",
     "profiles",
     "shelter_confirmation_reviews",
+    "store_requests",
   ].map((table) => `/rest/v1/${table}`),
 );
 
@@ -125,6 +126,13 @@ export async function mockBackend(
         return json(route, []);
     }
     if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
+      return json(route, []);
+    // Organization dashboards read pending access requests (issue 252).
+    if (
+      method === "POST" &&
+      (path === "/rest/v1/rpc/organization_access_request_queue" ||
+        path === "/rest/v1/rpc/claim_review_queue")
+    )
       return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/pawsport_offer_history")
       return json(route, []);
