@@ -1,3 +1,4 @@
+import { Button } from "../../design/ui";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock, ShieldCheck, Sparkles, Tag } from "lucide-react";
@@ -271,9 +272,9 @@ export function StoreProductDetail() {
                     Notes (optional)
                     <textarea name="notes" />
                   </label>
-                  <button className="btn" disabled={submitting}>
+                  <Button type="submit" disabled={submitting}>
                     {submitting ? "Sending request…" : "Request this item"}
-                  </button>
+                  </Button>
                   <p role="status" aria-live="polite">
                     {requestStatus}
                   </p>

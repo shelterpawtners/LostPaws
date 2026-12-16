@@ -1,3 +1,4 @@
+import { buttonClass } from "../design/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -270,7 +271,13 @@ export function PetMediaGallery({
           </p>
         </div>
         {canEdit && (
-          <label className="btn quiet petMediaUpload">
+          <label
+            className={buttonClass({
+              variant: "secondary",
+              className: "petMediaUpload",
+            })}
+            aria-disabled={uploading || media.length >= MAX_PASSPORT_PHOTOS}
+          >
             <ImagePlus />
             {media.length >= MAX_PASSPORT_PHOTOS
               ? "5 photo limit reached"

@@ -235,6 +235,68 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
     });
   }
 
+  for (const width of [390, 768, 1280]) {
+    test(`certified pets link to their ShelterCARD book at ${width}px (#607)`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      const otherId = "30000000-0000-4000-8000-000000000608";
+      await mockSignedIn(
+        page,
+        ["guardian"],
+        {
+          guardianships: [
+            {
+              ...guardianship,
+              pets: {
+                ...guardianship.pets,
+                pet_adoption_records: [{ record_status: "verified" }],
+              },
+            },
+            {
+              ...guardianship,
+              pets: {
+                ...guardianship.pets,
+                id: otherId,
+                name: "Plain Pet",
+                pet_adoption_records: [{ record_status: "revoked" }],
+              },
+            },
+          ],
+        },
+        // The book page only has to open here; sheltercard-book.spec covers it.
+        (name) => (name === "pawsport_view" ? null : []),
+      );
+      await page.goto("/dashboard");
+      const book = page.getByRole("link", {
+        name: "Focus Pet’s ShelterCARD book",
+      });
+      await expect(book).toHaveAttribute("href", `/pets/${petId}/book`);
+      await expect(
+        page.getByRole("link", { name: /ShelterCARD book$/ }),
+      ).toHaveCount(1);
+      const stops = await tabUntil(page, book);
+      await expect(book).toBeFocused();
+      expect(stops.at(-1)?.indicator).toBe(true);
+      expect(stops.at(-2)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
+      const audit = await new AxeBuilder({ page })
+        .include(".guardianPets")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.locator(".guardianPets").screenshot({
+        path: testInfo.outputPath(`book-link-${width}.png`),
+      });
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`/pets/${petId}/book$`));
+    });
+  }
+
   for (const width of widths) {
     test(`Guardian dashboard tab order, focus rings and aria-current at ${width}px`, async ({
       page,
@@ -244,11 +306,13 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
         guardianships: [guardianship],
       });
       await page.goto("/dashboard");
-      const open = page.getByRole("link", { name: "Open Focus Pet" });
+      const open = page.getByRole("link", {
+        name: /^Focus Pet\b.*Open pet profile$/,
+      });
       await expect(open).toBeVisible();
 
       const stops = await tabUntil(page, open);
-      expect(stops.at(-1)?.name).toContain("Open Focus Pet");
+      expect(stops.at(-1)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
       for (const stop of stops)
         expect(stop.indicator, `${stop.name} shows no focus indicator`).toBe(
           true,

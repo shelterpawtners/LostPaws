@@ -43,7 +43,7 @@ Act on authorized reversible work. Prefer one Issue, one implementation owner an
   commands with `--linked` or `--db-url`.
 - **Releases.** Production changes only through a release PR from `integration`
   to `main` that lists the exact app SHA and migration files, rehearsed locally
-  against a production schema dump, and approved by the owner as one package.
+  against a production schema dump ([how](RELEASE-REHEARSAL.md)), and approved by the owner as one package.
   Database changes apply first and stay compatible with the running app.
 - **Checkpoints.** One Issue checkpoint per milestone stage; detailed evidence
   stays in the PR. Drive is for restricted security evidence and release
@@ -273,6 +273,7 @@ providers, Supabase/RLS, secrets, or data without explicit authority.
 - Playwright MCP only for demonstrated gaps.
 - Capture each reproducible material regression at the cheapest appropriate layer (unit, pgTAP, API or browser). Not every typo or cosmetic fix needs a full E2E spec.
 - Required per-PR checks, RLS/security negative tests, affected persona and hosted gates, and broad release acceptance stay mandatory under `AGENTS.md`.
+- The intercepted-backend suite (`npx playwright test -c e2e/intercepted.config.ts`) serves the app on `127.0.0.1:5327`. When another run is using that port, set `PLAYWRIGHT_PORT` (1024 to 65535) instead of editing `APP_ORIGIN`, for example `PLAYWRIGHT_PORT=5401`. Use one run per worktree: Vite takes a per-worktree lock.
 - No scheduled nightly job without owner authorization. No AI review of every test result; deterministic evidence comes first.
 
 ## Completion

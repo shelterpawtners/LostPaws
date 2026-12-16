@@ -141,7 +141,16 @@ jobs:
       - name: Install Chromium
         run: bash scripts/install-playwright-chromium.sh
       - name: Run intercepted form-submit regressions (shard ${{ matrix.shard }}/3)
+        env:
+          PERSONA_TOUR_DIR: ${{ github.event_name == 'pull_request' && format('{0}/persona-tour', runner.temp) || '' }}
         run: npx playwright test -c e2e/intercepted.config.ts --shard=${{ matrix.shard }}/3
+      - name: Upload persona tour screenshots
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: persona-tour-screenshots-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/persona-tour/**/*.png
+          if-no-files-found: ignore
 
   ci-gate:
     name: CI Gate

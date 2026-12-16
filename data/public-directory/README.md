@@ -28,3 +28,28 @@ only; the page was not opened, so `checked_on` is blank). A blank `checked_on` i
 
 Outreach status (who was contacted, replies) is **not** kept here; it stays in
 private storage until a CRM decision is made.
+
+## Reviewed batch import (listings)
+
+`npm run directory:import -- <review|build|dry-run> --batch <ref> ...` (#513). Details in
+the header of `scripts/import-public-directory.mjs`; runbook in
+`docs/engineering/releases/PD1-LOAD-MI-B1.md`.
+
+1. **Snapshot** the existing listings (read only):
+   `psql "$DB_URL" -qAtf scripts/sql/export-directory-listings.sql > snapshot.json`.
+2. **Review**: `review --existing snapshot.json [--county Oakland]` writes `review.csv`
+   and `review.md`. Each row carries its `listing_key` (source ID), `provenance`
+   (`public_source`), `as_of` (`checked_on`), source URL, the predicted database
+   outcome (`create`, `update` with field changes, `link`, `unchanged`, `skip`,
+   `conflict`, `held`, `reject`) and a default `decision`. `conflict` includes a place
+   that is already live under another name (same phone, website or street address),
+   which the database cannot detect.
+3. **Decide**: set `decision` to `approve`, `hold` or `none`. Only `approve` loads, and
+   only with the facts in the source file.
+4. **Build**: `build --admin-uid <uuid>` writes `listings.json`, `load.sql` (loads
+   hidden, `p_publish = false`), `dry-run.sql` and `rollback.sql`.
+5. **Dry run**: `dry-run` runs the load against a local database and rolls back. It
+   refuses any non-local host.
+
+Review files name real organizations: keep them in restricted storage, not here. Loading
+into production and publishing are separate owner gates.

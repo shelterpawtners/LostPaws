@@ -43,6 +43,23 @@ function renderCard(
 }
 
 describe("BusinessOfferActions", () => {
+  it("provides separate, initially closed confirmation dialogs for pause and end", () => {
+    const markup = renderCard();
+
+    expect(markup).toMatch(
+      /<button\b[^>]*aria-haspopup="dialog"[^>]*>Pause offer<\/button>/,
+    );
+    expect(markup).toMatch(
+      /<button\b[^>]*aria-haspopup="dialog"[^>]*>End offer<\/button>/,
+    );
+    expect(markup).toMatch(
+      /<dialog\b(?![^>]*\bopen=)[^>]*aria-label="Confirm pausing Bath and brush"[^>]*>/,
+    );
+    expect(markup).toMatch(
+      /<dialog\b(?![^>]*\bopen=)[^>]*aria-label="Confirm ending Bath and brush"[^>]*>/,
+    );
+  });
+
   it("keeps a published offer visible alongside its unpublished revision", () => {
     const markup = renderCard({
       offer: {

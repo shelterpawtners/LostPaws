@@ -43,7 +43,9 @@ const batches = {
       path: "/dashboard",
       ready: async (page) => {
         await expect(
-          page.getByRole("link", { name: "Open " + pet.name }),
+          page.getByRole("link", {
+            name: new RegExp(`^${pet.name}\\b.*Open pet profile$`),
+          }),
         ).toBeVisible();
         const roles = page.getByRole("navigation", { name: "Your roles" });
         await expect(roles).toBeVisible();
@@ -83,7 +85,9 @@ const batches = {
       path: "/dashboard",
       ready: async (page) => {
         await expect(
-          page.getByRole("link", { name: `Open ${pet.name}` }),
+          page.getByRole("link", {
+            name: new RegExp(`^${pet.name}\\b.*Open pet profile$`),
+          }),
         ).toBeVisible();
         const mobileMenu = page.getByRole("button", { name: "Open menu" });
         if (await mobileMenu.isVisible()) await mobileMenu.press("Enter");

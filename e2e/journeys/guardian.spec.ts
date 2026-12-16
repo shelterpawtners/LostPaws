@@ -73,7 +73,11 @@ test("Guardian starts a pet profile and gets a pet offer redemption code", async
     await page.getByRole("button", { name: "Save and continue" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.reload();
-    await page.getByRole("link", { name: `Open ${petName}` }).click();
+    await page
+      .getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      })
+      .click();
     await expect(page).toHaveURL(/\/pets\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: petName })).toBeVisible();
     await expect(

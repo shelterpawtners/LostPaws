@@ -48,7 +48,7 @@ test.describe("Guardian pet-centric dashboard", () => {
     ).toBeVisible();
     releaseGuardianships();
     await expect(
-      page.getByRole("link", { name: "Open Demo Pet A" }),
+      page.getByRole("link", { name: /^Demo Pet A\b.*Open pet profile$/ }),
     ).toBeVisible();
   });
 
@@ -74,10 +74,12 @@ test.describe("Guardian pet-centric dashboard", () => {
 
     await signIn(page, "guardian-a@example.invalid", "Demo-only-Guardian-A!");
     await expect(
-      page.getByRole("link", { name: "Open Demo Pet A" }),
+      page.getByRole("link", { name: /^Demo Pet A\b.*Open pet profile$/ }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: `Open ${secondPetName}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${secondPetName}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Set up your pet" }),
@@ -91,7 +93,9 @@ test.describe("Guardian pet-centric dashboard", () => {
       ),
     ).toBe(true);
 
-    const secondPet = page.getByRole("link", { name: `Open ${secondPetName}` });
+    const secondPet = page.getByRole("link", {
+      name: new RegExp(`^${secondPetName}\\b.*Open pet profile$`),
+    });
     await secondPet.focus();
     await expect(secondPet).toBeFocused();
     await page.keyboard.press("Enter");
@@ -131,10 +135,10 @@ test.describe("Guardian pet-centric dashboard", () => {
   }) => {
     await signIn(page, "guardian-b@example.invalid", "Demo-only-Guardian-B!");
     await expect(
-      page.getByRole("link", { name: "Open Demo Pet B" }),
+      page.getByRole("link", { name: /^Demo Pet B\b.*Open pet profile$/ }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Open Demo Pet A" }),
+      page.getByRole("link", { name: /^Demo Pet A\b.*Open pet profile$/ }),
     ).toHaveCount(0);
   });
 });

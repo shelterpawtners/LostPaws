@@ -40,7 +40,6 @@ export async function backToOfferStep(page: Page, number: number) {
 /**
  * Walks Reward builder steps 1 to 4 for a whole-catalog percent reward and
  * stops on step 4 with the terms filled. Each Continue saves the draft.
- * `onWhen` runs on step 3 before its Continue (events, links, dates).
  */
 export async function fillStructuredOffer(
   page: Page,
@@ -49,13 +48,11 @@ export async function fillStructuredOffer(
     title,
     terms,
     start,
-    onWhen,
   }: {
     side: MarketSide;
     title: string;
     terms: string;
     start?: string;
-    onWhen?: (page: Page) => Promise<void>;
   },
 ) {
   await page.getByRole("button", { name: "Create structured offer" }).click();
@@ -81,7 +78,6 @@ export async function fillStructuredOffer(
     .getByRole("group", { name: "When does it end?" })
     .getByRole("radio", { name: "No expiration" })
     .check();
-  if (onWhen) await onWhen(page);
   await goToOfferStep(page, 4);
   await page.getByRole("textbox", { name: "Merchant terms" }).fill(terms);
   if (side === "pets") {
@@ -91,9 +87,18 @@ export async function fillStructuredOffer(
   }
 }
 
+export async function openOfferOptions(page: Page) {
+  await goToOfferStep(page, 6);
+  const summary = page.getByText("More options", { exact: true });
+  const details = summary.locator("..");
+  if ((await details.getAttribute("open")) === null) await summary.click();
+}
+
 /** Saves the remaining steps and opens Review with the server preview. */
 export async function saveStructuredOffer(page: Page) {
   await goToOfferStep(page, 6);
+  const save = page.getByRole("button", { name: "Save and preview" });
+  if (await save.isVisible()) await save.click();
   const preview = page.getByRole("region", { name: "Offer preview" });
   await expect(preview).toBeVisible();
   return preview;

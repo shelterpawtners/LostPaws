@@ -47,9 +47,13 @@ export function AdminPetReviews({ userId }: { userId: string }) {
             message="Administrator access could not be checked."
             isError
           />
-          <button className="btn quiet" type="button" onClick={reload}>
+          <Button
+            variant="secondary"
+            className="lifecycleRetry"
+            onClick={reload}
+          >
             Retry access check
-          </button>
+          </Button>
         </>
       ) : !authorized ? (
         <p>Only platform administrators can access these review queues.</p>
@@ -151,9 +155,13 @@ function ReviewQueue<T extends { id: string }>({
             message={copy("The queue could not be loaded.")}
             isError
           />
-          <button className="btn quiet" type="button" onClick={reload}>
+          <Button
+            variant="secondary"
+            className="lifecycleRetry"
+            onClick={reload}
+          >
             {copy("Reload queue")}
-          </button>
+          </Button>
         </>
       )}
       {rows?.length ? (
@@ -172,22 +180,14 @@ function ReviewQueue<T extends { id: string }>({
         (page > 0 || (rows?.length ?? 0) > reviewPageSize) && (
           <div className="lifecycleActions">
             {page > 0 && (
-              <button
-                className="btn quiet"
-                type="button"
-                onClick={() => movePage(page - 1)}
-              >
+              <Button variant="secondary" onClick={() => movePage(page - 1)}>
                 {copy("Previous page")}
-              </button>
+              </Button>
             )}
             {(rows?.length ?? 0) > reviewPageSize && (
-              <button
-                className="btn quiet"
-                type="button"
-                onClick={() => movePage(page + 1)}
-              >
+              <Button variant="secondary" onClick={() => movePage(page + 1)}>
                 {copy("Next page")}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -288,9 +288,8 @@ function EvidenceReview({
         )}
       </dl>
       {evidence.evidence_path ? (
-        <button
-          className="btn quiet"
-          type="button"
+        <Button
+          variant="secondary"
           disabled={download.pending}
           onClick={() => {
             const path = evidence.evidence_path;
@@ -302,7 +301,7 @@ function EvidenceReview({
           }}
         >
           Download evidence file
-        </button>
+        </Button>
       ) : (
         <p>No evidence file was submitted.</p>
       )}

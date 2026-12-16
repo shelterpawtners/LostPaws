@@ -1,3 +1,4 @@
+import { buttonClass } from "../design/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Camera, ImagePlus, RefreshCw, Trash2 } from "lucide-react";
@@ -244,7 +245,13 @@ export function DealMomentEditor({
       </label>
 
       <div className="dealMomentActions">
-        <label className="btn quiet dealMomentUpload">
+        <label
+          className={buttonClass({
+            variant: "secondary",
+            className: "dealMomentUpload",
+          })}
+          aria-disabled={busy}
+        >
           {moment ? (
             <RefreshCw aria-hidden="true" />
           ) : (

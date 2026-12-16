@@ -30,7 +30,11 @@ async function createGuardianPet(page: Page, name: string, species: string) {
   await page.getByRole("button", { name: "Save and continue" }).click();
   await page.getByRole("link", { name: "Go to your dashboard" }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
-  await expect(page.getByRole("link", { name: `Open ${name}` })).toBeVisible();
+  await expect(
+    page.getByRole("link", {
+      name: new RegExp(`^${name}\\b.*Open pet profile$`),
+    }),
+  ).toBeVisible();
 }
 
 async function createPartnerOffer(page: Page, title: string) {
@@ -181,10 +185,14 @@ test.describe
 
     await page.goto("/dashboard");
     await expect(
-      page.getByRole("link", { name: `Open ${petA}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petA}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: `Open ${petB}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petB}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Set up your pet" }),
@@ -193,18 +201,26 @@ test.describe
       page.getByRole("link", { name: "Add another pet" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: `Open ${petA}` }).click();
+    await page
+      .getByRole("link", { name: new RegExp(`^${petA}\\b.*Open pet profile$`) })
+      .click();
     await expect(page.getByRole("heading", { name: petA })).toBeVisible();
     await page.getByRole("link", { name: "← Back to your pets" }).click();
     await expect(
-      page.getByRole("link", { name: `Open ${petB}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petB}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await page.reload();
     await expect(
-      page.getByRole("link", { name: `Open ${petA}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petA}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: `Open ${petB}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petB}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
 
     await signOutPage(page);
@@ -213,10 +229,14 @@ test.describe
 
     const fresh = await freshSignedInPage(browser, email, password);
     await expect(
-      fresh.page.getByRole("link", { name: `Open ${petA}` }),
+      fresh.page.getByRole("link", {
+        name: new RegExp(`^${petA}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await expect(
-      fresh.page.getByRole("link", { name: `Open ${petB}` }),
+      fresh.page.getByRole("link", {
+        name: new RegExp(`^${petB}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
     await fresh.page.goto(`/pets/${persistedIds[1]}`);
     await expect(fresh.page.getByRole("heading", { name: petB })).toBeVisible();
@@ -400,7 +420,9 @@ test.describe
     await page.getByRole("button", { name: "Save and continue" }).click();
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
     await expect(
-      page.getByRole("link", { name: `Open ${petName}` }),
+      page.getByRole("link", {
+        name: new RegExp(`^${petName}\\b.*Open pet profile$`),
+      }),
     ).toBeVisible();
 
     result = await db.from("pets").select("id").eq("name", petName);

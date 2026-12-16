@@ -25,7 +25,7 @@
   overflow-wrap: anywhere;
 }
 
-.businessCatalog :is(.btn, .sp-btn) {
+.businessCatalog .sp-btn {
   justify-self: start;
   min-height: 44px;
 }

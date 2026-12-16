@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
+import { HandHeart } from "lucide-react";
+import { Badge } from "../../design/ui";
 import { supabase } from "../../lib/supabase";
 import {
   giveBackDisclosure,
   giveBackHeadline,
   givingCommitmentsEnabled,
+  giveBackInvitationShort,
+  givingFirstNotice,
 } from "../../lib/giveback";
 import "./Giving.css";
 
@@ -80,4 +84,50 @@ export function OfferGiveBackBlock({ view }: { view: OfferGiveBackView }) {
 export function OfferGiveBack({ offerId }: { offerId: string }) {
   const view = useOfferGiveBack(offerId);
   return view ? <OfferGiveBackBlock view={view} /> : null;
+}
+
+/**
+ * Which of these offers give back now (issue 583): one batched read for the
+ * badge and the disclosed giving-first placement. Always empty while
+ * givingCommitmentsEnabled is off.
+ */
+export function useGivingBackOfferIds(offerIds: readonly string[]) {
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
+  const key = [...offerIds].sort().join(",");
+  useEffect(() => {
+    setIds(new Set());
+    if (!givingCommitmentsEnabled || !key || !supabase) return;
+    let current = true;
+    void supabase
+      .rpc("public_giving_back_offer_ids", { p_offer_ids: key.split(",") })
+      .then(({ data, error }) => {
+        if (!current || error || !Array.isArray(data)) return;
+        setIds(
+          new Set((data as { offer_id: string }[]).map((row) => row.offer_id)),
+        );
+      });
+    return () => {
+      current = false;
+    };
+  }, [key]);
+  return ids;
+}
+
+/** The "Gives back" badge: a word and an icon, never colour alone. */
+export function GivesBackBadge() {
+  return (
+    <Badge tone="success" className="givesBackBadge">
+      <HandHeart aria-hidden="true" /> Gives back
+    </Badge>
+  );
+}
+
+/** Shown wherever giving offers are placed first, so the order is disclosed. */
+export function GivingFirstNotice() {
+  return (
+    <p className="givingFirstNotice">
+      <HandHeart aria-hidden="true" /> {giveBackInvitationShort}{" "}
+      {givingFirstNotice}
+    </p>
+  );
 }

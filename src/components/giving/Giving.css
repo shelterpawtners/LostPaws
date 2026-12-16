@@ -330,3 +330,333 @@
   outline: 3px solid var(--color-action-pressed);
   outline-offset: 2px;
 }
+
+/* GB-2 (issue 583): the "Shelter donation" step. A tinted, clearly different
+   step: large percentage tiles, then one navy impact line. */
+.shelterDonation {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-lg);
+  background: var(--color-success-bg);
+  color: var(--color-ink);
+}
+
+@media (min-width: 768px) {
+  .shelterDonation {
+    padding: 1.75rem;
+  }
+}
+
+.sdHead {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.sdHead h3 {
+  margin: 0 0 0.375rem;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.sdHead p {
+  margin: 0;
+  max-width: 62ch;
+  line-height: var(--text-base--line-height);
+}
+
+.sdIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-strong);
+  color: var(--color-on-action);
+}
+
+.sdIcon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.sdToggle {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-self: start;
+  min-height: 3rem;
+  padding: 0.625rem 1.125rem;
+  border: 2px solid var(--color-success-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sdToggle input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-success-strong);
+}
+
+.sdToggle:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.sdSkip {
+  margin: 0;
+}
+
+.sdBody {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.sdTiles {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sdTiles legend {
+  margin-bottom: 0.625rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.sdTileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@container (min-width: 40rem) {
+  .sdTileGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.sdTile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-height: 8.25rem;
+  padding: 2.5rem 1rem 1rem;
+  border: 2px solid var(--color-border-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sdTile:hover {
+  border-color: var(--color-success-strong);
+}
+
+.sdTile input {
+  position: absolute;
+  top: 0.875rem;
+  left: 0.875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-success-strong);
+}
+
+.sdTile:has(input:checked) {
+  border-color: var(--color-success-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.sdTile:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.sdTilePct {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sdTileCustom .sdTilePct {
+  font-size: var(--text-xl);
+  line-height: 2.125rem;
+}
+
+.sdTileAmt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--text-sm--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.sdTile:has(input:checked) .sdTileAmt {
+  color: var(--color-ink);
+}
+
+.sdTileBadge {
+  position: absolute;
+  top: 0.625rem;
+  right: 0.625rem;
+}
+
+@media (max-width: 420px) {
+  .sdTileBadge {
+    right: 0.5rem;
+    padding-inline: 0.5rem;
+    font-size: var(--text-xs);
+  }
+}
+
+.sdCustom {
+  max-width: 16rem;
+  margin-top: 0.75rem;
+}
+
+.sdPair {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .sdPair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.shelterDonation p {
+  color: var(--color-ink);
+}
+
+.shelterDonation p.sdImpact {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--text-lg--line-height);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.shelterDonation .giveBackPreview {
+  background: var(--color-surface);
+}
+
+.giveBackPreview h4 {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-base);
+}
+
+.shelterDonation p.sdFine {
+  margin-top: 0.5rem !important;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sdTile {
+    transition: none;
+  }
+}
+
+/* GB-2: the Guardian-facing "Gives back" badge and the placement notice. */
+.givesBackBadge svg {
+  color: var(--color-pill-text);
+}
+
+p.givingFirstNotice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 0.75rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.givingFirstNotice svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-success);
+}
+
+/* GB-2: a Pawtner's own pledges in Manage offers. */
+.offerPledge p.pledgeLine {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.pledgeEnding {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0 0 1rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-strong);
+}
+
+.pledgeEnding h3 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.pledgeEnding h3 svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.pledgeEnding ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.pledgeEnding p,
+.pledgeEnding li {
+  margin: 0;
+  color: var(--color-warning-strong);
+}
+
+.offerPledge {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+.sdHead p + p {
+  margin-top: 0.5rem;
+}

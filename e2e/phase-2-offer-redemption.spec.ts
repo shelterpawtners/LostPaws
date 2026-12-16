@@ -2,10 +2,10 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import type { Database } from "../supabase/types/database";
 import {
-  continueOffer,
   fillStructuredOffer,
   goToOfferStep,
   managedOfferRow,
+  openOfferOptions,
   publicOfferCard,
   publishStructuredOffer,
   saveStructuredOffer,
@@ -119,20 +119,19 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       side: "pets",
       title: offerTitle,
       terms: offerTerms,
-      onWhen: async () => {
-        const link = page.getByLabel("Destination link (optional)");
-        await link.fill("http://insecure.example.com/listing");
-        await continueOffer(page);
-        await expect(page.getByRole("alert")).toContainText(
-          "Enter a destination link beginning with https://.",
-        );
-        await link.fill(destination);
-      },
     });
     // The once-per-Guardian default saves a limit of 1 per Guardian.
     await expect(
       page.getByRole("radio", { name: "Yes, once per Guardian" }),
     ).toBeChecked();
+    await openOfferOptions(page);
+    const link = page.getByLabel("Destination link (optional)");
+    await link.fill("http://insecure.example.com/listing");
+    await page.getByRole("button", { name: "Save and preview" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Enter a destination link beginning with https://.",
+    );
+    await link.fill(destination);
     const preview = await saveStructuredOffer(page);
     await expect(preview).toContainText(offerTerms);
     await expect(preview).toContainText("10% off");
@@ -195,6 +194,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
 
     await openStructuredOffers(page);
     await row.getByRole("button", { name: "Pause offer" }).click();
+    await page
+      .getByRole("dialog", { name: /^Confirm pausing / })
+      .getByRole("button", { name: "Confirm pause offer" })
+      .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Offer paused." }),
     ).toBeVisible();
@@ -388,7 +391,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     const row = managedOfferRow(page, title);
     await expect(row.locator(".managedOfferStatus")).toHaveText("Scheduled");
     await row.getByRole("button", { name: "End offer", exact: true }).click();
-    await row.getByRole("button", { name: "Confirm end offer" }).click();
+    await page
+      .getByRole("dialog", { name: /^Confirm ending / })
+      .getByRole("button", { name: "Confirm end offer" })
+      .click();
     await expect(row).toContainText("Ended");
   });
 });

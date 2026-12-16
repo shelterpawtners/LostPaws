@@ -1,19 +1,14 @@
-import { Link } from "react-router-dom";
-import { Card, PageHeader } from "../design/ui";
+import { Button, Card, PageHeader } from "../design/ui";
 import { AnimalWelfareDirectory } from "./AnimalWelfareDirectory";
 import "./partner-directory.css";
 import "./animal-welfare-directory.css";
 
 type Foundation = {
-  title: string;
-  copy: string;
-  points: string[];
   learn: { label: string; to: string };
   primary: { label: string; to: string };
 };
 
-/** `/shelters`: the public list of Michigan shelters and rescues first, then
- * the invitation for an organization to register or claim its page. */
+/** Public Michigan shelter directory and entry point for shelter sign-up. */
 export function SheltersPage({ foundation }: { foundation: Foundation }) {
   return (
     <section className="section shell dirPage">
@@ -24,20 +19,16 @@ export function SheltersPage({ foundation }: { foundation: Foundation }) {
       <AnimalWelfareDirectory />
       <Card as="section" aria-labelledby="shelter-register-title">
         <div className="dirShelterRegister">
-          <h2 id="shelter-register-title">{foundation.title}</h2>
-          <p>{foundation.copy}</p>
-          <ul>
-            {foundation.points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
+          <h2 id="shelter-register-title">Do you run a shelter or rescue?</h2>
+          <p>
+            Search for your organization during sign-up to claim its page. If
+            you can’t find it, you can register your organization.
+          </p>
           <div className="actions">
-            <Link className="btn" to={foundation.primary.to}>
-              {foundation.primary.label}
-            </Link>
-            <Link className="btn quiet" to={foundation.learn.to}>
+            <Button to={foundation.primary.to}>Claim your page</Button>
+            <Button variant="secondary" to={foundation.learn.to}>
               {foundation.learn.label}
-            </Link>
+            </Button>
           </div>
         </div>
       </Card>

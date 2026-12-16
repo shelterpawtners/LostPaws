@@ -57,7 +57,11 @@ import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { FieldHelp } from "./FieldHelp";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
-import { givingCommitmentsEnabled, parseGiveBack } from "../lib/giveback";
+import {
+  givingCommitmentsEnabled,
+  parseShelterDonation,
+  pledgeStatusLine,
+} from "../lib/giveback";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 
 const sideChoices: Record<MarketSide, { label: string; hint: string }> = {
@@ -347,11 +351,11 @@ export function StructuredOfferForm({
     field.focus();
   }
 
-  function insertTerms(suggestions: string[]) {
+  function insertTerm(suggestion: string) {
     const field = termsField.current;
     if (!field) return;
     const existing = field.value.trimEnd();
-    field.value = [existing, ...suggestions].filter(Boolean).join("\n");
+    field.value = [existing, suggestion].filter(Boolean).join("\n");
     fieldsChanged();
     field.focus();
   }
@@ -462,7 +466,6 @@ export function StructuredOfferForm({
     if (!editor.current) return;
     const form = new FormData(editor.current);
     for (const [index, { id }] of builderSteps.entries()) {
-      if (id === "review") continue;
       const message =
         id === "give"
           ? giveBackProblem(form)
@@ -483,14 +486,14 @@ export function StructuredOfferForm({
   /** Step 5 is optional; when the flag is on, a started give-back must be complete. */
   function giveBackProblem(form: FormData) {
     if (!givingCommitmentsEnabled) return undefined;
-    const parsed = parseGiveBack(giveBackInputFrom(form));
+    const parsed = parseShelterDonation(giveBackInputFrom(form));
     return parsed.ok ? undefined : parsed.problem;
   }
 
   /** Read before publishing: the busy fieldset is disabled, and FormData skips disabled fields. */
   function giveBackTerms() {
     if (!givingCommitmentsEnabled || !editor.current) return null;
-    const parsed = parseGiveBack(
+    const parsed = parseShelterDonation(
       giveBackInputFrom(new FormData(editor.current)),
     );
     return parsed.ok ? parsed.terms : null;
@@ -516,7 +519,7 @@ export function StructuredOfferForm({
     setGiveBackNote(
       created.error || !activated || activated.error
         ? "Your reward is live, but the give-back wasn’t saved. Nothing was pledged. Try again from Manage offers."
-        : "Your give-back is active. Guardians see the disclosure with this reward.",
+        : `${pledgeStatusLine} Guardians see the disclosure and a “Gives back” badge with this reward.`,
     );
   }
 
@@ -981,43 +984,6 @@ export function StructuredOfferForm({
                     )}
                   </div>
                 </fieldset>
-                <Field
-                  label="Destination link (optional)"
-                  help="Link to the page where Guardians can use the reward. Start with https://."
-                >
-                  <input
-                    name="destination"
-                    type="url"
-                    maxLength={2048}
-                    defaultValue={initialData?.destination_url ?? ""}
-                  />
-                </Field>
-                <Field
-                  label="Event (optional)"
-                  help={
-                    eventRead === "loading"
-                      ? "Loading published events…"
-                      : eventRead === "failed"
-                        ? "Published events couldn’t be loaded."
-                        : "Linked offers appear on the event page while the offer is live."
-                  }
-                >
-                  <select
-                    name="eventId"
-                    value={eventId}
-                    onChange={(event) => setEventId(event.target.value)}
-                  >
-                    <option value="">No event</option>
-                    {eventId && !events.some(({ id }) => id === eventId) && (
-                      <option value={eventId}>Current event</option>
-                    )}
-                    {events.map(({ id, title }) => (
-                      <option key={id} value={id}>
-                        {title}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
               </div>
             </FormStep>
 
@@ -1055,22 +1021,9 @@ export function StructuredOfferForm({
                       />
                     ))}
                   {limitChoice === "custom" ? (
-                    <div className="structuredOfferColumns">
-                      {claimLimitFields.map(({ key, label }) => (
-                        <Field key={key} label={<>{label} (optional)</>}>
-                          <input
-                            name={key}
-                            inputMode="numeric"
-                            defaultValue={
-                              initialData?.[key] ??
-                              (!initialData && key === "per_guardian_limit"
-                                ? 1
-                                : "")
-                            }
-                          />
-                        </Field>
-                      ))}
-                    </div>
+                    <p className="rewardHelp">
+                      Set the caps under More options on Review.
+                    </p>
                   ) : (
                     Object.entries(presetClaimLimits(limitChoice)).map(
                       ([key, value]) => (
@@ -1104,44 +1057,32 @@ export function StructuredOfferForm({
                     appointment.
                   </FieldHelp>
                   {termsSuggestions.length > 0 && (
-                    <div className="rewardCopySuggestion">
-                      <p>{termsSuggestions.join(" ")}</p>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => insertTerms(termsSuggestions)}
-                      >
-                        Add suggested terms
-                      </Button>
+                    <div
+                      className="rewardTermSuggestions"
+                      role="group"
+                      aria-label="Suggested merchant terms"
+                    >
+                      {termsSuggestions.map((suggestion) => (
+                        <Button
+                          key={suggestion}
+                          type="button"
+                          variant="secondary"
+                          onClick={() => insertTerm(suggestion)}
+                        >
+                          {suggestion}
+                        </Button>
+                      ))}
                     </div>
                   )}
                 </div>
-                <details
-                  className="rewardMore"
-                  open={!!(initialData?.details || initialData?.disclosure)}
-                >
-                  <summary>More details (optional)</summary>
-                  <div className="rewardStepFields">
-                    <Field label="Details (optional)">
-                      <textarea
-                        name="details"
-                        rows={2}
-                        defaultValue={initialData?.details ?? ""}
-                      />
-                    </Field>
-                    <Field label="Disclosure (optional)">
-                      <textarea
-                        name="disclosure"
-                        rows={2}
-                        defaultValue={initialData?.disclosure ?? ""}
-                      />
-                    </Field>
-                  </div>
-                </details>
               </div>
             </FormStep>
 
-            <FormStep id="give" current={step} title="Give back (optional)">
+            <FormStep
+              id="give"
+              current={step}
+              title="Shelter donation (optional)"
+            >
               <div className="rewardStepFields">
                 {givingCommitmentsEnabled ? (
                   <GiveBackStep businessName={businessName} />
@@ -1159,46 +1100,136 @@ export function StructuredOfferForm({
                 )}
               </div>
             </FormStep>
+            <FormStep id="review" current={step} title="Review and publish">
+              <div className="rewardStepFields">
+                <details
+                  className="rewardMore"
+                  open={
+                    limitChoice === "custom" ||
+                    !!(
+                      initialData?.destination_url ||
+                      initialData?.event_id ||
+                      initialData?.details ||
+                      initialData?.disclosure
+                    )
+                  }
+                >
+                  <summary>More options</summary>
+                  <div className="rewardStepFields">
+                    <Field
+                      label="Destination link (optional)"
+                      help="Link to the page where Guardians can use the reward. Start with https://."
+                    >
+                      <input
+                        name="destination"
+                        type="url"
+                        maxLength={2048}
+                        defaultValue={initialData?.destination_url ?? ""}
+                      />
+                    </Field>
+                    <Field
+                      label="Event (optional)"
+                      help={
+                        eventRead === "loading"
+                          ? "Loading published events…"
+                          : eventRead === "failed"
+                            ? "Published events couldn’t be loaded."
+                            : "Linked offers appear on the event page while the offer is live."
+                      }
+                    >
+                      <select
+                        name="eventId"
+                        value={eventId}
+                        onChange={(event) => setEventId(event.target.value)}
+                      >
+                        <option value="">No event</option>
+                        {eventId &&
+                          !events.some(({ id }) => id === eventId) && (
+                            <option value={eventId}>Current event</option>
+                          )}
+                        {events.map(({ id, title }) => (
+                          <option key={id} value={id}>
+                            {title}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <fieldset
+                      className="structuredOfferColumns"
+                      hidden={limitChoice !== "custom"}
+                      disabled={limitChoice !== "custom"}
+                    >
+                      {claimLimitFields.map(({ key, label }) => (
+                        <Field key={key} label={<>{label} (optional)</>}>
+                          <input
+                            name={key}
+                            inputMode="numeric"
+                            defaultValue={
+                              initialData?.[key] ??
+                              (!initialData && key === "per_guardian_limit"
+                                ? 1
+                                : "")
+                            }
+                          />
+                        </Field>
+                      ))}
+                    </fieldset>
+                    <Field label="Details (optional)">
+                      <textarea
+                        name="details"
+                        rows={2}
+                        defaultValue={initialData?.details ?? ""}
+                      />
+                    </Field>
+                    <Field label="Disclosure (optional)">
+                      <textarea
+                        name="disclosure"
+                        rows={2}
+                        defaultValue={initialData?.disclosure ?? ""}
+                      />
+                    </Field>
+                  </div>
+                </details>
+                {busy === "preview" && (
+                  <p role="status">Saving the draft and loading its preview.</p>
+                )}
+                {preview && (
+                  <>
+                    <p>
+                      Check what Guardians will see, including the reward, dates
+                      and terms. Use Back to make changes before you publish.
+                    </p>
+                    <section
+                      className="panel structuredOfferPanel"
+                      aria-label="Offer preview"
+                    >
+                      <StructuredOfferPreview preview={preview} />
+                    </section>
+                    {canPublish && (
+                      <label className="structuredOfferCheck structuredOfferTermsCheck">
+                        <input
+                          type="checkbox"
+                          checked={checkedTerms}
+                          disabled={blocked}
+                          onChange={(event) => {
+                            event.stopPropagation();
+                            setCheckedTerms(event.currentTarget.checked);
+                          }}
+                        />
+                        I confirm the merchant terms shown in this preview.
+                      </label>
+                    )}
+                    {preview.offer.version_number > 1 && (
+                      <p>
+                        Existing claims keep the terms they were claimed under.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </FormStep>
           </fieldset>
         </form>
-
-        <FormStep id="review" current={step} title="Review and publish">
-          <div className="rewardStepFields">
-            {busy === "preview" && (
-              <p role="status">Saving the draft and loading its preview.</p>
-            )}
-            {preview && (
-              <>
-                <p>
-                  Check what Guardians will see, including the reward, dates and
-                  terms. Use Back to make changes before you publish.
-                </p>
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-label="Offer preview"
-                >
-                  <StructuredOfferPreview preview={preview} />
-                </section>
-                {canPublish && (
-                  <label className="structuredOfferCheck structuredOfferTermsCheck">
-                    <input
-                      type="checkbox"
-                      checked={checkedTerms}
-                      disabled={blocked}
-                      onChange={(event) =>
-                        setCheckedTerms(event.currentTarget.checked)
-                      }
-                    />
-                    I confirm the merchant terms shown in this preview.
-                  </label>
-                )}
-                {preview.offer.version_number > 1 && (
-                  <p>Existing claims keep the terms they were claimed under.</p>
-                )}
-              </>
-            )}
-          </div>
-        </FormStep>
 
         {step !== "review" && shownLive && (
           <details className="rewardPreviewBar">

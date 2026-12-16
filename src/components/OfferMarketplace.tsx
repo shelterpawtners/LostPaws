@@ -23,6 +23,11 @@ import {
   MarketplaceOfferCard,
   MarketplaceOfferDetail,
 } from "./marketplace/MarketplaceOffer";
+import {
+  GivingFirstNotice,
+  useGivingBackOfferIds,
+} from "./giving/OfferGiveBack";
+import { givingFirst } from "../lib/giveback";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
@@ -147,9 +152,13 @@ export function OfferMarketplace({
     else changed.delete("audience");
     setParams(changed);
   }
+  const givingIds = useGivingBackOfferIds(
+    useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
+  );
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
-    return sortedBy(
+    // Disclosed placement (issue 583): giving offers first, then the chosen sort.
+    const sorted = sortedBy(
       (offers ?? [])
         .filter((offer) => !certifiedOnly || !!offer.certified_benefit)
         .filter(
@@ -172,7 +181,9 @@ export function OfferMarketplace({
         ),
       sort,
     );
-  }, [offers, query, sort, certifiedOnly]);
+    return givingFirst(sorted, givingIds);
+  }, [offers, query, sort, certifiedOnly, givingIds]);
+  const anyGiving = visible.some((offer) => givingIds.has(offer.offer_id));
 
   const state = loading ? (
     <StateBlock
@@ -404,6 +415,7 @@ export function OfferMarketplace({
               aria-labelledby="market-partner-offers"
             >
               <h2 id="market-partner-offers">Pawtner offers</h2>
+              {anyGiving && <GivingFirstNotice />}
               <div
                 className={
                   "marketListingGrid" +
@@ -411,7 +423,11 @@ export function OfferMarketplace({
                 }
               >
                 {visible.map((offer) => (
-                  <MarketplaceOfferCard key={offer.offer_id} offer={offer} />
+                  <MarketplaceOfferCard
+                    key={offer.offer_id}
+                    offer={offer}
+                    givesBack={givingIds.has(offer.offer_id)}
+                  />
                 ))}
               </div>
             </section>

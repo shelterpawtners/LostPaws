@@ -147,6 +147,9 @@ async function install(
             { market_side: "people", status: "active" },
           ]);
           return true;
+        case "events":
+          await json(route, [{ id: "fixture-event", title: "Adoption fair" }]);
+          return true;
         case "catalog_item_groups":
           await json(route, [group]);
           return true;
@@ -587,7 +590,7 @@ async function fillTerms(page: Page, side: "pets" | "people" = "pets") {
 /** Confirm step 4, skip step 5 and arrive at Review with its preview. */
 async function reviewOffer(page: Page) {
   await page.getByRole("button", { name: "Confirm and continue" }).click();
-  await expectStep(page, "Give back (optional)", 5);
+  await expectStep(page, "Shelter donation (optional)", 5);
   await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
   await continueButton(page).click();
   await expectStep(page, "Review and publish", 6);
@@ -635,20 +638,39 @@ test("inserts editable title and terms suggestions only when requested", async (
   await fillTerms(page);
 
   const terms = page.getByRole("textbox", { name: "Merchant terms" });
-  const addTerms = page.getByRole("button", { name: "Add suggested terms" });
+  const claimTerm = page.getByRole("button", {
+    name: "Limit of 1 claim per Guardian.",
+  });
+  const onlineTerm = page.getByRole("button", { name: "Valid online." });
   await expect(terms).toHaveValue("Once per visit. Appointment required.");
-  await addTerms.click();
+  await claimTerm.focus();
+  await page.keyboard.press("Enter");
   await expect(terms).toBeFocused();
   await expect(terms).toHaveValue(
-    "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.\nValid online.",
+    "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.",
   );
-  await expect(addTerms).toBeHidden();
+  await expect(claimTerm).toHaveCount(0);
+  await expect(onlineTerm).toBeVisible();
   const edited = "Appointment required. Limit of 1 claim per Guardian.";
   await terms.fill(edited);
   await reviewOffer(page);
+  const options = page.getByText("More options", { exact: true });
+  await options.focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Details (optional)").fill("For dog baths.");
+  await page.getByLabel("Disclosure (optional)").fill("Appointment required.");
+  await expect(
+    page.getByRole("button", { name: "Publish offer" }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: "Save and preview" }).click();
+  await expect(
+    page.getByRole("region", { name: "Offer preview" }),
+  ).toBeVisible();
   expect(fixture.draft()).toMatchObject({
     title: "20.5% off a dog bath",
     terms: edited,
+    details: "For dog baths.",
+    disclosure: "Appointment required.",
   });
 });
 
@@ -700,7 +722,7 @@ test("previews and schedules a group offer using separate eligibility tiers", as
     per_pet_limit: null,
     availability_limit: null,
   });
-  // A draft is saved on each Continue; the untouched Give back step adds none.
+  // A draft is saved on each Continue; the untouched Shelter donation step adds none.
   expect(fixture.requests).toEqual([
     "create_structured_offer",
     "save_structured_offer_draft",
@@ -901,7 +923,7 @@ for (const width of [390, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 950 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await install(page);
+    const fixture = await install(page);
     await startOffer(page, { side: "people", scope: "all" });
     await page.getByRole("radio", { name: "Bundle deal" }).check();
     await page
@@ -948,16 +970,37 @@ for (const width of [390, 768, 1280]) {
       limit.getByRole("radio", { name: "Once per pet" }),
     ).toHaveCount(0);
     await limit.getByRole("radio", { name: "Set my own limits" }).check();
-    await page.getByLabel("Claims per Guardian (optional)").fill("2");
-    await page.getByLabel("Total claims available (optional)").fill("20");
     await page.getByRole("button", { name: "Confirm and continue" }).focus();
     await page.keyboard.press("Enter");
-    await expectStep(page, "Give back (optional)", 5);
+    await expectStep(page, "Shelter donation (optional)", 5);
     await continueButton(page).focus();
     await page.keyboard.press("Enter");
     const form = page.getByRole("region", { name: "Structured offer builder" });
     const preview = form.getByRole("region", { name: "Offer preview" });
     await expectStep(page, "Review and publish", 6);
+    const moreOptions = page.getByText("More options", { exact: true });
+    await moreOptions.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Details (optional)")).toBeHidden();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Details (optional)")).toBeVisible();
+    const destination = page.getByLabel("Destination link (optional)");
+    const event = page.getByLabel("Event (optional)");
+    await destination.fill("https://example.com/reward");
+    await event.selectOption({ label: "Adoption fair" });
+    const guardianLimit = page.getByLabel("Claims per Guardian (optional)");
+    const petLimit = page.getByLabel("Claims per pet (optional)");
+    const totalLimit = page.getByLabel("Total claims available (optional)");
+    await guardianLimit.fill("2");
+    await totalLimit.fill("20");
+    await page.getByRole("button", { name: "Save and preview" }).click();
+    await expect(preview).toBeVisible();
+    expect(fixture.draft()).toMatchObject({
+      destination_url: "https://example.com/reward",
+      event_id: "fixture-event",
+      per_guardian_limit: 2,
+      availability_limit: 20,
+    });
     const accessibilityTree = await preview.ariaSnapshot();
     expect(accessibilityTree).toContain('region "Standard benefit"');
     expect(accessibilityTree).toContain(
@@ -1002,6 +1045,21 @@ for (const width of [390, 768, 1280]) {
     await preview.screenshot({
       path: info.outputPath(`offer-preview-${width}.png`),
     });
+    await moreOptions.focus();
+    for (const field of [
+      destination,
+      event,
+      guardianLimit,
+      petLimit,
+      totalLimit,
+    ]) {
+      await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Details (optional)")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Disclosure (optional)")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(
       form.getByRole("checkbox", { name: /I confirm the merchant terms/ }),
@@ -1107,7 +1165,18 @@ test("manages cover media, a separate duplicate, pause, resume, and a live revis
     buffer: Buffer.from([1, 2, 3]),
   });
   await expect(page.getByText("Photo uploaded and attached.")).toBeVisible();
-  await page.getByRole("button", { name: "Pause offer" }).click();
+  const pause = page.getByRole("button", { name: "Pause offer" });
+  await pause.click();
+  const pauseDialog = page.getByRole("dialog", {
+    name: "Confirm pausing Grooming special",
+  });
+  await pauseDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(pause).toBeFocused();
+  expect(fixture.requests).not.toContain("set_structured_offer_status");
+  await pause.click();
+  await pauseDialog
+    .getByRole("button", { name: "Confirm pause offer" })
+    .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Offer paused." }),
   ).toBeVisible();
@@ -1135,12 +1204,18 @@ test("requires a separate confirmation to end an offer", async ({ page }) => {
   const fixture = await install(page);
   await percentOfferToReview(page);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
-  await page.getByRole("button", { name: "End offer", exact: true }).click();
-  const confirm = page.getByRole("group", {
+  const end = page.getByRole("button", { name: "End offer", exact: true });
+  await end.click();
+  const confirm = page.getByRole("dialog", {
     name: "Confirm ending Grooming special",
   });
   await expect(confirm).toBeVisible();
   expect(fixture.requests).not.toContain("set_structured_offer_status");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(end).toBeFocused();
+  expect(fixture.requests).not.toContain("set_structured_offer_status");
+  await end.click();
   await confirm.getByRole("button", { name: "Confirm end offer" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Offer ended." }),
@@ -1221,13 +1296,16 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
     name: "Each Guardian can use it once. Is that right?",
   });
   await limit.getByRole("radio", { name: "Set my own limits" }).check();
+  await reviewOffer(page);
   await page.getByLabel("Claims per pet (optional)").fill("1.5");
   const sent = fixture.requests.length;
-  await page.getByRole("button", { name: "Confirm and continue" }).click();
+  await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Claims per pet must be a whole number",
   );
   expect(fixture.requests).toHaveLength(sent);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await limit.getByRole("radio", { name: "Unlimited" }).check();
   await reviewOffer(page);
   await expect(

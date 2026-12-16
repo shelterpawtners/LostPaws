@@ -8,7 +8,13 @@ import {
   PawPrint,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button, Card, EmptyState, PageHeader } from "../design/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  LoadingSpinner,
+  PageHeader,
+} from "../design/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Database } from "../../supabase/types/database";
 import type { PublicStructuredOffer } from "../lib/marketplace-offers";
@@ -173,6 +179,9 @@ export function RoyalOakPages({ shelter = false }: { shelter?: boolean }) {
           </div>
         )}
       </div>
+      {!shelter && supabase && !failed && program === undefined && (
+        <LoadingSpinner label="Loading local program…" visibleLabel center />
+      )}
       {!shelter && failed && (
         <div className="royalOakResults" role="status">
           <EmptyState

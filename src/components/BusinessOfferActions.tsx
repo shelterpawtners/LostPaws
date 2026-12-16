@@ -1,17 +1,82 @@
 import { Badge, Button, Card } from "../design/ui";
 import type { BadgeTone } from "../design/ui/Badge";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { marketSideNames, type MarketSide } from "../lib/business-catalog";
 import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
 import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
+import { OfferPledge } from "./giving/PartnerPledges";
+import type { PartnerPledge } from "../lib/giveback";
 
 const endDate = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
   month: "short",
   day: "numeric",
 });
+
+function ConfirmOfferAction({
+  action,
+  title,
+  busy,
+  onConfirm,
+}: {
+  action: "pause" | "end";
+  title: string;
+  busy: boolean;
+  onConfirm: () => void;
+}) {
+  const descriptionId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pausing = action === "pause";
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        className={pausing ? undefined : "managedOfferEnd"}
+        disabled={busy}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          trigger.current = event.currentTarget;
+          dialog.current?.showModal();
+        }}
+      >
+        {pausing ? "Pause offer" : "End offer"}
+      </Button>
+      <dialog
+        ref={dialog}
+        aria-label={`Confirm ${pausing ? "pausing" : "ending"} ${title}`}
+        aria-describedby={descriptionId}
+        className="managedOfferConfirm m-auto w-full max-w-sm"
+        onClose={() => trigger.current?.focus()}
+      >
+        <p id={descriptionId}>
+          {pausing
+            ? "Guardians cannot claim this offer while it is paused. You can resume it later."
+            : "Ending this offer is final."}
+        </p>
+        <div className="managedOfferButtons">
+          <Button variant="cancel" onClick={() => dialog.current?.close()}>
+            Cancel
+          </Button>
+          <Button
+            variant="publish"
+            disabled={busy}
+            onClick={() => {
+              dialog.current?.close();
+              onConfirm();
+            }}
+          >
+            {pausing ? "Confirm pause offer" : "Confirm end offer"}
+          </Button>
+        </div>
+      </dialog>
+    </>
+  );
+}
 
 export function BusinessOfferActions({
   offer,
@@ -22,8 +87,11 @@ export function BusinessOfferActions({
   open,
   revise,
   changeStatus,
+  pledge,
 }: {
   offer: ManagedOffer;
+  /** The shelter donation pledge on this offer, when giving is on (issue 583). */
+  pledge?: PartnerPledge;
   organizationId: string;
   activeSides: MarketSide[];
   canWrite: boolean;
@@ -36,7 +104,6 @@ export function BusinessOfferActions({
   revise: (side: MarketSide) => void;
   changeStatus: (action: "pause" | "resume" | "end") => void;
 }) {
-  const [confirmEnd, setConfirmEnd] = useState(false);
   const [image, setImage] = useState(offer.image_path ?? "");
   const current = currentOfferVersion(offer);
   const draft = offer.versions.find((version) => version.status === "draft");
@@ -92,6 +159,7 @@ export function BusinessOfferActions({
           <Badge tone="warning">Unpublished changes</Badge>
         )}
       </div>
+      {pledge && !ended && <OfferPledge pledge={pledge} />}
       <div className="managedOfferButtons">
         {draft && !ended && (
           <Button
@@ -141,55 +209,33 @@ export function BusinessOfferActions({
             Duplicate as draft
           </Button>
         )}
-        {canWrite && statusAction && (
+        {canWrite && statusAction === "pause" && (
+          <ConfirmOfferAction
+            action="pause"
+            title={title}
+            busy={busy}
+            onConfirm={() => changeStatus("pause")}
+          />
+        )}
+        {canWrite && statusAction === "resume" && (
           <Button
             type="button"
             variant="secondary"
-            disabled={busy || (statusAction === "resume" && !canUseSide)}
-            onClick={() => changeStatus(statusAction)}
+            disabled={busy || !canUseSide}
+            onClick={() => changeStatus("resume")}
           >
-            {statusAction === "pause" ? "Pause offer" : "Resume offer"}
+            Resume offer
           </Button>
         )}
-        {canWrite && !ended && !confirmEnd && (
-          <Button
-            type="button"
-            variant="secondary"
-            className="managedOfferEnd"
-            disabled={busy}
-            onClick={() => setConfirmEnd(true)}
-          >
-            End offer
-          </Button>
+        {canWrite && !ended && (
+          <ConfirmOfferAction
+            action="end"
+            title={title}
+            busy={busy}
+            onConfirm={() => changeStatus("end")}
+          />
         )}
       </div>
-      {canWrite && !ended && confirmEnd && (
-        <div
-          role="group"
-          aria-label={`Confirm ending ${title}`}
-          className="structuredOfferPanel managedOfferConfirm"
-        >
-          <p>Ending this offer is final.</p>
-          <div className="managedOfferButtons">
-            <Button
-              variant="cancel"
-              type="button"
-              disabled={busy}
-              onClick={() => setConfirmEnd(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="publish"
-              type="button"
-              disabled={busy}
-              onClick={() => changeStatus("end")}
-            >
-              Confirm end offer
-            </Button>
-          </div>
-        </div>
-      )}
       <div className="managedOfferMore">
         {published && <OfferHistory offerId={offer.id} />}
         {canWrite && !ended && (

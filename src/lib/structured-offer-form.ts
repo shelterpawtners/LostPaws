@@ -290,7 +290,7 @@ export const builderSteps = [
   { id: "reward", label: "The reward" },
   { id: "when", label: "When and where" },
   { id: "use", label: "How to use it" },
-  { id: "give", label: "Give back" },
+  { id: "give", label: "Shelter donation" },
   { id: "review", label: "Review and publish" },
 ] as const;
 export type BuilderStep = (typeof builderSteps)[number]["id"];
@@ -382,9 +382,6 @@ export function stepProblem(
           : null;
       if (start && end && Date.parse(end) <= Date.parse(start))
         return "The end date must be after the start date.";
-      const url = text(form, "destination");
-      if (url && !/^https:\/\/[^\s]+$/i.test(url))
-        return "Enter a destination link beginning with https://.";
       if (!Object.hasOwn(applicabilityNames, text(form, "applicability")))
         return "Choose where the offer applies.";
       return;
@@ -393,8 +390,13 @@ export function stepProblem(
       if (side === "pets" && !text(form, "redemption"))
         return "Explain how shelter pet Guardians use this reward.";
       if (!text(form, "terms")) return "Enter the merchant terms.";
-      readClaimLimits(form);
       return;
+    }
+    if (step === "review") {
+      const url = text(form, "destination");
+      if (url && !/^https:\/\/[^\s]+$/i.test(url))
+        return "Enter a destination link beginning with https://.";
+      readClaimLimits(form);
     }
   } catch (error) {
     return error instanceof Error ? error.message : "Check this step.";

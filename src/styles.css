@@ -1196,6 +1196,11 @@ select:focus {
   gap: 15px;
   margin-bottom: 18px;
 }
+.petCard {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+}
 .petTile {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

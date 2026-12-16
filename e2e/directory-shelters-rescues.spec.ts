@@ -104,16 +104,34 @@ for (const width of [390, 768, 1280]) {
       await expect(list).not.toContainText("Fern Pet Services");
 
       const group = page.getByRole("group", { name: "Organization type" });
-      await expect(group.getByRole("button", { name: /^Shelters/ })).toHaveText(
-        "Shelters (2)",
-      );
-      await group.getByRole("button", { name: /^Rescues/ }).click();
+      const all = group.getByRole("button", { name: /^All/ });
+      const shelters = group.getByRole("button", { name: /^Shelters/ });
+      const rescues = group.getByRole("button", { name: /^Rescues/ });
+      await expect(shelters).toHaveText("Shelters (2)");
+      await expect(all).toHaveAttribute("aria-pressed", "true");
+
+      await page.getByRole("searchbox", { name: "Search by name" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("searchbox", { name: "City" })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(all).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(shelters).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(rescues).toBeFocused();
+      await page.keyboard.press("Space");
       await expect(status).toHaveText("1 rescue");
+      await expect(rescues).toBeFocused();
+      await expect(rescues).toHaveAttribute("aria-pressed", "true");
       await expect(list).toContainText("Oak Street Rescue");
       await expect(list).not.toContainText("Fern Animal Shelter");
       await expect(page).toHaveURL(/kind=rescue/);
-      await group.getByRole("button", { name: /^Shelters/ }).click();
+      await page.keyboard.press("Shift+Tab");
+      await expect(shelters).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(status).toHaveText("2 shelters");
+      await expect(shelters).toHaveAttribute("aria-pressed", "true");
+      await expect(rescues).toHaveAttribute("aria-pressed", "false");
 
       // Unclaimed: public-source state and a claim call to action.
       const card = list.locator("li", { hasText: "Fern Animal Shelter" });
@@ -216,18 +234,37 @@ test("Show more pages through every listing and moves focus to the new ones", as
   expect(blocked).toEqual([]);
 });
 
-test("an empty list says so and invites a tip", async ({ page }) => {
-  await mockBackend(page, async (route, routePath) => {
-    if (!routePath.endsWith("/public_directory_listings")) return false;
-    await json(route, []);
-    return true;
+for (const width of [390, 768, 1280]) {
+  test(`an empty shelter directory offers claim-first sign-up at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await install(page, []);
+    await page.goto("/shelters");
+    await expect(
+      page.getByText("No shelters or rescues are listed yet."),
+    ).toBeVisible();
+    const tip = page.getByRole("link", { name: "Tell us" });
+    await expect(tip).toHaveAttribute("href", "/support");
+    const claim = page.getByRole("link", { name: "Claim your page" });
+    await expect(claim).toHaveAttribute("href", "/register?type=shelter");
+    await expect(page.locator("main .sp-btn--primary")).toHaveCount(1);
+    await expect(claim).toHaveClass(/sp-btn--primary/);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`shelters-empty-${width}.png`),
+      fullPage: true,
+    });
+
+    await tip.focus();
+    await page.keyboard.press("Tab");
+    await expect(claim).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/register\?type=shelter$/);
+    expect(blocked).toEqual([]);
   });
-  await page.goto("/shelters");
-  await expect(
-    page.getByText("No shelters or rescues are listed yet."),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tell us" })).toHaveAttribute(
-    "href",
-    "/support",
-  );
-});
+}
