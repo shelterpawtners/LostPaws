@@ -186,25 +186,27 @@ export function AnimalWelfareDirectory() {
   return (
     <div className="dirWelfareView">
       <div className="dirToolbar">
-        <label className="dirSearch">
-          <Search aria-hidden="true" />
-          <span className="srOnly">Search by name</span>
-          <input
-            type="search"
-            value={q}
-            placeholder="Search by name"
-            onChange={(event) => setParam("q", event.target.value)}
-          />
+        <label className="dirWelfareField">
+          <span>Search by name</span>
+          <span className="dirSearch">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              value={q}
+              onChange={(event) => setParam("q", event.target.value)}
+            />
+          </span>
         </label>
-        <label className="dirSearch dirCity">
-          <span className="srOnly">City</span>
-          <input
-            type="search"
-            value={city}
-            placeholder="City, for example Royal Oak"
-            autoComplete="address-level2"
-            onChange={(event) => setParam("city", event.target.value)}
-          />
+        <label className="dirWelfareField">
+          <span>City</span>
+          <span className="dirSearch">
+            <input
+              type="search"
+              value={city}
+              autoComplete="address-level2"
+              onChange={(event) => setParam("city", event.target.value)}
+            />
+          </span>
         </label>
       </div>
       <div

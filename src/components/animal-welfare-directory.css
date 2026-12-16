@@ -53,14 +53,33 @@
   display: grid;
   gap: 1rem;
 }
+.dirWelfareField {
+  display: grid;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.dirWelfareField input {
+  inline-size: 100%;
+  font-weight: 400;
+}
 .dirKinds {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .dirKinds button {
+  display: block;
   padding-inline: 0.4rem;
+}
+.dirKinds button[aria-pressed="false"]:hover {
+  background: var(--color-surface-subtle);
+}
+.dirKinds button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--color-surface);
 }
 .dirKindCount {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* A shelter or rescue tile: logo frame beside the details. */
@@ -105,10 +124,6 @@
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
-.dirCity input {
-  inline-size: 100%;
-}
-
 /* Logo frame: a quiet hairline so a white or transparent logo keeps its
    edge on the paper card. */
 .dirWelfare .spBizTile {
