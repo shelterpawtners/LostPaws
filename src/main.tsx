@@ -112,6 +112,7 @@ import "./components/u1-shell.css";
 import "./desktop-layout.css";
 import { AccountSectionNav } from "./components/AccountSectionNav";
 import { PawtnerChecklist } from "./components/PawtnerChecklist";
+import { OrganizationAccessRequests } from "./components/requests/OrganizationAccessRequests";
 import {
   invitationPath,
   invitationToken,
@@ -265,6 +266,11 @@ const GuardianshipInvitation = lazyPage(() =>
 const AdminPetReviews = lazyPage(() =>
   import("./components/passport-lifecycle/AdminPetReviews").then(
     (m) => m.AdminPetReviews,
+  ),
+);
+const StoreRequestsAdmin = lazyPage(() =>
+  import("./components/requests/StoreRequestsAdmin").then(
+    (m) => m.StoreRequestsAdmin,
   ),
 );
 const SupportPage = lazyPage(() =>
@@ -2577,6 +2583,13 @@ function Dashboard() {
                 <EventAttendancePrompt session={session} />
               )}
               {kind === "guardian" && <GuardianProfileLite session={session} />}
+              {(kind === "petbiz" || (kind === "shelter" && hasOrg)) &&
+                session && (
+                  <OrganizationAccessRequests
+                    key={session.user.id}
+                    scope="manager"
+                  />
+                )}
               {kind === "petbiz" && session && (
                 <PawtnerChecklist
                   key={session.user.id}
@@ -2600,7 +2613,9 @@ function Dashboard() {
                     <ShieldCheck aria-hidden="true" />
                     <div>
                       <b>Administration</b>
-                      <p>Review pending pet records and evidence.</p>
+                      <p>
+                        Review pet records, access requests and Store requests.
+                      </p>
                     </div>
                     <ArrowRight aria-hidden="true" />
                   </Link>
@@ -2762,6 +2777,10 @@ function AdministrationRoute() {
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
       )}
+      {session && (
+        <OrganizationAccessRequests key={session.user.id} scope="admin" />
+      )}
+      {session && <StoreRequestsAdmin key={session.user.id} />}
       {session && <GiveBackSettlementReport />}
     </Page>
   );
