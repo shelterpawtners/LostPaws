@@ -10,8 +10,8 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
 
 STATUS: READY_FOR_ACCEPTANCE
 CURRENT_PHASE: R5.9 MVP persona journeys release package is prepared and waits for the founder. R5.8 is live on main at c1b7004.
-CURRENT_CHECKPOINT: R5.9 is proposed only: not approved, merged or deployed. It includes one owner-gated migration, 20261215200000_gb1_giveback_pilot.sql, with give-back off by default.
-NEXT_CHECKPOINT: Run required checks and real-backend Persona QA on the release PR. With the founder yes: apply the migration, merge, run read-only smoke and request phone acceptance. R5.2 acceptance, Resend secrets, Supabase Pro, and giving and verified-savings gates stay open.
+CURRENT_CHECKPOINT: R5.9 was released on 2026-12-16 with founder approval: main 166aca8, migration 20261215200000 applied. Post-release smoke found the offer book failing while the Royal Oak program is not live.
+NEXT_CHECKPOINT: Founder decision on the offer book patch (#631) and on switching the Royal Oak program on; founder phone acceptance of R5.9.
 OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
