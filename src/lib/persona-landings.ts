@@ -425,7 +425,7 @@ const signupLandings: PersonaLanding[] = [
     },
     label: "RAVE Shelter Pawtners",
     title: "Bring your booth into the adoption mission.",
-    lead: "RAVE Shelter — Pawtner exclusives that reward adoption. Event Pawtners and businesses serving the RAVE community publish offers, with a bigger reward for Guardians of Certified Shelter Pets.",
+    lead: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives. Event Pawtners and businesses serving the RAVE community publish offers, with a bigger reward for Guardians of Certified Shelter Pets.",
     primary: {
       label: "Register as a Pawtner",
       to: accountRegistrationPath("rave_vendor"),

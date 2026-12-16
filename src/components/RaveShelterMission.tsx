@@ -40,7 +40,7 @@ export function RaveShelterMission({
               title={
                 <>
                   RAVE Shelter{" "}
-                  <span>— Pawtner exclusives that reward adoption</span>
+                  <span>— Rewarding Adoption with Vendor Exclusives</span>
                 </>
               }
             />
