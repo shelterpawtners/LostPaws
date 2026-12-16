@@ -109,7 +109,9 @@ test("accumulates photos added one at a time on a phone viewport", async ({
   await page.getByRole("link", { name: "Go to your dashboard" }).click();
   await page.waitForURL(/\/dashboard$/, { timeout: 30_000 });
 
-  await page.getByRole("link", { name: "Open Sequential Pup" }).click();
+  await page
+    .getByRole("link", { name: /^Sequential Pup\b.*Open pet profile$/ })
+    .click();
   await page.waitForURL(/\/pets\//, { timeout: 30_000 });
   // Make sure the gallery has actually mounted (and canEdit has resolved,
   // which is what gates the upload input existing at all) before touching

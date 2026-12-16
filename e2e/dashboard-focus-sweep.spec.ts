@@ -278,13 +278,10 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       const stops = await tabUntil(page, book);
       await expect(book).toBeFocused();
       expect(stops.at(-1)?.indicator).toBe(true);
-      expect(stops.at(-2)?.name).toBe("Open Focus Pet");
+      expect(stops.at(-2)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
       const audit = await new AxeBuilder({ page })
         .include(".guardianPets")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        // The pet tile's older "Open <name>" label hides its visible text;
-        // tracked for the accessibility close-out (#607 W-099).
-        .disableRules(["label-content-name-mismatch"])
         .analyze();
       expect(audit.violations).toEqual([]);
       expect(
@@ -309,11 +306,13 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
         guardianships: [guardianship],
       });
       await page.goto("/dashboard");
-      const open = page.getByRole("link", { name: "Open Focus Pet" });
+      const open = page.getByRole("link", {
+        name: /^Focus Pet\b.*Open pet profile$/,
+      });
       await expect(open).toBeVisible();
 
       const stops = await tabUntil(page, open);
-      expect(stops.at(-1)?.name).toContain("Open Focus Pet");
+      expect(stops.at(-1)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
       for (const stop of stops)
         expect(stop.indicator, `${stop.name} shows no focus indicator`).toBe(
           true,
