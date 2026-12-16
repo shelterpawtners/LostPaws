@@ -123,11 +123,7 @@ export function StorePage() {
                 const requestable = isRequestable(product);
                 return (
                   <li className="stCard" key={product.slug}>
-                    <Link
-                      className="stCardLink"
-                      to={`/store/${product.slug}`}
-                      aria-label={`${product.name}, ${formatStorePrice(product)}${requestable ? ", available to request" : ""}`}
-                    >
+                    <Link className="stCardLink" to={`/store/${product.slug}`}>
                       <div className="stCardVisual">
                         {product.imageUrl ? (
                           <img src={product.imageUrl} alt="" loading="lazy" />

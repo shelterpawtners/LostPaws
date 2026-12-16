@@ -510,9 +510,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       expect.soft(await layoutIssues(page), path).toEqual([]);
       await main.getByRole("link", { name: "All ways to participate" }).click();
     }
-    await main
-      .getByRole("link", { name: "Pet Guardians", exact: true })
-      .click();
+    await main.getByRole("link", { name: /^Pet Guardians\b/ }).click();
     if (width === 390 || width === 1280) {
       await info.attach(`participation-${width}.png`, {
         body: await page.screenshot({ animations: "disabled" }),
@@ -581,7 +579,11 @@ for (const journey of signupJourneys) {
       "Ways to participate",
     );
     await main
-      .getByRole("link", { name: journey.role, exact: true })
+      .getByRole("link", {
+        name: new RegExp(
+          `^${journey.role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+        ),
+      })
       .press("Enter");
     await expect(page).toHaveURL(`/participate/${journey.slug}`);
     await expect(page).toHaveTitle(`${journey.pageTitle} | ShelterPawtners`);
