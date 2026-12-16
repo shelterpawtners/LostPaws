@@ -36,6 +36,7 @@ type Guardian = Pick<
 type PetStatus = {
   life_status: "living" | "deceased";
   record_status: "active" | "archived" | "withdrawn";
+  status_revision: number;
 };
 export type DeathReport = Pick<
   Tables<"pet_death_records">,
@@ -91,6 +92,7 @@ export type LifecycleRpcName =
   | "create_guardianship_invitation"
   | "revoke_guardianship_invitation"
   | "end_guardianship"
+  | "set_pet_record_status"
   | "report_pet_death"
   | "withdraw_pet_death_report"
   | "review_pet_death_report"
@@ -135,7 +137,7 @@ export async function readPassportLifecycle(
     await Promise.all([
       db
         .from("pets")
-        .select("life_status,record_status")
+        .select("life_status,record_status,status_revision")
         .eq("id", petId)
         .single(),
       db
