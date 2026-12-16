@@ -83,19 +83,13 @@ function ParticipationDirectory() {
           const Plate = plates[landing.plate];
           return (
             <li key={landing.slug} data-tone={landing.tone}>
-              <Link
-                to={`/participate/${landing.slug}`}
-                aria-labelledby={`pf-${landing.slug}`}
-                aria-describedby={`pf-${landing.slug}-teaser`}
-              >
+              <Link to={`/participate/${landing.slug}`}>
                 <span className="participationFeaturedArt" aria-hidden="true">
                   <Plate />
                 </span>
                 <span className="participationFeaturedText">
-                  <strong id={`pf-${landing.slug}`}>{landing.label}</strong>
-                  <span id={`pf-${landing.slug}-teaser`}>
-                    {landing.teaser.headline}
-                  </span>
+                  <strong>{landing.label}</strong>
+                  <span>{landing.teaser.headline}</span>
                   <span className="participationFeaturedCta">
                     See what you get <ArrowRight aria-hidden="true" />
                   </span>

@@ -14,9 +14,6 @@ import {
 } from "./helpers/intercepted-harness";
 
 const widths = [390, 768, 1280] as const;
-const findings =
-  "https://github.com/shelterpawtners/LostPaws/issues/598#issuecomment-7767525364";
-const routesWithLabelMismatch = new Set(["/participate", "/store"]);
 const partnerPath = "/partners/" + partners[0].organization_id;
 const fixtureRoutes = new Set(["/directory", "/marketplace", partnerPath]);
 
@@ -144,10 +141,6 @@ for (const width of widths) {
 
     for (const route of publicRoutes) {
       test(`${route} passes WCAG 2.2 AA axe rules`, async ({ page }, info) => {
-        test.fixme(
-          routesWithLabelMismatch.has(route),
-          `axe label-content-name-mismatch: ${findings}`,
-        );
         await openPublicRoute(page, route);
         const audit = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
