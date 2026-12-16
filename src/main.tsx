@@ -2362,7 +2362,7 @@ function Dashboard() {
           (data || []).flatMap((row) => {
             const pet = row.pets as GuardianPet | GuardianPet[] | null;
             return (Array.isArray(pet) ? pet : pet ? [pet] : []).filter(
-              // Archived and withdrawn records leave the dashboard (#252 E3);
+              // Archived and withdrawn records leave the dashboard (issue 252 E3);
               // the pet page still opens them so a primary can restore.
               ({ record_status }) =>
                 record_status !== "archived" && record_status !== "withdrawn",

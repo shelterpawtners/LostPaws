@@ -11,7 +11,7 @@ import {
   useLifecycleAction,
 } from "./LifecycleForms";
 
-// #252 E3: the primary Guardian archives a pet record through
+// issue 252 E3: the primary Guardian archives a pet record through
 // set_pet_record_status. Archiving keeps every record and guardianship; it only
 // hides the pet from the dashboard until the primary restores it. Withdrawal
 // stays an administrator action.
