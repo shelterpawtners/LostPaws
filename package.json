@@ -25,6 +25,7 @@
     "taglines:check": "node scripts/check-retired-taglines.mjs",
     "design-tokens:check": "node scripts/check-design-tokens.mjs",
     "contrast:check": "node scripts/check-contrast.mjs",
+    "vocabulary:report": "node scripts/check-retired-vocabulary.mjs",
     "design-tokens:update": "node scripts/check-design-tokens.mjs --update",
     "bundle:check": "vite build --logLevel error && node scripts/check-bundle-size.mjs"
   },
