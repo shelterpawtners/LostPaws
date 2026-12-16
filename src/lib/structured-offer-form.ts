@@ -290,7 +290,7 @@ export const builderSteps = [
   { id: "reward", label: "The reward" },
   { id: "when", label: "When and where" },
   { id: "use", label: "How to use it" },
-  { id: "give", label: "Give back" },
+  { id: "give", label: "Shelter donation" },
   { id: "review", label: "Review and publish" },
 ] as const;
 export type BuilderStep = (typeof builderSteps)[number]["id"];

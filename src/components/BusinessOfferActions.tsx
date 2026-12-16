@@ -6,6 +6,8 @@ import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
 import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
+import { OfferPledge } from "./giving/PartnerPledges";
+import type { PartnerPledge } from "../lib/giveback";
 
 const endDate = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
@@ -22,8 +24,11 @@ export function BusinessOfferActions({
   open,
   revise,
   changeStatus,
+  pledge,
 }: {
   offer: ManagedOffer;
+  /** The shelter donation pledge on this offer, when giving is on (issue 583). */
+  pledge?: PartnerPledge;
   organizationId: string;
   activeSides: MarketSide[];
   canWrite: boolean;
@@ -92,6 +97,7 @@ export function BusinessOfferActions({
           <Badge tone="warning">Unpublished changes</Badge>
         )}
       </div>
+      {pledge && !ended && <OfferPledge pledge={pledge} />}
       <div className="managedOfferButtons">
         {draft && !ended && (
           <Button

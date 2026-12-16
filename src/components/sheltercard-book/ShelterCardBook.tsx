@@ -38,6 +38,11 @@ import { BookProfile } from "./BookProfile";
 import { FrontPage } from "./FrontPage";
 import { OfferCoupon } from "./OfferCoupon";
 import { placements } from "./placements";
+import {
+  GivingFirstNotice,
+  useGivingBackOfferIds,
+} from "../giving/OfferGiveBack";
+import { givingFirst } from "../../lib/giveback";
 import "./sheltercard-book.css";
 
 type Offers =
@@ -343,7 +348,15 @@ export function ShelterCardBook({
   );
 
   const tailor = speciesNote(species);
-  const listed = slots.booklet.filter((o) => matchesFilter(o, filter, species));
+  const givingIds = useGivingBackOfferIds(
+    useMemo(() => slots.booklet.map((o) => o.offer_id), [slots]),
+  );
+  // Disclosed placement (issue 583): giving offers first, then the book order.
+  const listed = givingFirst(
+    slots.booklet.filter((o) => matchesFilter(o, filter, species)),
+    givingIds,
+  );
+  const anyGiving = listed.some((o) => givingIds.has(o.offer_id));
   const filters = FILTERS.filter((f) => f.key !== "pet" || speciesKey(species));
 
   const render = (key: string) => {
@@ -399,11 +412,15 @@ export function ShelterCardBook({
                 ))}
               </div>
             )}
+            {anyGiving && <GivingFirstNotice />}
             {listed.length ? (
               <ul className="scbCoupons">
                 {listed.map((offer) => (
                   <li key={offer.offer_id}>
-                    <OfferCoupon offer={offer} />
+                    <OfferCoupon
+                      offer={offer}
+                      givesBack={givingIds.has(offer.offer_id)}
+                    />
                   </li>
                 ))}
               </ul>

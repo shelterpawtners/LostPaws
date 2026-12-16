@@ -26,6 +26,11 @@ import {
 } from "../lib/structured-offer";
 import { loadManagedOffers, type ManagedOffer } from "../lib/managed-offers";
 import { BusinessOfferActions } from "./BusinessOfferActions";
+import {
+  PledgesEndingNotice,
+  pledgeForOffer,
+  usePartnerPledges,
+} from "./giving/PartnerPledges";
 import { StructuredOfferForm } from "./StructuredOfferForm";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
 import "./structured-offer.css";
@@ -171,6 +176,7 @@ function BusinessOffers({
   const [actionError, setActionError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const pendingAction = useRef(false);
+  const pledges = usePartnerPledges(organizationId, attempt);
 
   function refresh() {
     setWorkspace(undefined);
@@ -310,6 +316,7 @@ function BusinessOffers({
         {!canWrite && <p>Your role can preview saved offers.</p>}
         {notice && <p role="status">{notice}</p>}
         {actionError && <p role="alert">{actionError}</p>}
+        <PledgesEndingNotice pledges={pledges} />
         {rows.length ? (
           <ul className="managedOfferList">
             {rows.map((offer) => (
@@ -317,6 +324,7 @@ function BusinessOffers({
                 key={offer.id}
                 offer={offer}
                 organizationId={organizationId}
+                pledge={pledgeForOffer(pledges, offer.id)}
                 activeSides={activeSides}
                 canWrite={canWrite}
                 busy={actionBusy}
