@@ -1,4 +1,13 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import {
+  blocked,
+  blockEverythingElse,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+} from "./helpers/intercepted-harness";
 
 /**
  * Store is a first-party catalog. Public reads must remain usable without a
@@ -117,3 +126,91 @@ test.describe("Store", () => {
     await expect(page).toHaveURL(/\/marketplace$/);
   });
 });
+
+for (const width of [390, 768, 1280]) {
+  test(`Store sends and clears one request at ${width}px`, async ({ page }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await page.setViewportSize({ width, height: 900 });
+    await blockEverythingElse(page);
+
+    const response = Promise.withResolvers<void>();
+    const requests: unknown[] = [];
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await mockBackend(
+      page,
+      async (route, path, method) => {
+        if (path === "/rest/v1/store_products" && method === "GET") {
+          await json(route, []);
+          return true;
+        }
+        if (path !== "/rest/v1/rpc/create_store_request" || method !== "POST")
+          return false;
+        requests.push(route.request().postDataJSON());
+        await response.promise;
+        await json(route, { id: "mock-request" });
+        return true;
+      },
+      { mockPasswordSignIn: true },
+    );
+
+    await page.goto("/store/shelterpawtners-classic-tee");
+    const form = page.locator("form.stRequestForm");
+    const fields = [
+      { label: "Name", value: "Test Requester", reset: "" },
+      { label: "Email", value: "store-test@example.invalid", reset: "" },
+      { label: "Phone (optional)", value: "5550100", reset: "" },
+      { label: "Quantity", value: "2", reset: "1" },
+      { label: "Size (optional)", value: "M", reset: "" },
+      { label: "Notes (optional)", value: "Test request", reset: "" },
+    ];
+    await form.getByLabel("Name", { exact: true }).focus();
+    for (const { label, value } of fields) {
+      const field = form.getByLabel(label, { exact: true });
+      await expect(field).toBeFocused();
+      await field.fill(value);
+      await page.keyboard.press("Tab");
+    }
+    const submit = form.getByRole("button");
+    await expect(submit).toBeFocused();
+
+    try {
+      await page.keyboard.press("Enter");
+      await expect.poll(() => requests.length).toBe(1);
+      await expect(submit).toBeDisabled();
+      // Enter in a form field must also respect the pending submission guard.
+      await form.getByLabel("Email").press("Enter");
+    } finally {
+      response.resolve();
+    }
+
+    const status = form.getByRole("status");
+    await expect(status).toContainText(
+      "Request received for Shelter Pawtners Classic Tee.",
+    );
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(submit).toBeEnabled();
+    for (const { label, reset } of fields) {
+      await expect(form.getByLabel(label, { exact: true })).toHaveValue(reset);
+    }
+    expect(requests).toEqual([
+      expect.objectContaining({
+        p_requester_name: "Test Requester",
+        p_requester_email: "store-test@example.invalid",
+        p_requester_phone: "5550100",
+        p_quantity: 2,
+        p_requested_size: "M",
+        p_notes: "Test request",
+      }),
+    ]);
+    expect(pageErrors).toEqual([]);
+    expect(blocked).toEqual([]);
+
+    const audit = await new AxeBuilder({ page })
+      .include("main")
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(audit.violations).toEqual([]);
+  });
+}
