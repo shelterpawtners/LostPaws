@@ -351,11 +351,11 @@ export function StructuredOfferForm({
     field.focus();
   }
 
-  function insertTerms(suggestions: string[]) {
+  function insertTerm(suggestion: string) {
     const field = termsField.current;
     if (!field) return;
     const existing = field.value.trimEnd();
-    field.value = [existing, ...suggestions].filter(Boolean).join("\n");
+    field.value = [existing, suggestion].filter(Boolean).join("\n");
     fieldsChanged();
     field.focus();
   }
@@ -1108,40 +1108,24 @@ export function StructuredOfferForm({
                     appointment.
                   </FieldHelp>
                   {termsSuggestions.length > 0 && (
-                    <div className="rewardCopySuggestion">
-                      <p>{termsSuggestions.join(" ")}</p>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => insertTerms(termsSuggestions)}
-                      >
-                        Add suggested terms
-                      </Button>
+                    <div
+                      className="rewardTermSuggestions"
+                      role="group"
+                      aria-label="Suggested merchant terms"
+                    >
+                      {termsSuggestions.map((suggestion) => (
+                        <Button
+                          key={suggestion}
+                          type="button"
+                          variant="secondary"
+                          onClick={() => insertTerm(suggestion)}
+                        >
+                          {suggestion}
+                        </Button>
+                      ))}
                     </div>
                   )}
                 </div>
-                <details
-                  className="rewardMore"
-                  open={!!(initialData?.details || initialData?.disclosure)}
-                >
-                  <summary>More details (optional)</summary>
-                  <div className="rewardStepFields">
-                    <Field label="Details (optional)">
-                      <textarea
-                        name="details"
-                        rows={2}
-                        defaultValue={initialData?.details ?? ""}
-                      />
-                    </Field>
-                    <Field label="Disclosure (optional)">
-                      <textarea
-                        name="disclosure"
-                        rows={2}
-                        defaultValue={initialData?.disclosure ?? ""}
-                      />
-                    </Field>
-                  </div>
-                </details>
               </div>
             </FormStep>
 
@@ -1167,46 +1151,70 @@ export function StructuredOfferForm({
                 )}
               </div>
             </FormStep>
+            <FormStep id="review" current={step} title="Review and publish">
+              <div className="rewardStepFields">
+                <details
+                  className="rewardMore"
+                  open={!!(initialData?.details || initialData?.disclosure)}
+                >
+                  <summary>More options</summary>
+                  <div className="rewardStepFields">
+                    <Field label="Details (optional)">
+                      <textarea
+                        name="details"
+                        rows={2}
+                        defaultValue={initialData?.details ?? ""}
+                      />
+                    </Field>
+                    <Field label="Disclosure (optional)">
+                      <textarea
+                        name="disclosure"
+                        rows={2}
+                        defaultValue={initialData?.disclosure ?? ""}
+                      />
+                    </Field>
+                  </div>
+                </details>
+                {busy === "preview" && (
+                  <p role="status">Saving the draft and loading its preview.</p>
+                )}
+                {preview && (
+                  <>
+                    <p>
+                      Check what Guardians will see, including the reward, dates
+                      and terms. Use Back to make changes before you publish.
+                    </p>
+                    <section
+                      className="panel structuredOfferPanel"
+                      aria-label="Offer preview"
+                    >
+                      <StructuredOfferPreview preview={preview} />
+                    </section>
+                    {canPublish && (
+                      <label className="structuredOfferCheck structuredOfferTermsCheck">
+                        <input
+                          type="checkbox"
+                          checked={checkedTerms}
+                          disabled={blocked}
+                          onChange={(event) => {
+                            event.stopPropagation();
+                            setCheckedTerms(event.currentTarget.checked);
+                          }}
+                        />
+                        I confirm the merchant terms shown in this preview.
+                      </label>
+                    )}
+                    {preview.offer.version_number > 1 && (
+                      <p>
+                        Existing claims keep the terms they were claimed under.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </FormStep>
           </fieldset>
         </form>
-
-        <FormStep id="review" current={step} title="Review and publish">
-          <div className="rewardStepFields">
-            {busy === "preview" && (
-              <p role="status">Saving the draft and loading its preview.</p>
-            )}
-            {preview && (
-              <>
-                <p>
-                  Check what Guardians will see, including the reward, dates and
-                  terms. Use Back to make changes before you publish.
-                </p>
-                <section
-                  className="panel structuredOfferPanel"
-                  aria-label="Offer preview"
-                >
-                  <StructuredOfferPreview preview={preview} />
-                </section>
-                {canPublish && (
-                  <label className="structuredOfferCheck structuredOfferTermsCheck">
-                    <input
-                      type="checkbox"
-                      checked={checkedTerms}
-                      disabled={blocked}
-                      onChange={(event) =>
-                        setCheckedTerms(event.currentTarget.checked)
-                      }
-                    />
-                    I confirm the merchant terms shown in this preview.
-                  </label>
-                )}
-                {preview.offer.version_number > 1 && (
-                  <p>Existing claims keep the terms they were claimed under.</p>
-                )}
-              </>
-            )}
-          </div>
-        </FormStep>
 
         {step !== "review" && shownLive && (
           <details className="rewardPreviewBar">

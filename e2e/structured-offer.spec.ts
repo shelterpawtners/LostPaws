@@ -635,20 +635,39 @@ test("inserts editable title and terms suggestions only when requested", async (
   await fillTerms(page);
 
   const terms = page.getByRole("textbox", { name: "Merchant terms" });
-  const addTerms = page.getByRole("button", { name: "Add suggested terms" });
+  const claimTerm = page.getByRole("button", {
+    name: "Limit of 1 claim per Guardian.",
+  });
+  const onlineTerm = page.getByRole("button", { name: "Valid online." });
   await expect(terms).toHaveValue("Once per visit. Appointment required.");
-  await addTerms.click();
+  await claimTerm.focus();
+  await page.keyboard.press("Enter");
   await expect(terms).toBeFocused();
   await expect(terms).toHaveValue(
-    "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.\nValid online.",
+    "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.",
   );
-  await expect(addTerms).toBeHidden();
+  await expect(claimTerm).toHaveCount(0);
+  await expect(onlineTerm).toBeVisible();
   const edited = "Appointment required. Limit of 1 claim per Guardian.";
   await terms.fill(edited);
   await reviewOffer(page);
+  const options = page.getByText("More options", { exact: true });
+  await options.focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Details (optional)").fill("For dog baths.");
+  await page.getByLabel("Disclosure (optional)").fill("Appointment required.");
+  await expect(
+    page.getByRole("button", { name: "Publish offer" }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: "Save and preview" }).click();
+  await expect(
+    page.getByRole("region", { name: "Offer preview" }),
+  ).toBeVisible();
   expect(fixture.draft()).toMatchObject({
     title: "20.5% off a dog bath",
     terms: edited,
+    details: "For dog baths.",
+    disclosure: "Appointment required.",
   });
 });
 
@@ -958,6 +977,9 @@ for (const width of [390, 768, 1280]) {
     const form = page.getByRole("region", { name: "Structured offer builder" });
     const preview = form.getByRole("region", { name: "Offer preview" });
     await expectStep(page, "Review and publish", 6);
+    await page.getByText("More options", { exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Details (optional)")).toBeVisible();
     const accessibilityTree = await preview.ariaSnapshot();
     expect(accessibilityTree).toContain('region "Standard benefit"');
     expect(accessibilityTree).toContain(
@@ -1002,6 +1024,10 @@ for (const width of [390, 768, 1280]) {
     await preview.screenshot({
       path: info.outputPath(`offer-preview-${width}.png`),
     });
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Details (optional)")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Disclosure (optional)")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(
       form.getByRole("checkbox", { name: /I confirm the merchant terms/ }),
