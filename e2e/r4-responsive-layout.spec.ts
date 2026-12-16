@@ -511,7 +511,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       await main.getByRole("link", { name: "All ways to participate" }).click();
     }
     await main
-      .getByRole("link", { name: "Pet Guardians", exact: true })
+      .getByRole("link", { name: /^Pet Guardians\b/ })
       .click();
     if (width === 390 || width === 1280) {
       await info.attach(`participation-${width}.png`, {
