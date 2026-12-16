@@ -591,8 +591,9 @@
 
 .evAttendPromptStatus {
   margin-top: 0.5rem;
-  color: var(--ev-muted);
+  color: var(--color-ink);
   font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* ---- Polish sprint: date badges, card depth, detail layout, empty state ---- */

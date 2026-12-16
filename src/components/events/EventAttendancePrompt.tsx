@@ -1,3 +1,4 @@
+import { Button } from "../../design/ui";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -83,13 +84,9 @@ export function EventAttendancePrompt({
           <Link to={`/events/${event.id}`}>{event.title}</Link>?
         </p>
         <div className="evAttendPromptActions">
-          <button
-            type="button"
-            className="btn quiet"
-            onClick={() => void respond(true)}
-          >
+          <Button variant="secondary" onClick={() => void respond(true)}>
             I'm attending
-          </button>
+          </Button>
           <button
             type="button"
             className="textButton"

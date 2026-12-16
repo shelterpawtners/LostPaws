@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Button } from "../../design/ui";
 import { invitationPath } from "../../lib/guardianship-invitation-link";
 import { formatTime, lifecycleRpc } from "../../lib/passport-lifecycle";
 import { FormStatus } from "../FormStatus";
@@ -39,12 +39,12 @@ export function GuardianshipInvitation({
               Sign in to preview this invitation and choose whether to accept
               it.
             </p>
-            <Link
-              className="btn"
+            <Button
+              className="lifecycleInvitationLink"
               to={`/login?next=${encodeURIComponent(invitationPath)}#invite=${token}`}
             >
               Sign in to see invitation
-            </Link>
+            </Button>
           </>
         )}
       </div>
@@ -107,12 +107,12 @@ function InvitationResponse({ token }: { token: string }) {
           {outcome.message}
         </h2>
         {outcome.petId && (
-          <Link
-            className="btn"
+          <Button
+            className="lifecycleInvitationLink"
             to={`/pets/${encodeURIComponent(outcome.petId)}`}
           >
             Open pet profile
-          </Link>
+          </Button>
         )}
       </>
     );
@@ -124,9 +124,9 @@ function InvitationResponse({ token }: { token: string }) {
           message="The invitation could not be checked. Try again."
           isError
         />
-        <button className="btn quiet" type="button" onClick={reload}>
+        <Button variant="secondary" className="lifecycleRetry" onClick={reload}>
           Reload invitation
-        </button>
+        </Button>
       </>
     );
   if (!data) return <FormStatus message={unavailable.message} />;
@@ -147,22 +147,16 @@ function InvitationResponse({ token }: { token: string }) {
           : "If you accept, you will be able to view this pet’s profile as a co-Guardian."}
       </p>
       <div className="lifecycleActions">
-        <button
-          className="btn"
-          type="button"
-          disabled={action.pending}
-          onClick={() => respond("accept")}
-        >
+        <Button disabled={action.pending} onClick={() => respond("accept")}>
           Accept invitation
-        </button>
-        <button
-          className="btn quiet"
-          type="button"
+        </Button>
+        <Button
+          variant="cancel"
           disabled={action.pending}
           onClick={() => respond("decline")}
         >
           Decline invitation
-        </button>
+        </Button>
       </div>
       <ActionFeedback action={action} reload={reload} />
     </>

@@ -31,6 +31,10 @@
   gap: 8px;
 }
 
+.petMediaUpload:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
 .petMediaUpload input {
   position: absolute;
   width: 1px;
