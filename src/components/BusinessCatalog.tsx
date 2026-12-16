@@ -512,9 +512,9 @@ function OrganizationCatalog({
                                     orderedIds.length <=
                                       catalogReorderLimit && (
                                       <>
-                                        <button
+                                        <Button
                                           type="button"
-                                          className="btn"
+                                          variant="secondary"
                                           aria-label={
                                             "Move up: " + item.display_name
                                           }
@@ -533,10 +533,10 @@ function OrganizationCatalog({
                                           }
                                         >
                                           Move up
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
                                           type="button"
-                                          className="btn"
+                                          variant="secondary"
                                           aria-label={
                                             "Move down: " + item.display_name
                                           }
@@ -555,12 +555,12 @@ function OrganizationCatalog({
                                           }
                                         >
                                           Move down
-                                        </button>
+                                        </Button>
                                       </>
                                     )}
-                                  <button
+                                  <Button
                                     type="button"
-                                    className="btn"
+                                    variant="secondary"
                                     disabled={controlsLocked}
                                     aria-label={`Edit item ${item.display_name}`}
                                     onClick={(event) =>
@@ -571,13 +571,13 @@ function OrganizationCatalog({
                                     }
                                   >
                                     Edit
-                                  </button>
+                                  </Button>
                                   {canAdd &&
                                     item.status === "draft" &&
                                     activeGroupOrUngrouped && (
-                                      <button
+                                      <Button
                                         type="button"
-                                        className="btn"
+                                        variant="secondary"
                                         disabled={controlsLocked}
                                         aria-label={`Activate item ${item.display_name}`}
                                         onClick={(event) => {
@@ -596,11 +596,11 @@ function OrganizationCatalog({
                                         }}
                                       >
                                         Activate
-                                      </button>
+                                      </Button>
                                     )}
-                                  <button
+                                  <Button
                                     type="button"
-                                    className="btn"
+                                    variant="secondary"
                                     disabled={controlsLocked}
                                     aria-label={`Retire item ${item.display_name}`}
                                     onClick={(event) =>
@@ -611,7 +611,7 @@ function OrganizationCatalog({
                                     }
                                   >
                                     Retire
-                                  </button>
+                                  </Button>
                                 </div>
                               )}
                             </li>
@@ -627,16 +627,16 @@ function OrganizationCatalog({
                 <section aria-labelledby="catalog-groups-title">
                   <h3 id="catalog-groups-title">Groups</h3>
                   {canAdd && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn"
+                      variant="secondary"
                       disabled={controlsLocked}
                       onClick={(event) =>
                         openEditor({ type: "group" }, event.currentTarget)
                       }
                     >
                       Add group
-                    </button>
+                    </Button>
                   )}
                   {groups.length === 0 && <p>No groups yet.</p>}
                   <ul className="catalogRecords">
@@ -649,9 +649,9 @@ function OrganizationCatalog({
                         </p>
                         {canEditCatalog && group.status === "active" && (
                           <div className="catalogActions">
-                            <button
+                            <Button
                               type="button"
-                              className="btn"
+                              variant="secondary"
                               disabled={controlsLocked}
                               aria-label={`Edit group ${group.name}`}
                               onClick={(event) =>
@@ -662,10 +662,10 @@ function OrganizationCatalog({
                               }
                             >
                               Edit
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="btn"
+                              variant="secondary"
                               disabled={controlsLocked}
                               aria-label={`Retire group ${group.name}`}
                               onClick={(event) =>
@@ -676,7 +676,7 @@ function OrganizationCatalog({
                               }
                             >
                               Retire
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </li>
