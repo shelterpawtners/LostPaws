@@ -75,18 +75,20 @@ export function websiteUrl(value: string) {
 
 /** The organization row a self-serve shelter or rescue registration
  * inserts. Status stays `submitted` until the platform checks it. */
-export function registrationRow(form: ShelterRegistration, userId: string) {
+/**
+ * Arguments for register_shelter_organization, which saves the organization
+ * (status `submitted`) and the caller's owner membership in one transaction
+ * (issue 252 P3).
+ */
+export function registrationArgs(form: ShelterRegistration) {
   const text = (value: string) => value.trim() || null;
   return {
-    created_by: userId,
-    organization_type: form.kind,
-    organization_type_code: form.kind,
-    public_name: form.name.trim(),
-    public_email: text(form.email),
-    public_phone: text(form.phone),
-    website_url: websiteUrl(form.website),
-    instagram_handle: text(form.instagram),
-    status: "submitted" as const,
+    p_name: form.name.trim(),
+    p_kind: form.kind,
+    p_email: text(form.email),
+    p_phone: text(form.phone),
+    p_website: websiteUrl(form.website),
+    p_instagram: text(form.instagram),
   };
 }
 

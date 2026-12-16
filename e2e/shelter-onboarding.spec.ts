@@ -7,7 +7,6 @@ import {
   mockBackend,
   requireInterceptedConfig,
   resetBlocked,
-  userId,
 } from "./helpers/intercepted-harness";
 
 // Issue 596: shelter sign-up finds and claims a listed page first, and
@@ -41,13 +40,13 @@ const listings = [
   row(4, "Oak Valley Shelter", { listing_status: "claimed" }),
 ];
 
-type Writes = { organizations: unknown[]; memberships: unknown[] };
+type Writes = { registrations: unknown[] };
 
 async function install(
   page: Page,
   { memberships = [] as unknown[] } = {},
 ): Promise<Writes> {
-  const writes: Writes = { organizations: [], memberships: [] };
+  const writes: Writes = { registrations: [] };
   await mockBackend(page, async (route, path, method) => {
     if (path.endsWith("/rpc/public_directory_listings")) {
       const body = route.request().postDataJSON() ?? {};
@@ -71,16 +70,14 @@ async function install(
           ).length,
         })),
       );
-    } else if (path.endsWith("/organization_memberships")) {
-      if (method === "GET") await json(route, memberships);
-      else {
-        writes.memberships.push(route.request().postDataJSON());
-        await json(route, null, 201);
-      }
-    } else if (path.endsWith("/organizations") && method === "POST") {
+    } else if (path.endsWith("/organization_memberships") && method === "GET") {
+      await json(route, memberships);
+    } else if (path.endsWith("/rpc/register_shelter_organization")) {
       const body = route.request().postDataJSON();
-      writes.organizations.push(body);
-      await json(route, { id: newOrg, public_name: body.public_name }, 201);
+      writes.registrations.push(body);
+      await json(route, [
+        { organization_id: newOrg, public_name: body.p_name },
+      ]);
     } else return false;
     return true;
   });
@@ -232,21 +229,16 @@ test.describe("Shelter sign-up (issue 596)", () => {
           name: "Your registration is in",
         }),
       ).toBeVisible();
-      expect(writes.organizations).toEqual([
+      // One atomic call saves the organization and the owner membership.
+      expect(writes.registrations).toEqual([
         {
-          created_by: userId,
-          organization_type: "rescue",
-          organization_type_code: "rescue",
-          public_name: "Birch Lane Cat Rescue",
-          public_email: "issue-327@example.invalid",
-          public_phone: null,
-          website_url: "https://birchlane.example",
-          instagram_handle: null,
-          status: "submitted",
+          p_name: "Birch Lane Cat Rescue",
+          p_kind: "rescue",
+          p_email: "issue-327@example.invalid",
+          p_phone: null,
+          p_website: "https://birchlane.example",
+          p_instagram: null,
         },
-      ]);
-      expect(writes.memberships).toEqual([
-        { organization_id: newOrg, user_id: userId, role: "owner" },
       ]);
       await expect(
         page.getByRole("link", { name: "Add details to the profile" }),
@@ -288,7 +280,7 @@ test.describe("Shelter sign-up (issue 596)", () => {
     await expect(
       page.getByRole("link", { name: "Claim Fern Animal Shelter" }),
     ).toBeVisible();
-    expect(writes.organizations).toEqual([]);
+    expect(writes.registrations).toEqual([]);
 
     await page
       .getByRole("button", { name: "Mine is a different organization" })
@@ -300,7 +292,7 @@ test.describe("Shelter sign-up (issue 596)", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Your registration is in" }),
     ).toBeVisible();
-    expect(writes.organizations).toHaveLength(1);
+    expect(writes.registrations).toHaveLength(1);
   });
 
   test("an account that already runs a shelter is pointed to it", async ({
