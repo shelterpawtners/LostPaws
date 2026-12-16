@@ -43,7 +43,7 @@ Act on authorized reversible work. Prefer one Issue, one implementation owner an
   commands with `--linked` or `--db-url`.
 - **Releases.** Production changes only through a release PR from `integration`
   to `main` that lists the exact app SHA and migration files, rehearsed locally
-  against a production schema dump, and approved by the owner as one package.
+  against a production schema dump ([how](RELEASE-REHEARSAL.md)), and approved by the owner as one package.
   Database changes apply first and stay compatible with the running app.
 - **Checkpoints.** One Issue checkpoint per milestone stage; detailed evidence
   stays in the PR. Drive is for restricted security evidence and release
