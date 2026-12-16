@@ -165,7 +165,9 @@ for (const width of [390, 768, 1280]) {
     await page.goto("/marketplace");
     const group = page.getByRole("region", { name: "Pawtner offers" });
     await expect(
-      group.getByText("Offers that give back to shelters are shown first."),
+      group.getByText(
+        "Every offer invites a shelter gift. Look for Gives back. Offers that give back to shelters are shown first.",
+      ),
     ).toBeVisible();
     const cards = group.locator("article");
     await expect(cards).toHaveCount(2);

@@ -3,7 +3,7 @@
 -- own pledges; reminders due for a later email sender (service role only).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 set local role postgres;
 insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status,is_demo) values
@@ -66,8 +66,14 @@ select throws_ok(format($$select public.create_partner_giveback_commitment('2b20
   pg_temp.terms((select recipient from gb),(select offer_a from gb),'300','5.5','6000',pg_temp.today()+10)),
   'pledge_percent_bps and typical_sale_minor must be given together as whole numbers','basis points are whole numbers');
 select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
-  pg_temp.terms((select recipient from gb),(select offer_a from gb),'3000','5001','6000',pg_temp.today()+10)),
-  'pledge_percent_bps must be between 10 and 5000','more than 50% is rejected');
+  pg_temp.terms((select recipient from gb),(select offer_a from gb),'6000','10001','6000',pg_temp.today()+10)),
+  'pledge_percent_bps must be between 200 and 10000','more than 100% of the typical sale is rejected');
+select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
+  pg_temp.terms((select recipient from gb),(select offer_a from gb),'119','199','6000',pg_temp.today()+10)),
+  'pledge_percent_bps must be between 200 and 10000','less than 2% of the typical sale is rejected');
+select lives_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
+  pg_temp.terms((select recipient from gb),(select offer_c from gb),'6000','10000','6000',pg_temp.today()+10)),
+  'a 100% full match of a $60 typical sale is accepted (as a draft)');
 select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
   pg_temp.terms((select recipient from gb),(select offer_a from gb),'1','500','99',pg_temp.today()+10)),
   'typical_sale_minor must be between 100 and 1000000 cents','a typical sale under $1 is rejected');

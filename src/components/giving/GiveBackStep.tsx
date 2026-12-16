@@ -11,6 +11,7 @@ import {
   formatUsdMinor,
   giveBackCostLine,
   giveBackDisclosure,
+  giveBackInvitation,
   giveBackLimits,
   latestPledgeEnd,
   parsePercentBps,
@@ -230,9 +231,10 @@ export function GiveBackFields({
         </span>
         <div>
           <h3 id="sd-title">Shelter donation</h3>
+          <p>{giveBackInvitation}</p>
           <p>
-            Optional. Pledge a small part of a typical sale to a local shelter
-            or rescue each time a Guardian uses this reward. You set it up once.
+            Optional. Pledge 2% to 100% of a typical sale to a local shelter or
+            rescue each time a Guardian uses this reward. You set it up once.
             Nobody enters sale amounts at the counter.
           </p>
         </div>
@@ -354,7 +356,10 @@ function DonationFields({
         </div>
         {state.choice === "custom" && (
           <div className="sdCustom">
-            <Field label="Custom percentage" help="From 0.1% to 50%.">
+            <Field
+              label="Custom percentage"
+              help="From 2% to 100% of the typical sale. 100% is a full match."
+            >
               <input
                 name="giveCustom"
                 inputMode="decimal"

@@ -6,6 +6,7 @@ import {
   giveBackDisclosure,
   giveBackHeadline,
   givingCommitmentsEnabled,
+  giveBackInvitationShort,
   givingFirstNotice,
 } from "../../lib/giveback";
 import "./Giving.css";
@@ -125,7 +126,8 @@ export function GivesBackBadge() {
 export function GivingFirstNotice() {
   return (
     <p className="givingFirstNotice">
-      <HandHeart aria-hidden="true" /> {givingFirstNotice}
+      <HandHeart aria-hidden="true" /> {giveBackInvitationShort}{" "}
+      {givingFirstNotice}
     </p>
   );
 }

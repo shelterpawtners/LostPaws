@@ -49,6 +49,16 @@ describe("GiveBackFields", () => {
     expect(html).toContain("Skipping this step doesn’t change your reward.");
   });
 
+  it("uses the owner's paired invitation, both sentences together", () => {
+    const html = render([rocf]);
+    expect(html).toContain(
+      "We value donations to local shelters, and we invite every Pawtner to add one to each offer they create. Offers marked Gives back pledge a gift to a local rescue.",
+    );
+    expect(html).not.toMatch(
+      /every (offer|Pawtner offer) includes a gift|every purchase supports a shelter/i,
+    );
+  });
+
   it("shows the tiles with 5% suggested and preselected", () => {
     const html = render([rocf], { ...on, typicalSale: "60" });
     expect(html).toContain("$1.20 per reward");

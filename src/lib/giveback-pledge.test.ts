@@ -90,17 +90,53 @@ describe("tile maths", () => {
     expect(parseShelterDonation({ ...base, typicalSale: "10000.01" }).ok).toBe(
       false,
     );
-    expect(
-      parseShelterDonation({ ...base, choice: "custom", customPercent: "51" })
-        .ok,
-    ).toBe(false);
-    expect(
-      parseShelterDonation({ ...base, choice: "custom", customPercent: "0.05" })
-        .ok,
-    ).toBe(false);
     expect(parseShelterDonation({ ...base, recipientId: "" })).toEqual({
       ok: false,
       problem: "Choose the shelter or rescue.",
+    });
+  });
+});
+
+describe("the 2% to 100% range (owner decision 2026-12-16)", () => {
+  const custom = (customPercent: string, cap = "60") =>
+    parseShelterDonation({ ...base, choice: "custom", customPercent, cap });
+  const outOfRange = {
+    ok: false,
+    problem: "Enter a percentage from 2% to 100% of the typical sale.",
+  };
+
+  it("accepts 2% and a 100% full match", () => {
+    expect(custom("2")).toMatchObject({
+      ok: true,
+      terms: { amount_minor: 120, pledge_percent_bps: 200 },
+    });
+    expect(custom("100")).toMatchObject({
+      ok: true,
+      terms: { amount_minor: 6000, pledge_percent_bps: 10_000 },
+    });
+  });
+
+  it("refuses anything outside 2% to 100% with a plain message", () => {
+    expect(custom("1.99")).toEqual(outOfRange);
+    expect(custom("0.5")).toEqual(outOfRange);
+    expect(custom("100.01")).toEqual(outOfRange);
+    expect(custom("150")).toEqual(outOfRange);
+    expect(custom("")).toEqual(outOfRange);
+  });
+
+  it("keeps the $1,000 most per reward", () => {
+    expect(
+      parseShelterDonation({
+        ...base,
+        typicalSale: "2000",
+        choice: "custom",
+        customPercent: "100",
+        cap: "5000",
+      }),
+    ).toEqual({
+      ok: false,
+      problem:
+        "That is more than $1,000 per reward, the most one pledge can be. Choose a smaller percentage.",
     });
   });
 });

@@ -1,14 +1,15 @@
 -- GB-2 (#583, owner approval 2026-12-16): the "Shelter donation" step.
 -- A business enters a typical sale once and picks a percentage tile. The pledge
 -- is still the GB-1 fixed_per_redemption amount in whole cents, so nothing is
--- entered at the counter and no per-sale basis is computed. The percentage and
+-- entered at the counter and no per-sale basis is computed. Owner decision
+-- 2026-12-16: a pledge is 2% to 100% (a full match) of the typical sale. The percentage and
 -- the typical sale are kept for display only. Nothing here moves money.
 
 -- 1. Display-only basis, both or neither, and consistent with the amount
 -- (amount = typical sale x percent, rounded half up to the cent).
 alter table public.partner_contribution_commitments
   add column if not exists pledge_percent_bps integer
-    check (pledge_percent_bps is null or pledge_percent_bps between 10 and 5000),
+    check (pledge_percent_bps is null or pledge_percent_bps between 200 and 10000),
   add column if not exists typical_sale_minor bigint
     check (typical_sale_minor is null or typical_sale_minor between 100 and 1000000);
 alter table public.partner_contribution_commitments
@@ -64,7 +65,7 @@ begin
     end if;
     pct:=(p_terms->>'pledge_percent_bps')::integer;
     typical:=(p_terms->>'typical_sale_minor')::bigint;
-    if pct<10 or pct>5000 then raise exception 'pledge_percent_bps must be between 10 and 5000'; end if;
+    if pct<200 or pct>10000 then raise exception 'pledge_percent_bps must be between 200 and 10000'; end if;
     if typical<100 or typical>1000000 then raise exception 'typical_sale_minor must be between 100 and 1000000 cents'; end if;
     if amount<>(typical*pct+5000)/10000 then
       raise exception 'amount_minor must equal the typical sale times the percentage, to the cent';

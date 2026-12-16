@@ -206,8 +206,9 @@ export const suggestedPledgeBps = 500;
 export const pledgeLimits = {
   minTypicalMinor: 100,
   maxTypicalMinor: 1_000_000,
-  minBps: 10,
-  maxBps: 5_000,
+  /** Owner decision 2026-12-16: a pledge is 2% to 100% (a full match) of the typical sale. */
+  minBps: 200,
+  maxBps: 10_000,
   /** Pledges are reminded this many days before they end. */
   reminderDays: 30,
 } as const;
@@ -347,7 +348,7 @@ export function parseShelterDonation(
   if (bps === null || bps < pledgeLimits.minBps || bps > pledgeLimits.maxBps)
     return {
       ok: false,
-      problem: "Choose a percentage, or enter one from 0.1% to 50%.",
+      problem: "Enter a percentage from 2% to 100% of the typical sale.",
     };
   const amount = pledgeAmountMinor(typical, bps);
   if (amount < 1)
@@ -355,6 +356,12 @@ export function parseShelterDonation(
       ok: false,
       problem:
         "That is less than a cent per reward. Choose a bigger percentage.",
+    };
+  if (amount > giveBackLimits.maxAmountMinor)
+    return {
+      ok: false,
+      problem:
+        "That is more than $1,000 per reward, the most one pledge can be. Choose a smaller percentage.",
     };
   if (!input.recipientId)
     return { ok: false, problem: "Choose the shelter or rescue." };
@@ -437,3 +444,13 @@ export function pledgesEndingSoon(
     .filter((p) => p.days_left >= 0 && p.days_left <= withinDays)
     .sort((a, b) => a.days_left - b.days_left);
 }
+
+/**
+ * Owner wording (2026-12-16, issue 583). The two sentences always travel
+ * together. Never "every offer includes a gift" or "every purchase supports
+ * a shelter". Flag-gated like everything else here.
+ */
+export const giveBackInvitation =
+  "We value donations to local shelters, and we invite every Pawtner to add one to each offer they create. Offers marked Gives back pledge a gift to a local rescue.";
+export const giveBackInvitationShort =
+  "Every offer invites a shelter gift. Look for Gives back.";
