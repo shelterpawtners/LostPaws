@@ -44,7 +44,7 @@ export function offerGiveBackView(row: Row): OfferGiveBackView {
 /**
  * The give-back for one offer, or null. Always null while
  * givingCommitmentsEnabled is off, so callers keep "Donations coming soon".
- * The ShelterCARD book can pass the result to its coupon (see #610).
+ * The ShelterCARD book can pass the result to its coupon (see issue 610).
  */
 export function useOfferGiveBack(offerId: string | undefined) {
   const [view, setView] = useState<OfferGiveBackView | null>(null);
