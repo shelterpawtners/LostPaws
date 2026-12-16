@@ -54,7 +54,7 @@ const sections: OutlineSection[] = [
     summary:
       "A confirmed adoption makes the Guardian eligible for ShelterCARD and adoption-exclusive offers, subject to availability and terms.",
     items: [
-      "Guardians browse offers from PetBiz partners in the Marketplace",
+      "Guardians browse offers from pet business partners in the Marketplace",
       "Each offer shows its value, eligibility, dates and terms",
       "Redemption is tracked so partners and Guardians see the same record",
     ],
@@ -77,7 +77,7 @@ const sections: OutlineSection[] = [
     items: [
       "Guardians: adopt, confirm, keep a pet profile and use eligible offers. Core access is free",
       "Shelters: confirm adoptions, share Report Card details and follow outcomes",
-      "PetBiz partners: publish adoption-exclusive offers and track redemptions",
+      "Pet business partners: publish adoption-exclusive offers and track redemptions",
     ],
   },
 ];
@@ -88,7 +88,7 @@ export function HowItWorksPage() {
       <FutureOutline
         eyebrow="How it works"
         title="From adoption to lifelong rewards"
-        lead="ShelterPawtners connects Guardians, shelters and PetBiz partners around one verified adoption, so adopting a shelter pet can come with real, clearly stated benefits."
+        lead="ShelterPawtners connects Guardians, shelters and pet business partners around one verified adoption, so adopting a shelter pet can come with real, clearly stated benefits."
         status="Planned"
         sections={sections}
         primary={{ label: "Create a free account", to: "/register" }}

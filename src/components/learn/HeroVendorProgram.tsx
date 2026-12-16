@@ -36,24 +36,24 @@ export function HeroVendorProgram() {
       <section className="hvHero">
         <div className="learnWrap hvHeroGrid">
           <div>
-            <span className="hvKicker">RAVE Shelter Hero Vendor</span>
+            <span className="hvKicker">RAVE Shelter Hero Pawtner</span>
             <h1>Sell more. Give more. Get recognized for it.</h1>
             <p className="learnLead">
               RAVE Shelter is free to join. Businesses that choose to put at
               least 5% of eligible participating sales behind a shelter or
-              rescue can earn Hero Vendor recognition — and we will make sure
+              rescue can earn Hero Pawtner recognition — and we will make sure
               the community knows who they are.
             </p>
             <div className="hvActions">
               <Link className="learnButton" to="/register?type=rave_vendor">
-                Join as a vendor <ArrowRight />
+                Join as a Pawtner <ArrowRight />
               </Link>
               <Link className="hvTextLink" to="/learn/vendors">
-                How vendor accounts work
+                How Pawtner accounts work
               </Link>
             </div>
           </div>
-          <aside className="hvHeroBadge" aria-label="Hero Vendor threshold">
+          <aside className="hvHeroBadge" aria-label="Hero Pawtner threshold">
             <Award aria-hidden="true" />
             <p className="hvHeroBadgeFigure">5%+</p>
             <p className="hvHeroBadgeLabel">
@@ -95,11 +95,11 @@ export function HeroVendorProgram() {
 
       <section className="hvTiers" aria-labelledby="hv-tiers">
         <div className="learnWrap">
-          <h2 id="hv-tiers">Standard vendor or Hero Vendor</h2>
+          <h2 id="hv-tiers">Standard Pawtner or Hero Pawtner</h2>
           <div className="hvTierGrid">
             <article className="hvTierCard">
               <span className="hvTierTag">
-                <Store /> Standard vendor
+                <Store /> Standard Pawtner
               </span>
               <h3>Everything you need, at no cost</h3>
               <ul>
@@ -115,7 +115,7 @@ export function HeroVendorProgram() {
 
             <article className="hvTierCard hvTierCardHero">
               <span className="hvTierTag">
-                <Award /> Hero Vendor
+                <Award /> Hero Pawtner
               </span>
               <h3>
                 Everything standard includes, plus recognition for the 5%+
@@ -182,12 +182,12 @@ export function HeroVendorProgram() {
             </h2>
             <p>
               Early registrations are what prove there is a real market here —
-              which is what grows vendor participation, marketplace inventory,
+              which is what grows Pawtner participation, marketplace inventory,
               and eventually shelter support.
             </p>
           </div>
           <Link className="learnButton" to="/register?type=rave_vendor">
-            Create a free vendor profile <ArrowRight />
+            Create a free Pawtner profile <ArrowRight />
           </Link>
         </div>
       </section>
@@ -197,7 +197,7 @@ export function HeroVendorProgram() {
           <p>
             RAVE Shelter and ShelterPawtners are not affiliated with, sponsored
             by, endorsed by, or official programs of Lost Lands, Excision, or
-            their affiliates. Hero Vendor commitments are made by participating
+            their affiliates. Hero Pawtner commitments are made by participating
             businesses; they are not a ShelterPawtners guarantee of any amount
             of shelter funding.
           </p>

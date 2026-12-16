@@ -63,13 +63,13 @@ export const participationPages = [
     audience: "Human businesses",
     heading: "Bring everyday businesses into the adoption mission",
     summary:
-      "RAVE Shelter gives event vendors and other businesses serving its audience a way to offer products and services.",
+      "RAVE Shelter gives event Pawtners and other businesses serving its audience a way to offer products and services.",
     steps: [
-      "Create a vendor account if the RAVE Shelter audience fits your business.",
+      "Create a Pawtner account if the RAVE Shelter audience fits your business.",
       "For other participation ideas, start with the support team.",
     ],
     action: {
-      label: "Register as a RAVE Shelter vendor",
+      label: "Register as a RAVE Shelter Pawtner",
       to: accountRegistrationPath("rave_vendor"),
     },
   },

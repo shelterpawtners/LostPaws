@@ -17,7 +17,7 @@ export function GivePage() {
     <FutureOutline
       eyebrow="Giving"
       title="Shelter support, funded by people who choose to help"
-      lead="We plan a simple, open way for participating businesses, Hero Vendors and, later, Guardians to support shelters. Until a payment processor is selected, every commitment is recorded as a pledge, not a payment."
+      lead="We plan a simple, open way for participating businesses, Hero Pawtners and, later, Guardians to support shelters. Until a payment processor is selected, every commitment is recorded as a pledge, not a payment."
       status="Planned"
       sections={[
         {
@@ -32,13 +32,13 @@ export function GivePage() {
           ],
         },
         {
-          heading: "Hero Vendor pledges",
+          heading: "Hero Pawtner pledges",
           icon: HeartHandshake,
           summary:
-            "Hero Vendors could make a public pledge to support shelter pets in their community.",
+            "Hero Pawtners could make a public pledge to support shelter pets in their community.",
           items: [
             "A pledge states what the business intends to give and for how long",
-            "Pledges show on the Hero Vendor profile only after the business approves the wording",
+            "Pledges show on the Hero Pawtner profile only after the business approves the wording",
             "Pledge status is shown plainly: pledged, fulfilled or withdrawn",
           ],
         },
@@ -85,10 +85,10 @@ export function GivePage() {
           ],
         },
       ]}
-      primary={{ label: "Become a Hero Vendor", to: "/hero-vendor" }}
+      primary={{ label: "Become a Hero Pawtner", to: "/hero-vendor" }}
       secondary={{ label: "Learn how it works", to: "/learn" }}
       related={[
-        { label: "Hero Vendors", to: "/hero-vendor" },
+        { label: "Hero Pawtners", to: "/hero-vendor" },
         { label: "Shelters", to: "/shelters" },
         { label: "For businesses", to: "/partners" },
         { label: "Support", to: "/support" },

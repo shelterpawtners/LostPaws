@@ -65,11 +65,11 @@ export function LostPawsActivation({
   const vendorCta =
     authLoading || (session && vendorOrganization === null) ? (
       <span className="lpVendorStatus" role="status">
-        Checking vendor access…
+        Checking Pawtner access…
       </span>
     ) : (
       <Button variant="secondary" to={vendorRoute}>
-        {vendorOrganization ? "Manage vendor offers" : "Join as a vendor"}
+        {vendorOrganization ? "Manage Pawtner offers" : "Join as a Pawtner"}
       </Button>
     );
   const hero = `${base}Lost Paws Logos/LostPaws Logo/lostpaws-hero-16x9.webp`;
@@ -94,15 +94,17 @@ export function LostPawsActivation({
         <div className="lpWrap lpHeroContent">
           <PageHeader
             titleId="lp-title"
-            title="Discover vendors that support shelter adoption."
+            title="Discover Pawtners that support shelter adoption."
           />
           <p className="lpKicker">A RAVE Shelter initiative for Lost Lands</p>
           <p className="lpLead">
-            Meet festival vendors, Etsy sellers, artists, makers, and
+            Meet festival Pawtners, Etsy sellers, artists, makers, and
             independent businesses that support shelter adoption.
           </p>
           <div className="lpActions">
-            <Button to="/marketplace?channel=rave">Browse vendor offers</Button>
+            <Button to="/marketplace?channel=rave">
+              Browse Pawtner offers
+            </Button>
             {vendorCta}
           </div>
           <Link
@@ -141,19 +143,19 @@ export function LostPawsActivation({
           <div className="lpGrid">
             <article className="lpCard">
               <Badge tone="info">Headbangers</Badge>
-              <h3>Browse vendor offers</h3>
+              <h3>Browse Pawtner offers</h3>
               <Link to="/marketplace?channel=rave">Browse RAVE offers</Link>
             </article>
             <article className="lpCard lpCardVendor">
-              <Badge tone="brand">Vendors and creators</Badge>
+              <Badge tone="brand">Pawtners and creators</Badge>
               <h3>Share your work with the community</h3>
               {authLoading || (session && vendorOrganization === null) ? (
-                <span aria-live="polite">Checking vendor access…</span>
+                <span aria-live="polite">Checking Pawtner access…</span>
               ) : (
                 <Link to={vendorRoute}>
                   {vendorOrganization
-                    ? "Manage vendor offers"
-                    : "Join as a vendor"}
+                    ? "Manage Pawtner offers"
+                    : "Join as a Pawtner"}
                 </Link>
               )}
             </article>

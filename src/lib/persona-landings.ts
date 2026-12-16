@@ -423,33 +423,33 @@ const signupLandings: PersonaLanding[] = [
       src: "images/placeholder/rave-hero.webp",
       alt: "A crowd gathered under string lights at an outdoor evening event",
     },
-    label: "RAVE Shelter vendors",
+    label: "RAVE Shelter Pawtners",
     title: "Bring your booth into the adoption mission.",
-    lead: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives. Event vendors and businesses serving the RAVE community publish offers, with a bigger reward for Guardians of Certified Shelter Pets.",
+    lead: "RAVE Shelter — Rewarding Adoption with Vendor Exclusives. Event Pawtners and businesses serving the RAVE community publish offers, with a bigger reward for Guardians of Certified Shelter Pets.",
     primary: {
-      label: "Register as a vendor",
+      label: "Register as a Pawtner",
       to: accountRegistrationPath("rave_vendor"),
     },
     secondary: { label: "See the RAVE Shelter mission", to: "/rave" },
     teaser: {
-      headline: "Vendor exclusives that reward shelter adoption.",
+      headline: "Pawtner exclusives that reward shelter adoption.",
       points: [
-        "A free vendor profile and offers for the RAVE community",
+        "A free Pawtner profile and offers for the RAVE community",
         "A bigger reward for Guardians of Certified Shelter Pets",
         "Businesses serving pets or people are welcome",
       ],
     },
-    benefitsTitle: "What vendors get",
+    benefitsTitle: "What Pawtners get",
     benefits: [
       {
         icon: "store",
-        title: "A free vendor profile",
+        title: "A free Pawtner profile",
         body: "Show your brand, products and services to the RAVE Shelter community.",
       },
       {
         icon: "music",
         title: "Exclusives for the community",
-        body: "Publish vendor exclusives for ravers and shelter supporters, with dates and terms shown up front.",
+        body: "Publish Pawtner exclusives for ravers and shelter supporters, with dates and terms shown up front.",
       },
       {
         icon: "tag",
@@ -464,7 +464,7 @@ const signupLandings: PersonaLanding[] = [
     ],
     example: {
       kind: "offer",
-      title: "A sample vendor exclusive",
+      title: "A sample Pawtner exclusive",
       lead: "An everyday reward for everyone, and a bigger one for Guardians of Certified Shelter Pets.",
       business: "Sample Festival Wear",
       service: "Any order",
@@ -476,15 +476,15 @@ const signupLandings: PersonaLanding[] = [
     stepsTitle: "How to get started",
     steps: [
       {
-        title: "Create a vendor account",
-        body: "Register free as a RAVE Shelter vendor.",
+        title: "Create a Pawtner account",
+        body: "Register free as a RAVE Shelter Pawtner.",
       },
       {
         title: "Add your brand",
         body: "Your company name, logo and what you offer.",
       },
       {
-        title: "Publish a vendor exclusive",
+        title: "Publish a Pawtner exclusive",
         body: "Set the everyday reward, the bigger Certified Shelter Pet reward, dates and terms.",
       },
     ],
@@ -495,7 +495,7 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         q: "What does it cost?",
-        a: "Creating a vendor profile and publishing offers are free.",
+        a: "Creating a Pawtner profile and publishing offers are free.",
       },
       {
         q: "Do I need to sell pet products?",
@@ -505,7 +505,7 @@ const signupLandings: PersonaLanding[] = [
     ],
     closing: {
       title: "Make your next exclusive count for shelter pets.",
-      body: "Register free and publish your first vendor exclusive.",
+      body: "Register free and publish your first Pawtner exclusive.",
     },
     notice:
       "Independent community initiative. No festival affiliation or endorsement is implied. Offers are subject to each participating provider’s terms and availability.",

@@ -74,7 +74,7 @@ export const learnArticles: LearnArticle[] = [
   },
   {
     slug: "vendors",
-    title: "Joining as a vendor or business",
+    title: "Joining as a Pawtner or business",
     audience: "Vendors and businesses",
     summary:
       "A free profile, a published offer, and the discovery that comes with being part of the mission.",
@@ -88,12 +88,12 @@ export const learnArticles: LearnArticle[] = [
         body: "You write the terms, eligibility, and timing, and you can edit or unpublish at any time. We do not promise you traffic, sales, or placement.",
       },
       {
-        heading: "Decide whether to pursue Hero Vendor recognition",
-        body: "Businesses that commit a share of eligible participating sales to shelter support can qualify for RAVE Shelter Hero Vendor recognition. Standard vendors are welcome and lose nothing by not participating.",
+        heading: "Decide whether to pursue Hero Pawtner recognition",
+        body: "Businesses that commit a share of eligible participating sales to shelter support can qualify for RAVE Shelter Hero Pawtner recognition. Standard Pawtners are welcome and lose nothing by not participating.",
       },
     ],
     related: ["listing-an-offer", "hero-vendor", "events"],
-    cta: { label: "Join as a vendor", to: "/register?type=rave_vendor" },
+    cta: { label: "Join as a Pawtner", to: "/register?type=rave_vendor" },
     lastUpdated: "2026-09-12",
   },
   {
@@ -218,7 +218,7 @@ export const learnArticles: LearnArticle[] = [
         body: "Category is a real tag shown on your listing, not decoration — use one that actually describes what you sell. Audience is Pet, Human (RAVE), or Both, and controls which storefront shows your offer.",
       },
       {
-        heading: "Decide on Hero Vendor now or later",
+        heading: "Decide on Hero Pawtner now or later",
         body: "Committing 5% or more of eligible sales to a shelter is optional and can be added at any time — it is not required to publish a standard offer.",
       },
       {
@@ -259,26 +259,26 @@ export const learnArticles: LearnArticle[] = [
   },
   {
     slug: "hero-vendor",
-    title: "RAVE Shelter Hero Vendor",
+    title: "RAVE Shelter Hero Pawtner",
     audience: "Vendors and businesses",
     summary:
       "Recognition for businesses committing 5% or more of eligible participating sales to shelter support.",
     steps: [
       {
         heading: "The commitment",
-        body: "Hero Vendor recognition is for businesses committing at least 5% of eligible participating sales to a qualified shelter or rescue of their choice.",
+        body: "Hero Pawtner recognition is for businesses committing at least 5% of eligible participating sales to a qualified shelter or rescue of their choice.",
       },
       {
         heading: "What recognition includes",
         body: "A Hero badge, a dedicated discovery filter, enhanced placement, feature opportunities, and impact visibility once reporting exists. Recognition is subject to marketplace quality rules.",
       },
       {
-        heading: "Standard vendors keep everything else",
+        heading: "Standard Pawtners keep everything else",
         body: "Registration, listings, offers, events, and a public profile are free either way. Hero recognition is an incentive, never a gate on participating.",
       },
     ],
     related: ["vendors", "giving"],
-    cta: { label: "See the Hero Vendor program", to: "/hero-vendor" },
+    cta: { label: "See the Hero Pawtner program", to: "/hero-vendor" },
     lastUpdated: "2026-09-12",
   },
 ];
@@ -340,7 +340,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Am I required to donate to participate as a business?",
     answer:
-      "No. Standard vendors can register, publish offers, list events, and build a profile without any contribution. Contributing 5% or more of eligible participating sales is what qualifies a business for Hero Vendor recognition.",
+      "No. Standard Pawtners can register, publish offers, list events, and build a profile without any contribution. Contributing 5% or more of eligible participating sales is what qualifies a business for Hero Pawtner recognition.",
     audience: "Vendors and businesses",
   },
   {
@@ -370,7 +370,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "What is the difference between RAVE Shelter and LostPaws?",
     answer:
-      "RAVE Shelter, meaning Rewarding Adoption with Vendor Exclusives, is the festival-facing marketplace and community program. LostPaws is the specific RAVE Shelter initiative built for the Lost Lands and Excision community.",
+      "RAVE Shelter is the festival-facing marketplace and community program. LostPaws is the specific RAVE Shelter initiative built for the Lost Lands and Excision community.",
     audience: "Everyone",
   },
   {
@@ -393,7 +393,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Can a Guardian or a business give more than the offer requires?",
     answer:
-      "That is the intent — both sides should be able to add a discretionary gift on top of a normal transaction, separate from any Hero Vendor commitment. This is planned and not live yet; it depends on the same processor integration as the rest of real money movement.",
+      "That is the intent — both sides should be able to add a discretionary gift on top of a normal transaction, separate from any Hero Pawtner commitment. This is planned and not live yet; it depends on the same processor integration as the rest of real money movement.",
     audience: "Everyone",
   },
   {
