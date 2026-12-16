@@ -48,6 +48,15 @@ const emptyForm: PassportForm = {
   altered_status: "unknown",
 };
 
+// Reuse the shelter request summary already reported by the verification form.
+const pendingConfirmationSummaries = new Set([
+  "Submitted",
+  "Preparing outreach",
+  "Sent to shelter",
+  "Viewed by shelter",
+  "More information requested",
+]);
+
 function weightToText(minor: number | null) {
   return minor == null ? "" : (minor / 10).toString();
 }
@@ -172,6 +181,10 @@ export function GuardianPetPassport({
   const certificationRemoved =
     !certified &&
     adoptionRecords?.some(({ record_status }) => record_status === "revoked");
+  const pendingConfirmation =
+    adoptionRecords !== undefined &&
+    !certificationRemoved &&
+    pendingConfirmationSummaries.has(verificationSummary);
 
   const canEdit = relationship === "primary";
   const hasBreed = Boolean(pet?.breed?.trim());
@@ -320,7 +333,11 @@ export function GuardianPetPassport({
               />
               <PageHeader title={pet.name} />
               <Badge tone={certified ? "brand" : "neutral"}>
-                {certified ? "ShelterCARD" : "Pet profile"}
+                {certified
+                  ? "ShelterCARD active"
+                  : pendingConfirmation
+                    ? "Pending confirmation"
+                    : "Pet profile"}
               </Badge>
               <p>
                 {[
