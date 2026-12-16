@@ -7,6 +7,7 @@ import {
   mockBackend,
   requireInterceptedConfig,
   resetBlocked,
+  userId,
 } from "./helpers/intercepted-harness";
 
 test.describe("event help on touch", () => {
@@ -133,5 +134,65 @@ test("event Marketplace link preserves the event filter", async ({ page }) => {
   await page.getByRole("link", { name: "Browse all current offers" }).click();
   await expect(page).toHaveURL("/marketplace");
   await expect.poll(() => eventFilters.at(-1)).toBe("");
+  expect(blocked).toEqual([]);
+});
+
+test("attendance prompt returns after a failed save and closes after a retry", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await blockEverythingElse(page);
+  const eventId = "10000000-0000-4000-8000-000000000154";
+  const storageKey = `sp_event_prompt_dismissed_${eventId}`;
+  const writes: unknown[] = [];
+  await mockBackend(page, async (route, path, method) => {
+    if (path === "/rest/v1/event_attendees" && method === "POST") {
+      writes.push(route.request().postDataJSON());
+      if (writes.length === 1) {
+        await json(route, { message: "Attendance could not be saved" }, 500);
+      } else {
+        await route.fulfill({
+          status: 201,
+          headers: { "access-control-allow-origin": "*" },
+        });
+      }
+      return true;
+    }
+    if (path === "/rest/v1/rpc/guardian_activity_feed") {
+      await json(route, []);
+      return true;
+    }
+    if (method !== "GET" || !path.startsWith("/rest/v1/")) return false;
+    if (path === "/rest/v1/user_roles") {
+      await json(route, [{ role_code: "guardian" }]);
+    } else if (path === "/rest/v1/events") {
+      await json(route, [{ id: eventId, title: "Fixture event" }]);
+    } else {
+      await json(route, []);
+    }
+    return true;
+  });
+
+  await page.goto("/dashboard");
+  const attending = page.getByRole("button", { name: "I'm attending" });
+  await attending.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Attendance could not be saved")).toBeVisible();
+  await expect(attending).toBeVisible();
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), storageKey),
+  ).toBeNull();
+
+  await page.reload();
+  await expect(attending).toBeVisible();
+  await attending.click();
+  await expect(attending).toBeHidden();
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), storageKey),
+  ).toBe("1");
+  expect(writes).toEqual(
+    Array(2).fill({ event_id: eventId, user_id: userId, status: "attending" }),
+  );
   expect(blocked).toEqual([]);
 });
