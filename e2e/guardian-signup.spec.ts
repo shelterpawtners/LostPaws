@@ -197,6 +197,14 @@ test.describe("Guardian sign-up (issue 598)", () => {
       ).toBe(width);
       await noAxeViolations(page);
 
+      // W-009: shelter and date first, contact details closed until needed.
+      const contact = page.getByText("Shelter contact details");
+      await expect(page.getByLabel("Approximate adoption date")).toBeVisible();
+      await expect(page.getByLabel("Shelter email")).toBeHidden();
+      await contact.press("Enter");
+      await expect(page.getByLabel("Shelter email")).toBeVisible();
+      await contact.press("Enter");
+
       await page.getByLabel("Find your shelter or rescue").fill("fern");
       await page
         .getByRole("button", { name: /^Use Fern Animal Shelter/ })

@@ -979,6 +979,7 @@ test("verification request finds a listed shelter and fills its public details",
   );
   expect(requests).toEqual([]);
 
+  await section.getByText("Shelter contact details").click();
   await section.getByLabel("Contact name (optional)").fill("Pat Rivera");
   await section.getByLabel(/I authorize ShelterPawtners/).check();
   await section

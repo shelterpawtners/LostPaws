@@ -550,3 +550,15 @@
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
+
+.gfContact summary {
+  display: list-item;
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.gfContact summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
