@@ -148,3 +148,21 @@ export function adoptionErrorMessage(
   if (error.code === "23514") return "This adoption can no longer be changed.";
   return "That didn’t save. Check your connection and try again.";
 }
+
+/**
+ * Sign-up codes handed out and not yet used (W-053). The list only returns a
+ * code while it is still unused, unexpired and not revoked, so a row with a
+ * code is exactly one pending code.
+ */
+export function pendingSignupCodeCount(
+  rows: Pick<AdoptedOutPet, "status" | "signup_code">[],
+): number {
+  return rows.filter((row) => row.status === "invited" && !!row.signup_code)
+    .length;
+}
+
+/** "1 sign-up code not used yet", "3 sign-up codes not used yet". */
+export function pendingSignupCodeLabel(count: number): string {
+  if (count === 0) return "No sign-up codes waiting to be used";
+  return `${count} sign-up ${count === 1 ? "code" : "codes"} not used yet`;
+}

@@ -23,11 +23,15 @@ import {
   type AdoptedOutPet,
   type ReportCard,
 } from "../../lib/adopted-out";
+import {
+  loadShelterOrgs,
+  type ShelterOrg,
+} from "../../lib/shelter-organizations";
 import { supabase } from "../../lib/supabase";
 import { SignupCodeCard } from "./SignupCodeCard";
 import "./shelter-adoptions.css";
 
-type Org = { id: string; name: string };
+type Org = ShelterOrg;
 
 const statusTone: Record<string, BadgeTone> = {
   staged: "warning",
@@ -89,41 +93,16 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
   useEffect(() => {
     if (!supabase) return setOrgs(null);
     let current = true;
-    void Promise.resolve(
-      supabase
-        .from("organization_memberships")
-        .select(
-          "organization_id,organizations(public_name,organization_type_code,status)",
-        )
-        .eq("user_id", userId)
-        .eq("status", "active"),
-    ).then(({ data, error }) => {
-      if (!current) return;
-      if (error) return setOrgs(null);
-      const list = (
-        (data ?? []) as unknown as {
-          organization_id: string;
-          organizations: {
-            public_name: string;
-            organization_type_code: string;
-            status: string;
-          } | null;
-        }[]
-      )
-        .filter(
-          (r) =>
-            r.organizations?.status === "active" &&
-            ["shelter", "rescue"].includes(
-              r.organizations.organization_type_code,
-            ),
-        )
-        .map((r) => ({
-          id: r.organization_id,
-          name: r.organizations?.public_name ?? "Your shelter",
-        }));
-      setOrgs(list);
-      setOrgId((id) => id || list[0]?.id || "");
-    });
+    loadShelterOrgs(userId).then(
+      (list) => {
+        if (!current) return;
+        setOrgs(list);
+        setOrgId((id) => id || list[0]?.id || "");
+      },
+      () => {
+        if (current) setOrgs(null);
+      },
+    );
     return () => {
       current = false;
     };
