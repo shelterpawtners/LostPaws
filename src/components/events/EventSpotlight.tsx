@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import { LoadingSpinner } from "../../design/ui";
 import { supabase as db } from "../../lib/supabase";
 import {
   formatEventWhen,
@@ -82,17 +83,18 @@ export function EventSpotlight({
     };
   }, [match]);
 
-  // Undefined means still loading; render nothing rather than a flash of an
-  // empty state.
-  if (event === undefined) return null;
-
   return (
     <section className="evSpotlight" aria-labelledby="event-spotlight-heading">
       <div className="evSpotlightInner">
         <span className="evEyebrow">
           <CalendarDays aria-hidden="true" /> {heading}
         </span>
-        {event ? (
+        {event === undefined ? (
+          <>
+            <h2 id="event-spotlight-heading">Upcoming event</h2>
+            <LoadingSpinner label="Loading event…" visibleLabel />
+          </>
+        ) : event ? (
           <>
             <div className="evSpotlightHead">
               <EventDateBadge startsAt={event.starts_at} />
