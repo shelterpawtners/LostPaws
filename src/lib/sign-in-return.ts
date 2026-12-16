@@ -36,6 +36,7 @@ export function signInReturnPath(next: string | null, hash = ""): string {
     );
     if (token) return invitationReturn(token);
   }
+  if (next === adoptionClaimPath && !hash) return adoptionClaimPath;
   if (next === adoptionClaimPath || next?.startsWith(adoptionClaimPath + "#")) {
     const code = codeFromHash(
       next === adoptionClaimPath ? hash : next.slice(adoptionClaimPath.length),
