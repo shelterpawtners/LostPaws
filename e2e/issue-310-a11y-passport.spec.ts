@@ -185,6 +185,8 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
       await page.goto("/pets/" + petId);
       const chip = page.locator("#pawsport-cover .sp-badge");
       await expect(chip).toHaveText("ShelterCARD active");
+      const book = page.getByRole("link", { name: /ShelterCARD book$/ });
+      await expect(book).toHaveAttribute("href", `/pets/${petId}/book`);
       const petPicker = page.getByLabel("Choose a pet");
       await petPicker.focus();
       await page.keyboard.press("ArrowDown");
@@ -192,6 +194,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
         page.getByRole("heading", { name: "Other Pet" }),
       ).toBeVisible();
       await expect(chip).toHaveText("Pending confirmation");
+      await expect(book).toHaveCount(0);
       const audit = await new AxeBuilder({ page })
         .include("#pawsport-cover")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

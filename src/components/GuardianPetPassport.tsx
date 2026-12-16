@@ -359,6 +359,16 @@ export function GuardianPetPassport({
                   <BookOpen aria-hidden="true" /> Open {pet.name}’s profile
                 </Link>
               </p>
+              {certified && (
+                <p>
+                  <Link
+                    className={buttonClass({ variant: "secondary" })}
+                    to={`/pets/${pet.id}/book`}
+                  >
+                    {pet.name}’s ShelterCARD book
+                  </Link>
+                </p>
+              )}
             </div>
             {primaryPhoto && (
               <img
