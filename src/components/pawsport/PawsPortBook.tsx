@@ -903,7 +903,24 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
       </>
     );
   const status = STATE_WORD[o.state] ?? "Under review";
-  const label = `${o.business}: ${o.benefit}. ${status}. Claimed ${o.claimed}.${o.expires ? ` Use by ${o.expires}.` : ""}${o.redeemed ? ` Redeemed ${o.redeemed}.` : ""} Claim ${o.claimCode}.`;
+  // The name repeats the stamp's printed words in order, then adds the state
+  // (WCAG 2.5.3, label in name).
+  const printed = [
+    o.exclusive && "Certified exclusive",
+    o.business,
+    o.benefit,
+    `Claimed ${o.claimed}`,
+    o.expires
+      ? `Use by ${o.expires}`
+      : o.state === "redeemed"
+        ? ""
+        : "No end date",
+    o.claimCode,
+    o.redeemed && `Redeemed ${o.redeemed}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const label = `${printed}. ${status}.`;
   const cls = ["claimed", "redeemed", "expired"].includes(o.state)
     ? o.state
     : "other";
@@ -930,7 +947,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
               >
                 CERTIFIED EXCLUSIVE
               </text>
-            )}
+            )}{" "}
             <text
               x="120"
               y={o.exclusive ? 52 : 44}
@@ -941,7 +958,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
               lengthAdjust="spacingAndGlyphs"
             >
               {name}
-            </text>
+            </text>{" "}
             <text
               x="120"
               y={o.exclusive ? 74 : 68}
@@ -952,7 +969,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
               lengthAdjust="spacingAndGlyphs"
             >
               {o.benefit}
-            </text>
+            </text>{" "}
             <text
               x="120"
               y="98"
@@ -961,7 +978,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
               fontSize="10.5"
             >
               CLAIMED {o.claimed.toUpperCase()}
-            </text>
+            </text>{" "}
             <text
               x="120"
               y="114"
@@ -974,7 +991,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
                 : o.state === "redeemed"
                   ? ""
                   : "NO END DATE"}
-            </text>
+            </text>{" "}
             <text
               x="120"
               y="134"
@@ -983,7 +1000,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
               fontSize="12.5"
             >
               {o.claimCode}
-            </text>
+            </text>{" "}
           </g>
           {o.redeemed && (
             <g
@@ -1003,7 +1020,7 @@ function OfferStamp({ o, href }: { o: OfferStampData; href: string }) {
               />
               <text x="120" y="85" textAnchor="middle" fontSize="13">
                 REDEEMED {o.redeemed.toUpperCase()}
-              </text>
+              </text>{" "}
             </g>
           )}
         </svg>

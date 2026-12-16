@@ -1092,6 +1092,10 @@ select:focus {
   color: #fff;
   font-family: Outfit;
 }
+/* Drawn, not written, so the initial is not part of the button's label. */
+.guardianAvatar[data-initial]::before {
+  content: attr(data-initial);
+}
 .guardianAvatar img {
   width: 100%;
   height: 100%;

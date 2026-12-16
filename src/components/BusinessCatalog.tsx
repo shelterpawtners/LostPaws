@@ -516,7 +516,7 @@ function OrganizationCatalog({
                                           type="button"
                                           className="btn"
                                           aria-label={
-                                            "Move " + item.display_name + " up"
+                                            "Move up: " + item.display_name
                                           }
                                           disabled={
                                             controlsLocked ||
@@ -538,9 +538,7 @@ function OrganizationCatalog({
                                           type="button"
                                           className="btn"
                                           aria-label={
-                                            "Move " +
-                                            item.display_name +
-                                            " down"
+                                            "Move down: " + item.display_name
                                           }
                                           disabled={
                                             controlsLocked ||

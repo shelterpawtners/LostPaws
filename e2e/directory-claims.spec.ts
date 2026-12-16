@@ -616,7 +616,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       .getByRole("link", { name: "Browse published partner profiles" })
       .boundingBox();
     expect(returnLink?.height).toBeGreaterThanOrEqual(44);
-    const claim = page.getByRole("button", { name: "Claim Fern Pet Services" });
+    const claim = page.getByRole("button", {
+      name: "Claim this listing: Fern Pet Services",
+    });
     await claim.focus();
     await page.keyboard.press("Enter");
     await expect(
@@ -734,7 +736,9 @@ test("a claimant can submit, retry a private attachment and withdraw", async ({
     .getByRole("textbox", { name: "City", exact: true })
     .fill("Royal Oak");
   await page.getByRole("button", { name: "Search listings" }).click();
-  await page.getByRole("button", { name: "Claim Fern Pet Services" }).click();
+  await page
+    .getByRole("button", { name: "Claim this listing: Fern Pet Services" })
+    .click();
   await page.getByLabel("Your role at the business").fill("Manager");
   const message = page.getByLabel("Message (optional)");
   await message.fill("I manage this location.");
