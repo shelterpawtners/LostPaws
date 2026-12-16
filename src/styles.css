@@ -1528,10 +1528,20 @@ footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+
+  /* The static brand mark keeps its existing opacity-only fade. */
+  :where(:not(.spHeroMark[data-phase="static"] .spHeroMarkImage)),
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+
   .raveHero img {
     content: url("/brand/RAVE Shelter/rave-shelter-logo-static-v2.png");
   }
