@@ -1,5 +1,5 @@
 import { Button } from "../../design/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock, ShieldCheck, Sparkles, Tag } from "lucide-react";
 import {
@@ -35,6 +35,7 @@ export function StoreProductDetail() {
   });
   const [requestStatus, setRequestStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submission = useRef<"untouched" | "sending" | "settled">("untouched");
 
   useEffect(() => {
     const fallback = findStoreProduct(slug) ?? null;
@@ -75,7 +76,7 @@ export function StoreProductDetail() {
         .select("full_name,phone")
         .eq("id", data.user.id)
         .maybeSingle();
-      if (cancelled) return;
+      if (cancelled || submission.current !== "untouched") return;
       const profileName = profile?.full_name?.trim();
       const accountName =
         typeof data.user.user_metadata.full_name === "string"
@@ -126,27 +127,43 @@ export function StoreProductDetail() {
 
   async function submitRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!db || !product || submitting) return;
+    if (!db || !product || submission.current === "sending") return;
     const requestProduct = product;
-    const form = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    submission.current = "sending";
     setSubmitting(true);
-    const { error } = await db.rpc("create_store_request", {
-      p_product_id: requestProduct.id,
-      p_requester_name: requester.name,
-      p_requester_email: requester.email,
-      p_requester_phone: requester.phone.trim() || null,
-      p_requested_size:
-        requestProduct.category === "apparel" ? form.get("size") || null : null,
-      p_quantity: Number(form.get("quantity") || 1),
-      p_notes: form.get("notes") || null,
-    });
-    setSubmitting(false);
-    setRequestStatus(
-      error
-        ? `We could not submit your request. ${error.message}`
-        : `Request received for ${requestProduct.name}. This is not a paid order; our team will follow up if the item is available.`,
-    );
-    if (!error) event.currentTarget.reset();
+    setRequestStatus("");
+    try {
+      const { error } = await db.rpc("create_store_request", {
+        p_product_id: requestProduct.id,
+        p_requester_name: requester.name,
+        p_requester_email: requester.email,
+        p_requester_phone: requester.phone.trim() || null,
+        p_requested_size:
+          requestProduct.category === "apparel"
+            ? fields.get("size") || null
+            : null,
+        p_quantity: Number(fields.get("quantity") || 1),
+        p_notes: fields.get("notes") || null,
+      });
+      if (error) {
+        setRequestStatus(`We could not submit your request. ${error.message}`);
+        return;
+      }
+      form.reset();
+      setRequester({ name: "", email: "", phone: "" });
+      setRequestStatus(
+        `Request received for ${requestProduct.name}. This is not a paid order; our team will follow up if the item is available.`,
+      );
+    } catch {
+      setRequestStatus(
+        "We could not confirm whether your request was received.",
+      );
+    } finally {
+      submission.current = "settled";
+      setSubmitting(false);
+    }
   }
 
   return (
