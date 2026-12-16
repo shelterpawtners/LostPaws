@@ -2533,35 +2533,48 @@ function Dashboard() {
               )}
               {kind === "guardian" && pets.length > 0 && (
                 <div className="guardianPets" aria-label="Your pets">
-                  {pets.map((pet) => (
-                    <Link
-                      className="petTile"
-                      to={`/pets/${pet.id}`}
-                      key={pet.id}
-                      aria-label={`Open ${pet.name}`}
-                    >
-                      <span className="petTileVisual" aria-hidden="true">
-                        <PawPrint />
-                      </span>
-                      <div>
-                        <b>{pet.name}</b>
-                        <p>
-                          {pet.species}
-                          {pet.breed ? ` · ${pet.breed}` : ""}
-                        </p>
-                        {pet.pet_adoption_records?.some(
-                          ({ record_status }) => record_status === "verified",
-                        ) && (
-                          <p>
-                            <strong>Certified Shelter Pet</strong>
-                          </p>
+                  {pets.map((pet) => {
+                    const certified = pet.pet_adoption_records?.some(
+                      ({ record_status }) => record_status === "verified",
+                    );
+                    return (
+                      <div className="petCard" key={pet.id}>
+                        <Link
+                          className="petTile"
+                          to={`/pets/${pet.id}`}
+                          aria-label={`Open ${pet.name}`}
+                        >
+                          <span className="petTileVisual" aria-hidden="true">
+                            <PawPrint />
+                          </span>
+                          <div>
+                            <b>{pet.name}</b>
+                            <p>
+                              {pet.species}
+                              {pet.breed ? ` · ${pet.breed}` : ""}
+                            </p>
+                            {certified && (
+                              <p>
+                                <strong>Certified Shelter Pet</strong>
+                              </p>
+                            )}
+                          </div>
+                          <span className="petTileOpen">
+                            Open pet profile <ArrowRight aria-hidden="true" />
+                          </span>
+                        </Link>
+                        {certified && (
+                          <Button
+                            variant="secondary"
+                            block
+                            to={`/pets/${pet.id}/book`}
+                          >
+                            {pet.name}’s ShelterCARD book
+                          </Button>
                         )}
                       </div>
-                      <span className="petTileOpen">
-                        Open pet profile <ArrowRight aria-hidden="true" />
-                      </span>
-                    </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
               {kind === "guardian" && (
