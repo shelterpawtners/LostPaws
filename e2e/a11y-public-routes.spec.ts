@@ -105,13 +105,14 @@ async function openPublicRoute(page: Page, route: string) {
     );
   }
 
-  const loaded = route === "/shelters"
-    ? page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname ===
-          "/rest/v1/rpc/public_directory_listings",
-      )
-    : Promise.resolve();
+  const loaded =
+    route === "/shelters"
+      ? page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname ===
+            "/rest/v1/rpc/public_directory_listings",
+        )
+      : Promise.resolve();
   await page.goto(route);
   await expect(page).toHaveURL((url) => url.pathname + url.search === route);
   const heading = page.getByRole("main").getByRole("heading", { level: 1 });
