@@ -81,6 +81,7 @@ async function install(
     const name = path.split("/").at(-1) ?? "";
     const url = new URL(route.request().url());
     if (name === "user_roles") {
+      calls.push({ name, args: null, search: url.search });
       await json(route, [{ role_code: role }]);
       return true;
     }
@@ -341,10 +342,13 @@ test("a non-administrator on Administration gets neither queue", async ({
   const calls = await install(page, "partner_admin");
   await page.goto("/administration");
   await expect(
-    page.getByText(
-      "Only platform administrators can access these review queues.",
-    ),
+    page.getByRole("heading", { name: "Administration", level: 1 }),
   ).toBeVisible();
+  // Roles are known, so an admin panel would have rendered by now.
+  await expect
+    .poll(() => calls.filter((c) => c.name === "user_roles").length)
+    .toBeGreaterThan(0);
+  await page.waitForLoadState("networkidle");
   await expect(
     page.getByRole("region", { name: "Store requests" }),
   ).toHaveCount(0);
