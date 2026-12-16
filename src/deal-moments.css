@@ -101,6 +101,10 @@
   height: 16px;
 }
 
+.dealMomentUpload:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
 .dealMomentUpload input {
   position: absolute;
   width: 1px;
@@ -120,8 +124,9 @@
 .dealMomentStatus {
   min-height: 1.25em;
   margin: 8px 0 0;
-  color: var(--muted-text);
+  color: var(--color-ink);
   font-size: 0.84rem;
+  font-weight: 600;
 }
 
 @media (max-width: 520px) {

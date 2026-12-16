@@ -1,4 +1,4 @@
-import { Button } from "../design/ui";
+import { Button, buttonClass } from "../design/ui";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -278,7 +278,13 @@ export function AdminQaMode() {
               {p.role}
               {p.pet ? ` · ${p.pet}` : ""}
             </p>
-            <span className="btn qaPersonaCta" aria-hidden="true">
+            <span
+              className={buttonClass({
+                variant: "secondary",
+                className: "qaPersonaCta",
+              })}
+              aria-hidden="true"
+            >
               {busyAction === p.id ? "Switching…" : "Act as"}
             </span>
           </button>
@@ -303,12 +309,12 @@ export function AdminQaMode() {
             ["petbiz", "Pet Business"],
             ["rave_vendor", "RAVE Vendor"],
           ].map(([kind, title]) => (
-            <button
-              className="btn quiet"
+            <Button
+              variant="secondary"
               key={kind}
               onClick={() => void create(kind)}
               disabled={Boolean(busyAction)}
-            >{`Create fresh ${title}`}</button>
+            >{`Create fresh ${title}`}</Button>
           ))}
         </div>
       </div>
