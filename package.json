@@ -14,6 +14,7 @@
     "test:e2e:admin-qa": "playwright test e2e/admin-qa-mode.spec.ts",
     "directory:check": "node scripts/validate-public-directory.mjs",
     "directory:build-import": "node scripts/build-public-directory-import.mjs",
+    "directory:import": "node scripts/import-public-directory.mjs",
     "lint": "prettier --check src docs README.md AGENTS.md CLAUDE.md '.github/**/*.{md,yml,yaml}'",
     "lint:shell": "bash -n scripts/*.sh",
     "typecheck": "tsc -b --pretty false",

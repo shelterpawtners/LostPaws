@@ -26,6 +26,7 @@
 //   * events with no organizer listing, an organizer that is held, a start already past,
 //     or an unverified status
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { parseCsv, localToIso } from "./lib/public-directory-import.mjs";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -47,49 +48,7 @@ if (adminUid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 }
 
 const dir = new URL("../data/public-directory/michigan/", import.meta.url);
-function parseCsv(text) {
-  const rows = [];
-  let row = [], f = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"' && text[i + 1] === '"') { f += '"'; i++; }
-      else if (c === '"') q = false;
-      else f += c;
-    } else if (c === '"') q = true;
-    else if (c === ",") { row.push(f); f = ""; }
-    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
-    else if (c !== "\r") f += c;
-  }
-  if (f || row.length) { row.push(f); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
-}
 const read = (name) => parseCsv(readFileSync(new URL(name, dir), "utf8"));
-
-// Offset of America/Detroit at a given local wall-clock time, e.g. "-05:00".
-function detroitOffset(y, mo, d, h, mi) {
-  let guess = Date.UTC(y, mo - 1, d, h + 5, mi);
-  for (let k = 0; k < 2; k++) {
-    const parts = Object.fromEntries(
-      new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
-        .formatToParts(new Date(guess)).map((p) => [p.type, p.value]),
-    );
-    const shown = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
-    guess += Date.UTC(y, mo - 1, d, h, mi) - shown;
-  }
-  const mins = Math.round((Date.UTC(y, mo - 1, d, h, mi) - guess) / 60000);
-  const sign = mins < 0 ? "-" : "+";
-  const a = Math.abs(mins);
-  return `${sign}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
-}
-function localToIso(value) {
-  if (!value) return "";
-  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/);
-  if (!m) throw new Error(`Unsupported time "${value}"`);
-  const [, y, mo, d, h = "00", mi = "00"] = m;
-  return `${y}-${mo}-${d}T${h}:${mi}:00${detroitOffset(+y, +mo, +d, +h, +mi)}`;
-}
 
 const listingCols = ["listing_key", "display_name", "organization_type_code", "street_address", "city", "state_province", "postal_code", "public_phone", "public_email", "website_url", "source_url", "checked_on"];
 const held = [];
