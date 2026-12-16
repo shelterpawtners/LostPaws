@@ -1965,22 +1965,16 @@ function Login() {
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
     const f = new FormData(e.currentTarget),
-      { data, error } = await db.auth.signInWithPassword({
+      { error } = await db.auth.signInWithPassword({
         email: String(f.get("email")),
         password: String(f.get("password")),
       });
     if (error) return fail(error.message);
-    // Platform administrators land on Administration unless a page sent them (W-056).
-    if (next === "/dashboard" && data.user) {
-      const { data: roles } = await db
-        .from("user_roles")
-        .select("role_code")
-        .eq("user_id", data.user.id)
-        .is("revoked_at", null);
-      if (roles?.some((r) => r.role_code === "platform_admin"))
-        return navigate("/administration", { replace: true });
-    }
-    navigate(next, { replace: true });
+    // The dashboard sends platform administrators on to Administration (W-056).
+    navigate(next, {
+      replace: true,
+      state: next === "/dashboard" ? { fromSignIn: true } : undefined,
+    });
   }
   async function google() {
     setStatusIsError(false);
@@ -2337,6 +2331,13 @@ function Dashboard() {
   const [petsLoading, setPetsLoading] = useState(true);
   const [status, setStatus] = useState("");
   const navigate = useNavigate();
+  // Right after sign-in, platform administrators go to Administration (W-056).
+  const fromSignIn =
+    (state as { fromSignIn?: boolean } | null)?.fromSignIn === true;
+  useEffect(() => {
+    if (fromSignIn && roles.includes("platform_admin"))
+      navigate("/administration", { replace: true });
+  }, [fromSignIn, roles, navigate]);
   useEffect(() => {
     if (!db || !session) return;
     setPetsLoading(true);
