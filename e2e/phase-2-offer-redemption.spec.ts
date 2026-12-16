@@ -195,6 +195,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
 
     await openStructuredOffers(page);
     await row.getByRole("button", { name: "Pause offer" }).click();
+    await page
+      .getByRole("dialog", { name: /^Confirm pausing / })
+      .getByRole("button", { name: "Confirm pause offer" })
+      .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Offer paused." }),
     ).toBeVisible();
@@ -388,7 +392,10 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     const row = managedOfferRow(page, title);
     await expect(row.locator(".managedOfferStatus")).toHaveText("Scheduled");
     await row.getByRole("button", { name: "End offer", exact: true }).click();
-    await row.getByRole("button", { name: "Confirm end offer" }).click();
+    await page
+      .getByRole("dialog", { name: /^Confirm ending / })
+      .getByRole("button", { name: "Confirm end offer" })
+      .click();
     await expect(row).toContainText("Ended");
   });
 });

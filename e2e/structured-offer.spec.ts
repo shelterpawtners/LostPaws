@@ -1107,7 +1107,18 @@ test("manages cover media, a separate duplicate, pause, resume, and a live revis
     buffer: Buffer.from([1, 2, 3]),
   });
   await expect(page.getByText("Photo uploaded and attached.")).toBeVisible();
-  await page.getByRole("button", { name: "Pause offer" }).click();
+  const pause = page.getByRole("button", { name: "Pause offer" });
+  await pause.click();
+  const pauseDialog = page.getByRole("dialog", {
+    name: "Confirm pausing Grooming special",
+  });
+  await pauseDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(pause).toBeFocused();
+  expect(fixture.requests).not.toContain("set_structured_offer_status");
+  await pause.click();
+  await pauseDialog
+    .getByRole("button", { name: "Confirm pause offer" })
+    .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Offer paused." }),
   ).toBeVisible();
@@ -1135,12 +1146,18 @@ test("requires a separate confirmation to end an offer", async ({ page }) => {
   const fixture = await install(page);
   await percentOfferToReview(page);
   await page.getByRole("button", { name: "Back to structured offers" }).click();
-  await page.getByRole("button", { name: "End offer", exact: true }).click();
-  const confirm = page.getByRole("group", {
+  const end = page.getByRole("button", { name: "End offer", exact: true });
+  await end.click();
+  const confirm = page.getByRole("dialog", {
     name: "Confirm ending Grooming special",
   });
   await expect(confirm).toBeVisible();
   expect(fixture.requests).not.toContain("set_structured_offer_status");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(end).toBeFocused();
+  expect(fixture.requests).not.toContain("set_structured_offer_status");
+  await end.click();
   await confirm.getByRole("button", { name: "Confirm end offer" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Offer ended." }),
