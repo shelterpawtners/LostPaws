@@ -1,4 +1,4 @@
-// Pawtner give-back (#581, GB 1A–6A). Pure helpers: the default-off flag, whole-cent
+// Pawtner give-back (issue 581, GB 1A–6A). Pure helpers: the default-off flag, whole-cent
 // input parsing and the one approved 5A disclosure. Nothing here moves money.
 import { toHundredths } from "./structured-offer";
 
