@@ -104,16 +104,34 @@ for (const width of [390, 768, 1280]) {
       await expect(list).not.toContainText("Fern Pet Services");
 
       const group = page.getByRole("group", { name: "Organization type" });
-      await expect(group.getByRole("button", { name: /^Shelters/ })).toHaveText(
-        "Shelters (2)",
-      );
-      await group.getByRole("button", { name: /^Rescues/ }).click();
+      const all = group.getByRole("button", { name: /^All/ });
+      const shelters = group.getByRole("button", { name: /^Shelters/ });
+      const rescues = group.getByRole("button", { name: /^Rescues/ });
+      await expect(shelters).toHaveText("Shelters (2)");
+      await expect(all).toHaveAttribute("aria-pressed", "true");
+
+      await page.getByRole("searchbox", { name: "Search by name" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("searchbox", { name: "City" })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(all).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(shelters).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(rescues).toBeFocused();
+      await page.keyboard.press("Space");
       await expect(status).toHaveText("1 rescue");
+      await expect(rescues).toBeFocused();
+      await expect(rescues).toHaveAttribute("aria-pressed", "true");
       await expect(list).toContainText("Oak Street Rescue");
       await expect(list).not.toContainText("Fern Animal Shelter");
       await expect(page).toHaveURL(/kind=rescue/);
-      await group.getByRole("button", { name: /^Shelters/ }).click();
+      await page.keyboard.press("Shift+Tab");
+      await expect(shelters).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(status).toHaveText("2 shelters");
+      await expect(shelters).toHaveAttribute("aria-pressed", "true");
+      await expect(rescues).toHaveAttribute("aria-pressed", "false");
 
       // Unclaimed: public-source state and a claim call to action.
       const card = list.locator("li", { hasText: "Fern Animal Shelter" });

@@ -46,6 +46,7 @@ export default defineConfig({
     "shelter-adoptions.spec.ts",
     "admin-login-redirect.spec.ts",
     "dashboard-adopted-out-offer-activity.spec.ts",
+    "a11y-public-routes.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),

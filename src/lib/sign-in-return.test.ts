@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { signInReturnPath } from "./sign-in-return";
 
 describe("sign-in return path", () => {
-  it("returns to the adoption code page with a valid code only", () => {
+  it("returns to the adoption code page to enter a printed code", () => {
+    expect(signInReturnPath("/adopted")).toBe("/adopted");
+  });
+
+  it("preserves valid QR codes and rejects malformed adoption fragments", () => {
     expect(signInReturnPath("/adopted", "#code=ABCDE-12345")).toBe(
       "/adopted#code=ABCDE-12345",
     );
