@@ -383,3 +383,60 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
     ).toBeFocused();
   });
 });
+
+for (const width of widths) {
+  test(`shelter dashboard shows three certified offers at ${width}px`, async ({
+    page,
+  }) => {
+    requireInterceptedConfig();
+    resetBlocked();
+    await blockEverythingElse(page);
+    await page.setViewportSize({ width, height: 900 });
+    const offer = (n: number, certified: boolean) => ({
+      offer_id: `50000000-0000-4000-8000-00000000050${n}`,
+      title: `Sample offer ${n}`,
+      business_name: "Fern Pet Care",
+      certified_benefit: certified
+        ? { kind: "percent_off", percent_bps: 2500 }
+        : null,
+    });
+    await mockSignedIn(
+      page,
+      ["shelter_admin"],
+      { organization_memberships: [shelterMembership] },
+      (name) =>
+        name === "public_structured_offers"
+          ? [1, 2, 3, 4].map((n) => offer(n, n !== 1))
+          : undefined,
+    );
+    await page.goto("/dashboard");
+    const preview = page.getByRole("region", {
+      name: "Offers your adopters can use",
+    });
+    await expect(preview.getByRole("listitem")).toHaveCount(3);
+    const all = preview.getByRole("link", {
+      name: "See all ShelterCARD offers",
+    });
+    await expect(all).toHaveAttribute(
+      "href",
+      "/marketplace?audience=certified",
+    );
+    await all.focus();
+    await expect(all).toBeFocused();
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: test.info().outputPath(`shelter-dashboard-${width}.png`),
+      fullPage: true,
+    });
+    await test.info().attach("shot", {
+      path: test.info().outputPath(`shelter-dashboard-${width}.png`),
+    });
+    expect(blocked).toEqual([]);
+  });
+}
