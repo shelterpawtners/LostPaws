@@ -6,10 +6,10 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.10 adopted-out list and sign-up code release is proposed from integration 7f43a0f. R5.9 and its autopatch are on main; R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: The founder approved preparing R5.10 on 2026-12-16. Release PR from integration with one migration (20261216120000). Nothing merged to main or applied.
-NEXT_CHECKPOINT: Founder manual Supabase backup and release decision for R5.10; founder phone review.
-OWNER_DECISION_REQUIRED: YES
+CURRENT_PHASE: R5.10 adopted-out list and sign-up code is on main (86ca712). R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.10 was released on 2026-12-16 with founder approval: main 86ca712, migration 20261216120000 applied after a founder manual backup. Signed-out smoke passed.
+NEXT_CHECKPOINT: Founder phone review of R5.9 and R5.10, including the sign-up code journey; decision on switching the Royal Oak program on.
+OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
 ACCEPTANCE_RUNTIME: LOCAL_HEAD
