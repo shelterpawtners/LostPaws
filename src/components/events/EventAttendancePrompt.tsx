@@ -57,7 +57,6 @@ export function EventAttendancePrompt({
 
   async function respond(attending: boolean) {
     if (!db || !session || !event) return;
-    localStorage.setItem(dismissedKey(event.id), "1");
     if (attending) {
       const { error } = await db
         .from("event_attendees")
@@ -70,6 +69,7 @@ export function EventAttendancePrompt({
         return;
       }
     }
+    localStorage.setItem(dismissedKey(event.id), "1");
     setEvent(null);
   }
 
