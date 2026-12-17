@@ -88,16 +88,24 @@ export function PunchBurst({ milestone = false }: { milestone?: boolean }) {
 export function PunchMoment({
   redeemed: start = 4,
   autoplay = false,
+  reveal = false,
   className,
 }: {
   /** Offers redeemed so far; the strip shows the current card. */
   redeemed?: number;
   /** Loop the punches from empty to full (marketing use). */
   autoplay?: boolean;
+  /**
+   * A real card: show the newest punch landing once, with no button. The
+   * strip starts one punch back and ends on `redeemed`.
+   */
+  reveal?: boolean;
   className?: string;
 }) {
   const reduced = useReducedMotion();
-  const [redeemed, setRedeemed] = useState(start);
+  const [redeemed, setRedeemed] = useState(
+    reveal ? Math.max(0, start - 1) : start,
+  );
   const [run, setRun] = useState<{
     id: number;
     index: number;
@@ -115,6 +123,13 @@ export function PunchMoment({
     if (!reduced)
       setRun({ id: Date.now(), index: next.index, milestone: next.milestone });
   };
+
+  useEffect(() => {
+    if (!reveal || start < 1) return;
+    const t = window.setTimeout(punch, reduced ? 0 : 700);
+    return () => window.clearTimeout(t);
+    // Once per mount: the newest punch lands one time.
+  }, []);
 
   useEffect(() => {
     if (!autoplay || paused || reduced) return;
@@ -170,7 +185,7 @@ export function PunchMoment({
         <p className="scmPunch__count">
           <strong>{filled}</strong> of {PUNCHES_PER_CARD} punches
         </p>
-        {autoplay ? (
+        {reveal ? null : autoplay ? (
           !reduced && (
             <button
               type="button"

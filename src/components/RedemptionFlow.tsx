@@ -5,6 +5,7 @@ import { useParams } from "react-router-dom";
 import { benefitDescription } from "../lib/offer-benefits";
 import type { Database } from "../../supabase/types/database";
 import { supabase as db } from "../lib/supabase";
+import { HOUSE, PunchBurst, PunchTool } from "./sheltercard-motion/PunchMoment";
 
 type ValidatedClaim =
   Database["public"]["Functions"]["validate_redemption_code"]["Returns"][number];
@@ -18,6 +19,7 @@ export function RedemptionFlow() {
     inFlight = useRef(false),
     validatedCode = useRef(""),
     [status, setStatus] = useState(""),
+    [punched, setPunched] = useState(0),
     [scanning, setScanning] = useState(false),
     [referenceAmountMinor, setReferenceAmountMinor] = useState(""),
     [paidAmountMinor, setPaidAmountMinor] = useState(""),
@@ -62,6 +64,7 @@ export function RedemptionFlow() {
       } else {
         validatedCode.current = value.trim();
         setClaim(data[0]);
+        setPunched(0);
         setStatus("Valid claim. Confirm only after the offer was used.");
       }
     } finally {
@@ -128,6 +131,7 @@ export function RedemptionFlow() {
       } else {
         clearValidation();
         setCode("");
+        setPunched(Date.now());
         setStatus(
           `Utilization confirmed. Record ${data}. Captured amounts are candidate savings context, not a verified savings total.`,
         );
@@ -247,6 +251,26 @@ export function RedemptionFlow() {
         <p className="redemptionStatus" role="status" aria-live="polite">
           {status}
         </p>
+        {punched > 0 && !claim && (
+          <div className="redemptionPunch">
+            <span className="scmPunch__slot is-new" aria-hidden="true">
+              <svg
+                className="scmHouse scmHouse--filled"
+                viewBox="0 0 24 24"
+                focusable="false"
+              >
+                <path d={HOUSE} />
+              </svg>
+              <span key={punched} className="scmFx">
+                <span className="scmTool">
+                  <PunchTool />
+                </span>
+                <PunchBurst />
+              </span>
+            </span>
+            <p>Each redeemed offer adds a punch to the pet’s ShelterCARD.</p>
+          </div>
+        )}
         {claim && (
           <Card className="redemptionClaim">
             <div className="redemptionClaimSummary">

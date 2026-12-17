@@ -235,3 +235,26 @@
 .participationPage p {
   max-width: var(--measure);
 }
+
+/* ShelterCARD loop on landing pages (issue 610 motion set). */
+.ppCardLoopGrid {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+.ppCardLoopGrid p {
+  max-width: 36rem;
+}
+
+.ppCardLoopMedia {
+  width: 100%;
+  max-width: 24rem;
+  justify-self: center;
+}
+
+@media (min-width: 48rem) {
+  .ppCardLoopGrid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}

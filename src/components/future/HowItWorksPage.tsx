@@ -12,7 +12,33 @@ import {
   WhoPaysWhat,
   WhyWeExist,
 } from "../home/MovedSections";
+import { Section } from "../../design/ui";
+import { MotionLoop, type LoopName } from "../sheltercard-motion";
 import { FutureOutline, type OutlineSection } from "./FutureOutline";
+
+/** The ShelterCARD loops as step pictures (issue 610 motion set). */
+const loops: { name: LoopName; title: string; body: string }[] = [
+  {
+    name: "why",
+    title: "Adopt",
+    body: "A shelter or rescue confirms your adoption.",
+  },
+  {
+    name: "reveal",
+    title: "Get the card",
+    body: "Your pet’s ShelterCARD is ready, free.",
+  },
+  {
+    name: "booklet",
+    title: "Show it",
+    body: "Pick an offer and show the card at the business.",
+  },
+  {
+    name: "punch",
+    title: "Get a punch",
+    body: "Each redeemed offer adds a punch to the card.",
+  },
+];
 
 const sections: OutlineSection[] = [
   {
@@ -101,6 +127,30 @@ export function HowItWorksPage() {
           { label: "Support", to: "/support" },
         ]}
       />
+      <Section aria-labelledby="how-motion-title">
+        <h2 id="how-motion-title">The ShelterCARD in four steps</h2>
+        <p className="scmLoopGridNote">
+          Offers come from participating businesses, subject to availability and
+          each offer’s terms.
+        </p>
+        <ol className="scmLoopGrid">
+          {loops.map((loop, i) => (
+            <li key={loop.name}>
+              <MotionLoop
+                name={loop.name}
+                caption={
+                  <>
+                    <strong>
+                      {i + 1}. {loop.title}
+                    </strong>
+                    {loop.body}
+                  </>
+                }
+              />
+            </li>
+          ))}
+        </ol>
+      </Section>
       {/* Moved from the home page in R5.6 (issue 558), unchanged. */}
       <div className="spHome">
         <HowItWorksLoop />

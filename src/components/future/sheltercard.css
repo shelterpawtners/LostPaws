@@ -174,3 +174,37 @@
     column-gap: 3rem;
   }
 }
+
+/* The card-as-cover booklet and loops (issue 610 motion set). */
+.shelterCardCoverLayout {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+.shelterCardCoverCopy p {
+  max-width: 36rem;
+}
+
+.shelterCardSampleNote {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.shelterCardLoops {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 3rem;
+}
+
+@media (min-width: 48rem) {
+  .shelterCardLoops {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .shelterCardCoverLayout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}

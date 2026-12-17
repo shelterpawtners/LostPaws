@@ -14,6 +14,7 @@ import {
 } from "../../lib/sheltercard-card";
 import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
+import { NewPunch, useNewPunch } from "../sheltercard-motion/NewPunch";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { ShelterCard } from "./ShelterCard";
 
@@ -106,6 +107,11 @@ export function PetShelterCardPage() {
     [record, guardianName, photo],
   );
 
+  const newPunch = useNewPunch(
+    petId,
+    model?.status === "certified" ? model.redeemed : undefined,
+  );
+
   if (load.state === "loading")
     return <LoadingState>Opening the ShelterCARD…</LoadingState>;
   if (!record || !model)
@@ -168,18 +174,20 @@ export function PetShelterCardPage() {
           the back to check the adoption.
         </p>
       </div>
-      <ShelterCard
-        model={model}
-        qrValue={
-          model.code
-            ? cardQrUrl(
-                window.location.origin,
-                model.code,
-                import.meta.env.BASE_URL,
-              )
-            : undefined
-        }
-      />
+      <NewPunch redeemed={model.redeemed} play={newPunch}>
+        <ShelterCard
+          model={model}
+          qrValue={
+            model.code
+              ? cardQrUrl(
+                  window.location.origin,
+                  model.code,
+                  import.meta.env.BASE_URL,
+                )
+              : undefined
+          }
+        />
+      </NewPunch>
       <p className="scPage__summary">
         <strong>{punchSummary(model)}</strong>
         <span>Every fifth punch is violet.</span>
