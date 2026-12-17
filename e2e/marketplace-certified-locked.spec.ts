@@ -56,6 +56,7 @@ async function install(
   page: Page,
   signedIn: boolean,
   guardianships: unknown[],
+  roleCodes: string[] = [],
 ) {
   const reads: string[] = [];
   await mockBackend(
@@ -73,6 +74,17 @@ async function install(
         path === "/rest/v1/rpc/public_giving_back_offer_ids"
       ) {
         await json(route, []);
+        return true;
+      }
+      if (
+        roleCodes.length &&
+        method === "GET" &&
+        path === "/rest/v1/user_roles"
+      ) {
+        await json(
+          route,
+          roleCodes.map((role_code) => ({ role_code })),
+        );
         return true;
       }
       if (method === "GET" && path === "/rest/v1/guardianships") {
@@ -163,4 +175,16 @@ test("a certified Guardian sees no locked banner", async ({ page }) => {
   ).toBeVisible();
   await expect.poll(() => reads.length).toBeGreaterThan(0);
   await expect(banner(page)).toHaveCount(0);
+});
+
+test("a Pawtner account without pets sees no locked banner", async ({
+  page,
+}) => {
+  const reads = await install(page, true, [], ["partner_member"]);
+  await page.goto("/marketplace");
+  await expect(
+    page.getByRole("heading", { name: "Certified wash" }),
+  ).toBeVisible();
+  await expect(banner(page)).toHaveCount(0);
+  expect(reads, "no guardianship read for a Pawtner").toEqual([]);
 });
