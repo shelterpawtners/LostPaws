@@ -1,0 +1,496 @@
+/*
+ * ShelterCARD card (issue 610 P1). Locked comp: 548 x 345 faces. Every size inside a
+ * face is a multiple of --u (one comp pixel, in container units), so the card
+ * scales as one object from phone to desktop. Colours are tokens only
+ * (src/design/tokens.css, ShelterCARD block); pairs in contrast-pairs.json.
+ */
+.scCard {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--spacing) * 4);
+}
+
+.scCard__stage {
+  display: grid;
+  /* minmax(0, 1fr): the card never forces the page wider than a 390 px phone. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: calc(var(--spacing) * 8);
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .scCard__stage {
+    grid-template-columns: repeat(2, minmax(0, 548px));
+    justify-content: center;
+  }
+}
+
+.scFace {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 548px;
+  aspect-ratio: 548 / 345;
+  --u: calc(100cqw / 548);
+}
+
+.scFace[hidden] {
+  display: none;
+}
+
+.scFace__card {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--u) * 22);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-body);
+  animation: scCardIn var(--duration-slow, 320ms) ease-out;
+}
+
+@keyframes scCardIn {
+  from {
+    transform: perspective(1200px) rotateY(-80deg);
+    opacity: 0.4;
+  }
+}
+
+.scFace__card p {
+  margin: 0;
+}
+
+/* Front. */
+.scFront {
+  background: var(--color-card-face);
+  color: var(--color-card-ink);
+  padding: calc(var(--u) * 22) calc(var(--u) * 24) calc(var(--u) * 20);
+}
+
+.scFront__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+}
+
+.scFront__pet {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 28);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.scFront__from {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  flex: none;
+}
+
+.scFront__fromText {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(var(--u) * 190);
+  font-size: calc(var(--u) * 10.5);
+  line-height: 1.25;
+  text-align: right;
+  color: var(--color-ink-inverse-muted);
+}
+
+.scFront__fromText strong {
+  color: var(--color-card-ink);
+}
+
+.scShelterBadge {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--u) * 50);
+  height: calc(var(--u) * 50);
+  border-radius: var(--radius-pill);
+  border: calc(var(--u) * 2) solid var(--color-card-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  object-fit: cover;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 17);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scShelterBadge--small {
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 38);
+  border-color: var(--color-border);
+  font-size: calc(var(--u) * 13);
+}
+
+.scFront__mid {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 12);
+}
+
+.scLockup {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+}
+
+.scLockup__mark {
+  display: block;
+  width: calc(var(--u) * 82);
+  height: calc(var(--u) * 70);
+}
+
+.scLockup__word {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 46);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.scLockup__shelter {
+  font-weight: 600;
+}
+
+.scLockup__tag {
+  font-weight: 800;
+  background: var(--color-card-tag);
+  color: var(--color-on-action);
+  border-radius: calc(var(--u) * 10);
+  padding: calc(var(--u) * 2) calc(var(--u) * 11) calc(var(--u) * 5);
+}
+
+.scFront__line {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 13.5);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-card-line);
+}
+
+.scFront__line strong {
+  font-weight: 800;
+  color: var(--color-card-accent);
+}
+
+.scFront__check {
+  width: calc(var(--u) * 17);
+  height: calc(var(--u) * 17);
+  fill: none;
+  stroke: var(--color-card-accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scPunches {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 9);
+}
+
+.scPunch {
+  width: calc(var(--u) * 21);
+  height: calc(var(--u) * 21);
+  stroke-linejoin: round;
+}
+
+.scPunch--empty {
+  fill: none;
+  stroke: var(--color-card-punch-empty);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.4 2;
+}
+
+.scPunch--filled {
+  fill: var(--color-card-punch);
+}
+
+.scPunch--milestone {
+  fill: var(--color-card-punch-milestone);
+}
+
+/* Back. */
+.scBack {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+}
+
+.scBack__main {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 150) minmax(0, 1fr) calc(
+      var(--u) * 104
+    );
+  gap: calc(var(--u) * 18);
+  padding: calc(var(--u) * 20) calc(var(--u) * 22) 0;
+}
+
+.scBack__photoCol {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+}
+
+.scBack__photo {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 176);
+  border-radius: calc(var(--u) * 14);
+  object-fit: cover;
+  background: var(--color-surface-sunken);
+}
+
+.scBack__photo--empty svg {
+  width: calc(var(--u) * 56);
+  height: calc(var(--u) * 56);
+  fill: none;
+  stroke: var(--color-border-control);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.scBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 5) calc(var(--u) * 8);
+  border-radius: var(--radius-pill);
+  background: var(--color-card-tag);
+  color: var(--color-on-action);
+  font-size: calc(var(--u) * 11);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.scBadge svg {
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 13);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scBack__details {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+  min-width: 0;
+}
+
+.scBack__name {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 30);
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.scBack__list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(var(--u) * 6) calc(var(--u) * 12);
+  font-size: calc(var(--u) * 12.5);
+  line-height: 1.35;
+}
+
+.scBack__list dt {
+  color: var(--color-ink-muted);
+}
+
+.scBack__list dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.scBack__code {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.scBack__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  text-align: center;
+  font-size: calc(var(--u) * 10.5);
+  line-height: 1.3;
+}
+
+.scQr {
+  display: block;
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 100);
+}
+
+.scQr__bg {
+  fill: var(--color-surface);
+}
+
+.scQr__fg {
+  fill: var(--color-surface-inverse);
+}
+
+.scBack__qrLabel {
+  font-weight: 700;
+}
+
+.scBack__count {
+  color: var(--color-ink-muted);
+}
+
+.scBack__strip {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 10) calc(var(--u) * 22);
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border);
+}
+
+.scBack__shelter {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
+  font-size: calc(var(--u) * 11);
+  line-height: 1.35;
+}
+
+.scBack__shelter strong {
+  font-size: calc(var(--u) * 12);
+}
+
+.scBack__shelter span,
+.scBack__fine {
+  color: var(--color-ink-muted);
+}
+
+.scBack__fine {
+  max-width: calc(var(--u) * 130);
+  font-size: calc(var(--u) * 8.5);
+  line-height: 1.35;
+  text-align: right;
+}
+
+/* Flip control (under 900 px). */
+.scCard__flip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 5);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scCard__flip:hover {
+  background: var(--color-surface-subtle);
+}
+
+.scCard__flip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.scCard__flip[aria-pressed="true"] {
+  background: var(--color-action-bg);
+  border-color: var(--color-action);
+  color: var(--color-action-strong);
+}
+
+.scCard__flip svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scFace__card {
+    animation: none;
+  }
+}
+
+/* Page (/pets/:petId/card). */
+.scPage {
+  display: grid;
+  gap: calc(var(--spacing) * 6);
+  padding-block: calc(var(--spacing) * 8) calc(var(--spacing) * 12);
+}
+
+.scPage__head {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+  max-width: 44rem;
+}
+
+.scPage__head h1,
+.scPage__head p {
+  margin: 0;
+}
+
+.scPage__head p {
+  color: var(--color-ink-muted);
+}
+
+.scPage__summary {
+  display: grid;
+  gap: calc(var(--spacing) * 1);
+  justify-self: center;
+  max-width: 36rem;
+  margin: 0;
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+
+.scPage__summary strong {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.scPage__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3) calc(var(--spacing) * 6);
+  margin: 0;
+}

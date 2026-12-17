@@ -90,6 +90,17 @@
   --color-neutral-fill: #eef1f7; /* 16.25:1 */
   --color-accent: #912c93; /* 7.03:1 on white; from magenta (A1 palette B, 2026-12-09) */
 
+  /* ShelterCARD card (#610 P1, locked comp; D9 deeper violet). Pairs are in
+     contrast-pairs.json; punch colours are graphics on the navy face. */
+  --color-card-face: #0b1426; /* = surface-inverse */
+  --color-card-ink: #f5f7fc; /* 17.15:1 on the face */
+  --color-card-line: #c9d4ea; /* 12.33:1 on the face */
+  --color-card-accent: #3bd6dd; /* 10.37:1 on the face; check mark and initials */
+  --color-card-tag: #6e34b8; /* white text 7.38:1; "CARD" tag and badge */
+  --color-card-punch: #3bd6dd; /* filled punch */
+  --color-card-punch-milestone: #a97ff0; /* every fifth punch, 6.11:1 on the face */
+  --color-card-punch-empty: #7c879c; /* empty punch outline, 5.08:1 on the face */
+
   /* Legacy page colours (W2-01, #699): the nine values the older page CSS
      repeats most. Values are unchanged so nothing shifts on screen; each is
      named by role so W2 packets swap literals for tokens. Pairs are listed in

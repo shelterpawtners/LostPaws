@@ -146,6 +146,11 @@ const ShelterCardPage = lazyPage(() =>
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
 );
+const PetShelterCardPage = lazyPage(() =>
+  import("./components/sheltercard/ShelterCardPage").then(
+    (m) => m.PetShelterCardPage,
+  ),
+);
 const PetBookPage = lazyPage(() =>
   import("./components/sheltercard-book/ShelterCardBook").then(
     (m) => m.PetBookPage,
@@ -3059,6 +3064,16 @@ function App() {
             <Page>
               <VerifyPage />
             </Page>
+          }
+        />
+        <Route
+          path="/pets/:petId/card"
+          element={
+            <Protected>
+              <Page>
+                <PetShelterCardPage />
+              </Page>
+            </Protected>
           }
         />
         <Route
