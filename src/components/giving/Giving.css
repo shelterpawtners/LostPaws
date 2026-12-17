@@ -660,3 +660,60 @@ p.givingFirstNotice {
 .sdHead p + p {
   margin-top: 0.5rem;
 }
+
+/* GB-3 (issue 695): confirm the default shelter or choose another for this reward. */
+.sdRecipient {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sdRecipient legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.sdChoice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.sdChoice:has(input:checked) {
+  border-color: var(--color-success-strong);
+}
+
+.sdChoice:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.sdChoice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--color-success-strong);
+}
+
+.sdChoice span {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.sdChoice small {
+  color: var(--color-ink-muted);
+}
+
+.sdMakeDefault {
+  border-width: 1px;
+  font-weight: 600;
+}
