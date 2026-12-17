@@ -360,6 +360,36 @@
       "fg": "ink-inverse-soft",
       "bg": "navy-market",
       "min": 7
+    },
+    {
+      "use": "ShelterCARD tag and badge text",
+      "fg": "on-action",
+      "bg": "card-tag",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD pet name",
+      "fg": "card-ink",
+      "bg": "card-face",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD certified line",
+      "fg": "card-line",
+      "bg": "card-face",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD initials and check",
+      "fg": "card-accent",
+      "bg": "card-face",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD shelter label",
+      "fg": "ink-inverse-muted",
+      "bg": "card-face",
+      "min": 7
     }
   ]
 }

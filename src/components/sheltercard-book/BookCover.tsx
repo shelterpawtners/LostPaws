@@ -48,7 +48,7 @@ export function BookCover({
             {pet ? `Open ${pet.identity.name}’s book` : "Open the book"}
           </Button>
           {pet ? (
-            <Button variant="secondary" to={`/pets/${pet.petId}/pawsport`}>
+            <Button variant="secondary" to={`/pets/${pet.petId}/card`}>
               Show my card at the counter
             </Button>
           ) : (
