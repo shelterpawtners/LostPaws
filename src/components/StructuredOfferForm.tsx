@@ -498,12 +498,27 @@ export function StructuredOfferForm({
     return parsed.ok ? parsed.terms : null;
   }
 
+  /** The recipient to save as the account default after publishing, if asked (GB-3). */
+  function giveBackNewDefault() {
+    if (!givingCommitmentsEnabled || !editor.current) return null;
+    const input = giveBackInputFrom(new FormData(editor.current));
+    return input.on === "on" && input.makeDefault === "on" && input.recipientId
+      ? input.recipientId
+      : null;
+  }
+
   /** After publishing, record and activate the pledge for this offer (GB-2). */
   async function saveGiveBack(
     offerId: string,
     terms: ReturnType<typeof giveBackTerms>,
+    newDefault: string | null = null,
   ) {
     if (!terms || !supabase) return;
+    if (newDefault)
+      await supabase.rpc("set_partner_default_recipient", {
+        p_organization_id: organizationId,
+        p_recipient_id: newDefault,
+      });
     const created = await supabase.rpc("create_partner_giveback_commitment", {
       p_organization_id: organizationId,
       p_terms: { ...terms, offer_id: offerId },
@@ -547,6 +562,7 @@ export function StructuredOfferForm({
     )
       return;
     const giveBack = giveBackTerms();
+    const giveBackDefault = giveBackNewDefault();
     pending.current = true;
     setBusy("publish");
     setError(undefined);
@@ -564,7 +580,7 @@ export function StructuredOfferForm({
         p_offer_version_id: versionId,
         p_expected_revision: ack.draft_revision,
       });
-      await saveGiveBack(response.offer_id, giveBack);
+      await saveGiveBack(response.offer_id, giveBack, giveBackDefault);
       setPublished(response);
     } catch (failed) {
       const refusal = offerOperationFailure(failed);
@@ -1086,7 +1102,10 @@ export function StructuredOfferForm({
             >
               <div className="rewardStepFields">
                 {givingCommitmentsEnabled ? (
-                  <GiveBackStep businessName={businessName} />
+                  <GiveBackStep
+                    businessName={businessName}
+                    organizationId={organizationId}
+                  />
                 ) : (
                   <>
                     <p>

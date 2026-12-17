@@ -33,6 +33,13 @@ type Recipient = {
   designation: string | null;
 };
 
+/** The Pawtner's default shelter or rescue (GB-3, issue 695). A pre-selection only. */
+export type DefaultRecipient = Recipient & { listing_id: string | null };
+
+function recipientLabel({ public_name, designation }: Recipient) {
+  return designation ? `${public_name} ${designation}` : public_name;
+}
+
 /** Every authorized recipient is paid through Every.org (GB 1A; enforced in the database). */
 const givingPartnerName = "Every.org";
 
@@ -58,6 +65,7 @@ export function giveBackInputFrom(form: FormData): ShelterDonationInput {
     customPercent: text("giveCustom"),
     cap: text("giveCap"),
     recipientId: text("giveRecipient"),
+    makeDefault: text("giveMakeDefault"),
     startsOn: text("giveStarts"),
     endsOn: text("giveEnds"),
   };
@@ -68,6 +76,8 @@ export type ShelterDonationState = ShelterDonationInput & {
   estimate: string;
   /** Once the business types a cap, it stops following the suggestion. */
   capTouched: boolean;
+  /** "default" sends this reward's gift to the account default; "other" picks another. */
+  recipientMode: "default" | "other";
 };
 
 export function initialDonationState(
@@ -80,10 +90,12 @@ export function initialDonationState(
     customPercent: "",
     cap: "",
     recipientId: "",
+    makeDefault: "",
     startsOn: today,
     endsOn: addDays(addMonths(today, 6), -1),
     estimate: String(defaultRewardsPerMonth),
     capTouched: false,
+    recipientMode: "other",
   };
 }
 
@@ -129,8 +141,15 @@ export function withCap(
  * Recipients come only from list_giveback_recipients (written authorization;
  * no default, 4A). The preview is the exact 5A disclosure Guardians will read.
  */
-export function GiveBackStep({ businessName }: { businessName: string }) {
+export function GiveBackStep({
+  businessName,
+  organizationId,
+}: {
+  businessName: string;
+  organizationId: string;
+}) {
   const [recipients, setRecipients] = useState<Recipient[]>();
+  const [fallback, setFallback] = useState<DefaultRecipient | null>(null);
   const [failed, setFailed] = useState(false);
   const [state, setState] = useState<ShelterDonationState>(() =>
     initialDonationState(),
@@ -152,9 +171,35 @@ export function GiveBackStep({ businessName }: { businessName: string }) {
     };
   }, []);
 
+  // The account default is pre-selected; the business confirms it on each reward.
+  useEffect(() => {
+    let current = true;
+    if (!supabase || !organizationId) return;
+    void supabase
+      .rpc("partner_default_recipient", { p_organization_id: organizationId })
+      .then(({ data, error }) => {
+        const row =
+          !error && Array.isArray(data)
+            ? (data[0] as
+                (DefaultRecipient & { is_authorized: boolean }) | undefined)
+            : undefined;
+        if (!current || !row?.is_authorized) return;
+        setFallback(row);
+        setState((previous) =>
+          previous.recipientId
+            ? previous
+            : { ...previous, recipientId: row.id, recipientMode: "default" },
+        );
+      });
+    return () => {
+      current = false;
+    };
+  }, [organizationId]);
+
   return (
     <GiveBackFields
       businessName={businessName}
+      defaultRecipient={fallback}
       recipients={failed ? null : recipients}
       state={state}
       onChange={(patch) => setState((previous) => withCap(previous, patch))}
@@ -165,11 +210,14 @@ export function GiveBackStep({ businessName }: { businessName: string }) {
 /** The step's view; pure, so it renders the same on the server and in tests. */
 export function GiveBackFields({
   businessName,
+  defaultRecipient = null,
   recipients,
   state,
   onChange,
 }: {
   businessName: string;
+  /** The account default, when one is set and still authorized. */
+  defaultRecipient?: DefaultRecipient | null;
   /** undefined while loading, null when the list could not be read. */
   recipients: Recipient[] | null | undefined;
   state: ShelterDonationState;
@@ -209,6 +257,12 @@ export function GiveBackFields({
         {state.on === "on" ? (
           <DonationFields
             businessName={businessName}
+            defaultRecipient={
+              defaultRecipient &&
+              recipients.some(({ id }) => id === defaultRecipient.id)
+                ? defaultRecipient
+                : null
+            }
             recipients={recipients}
             state={state}
             onChange={onChange}
@@ -246,11 +300,13 @@ export function GiveBackFields({
 
 function DonationFields({
   businessName,
+  defaultRecipient,
   recipients,
   state,
   onChange,
 }: {
   businessName: string;
+  defaultRecipient: DefaultRecipient | null;
   recipients: Recipient[];
   state: ShelterDonationState;
   onChange: (patch: Partial<ShelterDonationState>) => void;
@@ -375,23 +431,12 @@ function DonationFields({
         )}
       </fieldset>
 
-      <Field
-        label="Shelter or rescue"
-        help="Only shelters and rescues that have agreed in writing are listed."
-      >
-        <select
-          name="giveRecipient"
-          value={state.recipientId}
-          onChange={(event) => onChange({ recipientId: event.target.value })}
-        >
-          <option value="">Choose a shelter or rescue</option>
-          {recipients.map(({ id, public_name, designation }) => (
-            <option key={id} value={id}>
-              {designation ? `${public_name} ${designation}` : public_name}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <RecipientChoice
+        defaultRecipient={defaultRecipient}
+        recipients={recipients}
+        state={state}
+        onChange={onChange}
+      />
 
       <div className="sdPair">
         <Field
@@ -482,5 +527,118 @@ function DonationFields({
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * Where this reward's gift goes (GB-3, issue 695). With an account default, the
+ * business confirms it or picks another shelter or rescue for this reward.
+ * Without one, it picks a recipient and may save it as the default.
+ */
+export function RecipientChoice({
+  defaultRecipient,
+  recipients,
+  state,
+  onChange,
+}: {
+  defaultRecipient: DefaultRecipient | null;
+  recipients: Recipient[];
+  state: ShelterDonationState;
+  onChange: (patch: Partial<ShelterDonationState>) => void;
+}) {
+  const useDefault = !!defaultRecipient && state.recipientMode === "default";
+  const picker = (
+    <Field
+      label={
+        defaultRecipient ? "Choose the shelter or rescue" : "Shelter or rescue"
+      }
+      help="Only shelters and rescues that have agreed in writing are listed."
+    >
+      <select
+        name="giveRecipient"
+        value={state.recipientId}
+        onChange={(event) => onChange({ recipientId: event.target.value })}
+      >
+        <option value="">Choose a shelter or rescue</option>
+        {recipients.map((item) => (
+          <option key={item.id} value={item.id}>
+            {recipientLabel(item)}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  const saveAsDefault =
+    state.recipientId && state.recipientId !== defaultRecipient?.id ? (
+      <label className="sdToggle sdMakeDefault">
+        <input
+          type="checkbox"
+          name="giveMakeDefault"
+          value="on"
+          checked={state.makeDefault === "on"}
+          onChange={(event) =>
+            onChange({ makeDefault: event.target.checked ? "on" : "" })
+          }
+        />
+        <span>
+          {defaultRecipient
+            ? "Make this my default shelter for future rewards"
+            : "Save this as my default shelter for future rewards"}
+        </span>
+      </label>
+    ) : null;
+
+  if (!defaultRecipient)
+    return (
+      <>
+        {picker}
+        {saveAsDefault}
+      </>
+    );
+
+  return (
+    <fieldset className="sdRecipient">
+      <legend>Which shelter receives this reward’s donation?</legend>
+      <label className="sdChoice">
+        <input
+          type="radio"
+          name="giveRecipientMode"
+          value="default"
+          checked={useDefault}
+          onChange={() =>
+            onChange({
+              recipientMode: "default",
+              recipientId: defaultRecipient.id,
+              makeDefault: "",
+            })
+          }
+        />
+        <span>
+          <strong>Your default: {recipientLabel(defaultRecipient)}</strong>
+          <small>Confirm to send this reward’s donation there.</small>
+        </span>
+      </label>
+      <label className="sdChoice">
+        <input
+          type="radio"
+          name="giveRecipientMode"
+          value="other"
+          checked={!useDefault}
+          onChange={() => onChange({ recipientMode: "other", recipientId: "" })}
+        />
+        <span>
+          <strong>A different shelter or rescue</strong>
+          <small>Only for this reward, unless you make it your default.</small>
+        </span>
+      </label>
+      {useDefault ? (
+        <input type="hidden" name="giveRecipient" value={defaultRecipient.id} />
+      ) : (
+        <>
+          {picker}
+          {saveAsDefault}
+        </>
+      )}
+    </fieldset>
   );
 }

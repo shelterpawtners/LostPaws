@@ -121,6 +121,8 @@ export type GiveBackInput = {
   amount: string;
   cap: string;
   recipientId: string;
+  /** "on" to save this recipient as the account default (GB-3, issue 695). Optional. */
+  makeDefault?: string;
   startsOn: string;
   endsOn: string;
 };
@@ -307,6 +309,8 @@ export type ShelterDonationInput = {
   customPercent: string;
   cap: string;
   recipientId: string;
+  /** "on" to save this recipient as the account default (GB-3, issue 695). Optional. */
+  makeDefault?: string;
   startsOn: string;
   endsOn: string;
 };

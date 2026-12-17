@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { GiveBackTotalsView } from "./GiveBackTotals";
 import { OfferGiveBackBlock, offerGiveBackView } from "./OfferGiveBack";
@@ -31,6 +32,34 @@ describe("offer give-back block", () => {
     expect(html).toContain(
       "Status: Pledged · Paid to Every.org · Granted · Confirmed by the recipient.",
     );
+  });
+});
+
+describe("offer to shelter link (GB-3, issue 695)", () => {
+  it("links the offer to the shelter that receives the gift", () => {
+    const view = offerGiveBackView({
+      ...row,
+      recipient_listing_id: "listing-1",
+    });
+    expect(view.recipient.path).toBe(
+      "/directory?browse=listings&listing=listing-1",
+    );
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <OfferGiveBackBlock view={view} />
+      </MemoryRouter>,
+    );
+    expect(html).toContain(
+      "Meet Royal Oak Civic Foundation, the shelter this reward supports",
+    );
+  });
+
+  it("shows no link when the shelter has no public page", () => {
+    const view = offerGiveBackView(row);
+    expect(view.recipient.path).toBeNull();
+    expect(
+      renderToStaticMarkup(<OfferGiveBackBlock view={view} />),
+    ).not.toContain("<a ");
   });
 });
 
