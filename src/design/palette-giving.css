@@ -1,0 +1,11 @@
+/* Page palette "giving" (W2, #699): decorative hues for one page family, named so page CSS holds no raw colour. Values are as shipped. Not the ShelterPawtners palette. */
+:root {
+  --gv-ink: #17213a;
+  --gv-muted: #5f6b82;
+  --gv-line: #dfe5ee;
+  --gv-surface: #ffffff;
+  --gv-tint: #f6f4fd;
+  --gv-primary: #654ab7;
+  --giving-cyan-13: #10302f;
+  --giving-cyan-73: #8fe3da;
+}
