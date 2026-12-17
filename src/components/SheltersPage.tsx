@@ -1,5 +1,6 @@
 import { Button, Card, PageHeader } from "../design/ui";
 import { AnimalWelfareDirectory } from "./AnimalWelfareDirectory";
+import { listingCopy } from "../lib/directory-listings";
 import "./partner-directory.css";
 import "./animal-welfare-directory.css";
 
@@ -25,7 +26,7 @@ export function SheltersPage({ foundation }: { foundation: Foundation }) {
             you can’t find it, you can register your organization.
           </p>
           <div className="actions">
-            <Button to={foundation.primary.to}>Claim your page</Button>
+            <Button to={foundation.primary.to}>{listingCopy.claimLabel}</Button>
             <Button variant="secondary" to={foundation.learn.to}>
               {foundation.learn.label}
             </Button>
