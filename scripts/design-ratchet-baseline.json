@@ -1,6 +1,6 @@
 {
   "literals": {
-    "total": 959,
+    "total": 734,
     "files": {
       "src/account-nav.css": 8,
       "src/components/BackToTop.css": 3,
@@ -35,11 +35,11 @@
       "src/marketplace.css": 191,
       "src/site-header.css": 16,
       "src/store/catalog.ts": 1,
-      "src/styles.css": 228
+      "src/styles.css": 3
     }
   },
   "detector": {
-    "total": 478,
+    "total": 373,
     "files": {
       "src/account-nav.css": 3,
       "src/components/BackToTop.css": 1,
@@ -62,8 +62,7 @@
       "src/marketplace-launch-density.css": 43,
       "src/marketplace-premium.css": 52,
       "src/marketplace.css": 92,
-      "src/site-header.css": 3,
-      "src/styles.css": 105
+      "src/site-header.css": 3
     }
   }
 }

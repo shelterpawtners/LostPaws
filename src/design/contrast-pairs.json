@@ -208,12 +208,12 @@
     {
       "use": "Guardian onboarding hint and shelter search status on the page",
       "fg": "ink-muted",
-      "bg": "legacy-page",
+      "bg": "surface-subtle",
       "min": 4.5
     },
     {
       "use": "Pawtner onboarding match details on the match panel",
-      "fg": "legacy-muted",
+      "fg": "ink-market-muted",
       "bg": "surface-subtle",
       "min": 4.5
     },
