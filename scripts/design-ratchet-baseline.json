@@ -1,0 +1,28 @@
+{
+  "total": 478,
+  "files": {
+    "src/account-nav.css": 3,
+    "src/components/BackToTop.css": 1,
+    "src/components/giving/Giving.css": 7,
+    "src/components/guardian-forms.css": 1,
+    "src/components/learn/HeroVendor.css": 18,
+    "src/components/learn/Learn.css": 11,
+    "src/components/LoadingState.css": 2,
+    "src/components/LostPawsActivation.css": 15,
+    "src/components/marketplace/marketplace-j1.css": 8,
+    "src/components/passport-lifecycle/passport-lifecycle.css": 1,
+    "src/components/RaveShelterMission.css": 14,
+    "src/components/SevenStarSheltersPage.css": 47,
+    "src/components/store/Store.css": 12,
+    "src/components/u1-shell.css": 1,
+    "src/deal-moments.css": 3,
+    "src/guardian-profile-lite.css": 1,
+    "src/guardian-social.css": 7,
+    "src/marketplace-flagship.css": 31,
+    "src/marketplace-launch-density.css": 43,
+    "src/marketplace-premium.css": 52,
+    "src/marketplace.css": 92,
+    "src/site-header.css": 3,
+    "src/styles.css": 105
+  }
+}
