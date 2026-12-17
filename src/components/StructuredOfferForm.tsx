@@ -55,7 +55,6 @@ import {
 import { claimLimitFields } from "../lib/offer-claim-limits";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
-import { FieldHelp } from "./FieldHelp";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
 import {
   givingCommitmentsEnabled,
@@ -1042,7 +1041,14 @@ export function StructuredOfferForm({
                   </p>
                 </fieldset>
                 <div className="rewardCopyField">
-                  <Field label="Merchant terms">
+                  <Field
+                    label="Merchant terms"
+                    helpToggle={{
+                      field: "merchant terms",
+                      children:
+                        "Include any requirements a Guardian should know before claiming, such as a minimum purchase or a required appointment.",
+                    }}
+                  >
                     <textarea
                       ref={termsField}
                       name="terms"
@@ -1051,11 +1057,6 @@ export function StructuredOfferForm({
                       defaultValue={initialData?.terms ?? ""}
                     />
                   </Field>
-                  <FieldHelp field="merchant terms">
-                    Include any requirements a Guardian should know before
-                    claiming, such as a minimum purchase or a required
-                    appointment.
-                  </FieldHelp>
                   {termsSuggestions.length > 0 && (
                     <div
                       className="rewardTermSuggestions"
