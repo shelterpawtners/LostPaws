@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CatalogItem } from "../lib/business-catalog";
 import {
   StructuredOfferForm,
+  problemField,
   type ExistingOfferDraft,
 } from "./StructuredOfferForm";
 
@@ -114,5 +115,15 @@ describe("StructuredOfferForm", () => {
     expect(markup).toMatch(
       /<input(?=[^>]*\bchecked="")(?=[^>]*\bvalue="unlimited")[^>]*\/>/,
     );
+  });
+
+  it("names the field a validation message is about", () => {
+    expect(problemField("Enter an offer title.")).toBe("title");
+    expect(problemField("Enter the merchant terms.")).toBe("terms");
+    expect(problemField("The end date must be after the start date.")).toBe(
+      "end",
+    );
+    expect(problemField("Choose what people get.")).toBeUndefined();
+    expect(problemField(undefined)).toBeUndefined();
   });
 });
