@@ -38,7 +38,7 @@
 }
 
 .rsmWrap {
-  width: min(1160px, calc(100% - 2rem));
+  width: var(--page-width);
   margin: 0 auto;
 }
 

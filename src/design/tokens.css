@@ -133,6 +133,24 @@
   /* Motion. Durations collapse to 0 ms under reduced motion (see :root below). */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Page layout (DESIGN.md, Layout). Every page shell uses --page-width, so all
+     pages share one content width and gutter on every screen. Prose inside a
+     page uses --measure for comfortable line length. */
+  --page-max: 1200px;
+  --page-gutter: 1.25rem;
+  --page-width: min(100% - 2 * var(--page-gutter), var(--page-max));
+  --measure: 70ch;
+}
+@media (min-width: 640px) {
+  :root {
+    --page-gutter: 2rem;
+  }
+}
+@media (min-width: 900px) {
+  :root {
+    --page-gutter: 2.5rem;
+  }
 }
 
 :root {

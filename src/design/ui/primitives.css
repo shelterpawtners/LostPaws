@@ -323,18 +323,8 @@
 
 /* PageHeader and Section */
 .sp-container {
-  width: min(100% - 2.5rem, 1200px);
+  width: var(--page-width);
   margin-inline: auto;
-}
-@media (min-width: 640px) {
-  .sp-container {
-    width: min(100% - 4rem, 1200px);
-  }
-}
-@media (min-width: 900px) {
-  .sp-container {
-    width: min(100% - 5rem, 1200px);
-  }
 }
 .sp-page-header {
   display: grid;

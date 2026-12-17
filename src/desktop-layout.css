@@ -4,12 +4,13 @@
 }
 
 @media (min-width: 1024px) {
+  /* These pages also carry the 600px .formPage class; widen them to the page width. */
   .marketBrowse.shell,
   .marketDetail.shell,
   .section.shell.partnerProfilePage,
   .section.shell.structuredOfferPage,
   .section.shell.petDetail {
-    max-width: 1160px;
+    max-width: var(--page-max);
   }
 
   .marketBrowseHead {
