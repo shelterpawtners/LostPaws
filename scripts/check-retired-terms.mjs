@@ -20,8 +20,9 @@ const counts = {};
 
 function count(file, raw) {
   // Whole-token identifiers (snake_case, paths, anchors) are allowlisted; prose words are not.
+  // Sentence punctuation after a word ("your Passport.", "Passport:") does not make it an identifier.
   const text = raw.replace(identifiers, (m) =>
-    /[_/#.:-]/.test(m) && !/\s/.test(m) ? " " : m,
+    /[_/#.:-]/.test(m.replace(/[.:-]+$/, "")) ? " " : m,
   );
   const n = [...text.matchAll(terms)].length;
   if (n) counts[file] = (counts[file] ?? 0) + n;
