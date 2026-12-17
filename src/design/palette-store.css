@@ -1,0 +1,21 @@
+/* Page palette "store" (W2, #699): decorative hues for one page family, named so page CSS holds no raw colour. Values are as shipped. Not the ShelterPawtners palette. */
+:root {
+  --st-ink: #17213a;
+  --st-line: #dfe5ee;
+  --st-surface: #ffffff;
+  --st-tint: #f3f6ff;
+  --store-blue-14-a6: rgba(11, 31, 58, 0.06);
+  --store-blue-14-a8: rgba(11, 31, 58, 0.08);
+  --store-blue-14-a12: rgba(11, 31, 58, 0.12);
+  --store-blue-41-a20: rgba(29, 75, 181, 0.2);
+  --store-grey-100-a85: rgba(255, 255, 255, 0.85);
+  --store-blue-41-a11: rgba(29, 75, 181, 0.11);
+  --store-orange-53-a12: rgba(226, 118, 43, 0.12);
+  --store-grey-100-a0: rgba(255, 255, 255, 0);
+  --store-blue-97: #eef3ff;
+  --store-blue-94: #e6edfb;
+  --store-blue-14-a14: rgba(11, 31, 58, 0.14);
+  --store-blue-41-a22: rgba(29, 75, 181, 0.22);
+  --store-blue-14-a10: rgba(11, 31, 58, 0.1);
+  --store-blue-14-a18: rgba(11, 31, 58, 0.18);
+}

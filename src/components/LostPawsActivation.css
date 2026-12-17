@@ -1,12 +1,6 @@
+@import "../design/palette-rave.css";
 .lpPage {
-  --lp-bg: #050507;
-  --lp-panel: #0d0c11;
-  --lp-line: rgba(255, 255, 255, 0.12);
-  --lp-copy: #f8f7fb;
-  --lp-muted: #bdb5c6;
-  --lp-cyan: #35e9ff;
-  --lp-pink: #ff46bb;
-  --lp-yellow: #ffe24a;
+  --lp-line: var(--rave-grey-100-a12);
   overflow-x: clip;
   background: var(--lp-bg);
   color: var(--lp-copy);
@@ -39,25 +33,23 @@
 .lpKicker {
   margin-bottom: 0.65rem;
   color: var(--lp-cyan);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .lpHero {
   background:
     radial-gradient(
       circle at 15% 88%,
-      rgba(53, 233, 255, 0.11),
+      var(--rave-cyan-60-a11),
       transparent 30%
     ),
     radial-gradient(
       circle at 85% 88%,
-      rgba(255, 70, 187, 0.11),
+      var(--rave-pink-64-a11),
       transparent 30%
     ),
-    #030305;
+    var(--rave-blue-2);
 }
 
 .lpHeroMedia {
@@ -70,10 +62,10 @@
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border: 1px solid var(--rave-grey-100-a8);
+  border-radius: var(--radius-panel);
   object-fit: contain;
-  background: #000;
+  background: var(--rave-grey-0);
 }
 
 .lpHeroContent {
@@ -105,7 +97,7 @@
 .lpLead {
   max-width: 800px;
   margin: 0 auto 1.5rem;
-  color: #d8d2de;
+  color: var(--rave-purple-85);
   font-size: clamp(1rem, 2vw, 1.2rem);
   line-height: 1.6;
 }
@@ -160,7 +152,7 @@
   flex-direction: column;
   padding: 1.5rem;
   border: 1px solid var(--lp-line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--lp-panel);
 }
 
@@ -189,7 +181,7 @@
   align-items: center;
   min-height: 44px;
   margin-top: auto;
-  color: #fff;
+  color: var(--color-surface);
   font-weight: 800;
   text-underline-offset: 0.22em;
 }
@@ -202,11 +194,7 @@
 
 .lpMovement {
   background:
-    radial-gradient(
-      circle at 18% 50%,
-      rgba(53, 233, 255, 0.08),
-      transparent 32%
-    ),
+    radial-gradient(circle at 18% 50%, var(--rave-cyan-60-a8), transparent 32%),
     var(--lp-bg);
 }
 
@@ -218,9 +206,9 @@
 .lpLegal {
   padding: 1.5rem 0 2.2rem;
   border-top: 1px solid var(--lp-line);
-  background: #030305;
-  color: #817987;
-  font-size: 0.72rem;
+  background: var(--rave-blue-2);
+  color: var(--rave-grey-50);
+  font-size: var(--text-xs);
   line-height: 1.55;
   text-align: center;
 }
@@ -251,7 +239,7 @@
   }
 
   .lpHeroMedia img {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     object-fit: contain;
   }
 
@@ -289,7 +277,7 @@
   padding: clamp(1.75rem, 4vw, 2.5rem) 0;
   border-top: 1px solid var(--lp-line);
   border-bottom: 1px solid var(--lp-line);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--rave-grey-100-a2);
 }
 
 .lpBeatsRow {
@@ -302,7 +290,7 @@
   display: block;
   margin-bottom: 0.4rem;
   color: var(--lp-yellow);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   letter-spacing: 0.12em;
 }
@@ -327,14 +315,14 @@
 
 .lpCardVendor {
   background:
-    linear-gradient(160deg, rgba(255, 70, 187, 0.12), transparent 55%),
-    rgba(255, 255, 255, 0.04);
+    linear-gradient(160deg, var(--rave-pink-64-a12), transparent 55%),
+    var(--rave-grey-100-a4);
 }
 
 .lpCardShelter {
   background:
-    linear-gradient(160deg, rgba(255, 226, 74, 0.1), transparent 55%),
-    rgba(255, 255, 255, 0.04);
+    linear-gradient(160deg, var(--rave-yellow-65-a10), transparent 55%),
+    var(--rave-grey-100-a4);
 }
 
 .lpMovementGrid p:last-of-type {
