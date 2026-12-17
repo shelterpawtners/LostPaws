@@ -3,11 +3,11 @@
 .u1Footer,
 .u1RoleNav {
   --u1-pets: #7c2db8;
-  --u1-business: #3354c4;
-  --u1-ink: #13213b;
+  --u1-business: var(--color-side-business);
+  --u1-ink: var(--color-ink);
   --u1-muted: #46556e;
-  --u1-tint: #f6f7fb;
-  --u1-line: #cbd3df;
+  --u1-tint: var(--color-surface-subtle);
+  --u1-line: var(--color-border-soft);
 }
 
 .u1Header {
@@ -17,7 +17,7 @@
 .u1Header .brand {
   color: inherit;
   background: none;
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
 .u1Header #primary-navigation {
@@ -38,12 +38,12 @@
 }
 .u1Header .menu {
   border: 1px solid var(--u1-line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 .u1Header a:focus-visible,
 .u1Header button:focus-visible,
 .u1Header summary:focus-visible {
-  outline: 3px solid #8ce3d8;
+  outline: 3px solid var(--color-teal-on-dark-soft);
   outline-offset: 3px;
 }
 .u1Header :is(.guardianAccountPanel, .navGroupPanel) :focus-visible,
@@ -154,7 +154,7 @@
     overflow-y: auto;
     padding: 12px;
     border: 1px solid var(--u1-line);
-    border-radius: 0 0 14px 14px;
+    border-radius: 0 0 var(--radius-panel) var(--radius-panel);
     box-shadow: var(--shadow);
     z-index: 21;
   }
@@ -211,7 +211,7 @@
     border: 0;
     border-top: 1px solid var(--u1-line);
     border-radius: 0;
-    background: #fff;
+    background: var(--color-surface);
     box-shadow: 0 -4px 18px #13213b12;
   }
   .u1RoleNav[data-side="business"] {
@@ -225,9 +225,9 @@
     min-width: 44px;
     min-height: 55px;
     padding: 5px 2px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--u1-muted);
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     text-align: center;
   }
   .u1RoleNav > a:hover,

@@ -12,8 +12,8 @@
   min-height: 44px;
   padding: 11px 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
   color: var(--navy);
   font: inherit;
   font-weight: 700;
@@ -50,8 +50,8 @@
   min-height: 44px;
   padding: 11px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--navy);
   font: inherit;
   font-weight: 700;
@@ -59,7 +59,7 @@
   cursor: pointer;
 }
 .accountSectionNavItem.active {
-  color: #fff;
+  color: var(--color-on-action);
   border-color: var(--navy);
   background: var(--navy);
 }
@@ -75,8 +75,8 @@
   min-height: 44px;
   padding: 11px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--navy);
   font-weight: 700;
   cursor: pointer;
@@ -97,8 +97,8 @@
   padding: 11px 14px;
   border: 1px solid var(--line);
   border-top: 0;
-  border-radius: 0 0 12px 12px;
-  background: #fff;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
   color: var(--navy);
   font: inherit;
   font-weight: 700;
