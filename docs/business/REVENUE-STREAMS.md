@@ -38,15 +38,17 @@ The money paths are:
 
 Owner direction (#325): pursue early-revenue feasibility in parallel, privately. None of these is a commitment. No inventory, paid preorders, outreach or public claims until the legal, economics and shelter-acceptance gates pass.
 
-| #   | Opportunity                                      | Stream | First gate                                                              |
-| --- | ------------------------------------------------ | ------ | ----------------------------------------------------------------------- |
-| O1  | QR + NFC pet tags (first physical SKU candidate) | R1     | Landed cost and supplier; tag-to-Passport activation is unproven        |
-| O2  | Treats                                           | R1     | Demand, supplier, landed cost, feed/labeling compliance (checklist #13) |
-| O3  | Starter kits, including sponsor-funded supplies  | R1/R4  | Sponsor agreement; delivery verification                                |
-| O4  | Optional content or creative services            | R3     | Scope and pricing                                                       |
-| O5  | Subscriptions (vendor add-ons, consumer)         | R3     | Founding-free promise preserved                                         |
-| O6  | Wholesale to shelters or vendors                 | R1     | Margin and terms                                                        |
-| O7  | Grants (eligibility tracked separately)          | D3     | OD-005                                                                  |
+| #   | Opportunity                                                                                                                                                           | Stream | First gate                                                                                                          |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
+| O1  | QR + NFC pet tags (first physical SKU candidate)                                                                                                                      | R1     | Landed cost and supplier; tag-to-Passport activation is unproven                                                    |
+| O2  | Treats                                                                                                                                                                | R1     | Demand, supplier, landed cost, feed/labeling compliance (checklist #13)                                             |
+| O3  | Starter kits, including sponsor-funded supplies                                                                                                                       | R1/R4  | Sponsor agreement; delivery verification                                                                            |
+| O4  | Optional content or creative services                                                                                                                                 | R3     | Scope and pricing                                                                                                   |
+| O5  | Subscriptions (vendor add-ons, consumer)                                                                                                                              | R3     | Founding-free promise preserved                                                                                     |
+| O6  | Wholesale to shelters or vendors                                                                                                                                      | R1     | Margin and terms                                                                                                    |
+| O7  | Grants (eligibility tracked separately)                                                                                                                               | D3     | OD-005                                                                                                              |
+| O8  | Printed ShelterCARD stamp booklet, mailed monthly or handed out at adoption; free to Guardians, funded by partner placement or a sponsor                              | R3/R4  | Digital booklet proves use first; print and postage cost per Guardian; placement terms keep offers clearly labelled |
+| O9  | ShelterCARD punch milestones (5, 10, 25, 50, 100+ redeemed offers) rewarded by community partners, such as a downtown development authority's local gift card program | R4     | Partner agreement; who funds each reward; no reward or savings claim until terms exist                              |
 
 ## Explicitly rejected
 
