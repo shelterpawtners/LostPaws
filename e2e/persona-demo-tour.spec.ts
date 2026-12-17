@@ -152,9 +152,6 @@ test.describe("Persona demo tour (issue 598)", () => {
           await page.locator('input[name="name"]').fill(persona.displayName);
           await page.locator('input[name="email"]').fill(persona.email);
           await page.locator('input[name="password"]').fill(DEMO_PASSWORD);
-          await page
-            .locator('input[name="password_confirm"]')
-            .fill(DEMO_PASSWORD);
           await page.locator('form input[type="checkbox"][required]').check();
           notes.push(await capture(page, persona, "3-signup"));
           await page.getByRole("button", { name: "Create account" }).click();

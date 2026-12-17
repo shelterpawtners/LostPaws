@@ -83,7 +83,6 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
       .getByLabel("Email address")
       .fill(`journey-partner-${suffix}@example.invalid`);
     await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("checkbox", { name: /I agree to the Terms/ }).check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/onboarding\/petbiz$/);
