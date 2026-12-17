@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { LockKeyhole } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { useActiveRole } from "../ActiveRole";
 
 type GuardianPet = {
   id: string;
@@ -18,12 +19,19 @@ type Status =
  * confirmed why Certified Shelter Pet rewards are locked and what to do next.
  * Reads the same guardianships -> pets -> pet_adoption_records path the
  * Guardian dashboard uses. Signed-out visitors, certified Guardians and any
- * failed read show nothing.
+ * failed read show nothing. Only the Guardian role sees it: shelter, Pawtner
+ * and platform admin roles browse offers without an adoption to confirm.
  */
 export function CertifiedLockedNotice({ userId }: { userId?: string }) {
   const [sessionUserId, setSessionUserId] = useState<string | undefined>();
   const [status, setStatus] = useState<Status>({ kind: "hidden" });
-  const guardianId = userId ?? sessionUserId;
+  const { activeRole, rolePending } = useActiveRole();
+  const guardianRole =
+    !rolePending &&
+    !activeRole.startsWith("shelter") &&
+    !activeRole.startsWith("partner") &&
+    activeRole !== "platform_admin";
+  const guardianId = guardianRole ? (userId ?? sessionUserId) : undefined;
 
   useEffect(() => {
     if (userId || !supabase) return;
