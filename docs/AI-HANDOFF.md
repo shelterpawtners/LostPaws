@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.12 request queues, claim review, pet archive and anonymous hardening is on main (2d0d06e). R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.12 was released on 2026-12-16 with founder approval: main 2d0d06e, migrations 20261216210000, 20261217100000, 20261217110000 and 20261217120000 applied after a full backup to restricted storage. VITE_GIVING_COMMITMENTS_ENABLED stays off. Signed-out phone smoke passed.
-NEXT_CHECKPOINT: Founder signed-in phone review of R5.9 to R5.12 (pet archive, listing claim review, shelter sign-up, Store requests, access requests); 12-18 real-account walkthrough.
+CURRENT_PHASE: R5.14 (GB-3 default shelter, Wave 2 design tokens, D-053 ShelterCARD terms) is approved and releasing from integration to main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.14 approved by the founder on 2026-12-17 with no backup and only required checks. Migration 20261217140000 (GB-3, additive) applied to the production database first. R5.13 (#690) and R5.12 are on main. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.14.md.
+NEXT_CHECKPOINT: Signed-out smoke after the R5.14 deploy; founder signed-in phone review of R5.9 to R5.14 later; ShelterCARD S1 card for founder review.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
