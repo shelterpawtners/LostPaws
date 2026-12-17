@@ -230,9 +230,27 @@ test.describe("ShelterCARD program", () => {
           path: testInfo.outputPath("sheltercard-" + width + ".png"),
           fullPage: true,
         });
-        for (const link of [dashboard, businesses, shelters]) {
+        // The card-as-cover booklet and its three loops sit between the
+        // hero and the steps (issue 610 motion set): the booklet's toggle,
+        // then each loop's Pause button, then the next steps in order.
+        const lift = program.getByRole("button", {
+          name: "Lift the card to see offers",
+        });
+        const pauses = program.locator(".scmLoop").getByRole("button", {
+          name: "Pause",
+        });
+        await expect(pauses).toHaveCount(3);
+        for (const stop of [
+          lift,
+          pauses.nth(0),
+          pauses.nth(1),
+          pauses.nth(2),
+          dashboard,
+          businesses,
+          shelters,
+        ]) {
           await page.keyboard.press("Tab");
-          await expect(link).toBeFocused();
+          await expect(stop).toBeFocused();
         }
         if (width === 390) {
           await page.keyboard.press("Enter");
