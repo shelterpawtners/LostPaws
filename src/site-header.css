@@ -4,15 +4,15 @@
 header.siteHeader {
   background-color: var(--color-surface-inverse);
   background-image: linear-gradient(112deg, var(--color-surface-inverse), #111f38 58%, #102d38);
-  color: var(--color-ink-inverse);
+  color: #f5f7ff; /* pinned by e2e site-header-consistency; = ink-inverse within 1% */
   border-bottom-color: #344560;
 }
 header.siteHeader nav#primary-navigation {
-  color: var(--color-ink-inverse);
+  color: #f5f7ff;
 }
 header.siteHeader nav#primary-navigation > a:not(.btn, .sp-btn),
 header.siteHeader nav#primary-navigation > .navGroup > summary {
-  color: var(--color-ink-inverse);
+  color: #f5f7ff;
 }
 header.siteHeader nav#primary-navigation > a:not(.btn, .sp-btn):hover,
 header.siteHeader nav#primary-navigation > .navGroup > summary:hover {

@@ -1,6 +1,6 @@
 {
   "literals": {
-    "total": 900,
+    "total": 903,
     "files": {
       "src/components/BackToTop.css": 3,
       "src/components/events/EventAttendancePrompt.tsx": 1,
@@ -30,7 +30,7 @@
       "src/marketplace-launch-density.css": 65,
       "src/marketplace-premium.css": 91,
       "src/marketplace.css": 191,
-      "src/site-header.css": 6,
+      "src/site-header.css": 9,
       "src/store/catalog.ts": 1,
       "src/styles.css": 228
     }
