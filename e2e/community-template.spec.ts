@@ -189,7 +189,7 @@ for (const width of [390, 1440]) {
       "ShelterCARD, Royal Oak Locals community edition. Local shelter: Royal Oak Animal Shelter. No local offers yet. Donations coming soon.",
     );
     // An unregistered shelter shows initials, never a logo, and the CB15 notice.
-    await expect(card.locator("img")).toHaveCount(0);
+    await expect(card.locator("img.ccBadge")).toHaveCount(0);
     const shelter = page.getByRole("region", { name: "The Royal Oak shelter" });
     await expect(
       shelter.getByText("Unregistered · Listed from public sources"),
@@ -249,7 +249,7 @@ for (const width of [390, 1440]) {
       /Local shelter: Sample Town Animal Shelter\. 2 local offers\./,
     );
     // A registered shelter's own logo appears on the card.
-    await expect(card.locator("img")).toHaveAttribute(
+    await expect(card.locator("img.ccBadge")).toHaveAttribute(
       "src",
       `${MOCK_ORIGIN}/storage/v1/object/public/organization-assets/${sampleShelterOrg}/logo.svg`,
     );
