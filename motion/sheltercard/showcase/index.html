@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ShelterCARD motion set preview</title>
+    <meta
+      name="claude:search"
+      content="A review page for a set of ShelterCARD animations: a 3D card that turns, the card as the hard cover of a paper offer booklet that flips up, and a hole punch that fills a house shape when an offer is redeemed. It also holds square video loops and a ranked plan for where each piece goes on the website and app. Navy and violet brand page, like a design review board."
+    />
+    <script type="module" src="./main.tsx"></script>
+  </head>
+  <body>
+    <header class="band band--dark">
+      <div class="wrap hero">
+        <div>
+          <h1>Shelter<span class="tag">CARD</span> in motion</h1>
+          <p class="lede">
+            One set of 3D and animated pieces that shows the card and its offers
+            as one tool: a card that turns, a card that lifts to show the offer
+            booklet, and a punch every time an offer is redeemed.
+          </p>
+          <p class="status">Preview for review. Nothing here is live yet.</p>
+        </div>
+        <div id="live-depth-spin" class="stage"></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="band band--soft" aria-labelledby="live">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="live">Live pieces for the app and site</h2>
+            <p>
+              These are the real React components, running here as they would on
+              the site. Try them: lift the card, flip the booklet pages, redeem
+              a sample offer, watch the punch. Each one stops moving for people
+              who turn on reduced motion, and every count is in text as well as
+              colour.
+            </p>
+          </div>
+          <div class="pieces">
+            <article class="piece piece--wide">
+              <h3>1. The card is the cover</h3>
+              <p class="use">
+                The ShelterCARD is the hard plastic cover of a paper offer
+                booklet, bound along the top. Lift the card and it flips up,
+                showing its back (QR and details) above the booklet. The pages
+                flip up the same way. Redeem an offer and the card closes and
+                takes its punch. The booklet carries an edition line, here "New
+                offers this week", so the refresh cycle can be set once you've
+                tested weekly against monthly.
+              </p>
+              <div id="live-folio" class="stage"></div>
+            </article>
+            <article class="piece piece--dark">
+              <h3>2. The punch moment</h3>
+              <p class="use">
+                For the redemption screen. A hole punch drops on the next house;
+                every fifth punch is violet with a bigger burst for the
+                milestone. Press the button to punch.
+              </p>
+              <div id="live-punch" class="stage"></div>
+            </article>
+            <article class="piece piece--dark">
+              <h3>3. Punch loop</h3>
+              <p class="use">
+                The same moment as a quiet loop for marketing spots, from empty
+                to a full card, with a Pause button.
+              </p>
+              <div id="live-punch-loop" class="stage"></div>
+            </article>
+            <article class="piece piece--wide">
+              <h3>4. The 3D card</h3>
+              <p class="use">
+                The card as an object with a visible edge and a light sheen, in
+                the same spirit as the dimensional ShelterPawtners mark. Two
+                modes: a gentle sway (below) and a full turn that shows the back
+                (top of the page).
+              </p>
+              <div id="live-depth-sway" class="stage"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="loops">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="loops">Video loops</h2>
+            <p>
+              Square 1080 px loops for the site, social posts and email. Each
+              one comes as MP4 and WebM for the web, an animated WebP for pages,
+              a GIF for email, and a still poster. They play here on a loop;
+              with reduced motion on they stay still with controls.
+            </p>
+          </div>
+          <div class="loops" id="loop-grid"></div>
+        </div>
+      </section>
+
+      <section class="band band--soft" aria-labelledby="where">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="where">Where each piece goes</h2>
+            <p>
+              Ranked by how directly the spot turns a visitor into a ShelterCARD
+              holder, or a holder into a repeat redeemer. The first three are
+              the ones I suggest shipping first.
+            </p>
+          </div>
+          <div class="top3">
+            <div>
+              <b>Home hero</b
+              ><span
+                >The first thing everyone sees says "this is the card".</span
+              >
+            </div>
+            <div>
+              <b>Redemption screen</b
+              ><span>The punch makes every redemption feel like progress.</span>
+            </div>
+            <div>
+              <b>ShelterCARD page</b
+              ><span>Lift the card and see this edition's offers.</span>
+            </div>
+          </div>
+          <ol class="plan">
+            <li class="spot top">
+              <h3>Home page hero ( / )</h3>
+              <p class="what">
+                The turning 3D card beside the headline, replacing the older
+                book animation, with the punch loop just below the fold. This is
+                already planned on issue 610 as the P6 hero ("the card with
+                punches filling, then one flip").
+              </p>
+              <p class="moves">
+                Moves: Guardian sign-ups, "Get your ShelterCARD" clicks
+              </p>
+            </li>
+            <li class="spot top">
+              <h3>
+                Redemption confirmation ( /redeem/:code and the card page )
+              </h3>
+              <p class="what">
+                The punch moment plays once when a Pawtner confirms an offer at
+                the counter, and on the Guardian's card page the next time they
+                open it. The milestone at every fifth punch is the reason to
+                come back.
+              </p>
+              <p class="moves">Moves: repeat redemptions, return visits</p>
+            </li>
+            <li class="spot top">
+              <h3>ShelterCARD program page ( /sheltercard )</h3>
+              <p class="what">
+                The card and booklet as the main explainer: one object you can
+                lift open, with sample offers to try. It shows the card and the
+                offers it unlocks are one tool, which is the core message, and
+                the edition line tells people to come back for new offers.
+              </p>
+              <p class="moves">Moves: sign-ups, understanding of the program</p>
+            </li>
+            <li class="spot">
+              <h3>How it works ( /how-it-works )</h3>
+              <p class="what">
+                The four loops as step pictures: adopt, get the card, show it,
+                get a punch.
+              </p>
+              <p class="moves">Moves: sign-ups from people still deciding</p>
+            </li>
+            <li class="spot">
+              <h3>Marketplace and offer pages ( /marketplace, /offers/... )</h3>
+              <p class="what">
+                A small still of the punch row with "Redeem to add a punch" on
+                ShelterCARD-only offers.
+              </p>
+              <p class="moves">Moves: redemptions per offer</p>
+            </li>
+            <li class="spot">
+              <h3>Adoption welcome ( /adopted, Guardian onboarding )</h3>
+              <p class="what">
+                The card reveal loop as the "your card is ready" moment right
+                after a shelter confirms the adoption.
+              </p>
+              <p class="moves">Moves: activation, first redemption</p>
+            </li>
+            <li class="spot">
+              <h3>Shelter pages ( /shelters, /shelter/adoptions )</h3>
+              <p class="what">
+                The card reveal with "every adopter gets a ShelterCARD", so
+                shelters can show it to adopters.
+              </p>
+              <p class="moves">Moves: adoptions, shelter sign-ups</p>
+            </li>
+            <li class="spot">
+              <h3>Pawtner pages ( /business, /partners, /hero-vendors )</h3>
+              <p class="what">
+                The punch loop to show businesses how customers come back for
+                the next punch.
+              </p>
+              <p class="moves">Moves: businesses adding offers</p>
+            </li>
+            <li class="spot">
+              <h3>Social, email and print</h3>
+              <p class="what">
+                The MP4 loops for posts and reels, the GIFs for email, and the
+                stills for flyers next to the QR code.
+              </p>
+              <p class="moves">Moves: traffic to the sign-up page</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="notes">
+        <div class="wrap sec-head">
+          <h2 id="notes">Notes</h2>
+          <p class="note">
+            Pet, shelter and business names here are samples, not partners. The
+            punches follow the locked card design: house outlines from the mark,
+            teal when filled and violet on every fifth. Colours come only from
+            the site's brand tokens.
+          </p>
+          <p class="files">
+            In the repo: src/components/sheltercard-motion (components),
+            motion/sheltercard (video scenes and render script),
+            public/brand/sheltercard/motion (rendered loops).
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
