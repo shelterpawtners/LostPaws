@@ -151,8 +151,8 @@
 
 .scLockup__mark {
   display: block;
-  width: calc(var(--u) * 82);
-  height: calc(var(--u) * 70);
+  width: calc(var(--u) * 104);
+  height: calc(var(--u) * 88);
 }
 
 .scLockup__word {
@@ -487,10 +487,31 @@
   font-size: var(--text-xl);
 }
 
-.scPage__links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(var(--spacing) * 3) calc(var(--spacing) * 6);
+.scPage__pair {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--spacing) * 3);
+  justify-self: center;
+  width: 100%;
+  max-width: 40rem;
+  padding: calc(var(--spacing) * 6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.scPage__pair h2,
+.scPage__pair p {
   margin: 0;
+}
+
+.scPage__pair h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--color-ink);
+}
+
+.scPage__pair p {
+  color: var(--color-ink-muted);
 }

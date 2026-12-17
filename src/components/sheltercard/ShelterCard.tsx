@@ -125,7 +125,7 @@ export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
       </div>
       <div className="scFront__mid">
         <p className="scLockup" role="img" aria-label="ShelterCARD">
-          <BrandMark className="scLockup__mark" size={82} />
+          <BrandMark className="scLockup__mark" size={104} />
           <span className="scLockup__word" aria-hidden="true">
             <span className="scLockup__shelter">Shelter</span>
             <span className="scLockup__tag">CARD</span>

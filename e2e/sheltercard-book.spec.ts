@@ -260,7 +260,7 @@ for (const width of [390, 768, 1280]) {
     ).toBeVisible();
     await expect(
       cover.getByRole("link", { name: "Show my card at the counter" }),
-    ).toHaveAttribute("href", `/pets/${petId}/pawsport`);
+    ).toHaveAttribute("href", `/pets/${petId}/card`);
     await expectNoOverflow(page);
     await expectAccessible(page);
     await page.screenshot({ path: info.outputPath(`${width}-cover.png`) });

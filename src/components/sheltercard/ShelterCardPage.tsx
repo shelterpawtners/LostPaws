@@ -182,14 +182,20 @@ export function PetShelterCardPage() {
       />
       <p className="scPage__summary">
         <strong>{punchSummary(model)}</strong>
-        <span>
-          Each offer you redeem for {name} adds a punch. Every fifth punch is
-          violet.
-        </span>
+        <span>Every fifth punch is violet.</span>
       </p>
-      <p className="scPage__links">
-        <Link to={`/pets/${petId}/book`}>See {name}’s pet profile</Link>
-      </p>
+      <section className="scPage__pair" aria-labelledby="sc-pair-title">
+        <h2 id="sc-pair-title">Use it with the ShelterCARD Book</h2>
+        <p>
+          {name}’s ShelterCARD pairs with the ShelterCARD Book of
+          ShelterCARD-only offers from community businesses. Pick an offer in
+          the book, then show this card at the counter. Each offer you redeem
+          adds a punch.
+        </p>
+        <Button to={`/pets/${petId}/book`}>
+          Open {name}’s ShelterCARD Book
+        </Button>
+      </section>
     </div>
   );
 }

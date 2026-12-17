@@ -198,6 +198,9 @@ test("at 1280px both faces show side by side and pass axe", async ({
   await expect(qr).toHaveAttribute("data-qr-value", /\/verify\/SC-4F7A-21QX$/);
   await expect(back.locator("img[alt='Photo of Biscuit']")).toBeVisible();
   await expect(page.getByText("6 of 10 punches")).toHaveCount(2);
+  await expect(
+    page.getByRole("link", { name: "Open Biscuit’s ShelterCARD Book" }),
+  ).toHaveAttribute("href", `/pets/${petId}/book`);
   await shoot(page, "card-1280.png", info.outputPath("both.png"));
 
   const axe = await new AxeBuilder({ page }).include(".scPage").analyze();
