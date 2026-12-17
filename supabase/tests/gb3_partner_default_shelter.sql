@@ -51,8 +51,11 @@ select is(public.set_partner_default_recipient('2b300000-0000-0000-0000-00000000
 select is((select public_name||'|'||is_authorized::text||'|'||(listing_id=(select listing from g3))::text
   from public.partner_default_recipient('2b300000-0000-0000-0000-000000000001')),
   'GB3 Royal Oak Civic Foundation|true|true','the default comes back with its public listing');
+set local role postgres;
 select ok(exists(select 1 from private.audit_events where action='partner_giving_preferences.set_default'
   and target_id='2b300000-0000-0000-0000-000000000001'),'setting the default is audited');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 select throws_ok($$insert into public.partner_giving_preferences(organization_id) values('2b300000-0000-0000-0000-000000000001')$$,
   '42501',null,'no direct writes to preferences');
 
