@@ -1,0 +1,55 @@
+name: Production Deploy Watch
+
+# Read-only: fails loudly when a push to main does not reach
+# https://shelterpawtners.com (no Vercel Production deployment within 10 min,
+# or the live site still serves the previous bundle). See #607.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: main SHA to verify (default: the dispatched ref)
+        required: false
+  pull_request:
+    paths:
+      - .github/workflows/production-deploy-watch.yml
+      - scripts/check-production-deploy.sh
+
+permissions:
+  contents: read
+  deployments: read
+
+concurrency:
+  group: production-deploy-watch-${{ github.event_name }}-${{ inputs.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  verify-production:
+    name: Verify Vercel Production deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Verify Production deployment and served bundle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            # Self-test on PRs that change this check: verify the current
+            # production release (main head) with the same script.
+            git fetch -q origin main
+            sha="$(git rev-parse origin/main)"
+            echo "Self-test against current main ${sha}."
+          else
+            sha="${INPUT_SHA:-$GITHUB_SHA}"
+          fi
+          bash scripts/check-production-deploy.sh "$sha"
