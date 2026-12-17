@@ -2,9 +2,14 @@
    The fill is deliberately opaque: the brand gradient must not inherit a light
    page background or depend on Marketplace-only styles being loaded. */
 header.siteHeader {
-  background-color: #0b1426;
-  background-image: linear-gradient(112deg, #0b1426, #111f38 58%, #102d38);
-  color: #f5f7ff;
+  background-color: var(--color-surface-inverse);
+  background-image: linear-gradient(
+    112deg,
+    var(--color-surface-inverse),
+    #111f38 58%,
+    #102d38
+  );
+  color: #f5f7ff; /* pinned by e2e site-header-consistency; = ink-inverse within 1% */
   border-bottom-color: #344560;
 }
 header.siteHeader nav#primary-navigation {
@@ -16,11 +21,11 @@ header.siteHeader nav#primary-navigation > .navGroup > summary {
 }
 header.siteHeader nav#primary-navigation > a:not(.btn, .sp-btn):hover,
 header.siteHeader nav#primary-navigation > .navGroup > summary:hover {
-  color: #8ce3d8;
+  color: var(--color-teal-on-dark-soft);
 }
 header.siteHeader nav#primary-navigation > a:not(.btn, .sp-btn):focus-visible,
 header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
-  outline-color: #8ce3d8;
+  outline-color: var(--color-teal-on-dark-soft);
 }
 .siteSignOutError {
   position: absolute;
@@ -28,9 +33,9 @@ header.siteHeader nav#primary-navigation > .navGroup > summary:focus-visible {
   margin: 8px 0 0;
   padding: 8px 12px;
   border: 1px solid #78859a;
-  border-radius: 10px;
-  background: #fff;
-  color: #13213b;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 @media (max-width: 1023px) {
   header.siteHeader nav#primary-navigation.open {

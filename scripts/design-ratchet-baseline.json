@@ -1,0 +1,55 @@
+{
+  "literals": {
+    "total": 473,
+    "files": {
+      "src/components/BackToTop.css": 3,
+      "src/components/events/EventAttendancePrompt.tsx": 1,
+      "src/components/events/EventSpotlight.tsx": 1,
+      "src/components/guardian-forms.css": 12,
+      "src/components/GuardianOnboarding.tsx": 2,
+      "src/components/LoadingState.css": 4,
+      "src/components/marketplace/marketplace-j1.css": 13,
+      "src/components/partner-directory.css": 1,
+      "src/components/partner-onboarding.css": 5,
+      "src/components/passport-lifecycle/passport-lifecycle.css": 3,
+      "src/components/structured-offer.css": 1,
+      "src/components/u1-shell.css": 5,
+      "src/guardian-social.css": 3,
+      "src/lib/business-logo.ts": 2,
+      "src/lib/passport-lifecycle.ts": 1,
+      "src/lib/structured-claim.ts": 1,
+      "src/lib/structured-offer.ts": 1,
+      "src/marketplace-flagship.css": 54,
+      "src/marketplace-launch-density.css": 65,
+      "src/marketplace-premium.css": 91,
+      "src/marketplace.css": 191,
+      "src/site-header.css": 9,
+      "src/store/catalog.ts": 1,
+      "src/styles.css": 3
+    }
+  },
+  "detector": {
+    "total": 361,
+    "files": {
+      "src/components/BackToTop.css": 1,
+      "src/components/giving/Giving.css": 7,
+      "src/components/guardian-forms.css": 1,
+      "src/components/learn/HeroVendor.css": 18,
+      "src/components/learn/Learn.css": 11,
+      "src/components/LoadingState.css": 2,
+      "src/components/LostPawsActivation.css": 15,
+      "src/components/marketplace/marketplace-j1.css": 8,
+      "src/components/passport-lifecycle/passport-lifecycle.css": 1,
+      "src/components/RaveShelterMission.css": 14,
+      "src/components/SevenStarSheltersPage.css": 47,
+      "src/components/store/Store.css": 12,
+      "src/components/u1-shell.css": 1,
+      "src/guardian-social.css": 2,
+      "src/marketplace-flagship.css": 31,
+      "src/marketplace-launch-density.css": 43,
+      "src/marketplace-premium.css": 52,
+      "src/marketplace.css": 92,
+      "src/site-header.css": 3
+    }
+  }
+}

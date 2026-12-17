@@ -22,7 +22,7 @@
 }
 
 .learnWrap {
-  width: min(1100px, calc(100% - 2rem));
+  width: var(--page-width);
   margin: 0 auto;
 }
 
@@ -34,8 +34,6 @@
   color: var(--learn-primary);
   font-size: var(--text-xs);
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .learnEyebrow svg {
@@ -186,20 +184,18 @@
   color: var(--learn-muted);
   font-size: var(--text-xs);
   font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .learnTile h3 {
   margin: 0 0 0.4rem;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   line-height: 1.25;
 }
 
 .learnTile p {
   margin: 0;
   color: var(--learn-muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -272,7 +268,7 @@
 .learnIndexCard p {
   margin: 0;
   color: var(--learn-muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -294,8 +290,6 @@
 .learnAudienceTag {
   align-self: flex-start;
   justify-self: start;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Article */
@@ -361,7 +355,7 @@
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: var(--learn-tint);
   color: var(--learn-primary);
   font-size: var(--text-sm);
@@ -388,7 +382,7 @@
 
 .learnRelated h2 {
   margin: 0 0 0.75rem;
-  font-size: 1.05rem;
+  font-size: var(--text-base);
 }
 
 .learnRelated ul {
@@ -584,7 +578,7 @@
 }
 
 .learnCalcForm input:focus-visible {
-  outline: 3px solid #14b8a6;
+  outline: 3px solid var(--color-teal-bright);
   outline-offset: 1px;
 }
 
@@ -624,8 +618,6 @@
 .learnCalcTable thead th {
   color: var(--learn-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .learnCalcTable tbody th {
@@ -695,8 +687,6 @@
   color: var(--learn-primary);
   font-size: var(--text-xs);
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .learnHeroPanel ul {
@@ -714,7 +704,7 @@
   gap: 0.75rem;
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--learn-line);
-  font-size: 0.94rem;
+  font-size: var(--text-sm);
 }
 
 .learnHeroPanel li:last-child {

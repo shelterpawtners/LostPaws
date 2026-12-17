@@ -323,18 +323,8 @@
 
 /* PageHeader and Section */
 .sp-container {
-  width: min(100% - 2.5rem, 1200px);
+  width: var(--page-width);
   margin-inline: auto;
-}
-@media (min-width: 640px) {
-  .sp-container {
-    width: min(100% - 4rem, 1200px);
-  }
-}
-@media (min-width: 900px) {
-  .sp-container {
-    width: min(100% - 5rem, 1200px);
-  }
 }
 .sp-page-header {
   display: grid;
@@ -589,4 +579,150 @@ a:focus-visible > .sp-logo .sp-tongue {
     transparent
   );
   filter: blur(6px);
+}
+
+/* Notice: tinted fill, full border, leading icon (no side bar). Strong ink on
+   the tint is 7:1+ (see tokens.css). */
+.sp-notice {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.sp-notice__icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+}
+.sp-notice__body {
+  min-width: 0;
+  color: var(--color-ink);
+}
+.sp-notice__title {
+  margin: 0;
+  font-weight: 700;
+}
+.sp-notice__title + .sp-notice__text {
+  margin-top: 0.125rem;
+}
+.sp-notice--info {
+  background: var(--color-info-bg);
+  color: var(--color-info-strong);
+  border-color: var(--color-info);
+}
+.sp-notice--success {
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+  border-color: var(--color-success);
+}
+.sp-notice--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-strong);
+  border-color: var(--color-warning);
+}
+.sp-notice--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-strong);
+  border-color: var(--color-danger);
+}
+.sp-notice--info .sp-notice__body,
+.sp-notice--success .sp-notice__body,
+.sp-notice--warning .sp-notice__body,
+.sp-notice--danger .sp-notice__body {
+  color: inherit;
+}
+
+/* Tabs / segmented control */
+.sp-tabs__list {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.sp-tabs[data-orientation="vertical"] .sp-tabs__list {
+  flex-direction: column;
+}
+.sp-tabs__tab {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+.sp-tabs__tab:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--focus-ring);
+}
+.sp-tabs__tab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.sp-tabs--tabs .sp-tabs__list {
+  border-bottom: 1px solid var(--color-border);
+}
+.sp-tabs--tabs .sp-tabs__tab {
+  border-radius: 0;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+}
+.sp-tabs--tabs .sp-tabs__tab:hover:not(:disabled) {
+  background: var(--color-neutral-fill);
+}
+.sp-tabs--tabs .sp-tabs__tab[aria-selected="true"] {
+  border-bottom-color: var(--color-ink);
+  font-weight: 700;
+}
+.sp-tabs--segmented .sp-tabs__list {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-fill);
+}
+.sp-tabs--segmented .sp-tabs__tab {
+  border-radius: var(--radius-pill);
+}
+.sp-tabs--segmented .sp-tabs__tab[aria-selected="true"] {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  font-weight: 700;
+}
+.sp-tabs--segmented .sp-tabs__tab[aria-selected="true"]:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--color-ink),
+    var(--focus-ring);
+}
+.sp-tabs__panel {
+  padding-top: 1rem;
+}
+.sp-tabs__panel:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-md);
+}
+@media (forced-colors: active) {
+  .sp-tabs__tab[aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+  .sp-tabs__tab:focus-visible,
+  .sp-tabs__panel:focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-tabs__tab {
+    transition: none;
+  }
 }

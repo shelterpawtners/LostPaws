@@ -23,18 +23,6 @@ for (const m of tokensCss.matchAll(
   tokens.set(m[1].toLowerCase(), m[2].toLowerCase());
 }
 
-const legacyRoot = readFileSync(
-  new URL("../src/styles.css", import.meta.url),
-  "utf8",
-).match(/:root\s*\{([^}]*)\}/)?.[1];
-for (const [name, declaration] of [
-  ["legacy-page", /^\s*background:\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}));/im],
-  ["legacy-muted", /^\s*--muted:\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}));/im],
-]) {
-  const color = legacyRoot?.match(declaration)?.[1];
-  if (color) tokens.set(name, color);
-}
-
 function luminance(hex) {
   let h = hex.slice(1);
   if (h.length === 3) h = [...h].map((c) => c + c).join("");

@@ -56,7 +56,12 @@ async function install(
   {
     initial = [],
     mockPasswordSignIn = false,
-  }: { initial?: unknown[]; mockPasswordSignIn?: boolean } = {},
+    failList = false,
+  }: {
+    initial?: unknown[];
+    mockPasswordSignIn?: boolean;
+    failList?: boolean;
+  } = {},
 ) {
   let rows = initial;
   await blockEverythingElse(page);
@@ -80,7 +85,8 @@ async function install(
     if (method !== "POST") return false;
     switch (name) {
       case "list_adopted_out_pets":
-        await json(route, rows);
+        if (failList) await json(route, { message: "synthetic" }, 500);
+        else await json(route, rows);
         return true;
       case "record_adoption_activation":
         await json(route, [
@@ -348,4 +354,45 @@ test("a mistyped code explains the format without calling the server", async ({
   await page.getByRole("button", { name: "Check code" }).click();
   await expect(page.getByRole("alert")).toContainText("10 letters and numbers");
   expect(calls.preview_adoption_signup_code).toBeUndefined();
+});
+
+test("the list and form fit a 360px phone with 44px touch targets", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await install(page, {}, { initial: [listed] });
+  await page.goto("/shelter/adoptions");
+  const item = page.getByRole("listitem").filter({ hasText: "Pepper" });
+  await expect(item.getByText("ABCDE-23456")).toBeVisible();
+  await item.getByText("Report card").click();
+  await item.getByRole("button", { name: "Withdraw" }).click();
+  await page.getByRole("button", { name: "Record an adoption" }).click();
+  await expectNoOverflow(page);
+  await expectAccessible(page, ".shelterAdoptions");
+
+  const targets = page.locator(
+    ".shelterAdoptions button, .shelterAdoptions summary, .adoptionForm__consent",
+  );
+  const heights = await targets.evaluateAll((els) =>
+    els.map((el) => [
+      el.textContent?.trim(),
+      el.getBoundingClientRect().height,
+    ]),
+  );
+  for (const [name, height] of heights) {
+    expect(height, String(name)).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("a failed list load says so without breaking the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await install(page, {}, { failList: true });
+  await page.goto("/shelter/adoptions");
+  await expect(page.getByRole("alert")).toHaveText(
+    "We couldn’t load your adoptions.",
+  );
+  await expectNoOverflow(page);
+  await expectAccessible(page, ".shelterAdoptions");
 });

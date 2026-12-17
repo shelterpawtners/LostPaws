@@ -1,5 +1,9 @@
 # Product vision
 
+## Terms
+
+**ShelterCARD** is the main name ([D-053](../DECISIONS.md)): the pet profile, the Certified Adopted Shelter Pet verification and the gateway to exclusive savings. **Pet profile** is the record inside it. "Passport", "Digital Pet Passport", "PawsPort", "petport" and "Stamp" are retired in user text; where a product document still says Passport, read pet profile. Database identifiers stay `pawsport_*` until the scheduled rename.
+
 ## Mission
 
 **Exclusive Shelter Pet Discounts & Donations!** powered by ShelterCARD. Donations coming soon ([D-047](../DECISIONS.md)).
@@ -35,7 +39,7 @@ These are intended outcomes. Do not present them as demonstrated results without
 
 ## Participation and adoption continuity
 
-Design around pet welfare and make each step valuable to shelters, Guardians and participating businesses. Use the Digital Shelter Report Card to preserve shelter knowledge and the single Digital Pet Passport to support continuity after adoption. Any pet may have a Passport. Verified shelter adoption establishes ShelterCARD eligibility for applicable offers in the Certified Shelter Pet Discounted Marketplace.
+Design around pet welfare and make each step valuable to shelters, Guardians and participating businesses. Use the Digital Shelter Report Card to preserve shelter knowledge and the single pet profile inside ShelterCARD to support continuity after adoption. Any pet may have a pet profile. Verified shelter adoption establishes ShelterCARD eligibility for applicable offers in the Certified Shelter Pet Discounted Marketplace.
 
 Encourage adoption, responsible care, volunteering, direct donations to shelters and participation with mission-aligned businesses. ShelterPawtners currently accepts no direct charitable donations. See [product requirements](PRODUCT-REQUIREMENTS.md) for planned journeys and status.
 

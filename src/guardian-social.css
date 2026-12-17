@@ -55,17 +55,17 @@
 .petMediaCard {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   overflow: hidden;
-  box-shadow: 0 12px 34px #17213a0d;
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--color-ink) 5%, transparent);
 }
 
 .petMediaImageWrap {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #eef2f7;
+  background: var(--color-surface-sunken);
 }
 
 .petMediaImageWrap img {
@@ -82,11 +82,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 6px 9px;
-  background: #13213bea;
-  color: #fff;
-  font-size: 0.78rem;
+  background: color-mix(in srgb, var(--color-ink) 92%, transparent);
+  color: var(--color-on-action);
+  font-size: var(--text-xs);
   font-weight: 800;
 }
 
@@ -133,7 +133,7 @@
   width: 38px;
   height: 38px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
 }
@@ -145,9 +145,9 @@
   gap: 14px;
   margin-top: 18px;
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 
 .petMediaEmpty p,
@@ -162,12 +162,12 @@
   gap: 7px;
   flex: 0 0 auto;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 8px 11px;
   color: var(--success);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 800;
-  background: #f6fffb;
+  background: var(--color-surface-subtle);
 }
 
 .guardianTimelineList {
@@ -204,19 +204,19 @@
   justify-content: center;
   border-radius: 50%;
   border: 1px solid var(--border);
-  background: #f4f6fa;
+  background: var(--color-surface-subtle);
   color: var(--muted-text);
 }
 
 .guardianTimelineDot.status-redeemed {
-  background: #eaf8f3;
+  background: var(--color-success-bg);
   color: var(--success);
   border-color: #a8dfcf;
 }
 
 .guardianTimelineDot.status-disputed,
 .guardianTimelineDot.status-reversed {
-  background: #fff7ed;
+  background: var(--color-warning-bg);
   color: var(--warning);
   border-color: #fed7aa;
 }
@@ -224,14 +224,14 @@
 .guardianTimelineContent {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 15px 17px;
   background: var(--surface);
 }
 
 .guardianTimelineContent h4 {
   margin: 8px 0 4px;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .guardianTimelineContent p,
@@ -262,31 +262,29 @@
 
 .guardianTimelineMeta time {
   color: var(--muted-text);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .activityBadge {
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 5px 8px;
-  background: #eef2f7;
+  background: var(--color-surface-sunken);
   color: var(--muted-text);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .activityBadge.status-redeemed {
-  background: #eaf8f3;
+  background: var(--color-success-bg);
   color: var(--success);
 }
 
 .activityBadge.status-disputed,
 .activityBadge.status-reversed {
-  background: #fff7ed;
+  background: var(--color-warning-bg);
   color: var(--warning);
 }
 

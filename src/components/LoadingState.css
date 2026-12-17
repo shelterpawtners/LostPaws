@@ -22,9 +22,3 @@
     transform: rotate(360deg);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .loadingStateSpinner {
-    animation-duration: 2.2s;
-  }
-}

@@ -30,7 +30,6 @@
 .marketBrowse,
 .marketDetail {
   padding-block: clamp(22px, 4vw, 48px);
-  padding-inline: clamp(16px, 3vw, 30px);
 }
 
 .marketJ1 h1,

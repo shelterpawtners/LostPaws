@@ -208,12 +208,12 @@
     {
       "use": "Guardian onboarding hint and shelter search status on the page",
       "fg": "ink-muted",
-      "bg": "legacy-page",
+      "bg": "surface-subtle",
       "min": 4.5
     },
     {
       "use": "Pawtner onboarding match details on the match panel",
-      "fg": "legacy-muted",
+      "fg": "ink-muted",
       "bg": "surface-subtle",
       "min": 4.5
     },
@@ -323,6 +323,72 @@
       "use": "Home PawsPort story: link copied confirmation on white",
       "fg": "success-strong",
       "bg": "surface",
+      "min": 7
+    },
+    {
+      "use": "Marketplace muted text",
+      "fg": "ink-market-muted",
+      "bg": "surface",
+      "min": 4.5
+    },
+    {
+      "use": "Marketplace purple text",
+      "fg": "purple-market",
+      "bg": "surface",
+      "min": 4.5
+    },
+    {
+      "use": "Soft text on navy",
+      "fg": "ink-inverse-soft",
+      "bg": "surface-inverse",
+      "min": 7
+    },
+    {
+      "use": "Teal text on navy",
+      "fg": "teal-on-dark-soft",
+      "bg": "surface-inverse",
+      "min": 7
+    },
+    {
+      "use": "Teal accent on navy",
+      "fg": "teal-on-dark",
+      "bg": "surface-inverse",
+      "min": 7
+    },
+    {
+      "use": "Soft text on market navy",
+      "fg": "ink-inverse-soft",
+      "bg": "navy-market",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD tag and badge text",
+      "fg": "on-action",
+      "bg": "card-tag",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD pet name",
+      "fg": "card-ink",
+      "bg": "card-face",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD certified line",
+      "fg": "card-line",
+      "bg": "card-face",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD initials and check",
+      "fg": "card-accent",
+      "bg": "card-face",
+      "min": 7
+    },
+    {
+      "use": "ShelterCARD shelter label",
+      "fg": "ink-inverse-muted",
+      "bg": "card-face",
       "min": 7
     }
   ]

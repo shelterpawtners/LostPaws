@@ -7,7 +7,7 @@
 }
 
 .supportWrap {
-  width: min(1100px, calc(100% - 2rem));
+  width: var(--page-width);
   margin: 0 auto;
 }
 

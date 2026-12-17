@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   GiveBackFields,
+  RecipientChoice,
   initialDonationState,
   suggestedCapMinor,
   withCap,
@@ -133,5 +134,60 @@ describe("the suggested cap", () => {
   it("stays within the database limits", () => {
     expect(suggestedCapMinor(300, 20)).toBe(6000);
     expect(suggestedCapMinor(100_000, 10_000)).toBe(1_000_000);
+  });
+});
+
+describe("the default shelter (GB-3, issue 695)", () => {
+  const fallback = { ...rocf, listing_id: "listing-1" };
+  const other = {
+    id: "aar",
+    public_name: "Another Animal Rescue",
+    designation: null,
+  };
+  const choice = (state: ShelterDonationState) =>
+    renderToStaticMarkup(
+      <RecipientChoice
+        defaultRecipient={fallback}
+        recipients={[rocf, other]}
+        state={state}
+        onChange={() => {}}
+      />,
+    );
+
+  it("asks the business to confirm its default for this reward", () => {
+    const html = choice({
+      ...on,
+      recipientId: "rocf",
+      recipientMode: "default",
+    });
+    expect(html).toContain("Which shelter receives this reward’s donation?");
+    expect(html).toContain(
+      "Your default: Royal Oak Civic Foundation for the Royal Oak Animal Shelter",
+    );
+    expect(html).toContain('type="hidden" name="giveRecipient" value="rocf"');
+    expect(html).not.toContain("<select");
+  });
+
+  it("lets the business choose a different shelter and save it as the default", () => {
+    const html = choice({ ...on, recipientId: "aar", recipientMode: "other" });
+    expect(html).toContain("A different shelter or rescue");
+    expect(html).toContain('name="giveRecipient"');
+    expect(html).toContain("<select");
+    expect(html).toContain("Make this my default shelter for future rewards");
+  });
+
+  it("offers to save the first choice as the default when none is set", () => {
+    const html = renderToStaticMarkup(
+      <RecipientChoice
+        defaultRecipient={null}
+        recipients={[rocf]}
+        state={{ ...on, recipientId: "rocf" }}
+        onChange={() => {}}
+      />,
+    );
+    expect(html).not.toContain("Your default");
+    expect(html).toContain(
+      "Save this as my default shelter for future rewards",
+    );
   });
 });

@@ -1,14 +1,9 @@
+@import "../../design/palette-giving.css";
 .givingPanel {
-  --gv-ink: #17213a;
-  --gv-muted: #5f6b82;
-  --gv-line: #dfe5ee;
-  --gv-surface: #ffffff;
-  --gv-tint: #f6f4fd;
-  --gv-primary: #654ab7;
   margin-top: 20px;
   padding: 20px;
   border: 1px solid var(--gv-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--gv-surface);
   color: var(--gv-ink);
 }
@@ -22,7 +17,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .givingPanel h2 svg {
@@ -34,7 +29,7 @@
 .givingPanelLead {
   margin: 0 0 14px;
   color: var(--gv-muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -44,18 +39,18 @@
   gap: 8px 16px;
   margin-bottom: 14px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: var(--gv-tint);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 
 .givingSummaryTier {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gv-primary);
-  color: #fff;
+  color: var(--color-surface);
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .givingNotice {
@@ -64,9 +59,9 @@
   margin: 0 0 16px;
   padding: 10px 12px;
   border: 1px solid var(--gv-line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   color: var(--gv-muted);
-  font-size: 0.86rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -85,7 +80,7 @@
 
 .givingEmpty {
   color: var(--gv-muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -109,8 +104,8 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--gv-line);
-  border-radius: 12px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-panel);
+  font-size: var(--text-sm);
 }
 
 .givingCommitmentList small {
@@ -120,25 +115,25 @@
 
 .givingStatus {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gv-tint);
   color: var(--gv-primary);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-style: normal;
   font-weight: 800;
   text-transform: uppercase;
 }
 
 .givingStatus-active {
-  background: #10302f;
-  color: #8fe3da;
+  background: var(--giving-cyan-13);
+  color: var(--giving-cyan-73);
 }
 
 .givingCommitmentList button {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--gv-primary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--gv-primary);
   font-weight: 700;
@@ -152,7 +147,7 @@
 
 .givingForm h3 {
   margin: 0 0 10px;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .givingFormGrid {
@@ -168,7 +163,7 @@
 }
 
 .givingForm label span {
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -177,7 +172,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--gv-line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font: inherit;
 }
 
@@ -185,13 +180,13 @@
   min-height: 1.2rem;
   margin: 8px 0 0;
   color: var(--gv-muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 
 .givingForm input:focus-visible,
 .givingForm select:focus-visible,
 .givingCommitmentList button:focus-visible {
-  outline: 3px solid #14b8a6;
+  outline: 3px solid var(--color-teal-bright);
   outline-offset: 2px;
 }
 
@@ -659,4 +654,61 @@ p.givingFirstNotice {
 
 .sdHead p + p {
   margin-top: 0.5rem;
+}
+
+/* GB-3 (issue 695): confirm the default shelter or choose another for this reward. */
+.sdRecipient {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sdRecipient legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.sdChoice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.sdChoice:has(input:checked) {
+  border-color: var(--color-success-strong);
+}
+
+.sdChoice:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.sdChoice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--color-success-strong);
+}
+
+.sdChoice span {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.sdChoice small {
+  color: var(--color-ink-muted);
+}
+
+.sdMakeDefault {
+  border-width: 1px;
+  font-weight: 600;
 }

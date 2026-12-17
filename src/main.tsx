@@ -146,6 +146,11 @@ const ShelterCardPage = lazyPage(() =>
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
 );
+const PetShelterCardPage = lazyPage(() =>
+  import("./components/sheltercard/ShelterCardPage").then(
+    (m) => m.PetShelterCardPage,
+  ),
+);
 const PetBookPage = lazyPage(() =>
   import("./components/sheltercard-book/ShelterCardBook").then(
     (m) => m.PetBookPage,
@@ -1837,8 +1842,7 @@ function FoundationPage({ name }: { name: keyof typeof publicFoundations }) {
   const page = publicFoundations[name];
   return (
     <Page>
-      <section className="section shell formPage">
-        <span className="eyebrow">{page.eyebrow}</span>
+      <section className="section shell infoPage">
         <h1>{page.title}</h1>
         <p className="lead">{page.copy}</p>
         <ul className="foundationPoints">
@@ -1894,8 +1898,7 @@ function LegalPlaceholderPage({
   const page = legalPlaceholders[name];
   return (
     <Page>
-      <section className="section shell formPage narrow">
-        <span className="eyebrow">{page.eyebrow}</span>
+      <section className="section shell infoPage">
         <h1>{page.title}</h1>
         <p className="lead">
           This page is a placeholder. The {page.title.toLowerCase()} will be
@@ -3061,6 +3064,16 @@ function App() {
             <Page>
               <VerifyPage />
             </Page>
+          }
+        />
+        <Route
+          path="/pets/:petId/card"
+          element={
+            <Protected>
+              <Page>
+                <PetShelterCardPage />
+              </Page>
+            </Protected>
           }
         />
         <Route

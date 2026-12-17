@@ -1,17 +1,12 @@
+@import "../design/palette-rave.css";
 /* RAVE Shelter (/rave).
    Kept visually distinct from /lostpaws: no full-bleed photograph, a
    typographic hero beside the logo mark, yellow as the lead accent (LostPaws
    leads pink/cyan), and banded sections instead of poster stacking. */
 
 .rsmPage {
-  --rsm-bg: #050507;
-  --rsm-panel: rgba(255, 255, 255, 0.04);
-  --rsm-line: rgba(255, 255, 255, 0.12);
-  --rsm-copy: #f7f5fa;
-  --rsm-muted: #b8b1c1;
-  --rsm-cyan: #35e9ff;
-  --rsm-pink: #ff46bb;
-  --rsm-yellow: #ffe24a;
+  --rsm-panel: var(--rave-grey-100-a4);
+  --rsm-line: var(--rave-grey-100-a12);
   --rsm-section-y: clamp(2.5rem, 5.5vw, 4rem);
   --rsm-h2: clamp(1.5rem, 3.4vw, 2.2rem);
   color-scheme: dark;
@@ -38,17 +33,15 @@
 }
 
 .rsmWrap {
-  width: min(1160px, calc(100% - 2rem));
+  width: var(--page-width);
   margin: 0 auto;
 }
 
 .rsmEyebrow {
   margin-bottom: 0.75rem;
   color: var(--rsm-cyan);
-  font-size: 0.73rem;
+  font-size: var(--text-xs);
   font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 /* Hero */
@@ -58,15 +51,15 @@
   background:
     radial-gradient(
       circle at 18% 20%,
-      rgba(255, 226, 74, 0.11),
+      var(--rave-yellow-65-a11),
       transparent 38%
     ),
     radial-gradient(
       circle at 82% 75%,
-      rgba(53, 233, 255, 0.1),
+      var(--rave-cyan-60-a10),
       transparent 40%
     ),
-    #050507;
+    var(--rsm-bg);
 }
 
 .rsmHeroGrid {
@@ -93,7 +86,7 @@
 .rsmLead {
   max-width: 46ch;
   margin: 0 0 1.75rem;
-  color: #d4ceda;
+  color: var(--rave-purple-83);
   font-size: clamp(1.02rem, 2vw, 1.25rem);
   line-height: 1.55;
 }
@@ -101,7 +94,7 @@
 .rsmHeroMark img {
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 24px 60px rgba(53, 233, 255, 0.18));
+  filter: drop-shadow(0 24px 60px var(--rave-cyan-60-a18));
 }
 
 .rsmActions,
@@ -116,7 +109,7 @@
   align-items: center;
   min-height: 44px;
   color: var(--rsm-cyan);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   font-weight: 800;
   text-underline-offset: 0.22em;
 }
@@ -133,7 +126,7 @@
   padding: var(--rsm-section-y) 0;
   border-top: 1px solid var(--rsm-line);
   border-bottom: 1px solid var(--rsm-line);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--rave-grey-100-a2);
 }
 
 .rsmBeatsRow {
@@ -146,7 +139,7 @@
   display: block;
   margin-bottom: 0.45rem;
   color: var(--rsm-yellow);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 900;
   letter-spacing: 0.12em;
 }
@@ -160,7 +153,7 @@
 .rsmBeat p {
   margin: 0;
   color: var(--rsm-muted);
-  font-size: 0.94rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -189,15 +182,15 @@
   gap: 0.5rem;
   padding: clamp(1.35rem, 3vw, 1.85rem);
   border: 1px solid var(--rsm-line);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background:
-    linear-gradient(160deg, rgba(255, 226, 74, 0.08), transparent 55%),
+    linear-gradient(160deg, var(--rave-yellow-65-a8), transparent 55%),
     var(--rsm-panel);
 }
 
 .rsmDoorVendor {
   background:
-    linear-gradient(160deg, rgba(255, 70, 187, 0.1), transparent 55%),
+    linear-gradient(160deg, var(--rave-pink-64-a10), transparent 55%),
     var(--rsm-panel);
 }
 
@@ -211,7 +204,7 @@
 .rsmShelterNote {
   margin: 1.5rem 0 0;
   color: var(--rsm-muted);
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
 }
 
 .rsmShelterNote a {
@@ -227,7 +220,7 @@
 .rsmStraight {
   padding: var(--rsm-section-y) 0;
   border-top: 1px solid var(--rsm-line);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--rave-grey-100-a2);
 }
 
 .rsmStraightGrid {
@@ -277,9 +270,9 @@
   gap: 1.25rem;
   padding: clamp(1.35rem, 3vw, 1.85rem);
   border: 1px solid var(--rsm-line);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background:
-    linear-gradient(120deg, rgba(255, 70, 187, 0.1), transparent 60%),
+    linear-gradient(120deg, var(--rave-pink-64-a10), transparent 60%),
     var(--rsm-panel);
 }
 
@@ -308,8 +301,8 @@
 .rsmLegal p {
   max-width: 86ch;
   margin: 0 0 0.6rem;
-  color: #9a93a6;
-  font-size: 0.85rem;
+  color: var(--rave-grey-61);
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 

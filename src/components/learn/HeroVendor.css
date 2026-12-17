@@ -1,38 +1,31 @@
+@import "../../design/palette-rave.css";
 .hvPage {
-  --hv-ink: #f7f5fa;
-  --hv-muted: #b8b1c1;
-  --hv-line: rgba(255, 255, 255, 0.13);
-  --hv-bg: #0a0713;
-  --hv-panel: rgba(255, 255, 255, 0.04);
-  --hv-cyan: #35e9ff;
-  --hv-pink: #ff46bb;
-  --hv-yellow: #ffe24a;
+  --hv-line: var(--rave-grey-100-a13);
+  --hv-panel: var(--rave-grey-100-a4);
   background: var(--hv-bg);
   color: var(--hv-ink);
   color-scheme: dark;
 }
 
 .hvPage .learnLead {
-  color: #d6d0de;
+  color: var(--rave-purple-84);
 }
 
 .hvPage .learnButton {
   background: var(--hv-yellow);
-  color: #14101f;
+  color: var(--rave-purple-9);
 }
 
 .hvPage .learnButton:hover {
-  background: #ffd60f;
+  background: var(--rave-yellow-hot);
 }
 
 .hvKicker {
   display: inline-block;
   margin-bottom: 0.75rem;
   color: var(--hv-cyan);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 900;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
 }
 
 .hvHero {
@@ -40,15 +33,15 @@
   background:
     radial-gradient(
       circle at 15% 15%,
-      rgba(53, 233, 255, 0.12),
+      var(--rave-cyan-60-a12),
       transparent 38%
     ),
     radial-gradient(
       circle at 85% 20%,
-      rgba(255, 70, 187, 0.14),
+      var(--rave-pink-64-a14),
       transparent 40%
     ),
-    #07050f;
+    var(--rave-blue-4);
 }
 
 .hvHero h1 {
@@ -127,14 +120,14 @@
 .hvTierCard {
   padding: 1.6rem;
   border: 1px solid var(--hv-line);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background: var(--hv-panel);
 }
 
 .hvTierCardHero {
-  border-color: rgba(255, 226, 74, 0.45);
+  border-color: var(--rave-yellow-65-a45);
   background:
-    linear-gradient(155deg, rgba(255, 226, 74, 0.09), transparent 55%),
+    linear-gradient(155deg, var(--rave-yellow-65-a9), transparent 55%),
     var(--hv-panel);
 }
 
@@ -144,10 +137,8 @@
   gap: 0.45rem;
   margin-bottom: 0.9rem;
   color: var(--hv-cyan);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .hvTierCardHero .hvTierTag {
@@ -161,7 +152,7 @@
 
 .hvTierCard h3 {
   margin: 0 0 1rem;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   line-height: 1.3;
 }
 
@@ -177,7 +168,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  color: #ded8e6;
+  color: var(--rave-purple-87);
   line-height: 1.5;
 }
 
@@ -195,19 +186,19 @@
   width: 0.4rem;
   height: 0.4rem;
   margin-top: 0.55rem;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: var(--hv-cyan);
 }
 
 .hvTierNote {
   margin: 0;
   color: var(--hv-muted);
-  font-size: 0.87rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 .hvHonest {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--rave-grey-100-a3);
 }
 
 .hvHonest h2 {
@@ -241,7 +232,7 @@
 }
 
 .hvHonestList li {
-  color: #ded8e6;
+  color: var(--rave-purple-87);
   line-height: 1.6;
 }
 
@@ -258,10 +249,10 @@
   background:
     radial-gradient(
       circle at 80% 30%,
-      rgba(255, 70, 187, 0.14),
+      var(--rave-pink-64-a14),
       transparent 45%
     ),
-    #07050f;
+    var(--rave-blue-4);
 }
 
 .hvFinalInner {
@@ -295,8 +286,8 @@
 .hvLegal p {
   max-width: 82ch;
   margin: 0;
-  color: #9a93a6;
-  font-size: 0.85rem;
+  color: var(--rave-grey-61);
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -315,15 +306,15 @@
 
 .hvHeroBadge {
   padding: 1.75rem 1.5rem;
-  border: 1px solid rgba(255, 226, 74, 0.4);
-  border-radius: 24px;
+  border: 1px solid var(--rave-yellow-65-a40);
+  border-radius: var(--radius-xl);
   background:
     radial-gradient(
       circle at 50% 0%,
-      rgba(255, 226, 74, 0.16),
+      var(--rave-yellow-65-a16),
       transparent 60%
     ),
-    rgba(255, 255, 255, 0.04);
+    var(--rave-grey-100-a4);
   text-align: center;
 }
 
@@ -345,7 +336,7 @@
 .hvHeroBadgeLabel {
   margin: 0 0 0.9rem;
   color: var(--hv-ink);
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
@@ -354,7 +345,7 @@
   padding-top: 0.9rem;
   border-top: 1px solid var(--hv-line);
   color: var(--hv-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 @media (max-width: 860px) {

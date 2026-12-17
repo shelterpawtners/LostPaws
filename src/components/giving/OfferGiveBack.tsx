@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { HandHeart } from "lucide-react";
 import { Badge } from "../../design/ui";
 import { supabase } from "../../lib/supabase";
+import { directoryListingPath } from "../DirectoryListingDetail";
 import {
   giveBackDisclosure,
   giveBackHeadline,
@@ -20,10 +22,14 @@ type Row = {
   recipient_name: string;
   recipient_designation: string | null;
   giving_partner_name: string;
+  /** The recipient's public listing, when it has one (GB-3, issue 695). */
+  recipient_listing_id?: string | null;
 };
 
 export type OfferGiveBackView = {
   headline: string;
+  /** The shelter or rescue that receives the gift, and its public page. */
+  recipient: { name: string; path: string | null };
   disclosure: { lead: string; body: string; text: string };
 };
 
@@ -41,6 +47,12 @@ export function offerGiveBackView(row: Row): OfferGiveBackView {
   };
   return {
     headline: giveBackHeadline(facts),
+    recipient: {
+      name: row.recipient_name,
+      path: row.recipient_listing_id
+        ? directoryListingPath(row.recipient_listing_id)
+        : null,
+    },
     disclosure: giveBackDisclosure(facts),
   };
 }
@@ -77,6 +89,13 @@ export function OfferGiveBackBlock({ view }: { view: OfferGiveBackView }) {
       <p>
         <strong>{view.disclosure.lead}</strong> {view.disclosure.body}
       </p>
+      {view.recipient.path ? (
+        <p className="offerGiveBackShelter">
+          <Link to={view.recipient.path}>
+            Meet {view.recipient.name}, the shelter this reward supports
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }
