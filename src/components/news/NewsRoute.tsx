@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useHref, useLocation, useParams } from "react-router-dom";
-import { Button, LoadingSpinner, PageHeader, Section } from "../../design/ui";
+import { Button, LoadingSpinner, PageHeader } from "../../design/ui";
 import { titleForPath } from "../../lib/document-title";
 import type { NewsPost } from "./news-content.mjs";
 import { newsOrigin } from "./news-origin.mjs";
@@ -30,7 +30,7 @@ function NewsArticle({ post }: { post: NewsPost }) {
   }, [pathname, post.title]);
 
   return (
-    <article className="max-w-3xl break-words">
+    <article className="newsArticle">
       <PageHeader
         title={post.title}
         lead={post.summary}
@@ -40,14 +40,10 @@ function NewsArticle({ post }: { post: NewsPost }) {
           </Button>
         }
       />
-      <div className="grid gap-5">
+      <div className="newsArticle__body">
         <NewsPostDetails post={post} />
         {post.image && (
-          <img
-            src={post.image}
-            alt=""
-            className="h-auto max-w-full rounded-xl"
-          />
+          <img src={post.image} alt="" className="newsArticle__image" />
         )}
         <NewsMarkdown markdown={post.markdown} />
       </div>
@@ -77,11 +73,16 @@ export default function NewsRoute() {
     return () => controller.abort();
   }, []);
 
-  if (!result) return <LoadingSpinner label="Loading news" />;
+  if (!result)
+    return (
+      <div className="sp-container newsPage">
+        <LoadingSpinner label="Loading news" />
+      </div>
+    );
   const post =
     result === "error" ? undefined : result.find((item) => item.slug === slug);
   return (
-    <Section>
+    <div className="sp-container newsPage">
       {result === "error" ? (
         <PageHeader
           title="News unavailable"
@@ -101,6 +102,6 @@ export default function NewsRoute() {
           }
         />
       )}
-    </Section>
+    </div>
   );
 }

@@ -1,0 +1,143 @@
+/*
+ * News list and article (owner ask 2026-12-17): the same container, header
+ * rhythm and type scale as the other content pages. Tokens only.
+ */
+.newsPage {
+  padding-block-end: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.newsDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.newsGrid {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .newsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .newsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.newsCard {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+  transition:
+    box-shadow var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.newsCard:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.newsCard:has(a:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.newsCard__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.newsCard__title a {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+/* The title link covers the whole card, so the card is one target. */
+.newsCard__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.newsCard__title a:focus-visible {
+  outline: none;
+}
+
+.newsCard__summary {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.newsCard__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--color-link);
+  font-weight: 700;
+}
+
+.newsCard__more svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.newsCard__eyebrow {
+  margin: 0;
+  color: var(--color-action);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The newest post leads across the full row. */
+.newsCard--featured {
+  grid-column: 1 / -1;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--color-surface-subtle);
+}
+
+.newsCard--featured .newsCard__title {
+  max-width: 28ch;
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+}
+
+.newsCard--featured .newsCard__summary {
+  max-width: 62ch;
+  font-size: var(--text-lg);
+}
+
+.newsArticle {
+  max-width: 48rem;
+  overflow-wrap: break-word;
+}
+
+.newsArticle__body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.newsArticle__image {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-xl);
+}

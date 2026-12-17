@@ -34,6 +34,7 @@ export default defineConfig({
     "directory-phase-a.spec.ts",
     "marketplace-premium.spec.ts",
     "royal-oak-locals.spec.ts",
+    "community-template.spec.ts",
     "dashboard-focus-sweep.spec.ts",
     "pawsport-book.spec.ts",
     "shelter-onboarding.spec.ts",

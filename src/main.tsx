@@ -296,8 +296,14 @@ const EventsPage = lazyPage(() =>
 const EventDetailPage = lazyPage(() =>
   import("./components/events/EventDetailPage").then((m) => m.EventDetailPage),
 );
-const RoyalOakPages = lazyPage(() =>
-  import("./components/RoyalOakPages").then((m) => m.RoyalOakPages),
+const RoyalOakShelterPage = lazyPage(() =>
+  import("./components/RoyalOakPages").then((m) => m.RoyalOakShelterPage),
+);
+const CommunityPage = lazyPage(() =>
+  import("./components/community/CommunityPage").then((m) => m.CommunityPage),
+);
+const CommunityRoute = lazyPage(() =>
+  import("./components/community/CommunityPage").then((m) => m.CommunityRoute),
 );
 const StorePage = lazyPage(() =>
   import("./components/store/StorePage").then((m) => m.StorePage),
@@ -3178,7 +3184,19 @@ function App() {
           path="/royal-oak"
           element={
             <Page>
-              <RoyalOakPages />
+              <CommunityPage slug="royal-oak" />
+            </Page>
+          }
+        />
+        <Route
+          path="/communities/royal-oak"
+          element={<Navigate to="/royal-oak" replace />}
+        />
+        <Route
+          path="/communities/:slug"
+          element={
+            <Page>
+              <CommunityRoute />
             </Page>
           }
         />
@@ -3203,7 +3221,7 @@ function App() {
           path="/royal-oak/animal-shelter"
           element={
             <Page>
-              <RoyalOakPages shelter />
+              <RoyalOakShelterPage />
             </Page>
           }
         />
