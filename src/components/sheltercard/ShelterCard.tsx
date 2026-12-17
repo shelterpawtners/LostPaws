@@ -110,16 +110,34 @@ function ShelterBadge({
 }
 
 export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
+  const edition = model.edition;
+  // The adoption shelter when we know it; otherwise the edition's local shelter.
+  const local = !model.shelter && edition;
+  const shelter = model.shelter ?? edition?.shelter;
   return (
     <div className="scFace__card scFront">
       <div className="scFront__top">
-        <p className="scFront__pet">{model.petName}</p>
-        {model.shelter && (
+        {edition ? (
+          <div className="scFront__who">
+            <p className="scFront__pet">{model.petName}</p>
+            <p className="scFront__edition">{edition.label}</p>
+          </div>
+        ) : (
+          <p className="scFront__pet">{model.petName}</p>
+        )}
+        {shelter && (
           <div className="scFront__from">
             <p className="scFront__fromText">
-              Adopted from <strong>{model.shelter}</strong>
+              {local ? "Local shelter" : "Adopted from"}{" "}
+              <strong>{shelter}</strong>
             </p>
-            <ShelterBadge model={model} />
+            {local ? (
+              <span className="scShelterBadge" aria-hidden="true">
+                {edition.shelterInitials}
+              </span>
+            ) : (
+              <ShelterBadge model={model} />
+            )}
           </div>
         )}
       </div>

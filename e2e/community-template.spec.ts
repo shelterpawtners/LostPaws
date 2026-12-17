@@ -210,6 +210,27 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByRole("heading", { name: "Why community matters" }),
     ).toBeVisible();
+    // "See it with Ruby": her Royal Oak edition card opens into the Book of
+    // offers. A demo: sample offers, no adoption or certification claimed.
+    const demo = page.getByRole("region", { name: "See it with Ruby" });
+    const folio = demo.getByRole("figure", {
+      name: "Ruby’s Royal Oak edition ShelterCARD and Book of offers",
+    });
+    await expect(folio.getByText("Royal Oak edition")).toBeVisible();
+    await expect(folio.getByText("Adopted from")).toHaveCount(0);
+    await expect(folio.getByText("Certified Shelter Pet")).toHaveCount(0);
+    await expect(
+      demo.getByText(/Demo card\. The offers are samples/),
+    ).toBeVisible();
+    await folio
+      .getByRole("button", { name: "Lift the card to see offers" })
+      .click();
+    const book = folio.getByRole("region", {
+      name: "ShelterCARD offer booklet",
+    });
+    await expect(
+      book.getByRole("button", { name: /Redeem 15% off a first full groom/ }),
+    ).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await capture(page, "royal-oak-today", width);
     expect(blocked).toEqual([]);

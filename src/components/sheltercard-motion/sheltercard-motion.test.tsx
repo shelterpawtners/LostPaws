@@ -9,6 +9,7 @@ import {
   SAMPLE_OFFERS,
   ShelterCardFolio,
 } from "./index";
+import { COMMUNITY_SAMPLE_OFFERS, rubyCard } from "./ruby";
 
 describe("ShelterCARD motion helpers", () => {
   it("finds the next punch and marks every fifth as a milestone", () => {
@@ -56,5 +57,40 @@ describe("ShelterCARD motion pieces", () => {
       renderToStaticMarkup(<CardDepth />);
     expect(html).toContain("Redeem a sample offer");
     expect(html).not.toMatch(/passport|pawsport|petport|stamp/i);
+  });
+});
+
+describe("Ruby's community edition card", () => {
+  it("names the edition and the local shelter without claiming an adoption", () => {
+    const card = rubyCard({
+      community: "Royal Oak",
+      shelter: "Royal Oak Animal Shelter",
+    });
+    expect(card.status).toBe("pending");
+    expect(card.edition).toEqual({
+      label: "Royal Oak edition",
+      shelter: "Royal Oak Animal Shelter",
+      shelterInitials: "RO",
+    });
+    const html = renderToStaticMarkup(
+      <ShelterCardFolio
+        card={card}
+        redeemed={card.redeemed}
+        offers={COMMUNITY_SAMPLE_OFFERS}
+        tilt
+      />,
+    );
+    expect(html).toContain("Royal Oak edition");
+    expect(html).toContain("Local shelter");
+    expect(html).not.toContain("Adopted from");
+    expect(html).not.toContain("Certified Shelter Pet");
+    expect(html).toContain("Ruby’s ShelterCARD and offer booklet");
+    expect(html).toContain("3 of 10 punches");
+  });
+
+  it("keeps the sample card as it was when no card is passed", () => {
+    const html = renderToStaticMarkup(<ShelterCardFolio redeemed={4} />);
+    expect(html).toContain("Adopted from");
+    expect(html).not.toContain("scmFolio--tilt");
   });
 });

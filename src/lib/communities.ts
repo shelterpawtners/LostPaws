@@ -35,6 +35,8 @@ export type CommunityReference = {
   /** Who runs the linked city services, e.g. "City of Royal Oak". */
   cityName?: string;
   cityLinks: CityLink[];
+  /** Show "See it with Ruby", the demo card in this community's edition. */
+  cardDemo?: boolean;
 };
 
 export const communityReferences: Record<string, CommunityReference> = {
@@ -47,6 +49,7 @@ export const communityReferences: Record<string, CommunityReference> = {
     bookPath: "/royal-oak/book",
     shelterGuidePath: "/royal-oak/animal-shelter",
     cityName: "City of Royal Oak",
+    cardDemo: true,
     cityLinks: [
       {
         kind: "volunteer",
