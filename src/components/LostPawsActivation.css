@@ -194,11 +194,7 @@
 
 .lpMovement {
   background:
-    radial-gradient(
-      circle at 18% 50%,
-      var(--rave-cyan-60-a8),
-      transparent 32%
-    ),
+    radial-gradient(circle at 18% 50%, var(--rave-cyan-60-a8), transparent 32%),
     var(--lp-bg);
 }
 
