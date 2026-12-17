@@ -67,11 +67,13 @@ for (const width of [390, 1280]) {
     await filter.press("Enter");
     await expect(page).toHaveURL(/audience=certified/);
     // Let the pressed-state colour transition finish so axe measures the
-    // settled colours, not a frame mid-transition (flaked at 390px).
+    // settled colours, not a frame mid-transition (flaked at 390px). Only
+    // CSS transitions: looping animations elsewhere on the page never finish.
     await page.evaluate(() =>
       Promise.all(
         document
           .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
           .map((animation) => animation.finished.catch(() => undefined)),
       ),
     );
