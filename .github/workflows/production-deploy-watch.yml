@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: main SHA to verify (default: the dispatched ref)
+        description: "main SHA to verify (default: the dispatched ref)"
         required: false
   pull_request:
     paths:
