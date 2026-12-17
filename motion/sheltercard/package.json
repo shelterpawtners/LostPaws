@@ -1,0 +1,28 @@
+{
+  "name": "@lostpaws/sheltercard-motion",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ShelterCARD video loops (Remotion compositions) and the in-app motion showcase.",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "tsx scripts/render.tsx",
+    "render:remotion": "remotion render src/index.ts",
+    "showcase": "vite build --config vite.showcase.config.ts"
+  },
+  "dependencies": {
+    "@fontsource/manrope": "^5.3.2",
+    "@fontsource/outfit": "^5.3.1",
+    "@remotion/cli": "4.0.550",
+    "@resvg/resvg-js": "2.6.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
