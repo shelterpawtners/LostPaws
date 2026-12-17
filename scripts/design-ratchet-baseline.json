@@ -1,8 +1,7 @@
 {
   "literals": {
-    "total": 959,
+    "total": 903,
     "files": {
-      "src/account-nav.css": 8,
       "src/components/BackToTop.css": 3,
       "src/components/events/EventAttendancePrompt.tsx": 1,
       "src/components/events/EventSpotlight.tsx": 1,
@@ -21,10 +20,8 @@
       "src/components/SevenStarSheltersPage.css": 53,
       "src/components/store/Store.css": 25,
       "src/components/structured-offer.css": 1,
-      "src/components/u1-shell.css": 14,
-      "src/deal-moments.css": 6,
-      "src/guardian-profile-lite.css": 2,
-      "src/guardian-social.css": 27,
+      "src/components/u1-shell.css": 5,
+      "src/guardian-social.css": 3,
       "src/lib/business-logo.ts": 2,
       "src/lib/passport-lifecycle.ts": 1,
       "src/lib/structured-claim.ts": 1,
@@ -33,15 +30,14 @@
       "src/marketplace-launch-density.css": 65,
       "src/marketplace-premium.css": 91,
       "src/marketplace.css": 191,
-      "src/site-header.css": 16,
+      "src/site-header.css": 9,
       "src/store/catalog.ts": 1,
       "src/styles.css": 228
     }
   },
   "detector": {
-    "total": 478,
+    "total": 466,
     "files": {
-      "src/account-nav.css": 3,
       "src/components/BackToTop.css": 1,
       "src/components/giving/Giving.css": 7,
       "src/components/guardian-forms.css": 1,
@@ -55,9 +51,7 @@
       "src/components/SevenStarSheltersPage.css": 47,
       "src/components/store/Store.css": 12,
       "src/components/u1-shell.css": 1,
-      "src/deal-moments.css": 3,
-      "src/guardian-profile-lite.css": 1,
-      "src/guardian-social.css": 7,
+      "src/guardian-social.css": 2,
       "src/marketplace-flagship.css": 31,
       "src/marketplace-launch-density.css": 43,
       "src/marketplace-premium.css": 52,
