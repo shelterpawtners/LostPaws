@@ -72,9 +72,11 @@ export type CardStatus = "certified" | "pending" | "withdrawn";
 export type CardEdition = {
   /** "Royal Oak edition". */
   label: string;
-  /** Public name of the community's shelter, as text (no logo without consent). */
+  /** Public name of the community's shelter. */
   shelter: string;
   shelterInitials: string;
+  /** The shelter's logo, only where the owner has decided to show it. */
+  shelterLogoSrc?: string;
 };
 
 export type ShelterCardModel = {

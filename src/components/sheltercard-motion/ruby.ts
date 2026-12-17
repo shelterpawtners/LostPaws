@@ -1,12 +1,12 @@
 /**
- * Ruby's demo ShelterCARD (owner ask 2026-12-17). Ruby is the ShelterPawtners
- * family dog, so community pages can show how a real card would look and work.
- * Only what the owner has confirmed goes here: her name and the photos he sent
- * (2026-12-17, cropped to Ruby alone). Breed, adoption shelter and date stay
- * empty until the owner supplies them, and the card stays
- * "pending" (no Certified Shelter Pet badge) until her adoption is verified
- * through the normal flow. Offers are samples: no real business appears
- * without a written agreement (D11, D12 on issue 610).
+ * Ruby's example ShelterCARD (owner asks 2026-12-17). Ruby is the
+ * ShelterPawtners family dog, so the app and site can show how a real card
+ * looks and works. Only what the owner has told us goes here: her name, the
+ * photos he sent (cropped to Ruby alone) and where she came from. Breed and
+ * adoption date stay empty, and the card stays "pending" (no Certified Shelter
+ * Pet badge) until an adoption is verified through the normal flow. Offers are
+ * samples: no real business appears without a written agreement (D11, D12 on
+ * issue 610).
  */
 import {
   cardNumber,
@@ -23,6 +23,24 @@ export const RUBY_NAME = "Ruby";
 export const RUBY_PHOTO = "/images/ruby/ruby-card.webp";
 /** A small cut-out of Ruby for headings. */
 export const RUBY_AVATAR = "/images/ruby/ruby-avatar.webp";
+
+/**
+ * Where Ruby came from (owner, 2026-12-17): a family on its way to the Detroit
+ * shelter handed her to the ShelterPawtners family. UNCONFIRMED: the owner will
+ * confirm it later. She wasn't adopted from a shelter, so no shelter is named
+ * as her adoption shelter.
+ */
+export const RUBY_ORIGIN = "rescued in Detroit";
+
+/**
+ * Logos the owner has decided to show on Ruby's edition cards, by community
+ * (owner, 2026-12-17: the Royal Oak Animal Shelter logo on her Royal Oak card,
+ * pending the shelter's permission). Empty until the logo file is supplied;
+ * the card shows the shelter's initials meanwhile. Delete an entry to drop it.
+ */
+export const RUBY_EDITION_LOGOS: Record<string, string | undefined> = {
+  "Royal Oak": undefined,
+};
 
 /** Ruby's card in a community edition. Pass `photoSrc` to show her photo. */
 export function rubyCard({
@@ -41,9 +59,9 @@ export function rubyCard({
   return {
     status: "pending",
     petName: RUBY_NAME,
-    petLine: "Dog",
+    petLine: `Dog, ${RUBY_ORIGIN}`,
     shelterInitials: shelterInitials(shelter),
-    code: "SC-DEMO-RUBY",
+    code: "SC-RUBY-0001",
     photoSrc,
     redeemed,
     filled: filledPunches(redeemed),
@@ -53,6 +71,7 @@ export function rubyCard({
       label: `${community} edition`,
       shelter,
       shelterInitials: shelterInitials(shelter),
+      shelterLogoSrc: RUBY_EDITION_LOGOS[community],
     },
   };
 }

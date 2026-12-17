@@ -527,6 +527,16 @@
   transform: rotateX(180deg);
   background: var(--color-surface-subtle);
 }
+/* Hide the sides nobody can see: the back of an unturned page, the front of
+   a turned one and pages still under the open one. Their buttons then can't
+   stack on each other or confuse a contrast check. The delay lets a page
+   finish turning before the side it leaves behind disappears. */
+.scmBooklet__page:not(.is-turned) > .scmBooklet__side--back,
+.scmBooklet__page.is-turned > .scmBooklet__side:not(.scmBooklet__side--back),
+.scmBooklet__page[aria-hidden="true"]:not(.is-turned) > .scmBooklet__side {
+  visibility: hidden;
+  transition: visibility 0s linear 0.7s;
+}
 .scmBooklet__head {
   display: flex;
   align-items: center;
@@ -764,7 +774,8 @@
   .scmFolio__book,
   .scmFolio__cover,
   .scmFolio__stage,
-  .scmBooklet__page {
+  .scmBooklet__page,
+  .scmBooklet__side {
     transition: none;
   }
   .scmFx,

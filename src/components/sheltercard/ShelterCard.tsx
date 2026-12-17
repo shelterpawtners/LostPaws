@@ -132,9 +132,17 @@ export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
               <strong>{shelter}</strong>
             </p>
             {local ? (
-              <span className="scShelterBadge" aria-hidden="true">
-                {edition.shelterInitials}
-              </span>
+              edition.shelterLogoSrc ? (
+                <img
+                  className="scShelterBadge"
+                  src={edition.shelterLogoSrc}
+                  alt=""
+                />
+              ) : (
+                <span className="scShelterBadge" aria-hidden="true">
+                  {edition.shelterInitials}
+                </span>
+              )
             ) : (
               <ShelterBadge model={model} />
             )}

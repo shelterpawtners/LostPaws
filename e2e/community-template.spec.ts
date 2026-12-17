@@ -211,7 +211,8 @@ for (const width of [390, 1440]) {
       page.getByRole("heading", { name: "Why community matters" }),
     ).toBeVisible();
     // "See it with Ruby": her Royal Oak edition card opens into the Book of
-    // offers. A demo: sample offers, no adoption or certification claimed.
+    // offers. Sample offers, no adoption or certification claimed, and a
+    // caption beside the card (not on it) says it's an example.
     const demo = page.getByRole("region", { name: "See it with Ruby" });
     const folio = demo.getByRole("figure", {
       name: "Ruby’s Royal Oak edition ShelterCARD and Book of offers",
@@ -220,8 +221,10 @@ for (const width of [390, 1440]) {
     await expect(folio.getByText("Adopted from")).toHaveCount(0);
     await expect(folio.getByText("Certified Shelter Pet")).toHaveCount(0);
     await expect(
-      demo.getByText(/Demo card\. The offers are samples/),
+      demo.getByText("Example ShelterCARD. The offers shown are samples."),
     ).toBeVisible();
+    await expect(folio.getByText(/demo/i)).toHaveCount(0);
+    await expect(folio.getByText("Dog, rescued in Detroit")).toHaveCount(1);
     // Ruby's real photo sits on the back of the card and loads.
     const photo = folio.locator('img[alt="Photo of Ruby"]');
     await expect(photo).toHaveCount(1);

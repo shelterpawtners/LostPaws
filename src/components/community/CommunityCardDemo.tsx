@@ -3,7 +3,9 @@
  * ShelterPawtners family dog, carries this community's edition of the
  * ShelterCARD. The card is the cover of its Book of offers: it tilts in the
  * hand, lifts to open the booklet, and redeeming an offer closes it and lands
- * a punch. Offers are samples and Ruby's card is marked as a demo.
+ * a punch. The card itself looks like a real issued card (owner, 2026-12-17);
+ * a small caption beside it says it's an example while the shelter hasn't
+ * agreed to a partnership and the offers are samples.
  */
 import { ShelterCardFolio } from "../sheltercard-motion";
 import {
@@ -14,6 +16,13 @@ import {
   rubyCard,
 } from "../sheltercard-motion/ruby";
 import "./community.css";
+
+/**
+ * The caption beside Ruby's card. Set to null once the shelter agrees to a
+ * partnership and the offers are real.
+ */
+const EXAMPLE_CAPTION: string | null =
+  "Example ShelterCARD. The offers shown are samples.";
 
 export function CommunityCardDemo({
   city,
@@ -57,10 +66,6 @@ export function CommunityCardDemo({
             <strong>Get a punch.</strong> Every fifth one is a milestone.
           </li>
         </ol>
-        <p className="communityDemo__note">
-          Demo card. The offers are samples, and {RUBY_NAME}’s adoption hasn’t
-          been verified through ShelterPawtners yet.
-        </p>
       </div>
       <div className="communityDemo__card">
         <ShelterCardFolio
@@ -71,6 +76,9 @@ export function CommunityCardDemo({
           tilt
           label={`${RUBY_NAME}’s ${city} edition ShelterCARD and Book of offers`}
         />
+        {EXAMPLE_CAPTION && (
+          <p className="communityDemo__caption">{EXAMPLE_CAPTION}</p>
+        )}
       </div>
     </section>
   );
