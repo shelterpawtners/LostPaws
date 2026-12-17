@@ -192,6 +192,11 @@ export function StructuredOfferForm({
   const failure = useRef<HTMLDivElement>(null);
   const initialScope = initialData?.scope;
   const step: BuilderStep = builderSteps[stepIndex].id;
+  // Derived, so it clears with the alert; the alert keeps announcing the message.
+  const errorField =
+    error && !error.issues.length ? problemField(error.message) : undefined;
+  const fieldError = (name: string) =>
+    errorField === name ? error?.message : undefined;
   const groups = sortCatalogGroups(
     catalog.groups.filter(
       (group) => group.market_side === side && group.status === "active",
@@ -745,7 +750,14 @@ export function StructuredOfferForm({
                 )}
                 {side && scope === "group" && (
                   <>
-                    <Field label="Catalog group">
+                    <Field
+                      label="Catalog group"
+                      help={
+                        groups.length
+                          ? undefined
+                          : "No active catalog groups for this reward. Choose a different option above, or set up a group in your catalog."
+                      }
+                    >
                       <select
                         name="groupId"
                         required
@@ -763,13 +775,6 @@ export function StructuredOfferForm({
                         ))}
                       </select>
                     </Field>
-                    {!groups.length && (
-                      <p>
-                        No active catalog groups for this reward. Choose a
-                        different option above, or set up a group in your
-                        catalog.
-                      </p>
-                    )}
                     {reconnect && (
                       <label className="structuredOfferCheck">
                         <input type="checkbox" name="reconnect" />
@@ -880,6 +885,7 @@ export function StructuredOfferForm({
                 <div className="rewardCopyField">
                   <Field
                     label="Offer title"
+                    error={fieldError("title")}
                     help="Lead with the reward and name what it covers, for example “20% off grooming”."
                   >
                     <input
@@ -905,6 +911,7 @@ export function StructuredOfferForm({
                 </div>
                 <Field
                   label="Summary"
+                  error={fieldError("summary")}
                   help="Tell Guardians what the reward covers in one short sentence."
                 >
                   <textarea
@@ -938,7 +945,10 @@ export function StructuredOfferForm({
                     />
                   </div>
                   <div hidden={startChoice !== "date"}>
-                    <Field label="Start date and time">
+                    <Field
+                      label="Start date and time"
+                      error={fieldError("start")}
+                    >
                       <input
                         name="start"
                         type="datetime-local"
@@ -967,7 +977,7 @@ export function StructuredOfferForm({
                     />
                   </div>
                   <div hidden={endChoice !== "date"}>
-                    <Field label="End date and time">
+                    <Field label="End date and time" error={fieldError("end")}>
                       <input
                         name="end"
                         type="datetime-local"
@@ -1012,6 +1022,7 @@ export function StructuredOfferForm({
                     </>
                   }
                   help="What a Guardian does to use it, for example “Show your code at checkout.”"
+                  error={fieldError("redemption")}
                 >
                   <textarea
                     name="redemption"
@@ -1059,6 +1070,7 @@ export function StructuredOfferForm({
                 <div className="rewardCopyField">
                   <Field
                     label="Merchant terms"
+                    error={fieldError("terms")}
                     helpToggle={{
                       field: "merchant terms",
                       children:
@@ -1138,6 +1150,7 @@ export function StructuredOfferForm({
                   <div className="rewardStepFields">
                     <Field
                       label="Destination link (optional)"
+                      error={fieldError("destination")}
                       help="Link to the page where Guardians can use the reward. Start with https://."
                     >
                       <input
@@ -1335,6 +1348,20 @@ export function StructuredOfferForm({
       )}
     </div>
   );
+}
+
+/** The one text field a validation message is about, so it can show the message beside it. */
+const problemFields: [RegExp, string][] = [
+  [/^Enter an offer title/, "title"],
+  [/^Enter an offer summary/, "summary"],
+  [/^Enter the start date/, "start"],
+  [/^Enter the end date|^The end date must/, "end"],
+  [/^Explain how shelter pet/, "redemption"],
+  [/^Enter the merchant terms/, "terms"],
+  [/^Enter a destination link/, "destination"],
+];
+export function problemField(message?: string) {
+  return problemFields.find(([match]) => match.test(message ?? ""))?.[1];
 }
 
 /** A real radio input in a 44 px choice card; the hint is its description. */
