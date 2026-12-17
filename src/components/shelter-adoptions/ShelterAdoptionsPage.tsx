@@ -216,9 +216,18 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     await load();
   }
 
-  if (orgs === undefined) return <p role="status">Loading your shelter…</p>;
+  if (orgs === undefined)
+    return (
+      <p role="status" className="shelterAdoptions__note">
+        Loading your shelter…
+      </p>
+    );
   if (orgs === null)
-    return <p role="alert">We couldn’t load your shelter. Try again.</p>;
+    return (
+      <p role="alert" className="shelterAdoptions__error">
+        We couldn’t load your shelter. Try again.
+      </p>
+    );
   if (orgs.length === 0)
     return (
       <EmptyState
@@ -511,10 +520,18 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
 
       <section aria-labelledby="adopted-list-title" className="adoptedList">
         <h2 id="adopted-list-title">Adopted out from {orgName}</h2>
-        {rows === undefined && <p role="status">Loading adoptions…</p>}
-        {rows === null && <p role="alert">We couldn’t load your adoptions.</p>}
+        {rows === undefined && (
+          <p role="status" className="shelterAdoptions__note">
+            Loading adoptions…
+          </p>
+        )}
+        {rows === null && (
+          <p role="alert" className="shelterAdoptions__error">
+            We couldn’t load your adoptions.
+          </p>
+        )}
         {rows && rows.length === 0 && (
-          <p>
+          <p className="shelterAdoptions__note">
             No adoptions recorded yet. Record one to give its adopter a code.
           </p>
         )}

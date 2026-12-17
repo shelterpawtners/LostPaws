@@ -8,13 +8,18 @@
 .shelterAdoptions__status:empty {
   display: none;
 }
-.shelterAdoptions__error {
+.shelterAdoptions__error,
+.shelterAdoptions__note {
   margin: 0;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
   background: var(--color-danger-bg);
   color: var(--color-danger-strong);
   font-weight: 600;
+}
+.shelterAdoptions__note {
+  padding: 0.75rem 0;
+  color: var(--color-ink-muted);
 }
 
 .adoptionForm {
@@ -49,14 +54,20 @@
 .adoptionForm__consent {
   display: flex;
   gap: 0.75rem;
-  align-items: flex-start;
+  align-items: center;
+  min-height: 2.75rem;
   font-weight: 600;
+  cursor: pointer;
 }
 .adoptionForm__consent input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.15rem;
+  width: 1.5rem;
+  height: 1.5rem;
   flex: none;
+  accent-color: var(--color-action);
+}
+.adoptionForm__consent input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 .adoptionForm__actions,
 .adoptedPet__actions {
@@ -64,6 +75,17 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
+}
+/* Small buttons stay 44px tall for touch (the primitive's sm is 40px). */
+.adoptionForm__actions .sp-btn,
+.adoptedPet__actions .sp-btn {
+  min-height: 2.75rem;
+}
+@media (max-width: 479px) {
+  .adoptionForm__actions .sp-btn,
+  .adoptedPet__actions .sp-btn {
+    flex: 1 1 auto;
+  }
 }
 @media (min-width: 768px) {
   .adoptionForm fieldset {
@@ -108,7 +130,7 @@
 .adoptedPet__card dl,
 .adoptionClaim__card {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: 0.25rem 1rem;
   margin: 0;
 }
@@ -132,6 +154,9 @@
   letter-spacing: 0.08em;
 }
 .adoptedPet__card summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   cursor: pointer;
   font-weight: 700;
   color: var(--color-link);
