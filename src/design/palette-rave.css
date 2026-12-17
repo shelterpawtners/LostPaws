@@ -33,4 +33,23 @@
   --rave-grey-50: #817987;
   --rave-pink-64-a12: rgba(255, 70, 187, 0.12);
   --rave-yellow-65-a10: rgba(255, 226, 74, 0.1);
+  --hv-ink: #f7f5fa;
+  --hv-muted: #b8b1c1;
+  --hv-bg: #0a0713;
+  --hv-cyan: #35e9ff;
+  --hv-pink: #ff46bb;
+  --hv-yellow: #ffe24a;
+  --rave-grey-100-a13: rgba(255, 255, 255, 0.13);
+  --rave-purple-84: #d6d0de;
+  --rave-purple-9: #14101f;
+  --rave-yellow-hot: #ffd60f;
+  --rave-cyan-60-a12: rgba(53, 233, 255, 0.12);
+  --rave-pink-64-a14: rgba(255, 70, 187, 0.14);
+  --rave-blue-4: #07050f;
+  --rave-yellow-65-a45: rgba(255, 226, 74, 0.45);
+  --rave-yellow-65-a9: rgba(255, 226, 74, 0.09);
+  --rave-purple-87: #ded8e6;
+  --rave-grey-100-a3: rgba(255, 255, 255, 0.025);
+  --rave-yellow-65-a40: rgba(255, 226, 74, 0.4);
+  --rave-yellow-65-a16: rgba(255, 226, 74, 0.16);
 }
