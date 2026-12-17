@@ -99,3 +99,10 @@ export function takeOAuthReturn(): string | null {
     return null;
   }
 }
+
+/** Navigation state after any sign-in (password or OAuth). The dashboard
+ * sends platform administrators on to Administration when it sees
+ * `fromSignIn` (W-056). */
+export function signInNavigationState(next: string) {
+  return next === "/dashboard" ? { fromSignIn: true } : undefined;
+}
