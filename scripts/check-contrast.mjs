@@ -68,5 +68,41 @@ for (const { use, fg, bg, min } of pairs) {
     failures++;
   }
 }
+// W-041: onboarding stylesheets. A rule that sets both a token text colour and
+// a token background must use a pair declared above, so new onboarding
+// pairings cannot skip the Readable Text Rule.
+const declared = new Set(pairs.map(({ fg, bg }) => `${fg}|${bg}`));
+const onboardingCss = [
+  "guardian-onboarding.css",
+  "partner-onboarding.css",
+  "shelter-onboarding.css",
+];
+let onboardingPairs = 0;
+for (const file of onboardingCss) {
+  const css = readFileSync(
+    new URL(`../src/components/${file}`, import.meta.url),
+    "utf8",
+  );
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const fg = body.match(
+      /(?:^|[;\s])color:\s*var\(--color-([a-z0-9-]+)\)/i,
+    )?.[1];
+    const bg = body.match(
+      /background(?:-color)?:\s*var\(--color-([a-z0-9-]+)\)/i,
+    )?.[1];
+    if (!fg || !bg) continue;
+    onboardingPairs++;
+    if (!declared.has(`${fg}|${bg}`)) {
+      console.error(
+        `Contrast: ${file} "${selector.trim()}" uses ${fg} on ${bg}, which is not a declared pair in contrast-pairs.json`,
+      );
+      failures++;
+    }
+  }
+}
+
 if (failures) process.exitCode = 1;
-else console.log(`Readable text contrast: PASS (${pairs.length} pairs)`);
+else
+  console.log(
+    `Readable text contrast: PASS (${pairs.length} pairs, ${onboardingPairs} onboarding rules)`,
+  );
