@@ -89,7 +89,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     );
     await page.goto("/royal-oak");
     await expect(
-      page.getByRole("heading", { name: program.name }),
+      page.getByRole("heading", { level: 1, name: program.name }),
     ).toBeVisible();
     const offers = page.getByRole("region", { name: "Local offers" });
     const card = offers.getByRole("article");
@@ -136,9 +136,10 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     }
     await expect(browse).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/#royal-oak-results$/);
+    await expect(page).toHaveURL(/#community-offers$/);
+    // The steward credit in the hero facts links to its public profile.
     await expect(
-      page.getByRole("link", { name: program.steward_credit }),
+      page.locator("dl").getByRole("link", { name: program.steward_credit }),
     ).toHaveAttribute("href", `/partners/${partnerId}`);
     const link = page.getByRole("link", { name: "See supporting businesses" });
     await link.focus();
@@ -183,7 +184,7 @@ test("an unprovisioned program keeps the static resources", async ({
   await page.goto("/royal-oak?view=businesses");
   await read;
   await expect(
-    page.getByRole("heading", { name: "Royal Oak Locals" }),
+    page.getByRole("heading", { level: 1, name: "Royal Oak Locals" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Explore Royal Oak Animal Shelter" }),
@@ -191,9 +192,9 @@ test("an unprovisioned program keeps the static resources", async ({
   await expect(
     page.getByRole("link", { name: "See supporting businesses" }),
   ).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText(
-    "No local program is listed right now.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "No local program" }),
+  ).toContainText("No local program is listed right now.");
   await expect(
     page.getByRole("link", { name: "Browse Marketplace offers" }),
   ).toHaveAttribute("href", "/marketplace");
@@ -225,6 +226,8 @@ test("retries failed program and offer reads, then shows the real empty state", 
         } else {
           await json(route, [program]);
         }
+      } else if (path.endsWith("/public_community_participants")) {
+        await json(route, []);
       } else if (path.endsWith("/public_structured_offers")) {
         if (!offersAvailable) {
           await json(route, { message: "Fixture offer failure" }, 403);

@@ -151,6 +151,9 @@ export async function mockBackend(
       return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/public_community_programs")
       return json(route, []);
+    // Community pages look up their local shelter in the directory.
+    if (method === "POST" && path === "/rest/v1/rpc/public_directory_listings")
+      return json(route, []);
     // A listing page reads its adopt, help and follow sections (LP-1).
     if (
       method === "POST" &&
