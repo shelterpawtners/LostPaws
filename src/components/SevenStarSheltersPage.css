@@ -30,7 +30,11 @@
   color: var(--sss-cream);
   background:
     radial-gradient(circle at 15% 15%, var(--sss-pink-56) 0, transparent 26%),
-    radial-gradient(circle at 82% 40%, var(--sss-orange-61-a50) 0, transparent 30%),
+    radial-gradient(
+      circle at 82% 40%,
+      var(--sss-orange-61-a50) 0,
+      transparent 30%
+    ),
     var(--sss-night);
 }
 .sevenStarsHeroGrid {
@@ -113,7 +117,11 @@
   overflow: hidden;
   border: 1px solid var(--sss-yellow-92-a25);
   border-radius: var(--sss-arch-radius);
-  background: linear-gradient(var(--sss-orange-67) 0 47%, var(--sss-orange-69) 47% 57%, var(--sss-purple-30) 57%);
+  background: linear-gradient(
+    var(--sss-orange-67) 0 47%,
+    var(--sss-orange-69) 47% 57%,
+    var(--sss-purple-30) 57%
+  );
   box-shadow: 18px 20px 0 var(--sss-red-56);
   text-align: center;
   isolation: isolate;
@@ -122,7 +130,10 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: radial-gradient(var(--sss-yellow-93) 1px, transparent 1.5px);
+  background-image: radial-gradient(
+    var(--sss-yellow-93) 1px,
+    transparent 1.5px
+  );
   background-size: 33px 33px;
   content: "";
   opacity: 0.65;
@@ -382,7 +393,11 @@
   padding: var(--sss-section-y) 0;
   color: var(--sss-cream);
   background:
-    radial-gradient(circle at 80% 20%, var(--sss-orange-67-a27), transparent 35%),
+    radial-gradient(
+      circle at 80% 20%,
+      var(--sss-orange-67-a27),
+      transparent 35%
+    ),
     var(--sss-night);
 }
 .sevenStarsEarly .sevenStarsEyebrow {
