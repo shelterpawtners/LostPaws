@@ -100,6 +100,9 @@
   --color-card-punch: #3bd6dd; /* filled punch */
   --color-card-punch-milestone: #a97ff0; /* every fifth punch, 6.11:1 on the face */
   --color-card-punch-empty: #7c879c; /* empty punch outline, 5.08:1 on the face */
+  /* The card's corner as a share of its width / height (22 of 548 x 345),
+     for 3D card layers that sit behind .scFace__card (motion set). */
+  --radius-card-slab: 4% / 6.4%;
 
   /* Legacy page colours (W2-01, #699): the nine values the older page CSS
      repeats most. Values are unchanged so nothing shifts on screen; each is

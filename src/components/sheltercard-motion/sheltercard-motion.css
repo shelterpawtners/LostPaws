@@ -1,0 +1,715 @@
+/*
+ * ShelterCARD motion set (issue 610): the punch moment, the card + book folio and
+ * the 3D card. Tokens only (scripts/check-design-tokens.mjs). Every movement
+ * stops under prefers-reduced-motion (bottom of this file).
+ */
+
+.scmSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.scmButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--duration-base) var(--ease-out);
+}
+.scmButton:hover {
+  background: var(--color-action-hover);
+}
+.scmButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.scmButton:disabled {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+.scmButton--quiet {
+  background: transparent;
+  color: var(--color-ink-inverse);
+  box-shadow: inset 0 0 0 1px var(--color-ink-inverse-muted);
+}
+.scmButton--quiet:hover {
+  background: var(--color-surface-inverse-raised);
+}
+
+/* ---------- Punch moment ---------- */
+
+.scmPunch {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+  width: 100%;
+  max-width: 40rem;
+  padding: calc(var(--spacing) * 6);
+  border-radius: var(--radius-xl);
+  background: var(--color-card-face);
+  color: var(--color-card-ink);
+  font-family: var(--font-body);
+}
+.scmPunch p {
+  margin: 0;
+}
+.scmPunch__strip {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  padding-top: calc(var(--spacing) * 12);
+}
+.scmPunch__slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.scmHouse {
+  width: 72%;
+  height: auto;
+  overflow: visible;
+  stroke-linejoin: round;
+}
+.scmHouse--empty {
+  fill: none;
+  stroke: var(--color-card-punch-empty);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.4 2;
+}
+.scmHouse--filled {
+  fill: var(--color-card-punch);
+}
+.scmHouse--milestone {
+  fill: var(--color-card-punch-milestone);
+}
+.is-new > .scmHouse {
+  animation: scmPop 560ms var(--ease-out) 320ms both;
+}
+.scmPunch__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+}
+.scmPunch__count {
+  font-size: var(--text-lg);
+  color: var(--color-ink-inverse-muted);
+}
+.scmPunch__count strong {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  color: var(--color-card-ink);
+}
+.scmPunch__msg {
+  min-height: 1.5em;
+  color: var(--color-card-accent);
+  font-weight: 700;
+}
+
+/* The punch effect: the tool and the burst sit on one house. */
+.scmFx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.scmFx--placed {
+  inset: auto;
+  width: var(--s);
+  height: var(--s);
+  translate: -50% -50%;
+}
+.scmTool {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: 170%;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  animation: scmPress 900ms var(--ease-in-out) both;
+}
+.scmTool__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(
+    0 6px 8px color-mix(in srgb, var(--color-surface-inverse) 45%, transparent)
+  );
+}
+.scmTool__handle {
+  fill: var(--color-ink-inverse);
+}
+.scmTool__post {
+  fill: var(--color-ink-inverse-muted);
+}
+.scmTool__spring {
+  fill: none;
+  stroke: var(--color-surface-inverse-raised);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.scmTool__head {
+  fill: var(--color-surface-inverse-raised);
+  stroke: var(--color-ink-inverse-muted);
+  stroke-width: 1.5;
+}
+.scmTool__die {
+  fill: var(--color-card-punch);
+}
+.is-milestone .scmTool__die {
+  fill: var(--color-card-punch-milestone);
+}
+.scmBurst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  --burst: var(--color-card-punch);
+}
+.scmBurst.is-milestone {
+  width: 380%;
+  --burst: var(--color-card-punch-milestone);
+}
+.scmBurst__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--burst);
+  animation: scmRing 720ms var(--ease-out) 340ms both;
+}
+.scmBurst__spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9%;
+  aspect-ratio: 1;
+  margin: -4.5% 0 0 -4.5%;
+  border-radius: var(--radius-pill);
+  background: var(--burst);
+  animation: scmSpark 760ms var(--ease-out) 340ms both;
+}
+.scmBurst__spark:nth-child(odd) {
+  background: var(--color-card-accent);
+}
+
+@keyframes scmPress {
+  0% {
+    translate: -50% -140%;
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  34% {
+    translate: -50% 0;
+    scale: 1 1;
+  }
+  42% {
+    translate: -50% 0;
+    scale: 1.02 0.9;
+  }
+  56% {
+    translate: -50% 0;
+    scale: 1 1;
+  }
+  100% {
+    translate: -50% -160%;
+    opacity: 0;
+  }
+}
+@keyframes scmPop {
+  0% {
+    scale: 0.2;
+    opacity: 0;
+  }
+  55% {
+    scale: 1.2;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes scmRing {
+  from {
+    scale: 0.3;
+    opacity: 1;
+  }
+  to {
+    scale: 1;
+    opacity: 0;
+  }
+}
+@keyframes scmSpark {
+  from {
+    transform: rotate(var(--a)) translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateY(-560%) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ---------- Card + offer booklet ----------
+   The card is the hard cover (landscape, 548 x 345). It flips up over the
+   top edge; the paper booklet underneath is bound along the top too. */
+
+.scmFolio {
+  --w: min(34rem, 92vw);
+  --h: calc(var(--w) * 345 / 548);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--spacing) * 4);
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+.scmFolio p,
+.scmFolio ul {
+  margin: 0;
+}
+.scmFolio__stage {
+  position: relative;
+  width: var(--w);
+  height: calc(var(--h) * 1.08);
+  margin-block: calc(var(--spacing) * 4);
+  perspective: 1800px;
+  perspective-origin: 50% 20%;
+  transition: height 0.95s var(--ease-in-out);
+}
+.scmFolio.is-open .scmFolio__stage {
+  height: calc(var(--h) * 2.06);
+}
+.scmFolio__book {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--h);
+  transform-style: preserve-3d;
+  transform: rotateX(16deg) rotateZ(-2deg);
+  transition: transform 0.95s var(--ease-in-out);
+}
+.is-open .scmFolio__book {
+  transform: rotateX(6deg);
+}
+.scmFolio__shadow {
+  position: absolute;
+  inset: 8% 2% -5%;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-surface-inverse) 45%, transparent);
+  filter: blur(calc(var(--w) * 0.035));
+  transform: translateZ(-8px);
+}
+
+/* The hard plastic cover. */
+.scmFolio__cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transform: translateZ(6px);
+  transition: transform 0.95s var(--ease-in-out);
+}
+.is-open .scmFolio__cover {
+  transform: translateZ(6px) rotateX(176deg);
+}
+/* A few layers give the plastic its thickness at the edge. */
+.scmFolio__slab {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card-slab);
+  background: var(--color-surface-inverse-raised);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--color-card-line) 30%, transparent);
+  transform: translateZ(calc((var(--z) - 2) * 1.2px));
+}
+.scmFolio__face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card-slab);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.scmFolio__face .scFace {
+  max-width: none;
+}
+.scmFolio__face .scFace__card {
+  animation: none;
+}
+.scmFolio__face--front {
+  transform: translateZ(2.5px);
+  cursor: pointer;
+}
+.is-open .scmFolio__face--front {
+  cursor: default;
+}
+.scmFolio__face--back {
+  transform: rotateX(180deg) translateZ(2.5px);
+}
+/* Gloss: a bright rim and a soft highlight, as on a laminated card. */
+.scmFolio__gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-ink-inverse) 16%, transparent) 0%,
+    transparent 34%,
+    transparent 70%,
+    color-mix(in srgb, var(--color-ink-inverse) 7%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink-inverse) 35%, transparent),
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--color-ink-inverse) 12%, transparent);
+}
+
+/* The paper booklet. */
+.scmBooklet {
+  position: absolute;
+  inset: 2.5% 3% 0;
+  container-type: inline-size;
+  transform-style: preserve-3d;
+}
+.scmBooklet__stack {
+  position: absolute;
+  inset: 1.5% 0.5% -2.5%;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--color-surface-sunken);
+  box-shadow:
+    0 2px 0 var(--color-surface),
+    0 3px 0 var(--color-border),
+    0 5px 0 var(--color-surface),
+    0 6px 0 var(--color-border);
+  transform: translateZ(-1px);
+}
+.scmBooklet__page {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transition: transform 0.7s var(--ease-in-out);
+}
+.scmBooklet__page.is-turned {
+  transform: rotateX(178deg);
+}
+.scmBooklet__side {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqw;
+  padding: 4.2cqw 4cqw 3cqw;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  /* Matte paper: flat stock with faint ruled lines. */
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 7cqw,
+      color-mix(in srgb, var(--color-border) 35%, transparent) 7cqw 7.2cqw
+    ),
+    var(--color-surface);
+  box-shadow: 0 1px 2px
+    color-mix(in srgb, var(--color-surface-inverse) 18%, transparent);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+/* Two staples along the top binding. */
+.scmBooklet__side::before,
+.scmBooklet__side::after {
+  content: "";
+  position: absolute;
+  top: 1.4cqw;
+  width: 7cqw;
+  height: 0.9cqw;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-control);
+}
+.scmBooklet__side::before {
+  left: 22%;
+}
+.scmBooklet__side::after {
+  right: 22%;
+}
+.scmBooklet__side--back {
+  transform: rotateX(180deg);
+  background: var(--color-surface-subtle);
+}
+.scmBooklet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+.scmBooklet__name {
+  font-family: var(--font-display);
+  font-size: max(var(--text-xs), 3.4cqw);
+  font-weight: 700;
+}
+.scmBooklet__name span {
+  margin-inline-start: 0.6cqw;
+  padding: 0 1cqw;
+  border-radius: var(--radius-sm);
+  background: var(--color-card-tag);
+  color: var(--color-on-action);
+}
+.scmBooklet__edition {
+  padding: 0.6cqw 2cqw;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+  font-size: max(var(--text-xs), 2.8cqw);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.scmBooklet__foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  font-size: max(0.6875rem, 2.4cqw);
+  color: var(--color-ink-muted);
+}
+.scmFolio__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+  text-align: center;
+}
+.scmFolio__pager {
+  display: inline-flex;
+  gap: calc(var(--spacing) * 2);
+}
+.scmFolio__msg {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+/* Offers on a booklet page. */
+.scmOffers {
+  display: grid;
+  gap: 2cqw;
+  padding: 0;
+  list-style: none;
+}
+.scmOffer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4cqw 3cqw;
+  padding: 2cqw 3cqw;
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.scmOffer > :not(.scmOffer__cta) {
+  grid-column: 1;
+}
+.scmOffer__cta {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  min-height: max(2.75rem, 9cqw);
+  padding: 0 4cqw;
+}
+.scmOffer__biz {
+  font-size: max(0.6875rem, 2.6cqw);
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+.scmOffer__reward {
+  font-family: var(--font-display);
+  font-size: max(var(--text-sm), 3.6cqw);
+  line-height: 1.2;
+}
+.scmOffer__meta {
+  font-size: max(0.6875rem, 2.5cqw);
+  color: var(--color-ink-muted);
+}
+.scmOffer.is-used {
+  border-style: solid;
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+}
+
+/* ---------- 3D card ---------- */
+
+.scmDepth {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 34rem;
+  padding-block: calc(var(--spacing) * 8) calc(var(--spacing) * 4);
+  perspective: 1600px;
+}
+.scmDepth__float {
+  width: 100%;
+  animation: scmFloat 5.5s var(--ease-in-out) infinite alternate;
+}
+.scmDepth__slab {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 548 / 345;
+  transform-style: preserve-3d;
+  animation: scmSway 7s var(--ease-in-out) infinite alternate;
+}
+.scmDepth--spin .scmDepth__slab {
+  animation: scmSpin 10s var(--ease-in-out) infinite;
+}
+.scmDepth__face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.scmDepth__face .scFace {
+  max-width: none;
+}
+.scmDepth__face .scFace__card {
+  animation: none;
+}
+.scmDepth__face--front {
+  transform: translateZ(3.5px);
+}
+.scmDepth__face--back {
+  transform: rotateY(180deg) translateZ(3.5px);
+}
+.scmDepth__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card-slab);
+  background: var(--color-surface-inverse-raised);
+  transform: translateZ(calc((var(--z) - 3.5) * 1px));
+}
+.scmDepth__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card-slab);
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    color-mix(in srgb, var(--color-ink-inverse) 22%, transparent) 50%,
+    transparent 62%
+  );
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: scmSheen 7s var(--ease-in-out) infinite;
+}
+.scmDepth__floor {
+  width: 70%;
+  height: calc(var(--spacing) * 6);
+  margin-top: calc(var(--spacing) * 6);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-surface-inverse) 32%, transparent),
+    transparent
+  );
+  animation: scmFloor 5.5s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes scmFloat {
+  from {
+    translate: 0 -2%;
+  }
+  to {
+    translate: 0 2%;
+  }
+}
+@keyframes scmFloor {
+  from {
+    scale: 0.9;
+    opacity: 0.7;
+  }
+  to {
+    scale: 1.05;
+    opacity: 1;
+  }
+}
+@keyframes scmSway {
+  from {
+    transform: rotateX(12deg) rotateY(-24deg) rotateZ(-2deg);
+  }
+  to {
+    transform: rotateX(6deg) rotateY(20deg) rotateZ(1deg);
+  }
+}
+@keyframes scmSpin {
+  0% {
+    transform: rotateX(8deg) rotateY(-16deg);
+  }
+  30% {
+    transform: rotateX(8deg) rotateY(16deg);
+  }
+  50% {
+    transform: rotateX(8deg) rotateY(196deg);
+  }
+  80% {
+    transform: rotateX(8deg) rotateY(164deg);
+  }
+  100% {
+    transform: rotateX(8deg) rotateY(344deg);
+  }
+}
+@keyframes scmSheen {
+  0%,
+  20% {
+    background-position: 120% 0;
+  }
+  70%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+/* ---------- Reduced motion: still poses, no travel ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .scmButton,
+  .scmFolio__book,
+  .scmFolio__cover,
+  .scmFolio__stage,
+  .scmBooklet__page {
+    transition: none;
+  }
+  .scmFx,
+  .scmDepth__sheen {
+    display: none;
+  }
+  .is-new > .scmHouse,
+  .scmDepth__float,
+  .scmDepth__slab,
+  .scmDepth__floor {
+    animation: none;
+  }
+  .scmDepth__slab {
+    transform: rotateX(8deg) rotateY(-16deg);
+  }
+}
