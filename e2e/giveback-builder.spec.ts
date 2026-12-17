@@ -28,7 +28,13 @@ const rocf = {
   designation: "for the Royal Oak Animal Shelter",
 };
 
-async function install(page: Page, { recipients = [rocf] } = {}) {
+async function install(
+  page: Page,
+  {
+    recipients = [rocf],
+    fallback = null as (typeof rocf & { listing_id: string | null }) | null,
+  } = {},
+) {
   let draft: StructuredDraft = {};
   let revision = 0;
   let acknowledged = false;
@@ -60,6 +66,15 @@ async function install(page: Page, { recipients = [rocf] } = {}) {
     switch (resource) {
       case "list_giveback_recipients":
         await json(route, recipients);
+        return true;
+      case "partner_default_recipient":
+        await json(
+          route,
+          fallback ? [{ ...fallback, is_authorized: true }] : [],
+        );
+        return true;
+      case "set_partner_default_recipient":
+        await json(route, args.p_recipient_id);
         return true;
       case "partner_giveback_pledges":
         await json(route, []);
@@ -371,4 +386,64 @@ test("with no agreed recipient the step says donations are coming soon", async (
     page.locator("[data-form-step='give']").getByText(/Donations coming soon/),
   ).toBeVisible();
   await expect(page.getByLabel("Shelter or rescue")).toHaveCount(0);
+});
+
+test("the account default shelter is pre-selected and confirmed per reward; another can become the default (issue 695)", async ({
+  page,
+}) => {
+  const other = {
+    id: "aar",
+    public_name: "Another Animal Rescue",
+    designation: null,
+  };
+  const backend = await install(page, {
+    recipients: [rocf, other],
+    fallback: { ...rocf, listing_id: null },
+  });
+  await toGiveBackStep(page);
+  await page
+    .getByRole("checkbox", {
+      name: "Pledge a shelter donation with this reward",
+    })
+    .check();
+  const where = page.getByRole("group", {
+    name: "Which shelter receives this reward’s donation?",
+  });
+  await expect(
+    where.getByRole("radio", {
+      name: /Your default: Royal Oak Civic Foundation/,
+    }),
+  ).toBeChecked();
+  await where
+    .getByRole("radio", { name: /A different shelter or rescue/ })
+    .check();
+  await page.getByLabel("Choose the shelter or rescue").selectOption(other.id);
+  await page
+    .getByRole("checkbox", {
+      name: "Make this my default shelter for future rewards",
+    })
+    .check();
+  await page.getByRole("textbox", { name: "Typical sale" }).fill("40");
+  await page.getByLabel("Monthly cap").fill("100");
+  await page.getByLabel("Starts").fill("2026-12-01");
+  await page.getByLabel("Ends").fill("2026-12-31");
+  await next(page).click();
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offer published" }),
+  ).toBeVisible();
+  expect(
+    backend.calls.find(({ name }) => name === "set_partner_default_recipient")
+      ?.args,
+  ).toEqual({ p_organization_id: org.id, p_recipient_id: other.id });
+  expect(
+    (
+      backend.calls.find(
+        ({ name }) => name === "create_partner_giveback_commitment",
+      )?.args as { p_terms: { donation_recipient_id: string } }
+    ).p_terms.donation_recipient_id,
+  ).toBe(other.id);
 });
