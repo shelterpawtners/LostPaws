@@ -49,6 +49,10 @@
 * {
   box-sizing: border-box;
 }
+/* Keep focused and scrolled-to controls clear of the sticky site header (WCAG 2.4.11). */
+html {
+  scroll-padding-top: 6rem;
+}
 /* Site-wide polish: even heading lines and no one-word last lines in prose. */
 h1,
 h2,
