@@ -32,9 +32,17 @@ for (const size of sizes) {
     );
     expect(overflow).toBeLessThanOrEqual(0);
 
-    // The hook and the book lead; the call to action goes to a landing page.
+    // The hook and the 3D ShelterCARD lead (issue 610 motion set); the call
+    // to action goes to a landing page.
     const hero = page.locator(".hhHero");
-    await expect(hero.locator(".hpWorkingBook .ppStage")).toBeVisible();
+    await expect(
+      hero.getByRole("img", { name: "Biscuit’s ShelterCARD" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "A punch for every offer you redeem.",
+      }),
+    ).toBeVisible();
     await expect(
       hero.getByRole("link", { name: "See what you get" }),
     ).toHaveAttribute("href", "/participate/guardians");
@@ -82,6 +90,7 @@ for (const size of sizes) {
 
     const axe = await new AxeBuilder({ page })
       .include(".hhHero")
+      .include(".hhPunch")
       .include(".hhPawtners")
       .include(".hhTwo")
       .include(".hpNetwork")
@@ -96,42 +105,53 @@ for (const size of sizes) {
   });
 }
 
-test("the hero pet profile turns every two seconds and can be paused", async ({
+test("the hero ShelterCARD turns and the punch loop can be paused", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
-  const hero = page.getByRole("group", { name: "The working ShelterCARD" });
-  const cover = hero.getByRole("button", { name: "Cover", exact: true });
-  await expect(hero.getByRole("button", { name: "Pause" })).toBeVisible();
-  await expect(cover).toHaveAttribute("aria-pressed", "false", {
-    timeout: 4000,
-  });
-  await hero.getByRole("button", { name: "Pause" }).click();
-  await expect(hero.getByRole("button", { name: "Play" })).toBeVisible();
-  await cover.click();
-  await expect(cover).toHaveAttribute("aria-pressed", "true");
-  await hero.getByRole("button", { name: "Next page" }).click();
-  await expect(
-    hero.getByRole("button", { name: "Identity", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(hero.getByRole("button", { name: "Play" })).toBeVisible();
+  const card = page.locator(".hhHero .scmDepth--spin");
+  await expect(card).toBeVisible();
+  const turn = await card
+    .locator(".scmDepth__slab")
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(turn).not.toBe("none");
+
+  const band = page.locator(".hhPunch");
+  await band.scrollIntoViewIfNeeded();
+  const video = band.locator("video");
+  await expect(video).toHaveAttribute(
+    "poster",
+    /sheltercard-punch-poster\.webp$/,
+  );
+  await expect(video).toHaveAttribute("preload", "none");
+  await expect(band.locator("img")).toHaveCount(0);
+  const pause = band.getByRole("button", { name: "Pause" });
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await pause.click();
+  await expect(band.getByRole("button", { name: "Play" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
-test("reduced motion shows a still, open pet profile with no autoplay", async ({
+test("reduced motion shows a still card and a still punch loop", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await openHome(page);
   const hero = page.locator(".hhHero");
-  await expect(hero.locator(".hpWorking")).toHaveClass(/is-landed/);
-  await expect(hero.locator(".ppStage")).toHaveClass(/is-open/);
-  await expect(hero.getByRole("button", { name: "Pause" })).toHaveCount(0);
-  await expect(hero.getByRole("button", { name: "Play" })).toHaveCount(0);
+  const slab = await hero
+    .locator(".scmDepth__slab")
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(slab).toBe("none");
+  const band = page.locator(".hhPunch");
+  await expect(band.locator("video")).toHaveCount(0);
   await expect(
-    hero.getByRole("button", { name: "Certified", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    band.getByRole("img", { name: /A hole punch presses the fifth house/ }),
+  ).toHaveAttribute("src", /sheltercard-punch-poster\.webp$/);
+  await expect(band.getByRole("button", { name: "Pause" })).toHaveCount(0);
   const animation = await page
     .locator(".hpChapter.is-on")
     .evaluate((el) => getComputedStyle(el).animationName);

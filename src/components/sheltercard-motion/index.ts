@@ -1,4 +1,6 @@
 export { CardDepth } from "./CardDepth";
+export { MotionLoop, LOOP_LABELS, loopSrc } from "./MotionLoop";
+export type { LoopName } from "./MotionLoop";
 export { PunchMoment, PunchTool, PunchBurst } from "./PunchMoment";
 export { ShelterCardFolio } from "./ShelterCardFolio";
 export {
@@ -9,3 +11,4 @@ export {
   punchAnnouncement,
 } from "./demo";
 export type { FolioOffer } from "./demo";
+export { NewPunch, useNewPunch } from "./NewPunch";

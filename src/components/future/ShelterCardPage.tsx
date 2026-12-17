@@ -1,5 +1,6 @@
 import { ArrowRight, BadgeCheck, Tag } from "lucide-react";
 import { Button, Card, PageHeader, Section } from "../../design/ui";
+import { MotionLoop, ShelterCardFolio } from "../sheltercard-motion";
 import "./sheltercard.css";
 
 export function ShelterCardPage() {
@@ -55,6 +56,57 @@ export function ShelterCardPage() {
           </Card>
         </div>
       </section>
+
+      <Section
+        className="shelterCardCover"
+        aria-labelledby="sheltercard-cover-title"
+      >
+        <div className="shelterCardCoverLayout">
+          <div className="shelterCardCoverCopy">
+            <h2 id="sheltercard-cover-title">
+              Your ShelterCARD is the cover. The offers are inside.
+            </h2>
+            <p>
+              Lift the card to open a booklet of offers, then redeem one and
+              watch the card take its punch. Every fifth punch is a violet
+              milestone.
+            </p>
+            <p className="shelterCardSampleNote">
+              This is a sample to try. Real offers come from participating
+              businesses, subject to availability and each offer’s terms.
+            </p>
+          </div>
+          <ShelterCardFolio redeemed={4} />
+        </div>
+        <div className="shelterCardLoops">
+          <MotionLoop
+            name="reveal"
+            caption={
+              <>
+                <strong>The card</strong>A hard ShelterCARD with ten house
+                punches.
+              </>
+            }
+          />
+          <MotionLoop
+            name="booklet"
+            caption={
+              <>
+                <strong>The booklet</strong>Lift the card to see the offers
+                inside.
+              </>
+            }
+          />
+          <MotionLoop
+            name="punch"
+            caption={
+              <>
+                <strong>The punch</strong>Each redeemed offer adds a punch.
+              </>
+            }
+          />
+        </div>
+      </Section>
 
       <Section aria-labelledby="sheltercard-use-title">
         <h2 id="sheltercard-use-title">How to use your adoption reward</h2>

@@ -18,9 +18,15 @@ import "./home-story.css";
 // visitor downloads stays within budget. All three come from one module; the
 // hero copy around the book is eager, so the heading never waits on it.
 import { BrandTagline } from "./BrandTagline";
-const HomeWorkingPawsPort = lazy(() =>
-  import("./pawsport/HomeStory").then((m) => ({
-    default: m.HomeWorkingPawsPort,
+// The ShelterCARD motion set (issue 610): the turning card and the punch loop.
+const HomeHeroCard = lazy(() =>
+  import("./home/HomeShelterCardMotion").then((m) => ({
+    default: m.HomeHeroCard,
+  })),
+);
+const HomePunchLoop = lazy(() =>
+  import("./home/HomeShelterCardMotion").then((m) => ({
+    default: m.HomePunchLoop,
   })),
 );
 const HomePawsPortPair = lazy(() =>
@@ -74,7 +80,7 @@ export function HomePage({ petPath }: { petPath: string }) {
             <Suspense
               fallback={<div className="hhBookHold" aria-hidden="true" />}
             >
-              <HomeWorkingPawsPort />
+              <HomeHeroCard />
             </Suspense>
           </div>
           <div className="spHeroCopy hhHeroRest">
@@ -108,6 +114,7 @@ export function HomePage({ petPath }: { petPath: string }) {
         </div>
       </section>
 
+      <PunchBand />
       <Pawtners />
       <TwoPawsPorts />
       <div id="how-pawsport" className="hhAnchor">
@@ -144,6 +151,32 @@ const flow: { icon: LucideIcon; title: string; body: string }[] = [
 ];
 
 /** Business Pawtners make the offers; the pet profile tracks every claim. */
+/** Just below the hero: every redeemed offer is a punch (issue 610 motion set). */
+function PunchBand() {
+  return (
+    <section className="hhPunch" aria-labelledby="hh-punch-title">
+      <div className="sp-container hhPunchLayout">
+        <div className="hhPunchCopy">
+          <h2 id="hh-punch-title" className="hvH2 hhH2">
+            A punch for every offer you redeem.
+          </h2>
+          <p className="hvLead">
+            Show your ShelterCARD at a participating business and redeem an
+            offer. Each one adds a house-shaped punch to the card, and every
+            fifth punch is a violet milestone.
+          </p>
+          <Link className="spTextLink" to="/sheltercard">
+            See how the ShelterCARD works <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
+        <Suspense fallback={<div className="hhPunchHold" aria-hidden="true" />}>
+          <HomePunchLoop />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
+
 function Pawtners() {
   return (
     <section className="hhPawtners" aria-labelledby="hh-pawtners-title">

@@ -54,3 +54,19 @@
     grid-column: 1 / -1;
   }
 }
+
+/* The punch moment after a confirmed redemption (issue 610 motion set). */
+.redemptionPunch {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.redemptionPunch .scmPunch__slot {
+  flex: none;
+  width: 3rem;
+}
+
+.redemptionPunch p {
+  margin: 0;
+}

@@ -1058,3 +1058,41 @@
 .hhHeroTop .brandTagline {
   margin-block: 0.75rem;
 }
+
+/* ---------- ShelterCARD motion set (issue 610) ---------- */
+.hhHeroCard {
+  display: grid;
+  justify-items: center;
+  min-height: 18rem;
+}
+.hhHeroCardNote {
+  margin: 0;
+  color: var(--color-ink-inverse-muted);
+  font-size: var(--text-sm);
+}
+.hhPunch {
+  padding-block: clamp(3rem, 7vw, 5rem);
+  background: var(--color-surface-subtle);
+}
+.hhPunchLayout {
+  display: grid;
+  gap: calc(var(--spacing) * 8);
+  align-items: center;
+}
+.hhPunchCopy .hvLead {
+  margin-bottom: calc(var(--spacing) * 4);
+}
+.hhPunchLoop,
+.hhPunchHold {
+  width: 100%;
+  max-width: 26rem;
+  justify-self: center;
+}
+.hhPunchHold {
+  aspect-ratio: 1;
+}
+@media (min-width: 768px) {
+  .hhPunchLayout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
