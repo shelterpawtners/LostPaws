@@ -82,8 +82,9 @@ export function HomePage({ petPath }: { petPath: string }) {
             </div>
             <p className="spHeroLaunch">
               <MapPin aria-hidden="true" />
-              Free to join. Starting in Metro Detroit. Offers follow each
-              business’s terms.
+              Signups are open across the U.S. We’re starting in Metro Detroit
+              and Michigan. Offers come from participating businesses, subject
+              to availability and each offer’s terms.
             </p>
           </div>
         </div>
@@ -200,6 +201,7 @@ function WhereYouFit() {
         <h2 id="hh-fit-title" className="hvH2 hhH2">
           Find your place.
         </h2>
+        <p className="hhFitLead">Every role is free to join.</p>
         <ul className="hhRoleList">
           {roles.map((role) => {
             const Icon = role.icon;

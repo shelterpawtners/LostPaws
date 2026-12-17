@@ -150,7 +150,8 @@ test.describe("U1 public", () => {
     ).toBeVisible();
     await page.goto("/");
     await page
-      .getByRole("link", { name: "Browse current offers", exact: true })
+      .getByRole("main")
+      .getByRole("link", { name: "Browse offers", exact: true })
       .click();
     await expect(page).toHaveURL(/\/marketplace$/);
   });
@@ -164,7 +165,7 @@ test.describe("U1 public", () => {
       main.getByText(/Signups are open across the U.S./),
     ).toContainText("Metro Detroit and Michigan");
     await expect(main.getByText(/subject to availability/)).toBeVisible();
-    await expect(main.getByText(/every role is free to join/)).toBeVisible();
+    await expect(main.getByText(/every role is free to join/i)).toBeVisible();
     await expect(main).not.toContainText(
       /Certified Shelter Pets earn more|Verified to shelters|Shelters certif|My offers|Two.tier/i,
     );
