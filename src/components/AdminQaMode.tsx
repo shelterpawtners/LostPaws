@@ -1,4 +1,4 @@
-import { Button, buttonClass } from "../design/ui";
+import { Button, Field, buttonClass } from "../design/ui";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -162,9 +162,14 @@ export function QaBanner() {
       <b>ADMIN QA MODE</b> — Acting as{" "}
       {acting.user.user_metadata.full_name || acting.user.email} (
       {personaRole(acting)}) <a href="/admin-qa">Switch Persona</a>
-      <button onClick={() => void stop()} disabled={returning}>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => void stop()}
+        disabled={returning}
+      >
         {returning ? "Returning…" : "Return to Admin"}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -293,14 +298,12 @@ export function AdminQaMode() {
       <div className="panel">
         <h2>Create fresh test account</h2>
         <div className="fields">
-          <label>
-            Display name
+          <Field label="Display name">
             <input value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label>
-            Test label
+          </Field>
+          <Field label="Test label">
             <input value={label} onChange={(e) => setLabel(e.target.value)} />
-          </label>
+          </Field>
         </div>
         <div className="actions">
           {[
