@@ -3,7 +3,12 @@
    page background or depend on Marketplace-only styles being loaded. */
 header.siteHeader {
   background-color: var(--color-surface-inverse);
-  background-image: linear-gradient(112deg, var(--color-surface-inverse), #111f38 58%, #102d38);
+  background-image: linear-gradient(
+    112deg,
+    var(--color-surface-inverse),
+    #111f38 58%,
+    #102d38
+  );
   color: #f5f7ff; /* pinned by e2e site-header-consistency; = ink-inverse within 1% */
   border-bottom-color: #344560;
 }
