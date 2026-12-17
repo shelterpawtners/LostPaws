@@ -9,9 +9,9 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.14 (GB-3 default shelter, Wave 2 design tokens, D-053 ShelterCARD terms) is approved and releasing from integration to main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.14 approved by the founder on 2026-12-17 with no backup and only required checks. Migration 20261217140000 (GB-3, additive) applied to the production database first. R5.13 (#690) and R5.12 are on main. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.14.md.
-NEXT_CHECKPOINT: Signed-out smoke after the R5.14 deploy; founder signed-in phone review of R5.9 to R5.14 later; ShelterCARD S1 card for founder review.
+CURRENT_PHASE: R5.15 (ShelterCARD motion set and its placement on site pages, #715 and #716) is approved and releasing from integration to main. R5.14 is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.15 approved by the founder in chat on 2026-12-17 with only required checks. Frontend only, no database changes. R5.14 (#714, b5fae3f) released 2026-12-17 with GB-3 applied first. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.15.md.
+NEXT_CHECKPOINT: Signed-out smoke after the R5.15 deploy; founder signed-in phone review of R5.9 to R5.15 later.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
