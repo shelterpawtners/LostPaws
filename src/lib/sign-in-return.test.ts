@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signInReturnPath } from "./sign-in-return";
+import { signInNavigationState, signInReturnPath } from "./sign-in-return";
 
 describe("sign-in return path", () => {
   it("returns to the adoption code page to enter a printed code", () => {
@@ -49,5 +49,15 @@ describe("sign-in return path", () => {
     "/dashboard",
   ])("falls back for an unsupported or unsafe path %s", (next) => {
     expect(signInReturnPath(next)).toBe("/dashboard");
+  });
+});
+
+describe("signInNavigationState", () => {
+  it("marks a sign-in that lands on the dashboard (W-056)", () => {
+    expect(signInNavigationState("/dashboard")).toEqual({ fromSignIn: true });
+  });
+  it("leaves other destinations alone", () => {
+    expect(signInNavigationState("/marketplace")).toBeUndefined();
+    expect(signInNavigationState("/dashboard?tab=pets")).toBeUndefined();
   });
 });

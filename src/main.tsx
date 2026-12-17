@@ -49,6 +49,7 @@ import {
   oauthCallbackAccessToken,
   rememberOAuthReturn,
   signInReturnPath,
+  signInNavigationState,
   takeOAuthReturn,
 } from "./lib/sign-in-return";
 import {
@@ -1982,10 +1983,7 @@ function Login() {
       });
     if (error) return fail(error.message);
     // The dashboard sends platform administrators on to Administration (W-056).
-    navigate(next, {
-      replace: true,
-      state: next === "/dashboard" ? { fromSignIn: true } : undefined,
-    });
+    navigate(next, { replace: true, state: signInNavigationState(next) });
   }
   async function google() {
     setStatusIsError(false);
@@ -2877,7 +2875,9 @@ function HomeAfterSignIn() {
       if (!current) return;
       initialOAuthToken = null;
       const next = takeOAuthReturn();
-      if (!error && next) navigate(next, { replace: true });
+      // Google and Facebook sign-ins get the same admin redirect (W-056).
+      if (!error && next)
+        navigate(next, { replace: true, state: signInNavigationState(next) });
     });
     return () => {
       current = false;
