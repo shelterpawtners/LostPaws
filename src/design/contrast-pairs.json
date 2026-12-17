@@ -324,6 +324,42 @@
       "fg": "success-strong",
       "bg": "surface",
       "min": 7
+    },
+    {
+      "use": "Marketplace muted text",
+      "fg": "ink-market-muted",
+      "bg": "surface",
+      "min": 4.5
+    },
+    {
+      "use": "Marketplace purple text",
+      "fg": "purple-market",
+      "bg": "surface",
+      "min": 4.5
+    },
+    {
+      "use": "Soft text on navy",
+      "fg": "ink-inverse-soft",
+      "bg": "surface-inverse",
+      "min": 7
+    },
+    {
+      "use": "Teal text on navy",
+      "fg": "teal-on-dark-soft",
+      "bg": "surface-inverse",
+      "min": 7
+    },
+    {
+      "use": "Teal accent on navy",
+      "fg": "teal-on-dark",
+      "bg": "surface-inverse",
+      "min": 7
+    },
+    {
+      "use": "Soft text on market navy",
+      "fg": "ink-inverse-soft",
+      "bg": "navy-market",
+      "min": 7
     }
   ]
 }

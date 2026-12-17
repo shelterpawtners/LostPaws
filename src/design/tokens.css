@@ -90,6 +90,20 @@
   --color-neutral-fill: #eef1f7; /* 16.25:1 */
   --color-accent: #912c93; /* 7.03:1 on white; from magenta (A1 palette B, 2026-12-09) */
 
+  /* Legacy page colours (W2-01, #699): the nine values the older page CSS
+     repeats most. Values are unchanged so nothing shifts on screen; each is
+     named by role so W2 packets swap literals for tokens. Pairs are listed in
+     contrast-pairs.json. */
+  --color-navy-market: #101a31; /* marketplace and footer navy surface */
+  --color-teal-on-dark: #75e3d4; /* teal border and accent on navy */
+  --color-teal-on-dark-soft: #8ce3d8; /* teal text and focus outline on navy */
+  --color-teal-bright: #14b8a6; /* teal focus ring and accent on light */
+  --color-purple-market: #7651c9; /* marketplace purple text and spinner */
+  --color-ink-market-muted: #667086; /* marketplace secondary text on light */
+  --color-ink-inverse-soft: #c7cedb; /* secondary text on navy */
+  --color-border-lavender: #b9a5e7; /* lavender card edge */
+  --color-border-soft: #cbd3df; /* neutral dashed and hairline edge */
+
   /* Type. Outfit for display and headings, Manrope for reading text (both OFL). */
   --font-display:
     "Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -120,6 +134,10 @@
   /* Radius. */
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
+  /* 14 px "panel" step (W2-01): 16 of the 100 radius findings. Mapping 14 to 16
+     would visibly change panels and chips; a step keeps them as shipped. 12 px
+     and the other odd radii map to md or panel when a packet touches them. */
+  --radius-panel: 0.875rem;
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
   --radius-pill: 999px;

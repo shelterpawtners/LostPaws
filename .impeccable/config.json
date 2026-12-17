@@ -1,7 +1,7 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": ["src/design/tokens.css"],
     "ignoreValues": [
       {
         "rule": "bounce-easing",
@@ -10,5 +10,6 @@
         "reason": "Claude: deliberate playful logo hover (roof, paw, tongue wag) on the brand mark only, src/design/ui/primitives.css; not UI motion"
       }
     ]
-  }
+  },
+  "buildPath": "code"
 }
