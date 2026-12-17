@@ -1,9 +1,11 @@
 /**
  * Ruby's example ShelterCARD (owner asks 2026-12-17). Ruby is the
  * ShelterPawtners family dog, so the app and site can show how a real card
- * looks and works. Only what the owner has told us goes here: her name, the
- * photos he sent (cropped to Ruby alone) and where she came from. Breed and
- * adoption date stay empty, and the card stays "pending" (no Certified Shelter
+ * looks and works. Only what the owner has told us goes here: her name, age,
+ * breed mix, the photos he sent (cropped to Ruby alone) and where she came
+ * from. Her health details stay off the card and out of the repo; the one
+ * personalized offer only says it meets a low-fat treat limit. Adoption date
+ * stays empty, and the card stays "pending" (no Certified Shelter
  * Pet badge) until an adoption is verified through the normal flow. Offers are
  * samples: no real business appears without a written agreement (D11, D12 on
  * issue 610).
@@ -30,7 +32,10 @@ export const RUBY_AVATAR = "/images/ruby/ruby-avatar.webp";
  * confirm it later. She wasn't adopted from a shelter, so no shelter is named
  * as her adoption shelter.
  */
-export const RUBY_ORIGIN = "rescued in Detroit";
+export const RUBY_ORIGIN = "Rescued in Detroit";
+
+/** Owner, 2026-12-17: 11 years old, pit bull and treeing walker coonhound mix. */
+export const RUBY_PET_LINE = "Pit bull and coonhound mix, 11 years";
 
 /**
  * Logos the owner has decided to show on Ruby's edition cards, by community
@@ -59,7 +64,8 @@ export function rubyCard({
   return {
     status: "pending",
     petName: RUBY_NAME,
-    petLine: `Dog, ${RUBY_ORIGIN}`,
+    petLine: RUBY_PET_LINE,
+    origin: RUBY_ORIGIN,
     shelterInitials: shelterInitials(shelter),
     code: "SC-RUBY-0001",
     photoSrc,
@@ -92,3 +98,28 @@ export const COMMUNITY_SAMPLE_OFFERS: FolioOffer[] = [
     detail: "One per pet",
   },
 ];
+
+/**
+ * Ruby's own booklet: the community samples with one personalized offer first.
+ * Owner, 2026-12-17: treats recommended for Ruby must be 3% crude fat or less.
+ * This tag hints at the personalized-offer matching to be built later.
+ */
+export const RUBY_OFFERS: FolioOffer[] = [
+  {
+    id: "lowfat-treats",
+    business: "Sample Pet Bakery",
+    reward: "20% off low-fat training treats",
+    detail: "3% crude fat or less",
+    fit: `Fits ${RUBY_NAME}’s diet`,
+  },
+  ...COMMUNITY_SAMPLE_OFFERS.filter((o) => o.id !== "bakery"),
+];
+
+/** Sample give-back shown beside Ruby's card: $1 for each redemption. */
+export function rubyGiveBack(shelter: string, redeemed = 3) {
+  return {
+    label: `Sample give-back to ${shelter}`,
+    startCents: redeemed * 100,
+    perRedeemCents: 100,
+  };
+}

@@ -9,6 +9,11 @@
  * offers are refreshed on a cycle still being tested; pass `edition` to set
  * the wording. Under prefers-reduced-motion the cover and pages change with
  * no movement and the punch fills with no tool.
+ *
+ * Extras for a real pet's card (owner asks 2026-12-17): an offer can carry a
+ * `fit` tag for a personalized match, the pet's photo develops onto the back
+ * of the card when it is lifted, and `giveBack` shows a running give-back to
+ * the shelter that ticks up with each redemption.
  */
 import {
   useEffect,
@@ -47,6 +52,48 @@ type Fx = {
 
 const PER_PAGE = 2;
 const CLOSE_MS = 950;
+const TICK_MS = 900;
+
+/** A running give-back to the shelter, in integer cents. */
+export type FolioGiveBack = {
+  /** "Sample give-back to Royal Oak Animal Shelter". */
+  label: string;
+  /** Cents already given when the card is shown. */
+  startCents: number;
+  /** Cents added by each redemption. */
+  perRedeemCents: number;
+};
+
+const dollars = (cents: number) =>
+  (cents / 100).toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+  });
+
+/** Counts from the old total to the new one; jumps straight there if reduced. */
+function useTicker(target: number, reduced: boolean) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const start = from.current;
+    from.current = target;
+    if (reduced || start === target) {
+      setShown(target);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / TICK_MS);
+      const eased = 1 - (1 - k) ** 3;
+      setShown(Math.round(start + (target - start) * eased));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, reduced]);
+  return shown;
+}
 
 function chunk<T>(list: T[], size: number) {
   const out: T[][] = [];
@@ -64,6 +111,7 @@ export function ShelterCardFolio({
   note = "Sample offers. Terms vary by business.",
   tilt = false,
   label,
+  giveBack,
 }: {
   petName?: string;
   redeemed?: number;
@@ -83,6 +131,8 @@ export function ShelterCardFolio({
   tilt?: boolean;
   /** Accessible name of the whole object. */
   label?: string;
+  /** Show a give-back to the shelter that grows with each redemption. */
+  giveBack?: FolioGiveBack;
 }) {
   const reduced = useReducedMotion();
   const id = useId();
@@ -108,6 +158,10 @@ export function ShelterCardFolio({
     : sampleCard(redeemed, petName);
   const name = model.petName;
   const tilting = tilt && !reduced;
+  const givenCents = giveBack
+    ? giveBack.startCents + (redeemed - start) * giveBack.perRedeemCents
+    : 0;
+  const givenShown = useTicker(givenCents, reduced);
 
   const lean = (e: ReactPointerEvent<HTMLDivElement>) => {
     const el = tiltRef.current;
@@ -232,6 +286,18 @@ export function ShelterCardFolio({
                                 {o.reward}
                               </strong>
                               <span className="scmOffer__meta">{o.detail}</span>
+                              {o.fit && (
+                                <span className="scmOffer__fit">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                  >
+                                    <path d="M20 6 9 17l-5-5" />
+                                  </svg>
+                                  {o.fit}
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 className="scmButton scmOffer__cta"
@@ -348,6 +414,16 @@ export function ShelterCardFolio({
         <span className="scmFolio__msg" aria-live="polite">
           {message || punchSummary(model)}
         </span>
+        {giveBack && (
+          <span
+            className={`scmFolio__give${givenShown !== givenCents ? " is-ticking" : ""}`}
+          >
+            {giveBack.label}:{" "}
+            <strong className="scmFolio__giveAmount">
+              {dollars(givenShown)}
+            </strong>
+          </span>
+        )}
       </figcaption>
     </figure>
   );

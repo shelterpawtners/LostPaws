@@ -224,7 +224,10 @@ for (const width of [390, 1440]) {
       demo.getByText("Example ShelterCARD. The offers shown are samples."),
     ).toBeVisible();
     await expect(folio.getByText(/demo/i)).toHaveCount(0);
-    await expect(folio.getByText("Dog, rescued in Detroit")).toHaveCount(1);
+    await expect(folio.getByText("Rescued in Detroit")).toHaveCount(1);
+    await expect(
+      demo.getByText(/Sample give-back to Royal Oak Animal Shelter/),
+    ).toBeVisible();
     // Ruby's real photo sits on the back of the card and loads.
     const photo = folio.locator('img[alt="Photo of Ruby"]');
     await expect(photo).toHaveCount(1);
@@ -238,8 +241,11 @@ for (const width of [390, 1440]) {
       name: "ShelterCARD offer booklet",
     });
     await expect(
-      book.getByRole("button", { name: /Redeem 15% off a first full groom/ }),
+      book.getByRole("button", {
+        name: /Redeem 20% off low-fat training treats/,
+      }),
     ).toBeVisible();
+    await expect(book.getByText("Fits Ruby’s diet")).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await capture(page, "royal-oak-today", width);
     expect(blocked).toEqual([]);

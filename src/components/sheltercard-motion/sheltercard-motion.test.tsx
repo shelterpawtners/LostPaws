@@ -9,7 +9,13 @@ import {
   SAMPLE_OFFERS,
   ShelterCardFolio,
 } from "./index";
-import { COMMUNITY_SAMPLE_OFFERS, RUBY_PHOTO, rubyCard } from "./ruby";
+import { RubyExampleCard } from "./RubyExampleCard";
+import {
+  COMMUNITY_SAMPLE_OFFERS,
+  RUBY_OFFERS,
+  RUBY_PHOTO,
+  rubyCard,
+} from "./ruby";
 
 describe("ShelterCARD motion helpers", () => {
   it("finds the next punch and marks every fifth as a milestone", () => {
@@ -107,15 +113,37 @@ describe("Ruby's community edition card", () => {
       community: "Detroit",
       shelter: "Michigan Humane",
     });
-    expect(card.petLine).toBe("Dog, rescued in Detroit");
+    expect(card.petLine).toBe("Pit bull and coonhound mix, 11 years");
+    expect(card.origin).toBe("Rescued in Detroit");
     expect(card.shelter).toBeUndefined();
     expect(card.status).toBe("pending");
     const html = renderToStaticMarkup(
       <ShelterCardFolio card={card} redeemed={card.redeemed} />,
     );
-    expect(html).toContain("Dog, rescued in Detroit");
+    expect(html).toContain("Rescued in Detroit");
     expect(html).not.toContain("Adopted from");
     expect(html.toLowerCase()).not.toContain("demo");
+  });
+
+  it("shows Ruby's personalized offer, give-back and example caption", () => {
+    const html = renderToStaticMarkup(<RubyExampleCard />);
+    expect(RUBY_OFFERS[0].fit).toBe("Fits Ruby’s diet");
+    expect(html).toContain("Fits Ruby’s diet");
+    expect(html).toContain("3% crude fat or less");
+    expect(html).toContain(
+      "Sample give-back to Royal Oak Animal Shelter: <strong",
+    );
+    expect(html).toContain("$3.00");
+    expect(html).toContain(
+      "Example ShelterCARD. The offers shown are samples.",
+    );
+    expect(html).toContain("scmRuby--light");
+    expect(html.match(/scmOffer__fit/g)).toHaveLength(1);
+    const bare = renderToStaticMarkup(
+      <RubyExampleCard tone="dark" caption={false} />,
+    );
+    expect(bare).not.toContain("Example ShelterCARD.");
+    expect(bare).toContain("scmRuby--dark");
   });
 
   it("puts an edition's shelter logo on the front when one is given", () => {

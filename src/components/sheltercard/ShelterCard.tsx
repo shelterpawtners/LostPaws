@@ -226,10 +226,10 @@ export function ShelterCardBack({
                 <dd>{model.confirmed}</dd>
               </>
             )}
-            {model.shelter && (
+            {(model.shelter ?? model.origin) && (
               <>
                 <dt>From</dt>
-                <dd>{model.shelter}</dd>
+                <dd>{model.shelter ?? model.origin}</dd>
               </>
             )}
             {model.guardianName && (

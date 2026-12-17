@@ -85,6 +85,8 @@ export type ShelterCardModel = {
   /** "Dog, Weimaraner mix". */
   petLine?: string;
   shelter?: string;
+  /** Where the pet came from when no adoption shelter is known ("Rescued in Detroit"). */
+  origin?: string;
   shelterInitials: string;
   shelterLogoSrc?: string;
   confirmed?: string;
