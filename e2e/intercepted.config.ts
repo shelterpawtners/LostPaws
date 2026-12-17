@@ -50,6 +50,7 @@ export default defineConfig({
     "a11y-public-routes.spec.ts",
     "r252-request-queues.spec.ts",
     "r252-claim-review.spec.ts",
+    "persona-landing-cta-smoke.spec.ts",
   ],
   outputDir: "../test-results",
   forbidOnly: Boolean(process.env.CI),
