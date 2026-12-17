@@ -1,11 +1,5 @@
+@import "../design/palette-sss.css";
 .sevenStarsPage {
-  --sss-ink: #171333;
-  --sss-night: #21173f;
-  --sss-plum: #513166;
-  --sss-gold: #ffc85a;
-  --sss-coral: #9c3629;
-  --sss-cream: #fff6de;
-  --sss-mist: #f7e8cf;
   --sss-section-y: clamp(3.5rem, 7vw, 6rem);
   color: var(--sss-ink);
   background: var(--sss-cream);
@@ -29,16 +23,14 @@
   color: var(--sss-coral);
   font-size: var(--text-xs);
   font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 .sevenStarsHero {
   overflow: hidden;
   padding: clamp(3.5rem, 8vw, 6.5rem) 0;
   color: var(--sss-cream);
   background:
-    radial-gradient(circle at 15% 15%, #be627c 0, transparent 26%),
-    radial-gradient(circle at 82% 40%, #e8814e80 0, transparent 30%),
+    radial-gradient(circle at 15% 15%, var(--sss-pink-56) 0, transparent 26%),
+    radial-gradient(circle at 82% 40%, var(--sss-orange-61-a50) 0, transparent 30%),
     var(--sss-night);
 }
 .sevenStarsHeroGrid {
@@ -58,15 +50,15 @@
 .sevenStarsHero h1 {
   max-width: 11ch;
   margin-bottom: 1.15rem;
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(3rem, 7.2vw, 6.2rem);
   line-height: 0.91;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.04em;
   text-transform: uppercase;
 }
 .sevenStarsLead {
   max-width: 56ch;
-  color: #f7e8d4;
+  color: var(--sss-orange-90);
   font-size: clamp(1.05rem, 2vw, 1.25rem);
   line-height: 1.65;
 }
@@ -90,11 +82,11 @@
 }
 .sevenStarsPrimary {
   background: var(--sss-gold);
-  color: #281735;
-  box-shadow: 0 10px 0 #b25159;
+  color: var(--sss-purple-15);
+  box-shadow: 0 10px 0 var(--sss-red-51);
 }
 .sevenStarsOutline {
-  border-color: #fff1d6a8;
+  border-color: var(--sss-orange-92-a66);
   color: var(--sss-cream);
 }
 .sevenStarsTextLink {
@@ -109,8 +101,8 @@
 .sevenStarsDisclosure {
   max-width: 68ch;
   margin: 1.5rem 0 0;
-  color: #eadccb;
-  font-size: 0.8rem;
+  color: var(--sss-orange-86);
+  font-size: var(--text-xs);
   line-height: 1.55;
 }
 .sevenStarsPoster {
@@ -119,10 +111,10 @@
   min-height: 385px;
   place-content: center;
   overflow: hidden;
-  border: 1px solid #fff3d540;
-  border-radius: 42% 42% 32px 32px;
-  background: linear-gradient(#f58c62 0 47%, #f8bc68 47% 57%, #5d3266 57%);
-  box-shadow: 18px 20px 0 #c6595b;
+  border: 1px solid var(--sss-yellow-92-a25);
+  border-radius: var(--sss-arch-radius);
+  background: linear-gradient(var(--sss-orange-67) 0 47%, var(--sss-orange-69) 47% 57%, var(--sss-purple-30) 57%);
+  box-shadow: 18px 20px 0 var(--sss-red-56);
   text-align: center;
   isolation: isolate;
 }
@@ -130,7 +122,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: radial-gradient(#fff7dc 1px, transparent 1.5px);
+  background-image: radial-gradient(var(--sss-yellow-93) 1px, transparent 1.5px);
   background-size: 33px 33px;
   content: "";
   opacity: 0.65;
@@ -140,9 +132,9 @@
   top: 47px;
   width: 144px;
   height: 144px;
-  border-radius: 50%;
-  background: #ffe084;
-  box-shadow: 0 0 0 13px #ffcf6c;
+  border-radius: var(--radius-pill);
+  background: var(--sss-yellow-76);
+  box-shadow: 0 0 0 13px var(--sss-yellow-71);
 }
 .sevenStarsMountain {
   position: absolute;
@@ -160,12 +152,12 @@
   );
 }
 .sevenStarsMountainBack {
-  background: #402750;
+  background: var(--sss-purple-23);
   opacity: 0.8;
 }
 .sevenStarsMountainFront {
   bottom: -40px;
-  background: #251a3c;
+  background: var(--sss-purple-17);
 }
 .sevenStarsPoster span,
 .sevenStarsPoster b,
@@ -173,24 +165,24 @@
   position: relative;
   z-index: 2;
   display: block;
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: var(--font-display);
   text-transform: uppercase;
 }
 .sevenStarsPoster span {
-  color: #432650;
+  color: var(--sss-purple-23-2);
   font-size: clamp(2rem, 4.2vw, 3.4rem);
   font-weight: 900;
   line-height: 0.9;
 }
 .sevenStarsPoster b {
-  color: #fff4d7;
+  color: var(--sss-yellow-92);
   font-size: clamp(3rem, 6.5vw, 5rem);
   line-height: 0.9;
-  text-shadow: 4px 4px 0 #a94859;
+  text-shadow: 4px 4px 0 var(--sss-red-47);
 }
 .sevenStarsPoster small {
   margin-top: 1rem;
-  color: #fff1d6;
+  color: var(--sss-orange-92);
   font-size: var(--text-xs);
   font-weight: 900;
   letter-spacing: 0.17em;
@@ -210,7 +202,7 @@
   align-items: start;
 }
 .sevenStarsPage h2 {
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(2rem, 4.2vw, 3.7rem);
   line-height: 1;
   letter-spacing: -0.045em;
@@ -218,8 +210,8 @@
 }
 .sevenStarsIntroGrid > p {
   margin: 0;
-  color: #504764;
-  font-size: 1.06rem;
+  color: var(--sss-purple-34);
+  font-size: var(--text-base);
   line-height: 1.7;
 }
 .sevenStarsPillars {
@@ -258,9 +250,9 @@
 .sevenStarsPillarGrid li {
   min-height: 215px;
   padding: 1rem;
-  border: 1px solid #ffe5af57;
+  border: 1px solid var(--sss-yellow-84-a34);
   border-radius: var(--radius-lg);
-  background: #fff4dc0a;
+  background: var(--sss-yellow-93-a4);
 }
 .sevenStarsPillarGrid span,
 .sevenStarsHowGrid span {
@@ -276,12 +268,12 @@
 }
 .sevenStarsPillarGrid p {
   margin: 0;
-  color: #eee1de;
+  color: var(--sss-red-90);
   font-size: var(--text-sm);
   line-height: 1.5;
 }
 .sevenStarsPaths {
-  background: #fffaf0;
+  background: var(--sss-orange-97);
 }
 .sevenStarsPathGrid {
   display: grid;
@@ -292,21 +284,21 @@
   display: flex;
   flex-direction: column;
   padding: 1.45rem;
-  border: 1px solid #dccaaa;
+  border: 1px solid var(--sss-orange-76);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 .sevenStarsPathGrid article:nth-child(2) {
-  background: #fce0bf;
+  background: var(--sss-orange-87);
 }
 .sevenStarsPathGrid h3 {
   margin: 0 0 0.7rem;
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   line-height: 1;
 }
 .sevenStarsPathGrid article > p:not(.sevenStarsPathTag) {
-  color: #5b5365;
+  color: var(--sss-grey-36);
   line-height: 1.6;
 }
 .sevenStarsPathGrid a {
@@ -314,7 +306,7 @@
   min-height: 44px;
   align-items: center;
   margin-top: auto;
-  color: #6c294e;
+  color: var(--sss-pink-29);
   font-weight: 900;
   text-decoration: underline;
   text-underline-offset: 0.24em;
@@ -322,11 +314,11 @@
 .sevenStarsAmplify {
   padding: var(--sss-section-y) 0;
   color: var(--sss-cream);
-  background: #272044;
+  background: var(--sss-blue-20);
 }
 .sevenStarsAmplifyLead {
   max-width: 72ch;
-  color: #e4d8d1;
+  color: var(--sss-orange-86-2);
   line-height: 1.6;
 }
 .sevenStarsCommunityGrid {
@@ -338,28 +330,28 @@
 .sevenStarsCommunityGrid a {
   min-height: 200px;
   padding: 1.2rem;
-  border: 1px solid #e8d4b74f;
+  border: 1px solid var(--sss-orange-81-a31);
   border-radius: var(--radius-lg);
-  background: #fff7e60a;
+  background: var(--sss-yellow-95-a4);
 }
 .sevenStarsCommunityGrid h3 {
   margin: 0 0 0.8rem;
   color: var(--sss-gold);
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   line-height: 1.05;
 }
 .sevenStarsCommunityGrid p {
   margin: 0;
-  color: #e2d9df;
+  color: var(--sss-pink-87);
   font-size: var(--text-sm);
   line-height: 1.55;
 }
 .sevenStarsHow {
-  background: #ed735e;
+  background: var(--sss-red-65);
 }
 .sevenStarsAmplify .sevenStarsEyebrow {
-  color: #f18c7a;
+  color: var(--sss-red-71);
 }
 .sevenStarsHow .sevenStarsEyebrow {
   color: var(--sss-ink);
@@ -371,26 +363,26 @@
 }
 .sevenStarsHowGrid article {
   padding: 1.25rem 0;
-  border-top: 2px solid #63264f;
+  border-top: 2px solid var(--sss-pink-27);
 }
 .sevenStarsHowGrid span {
   color: var(--sss-ink);
 }
 .sevenStarsHowGrid h3 {
   margin: 0.7rem 0;
-  font-family: Outfit, system-ui, sans-serif;
-  font-size: 1.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
 }
 .sevenStarsHowGrid p {
   margin: 0;
-  color: #48213e;
+  color: var(--sss-pink-21);
   line-height: 1.6;
 }
 .sevenStarsEarly {
   padding: var(--sss-section-y) 0;
   color: var(--sss-cream);
   background:
-    radial-gradient(circle at 80% 20%, #f9a35c44, transparent 35%),
+    radial-gradient(circle at 80% 20%, var(--sss-orange-67-a27), transparent 35%),
     var(--sss-night);
 }
 .sevenStarsEarly .sevenStarsEyebrow {
@@ -412,7 +404,7 @@
 .sevenStarsEarlyInner > div > p {
   margin: 0;
   color: var(--sss-cream);
-  font-size: 1.06rem;
+  font-size: var(--text-base);
   line-height: 1.7;
 }
 .sevenStarsEarlyInner > .sevenStarsActions {
