@@ -353,6 +353,17 @@ The only approved lines ([D-047](docs/DECISIONS.md), amended 2026-12-15) are She
 2. **Then the closest pilot pattern:** home (persuade, navy hero), `/marketplace` (browse grid and empty state), `/offers/:offerId` (value, claim card, terms) or `/partners/:id` (business-led profile with an offer list).
 3. **New design work only when neither fits:** add tokens to `tokens.css` first, then a primitive, then the page.
 
+### Onboarding pattern
+
+Every persona onboarding screen (Guardian, shelter, Pawtner) follows one shape. The reference is `src/components/ShelterOnboarding.tsx` with `shelter-onboarding.css`.
+
+1. **Back link first, on its own line.** A text link above the page title (never beside it), at least 44px tall, in `--color-link`. It goes back to the previous step or the dashboard, not to the browser history.
+2. **One page header.** Eyebrow, title and one short lead. The title takes focus when the step changes so screen readers hear where they are; it shows a focus ring only for keyboard focus.
+3. **One form, one action bar.** The form ends in a single action bar: one full-width primary `Button` (`block`), with `FormStatus` directly under it. Secondary choices sit inside panels above the bar, never next to the primary button.
+4. **`FormStatus` carries every outcome.** Saving, success and errors are announced there (polite live region), not in alerts or toasts. While saving, the button keeps its label's meaning ("Sending…") and uses `aria-disabled`, so focus is not lost.
+5. **Panels for interruptions.** A same-name match, a hint or a claim suggestion appears as a labelled region panel with its own heading, which takes focus when it appears.
+6. **Tokens only.** Onboarding stylesheets use `--color-*` tokens. Any rule that sets both a text colour and a background must use a pair declared in `src/design/contrast-pairs.json`; `npm run contrast:check` enforces this for the three onboarding stylesheets.
+
 ## Do's and Don'ts
 
 ### Do:

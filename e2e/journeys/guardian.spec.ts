@@ -63,7 +63,6 @@ test("Guardian starts a pet profile and gets a pet offer redemption code", async
       .getByLabel("Email address")
       .fill(`journey-guardian-${suffix}@example.invalid`);
     await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("checkbox", { name: /I agree to the Terms/ }).check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/onboarding\/guardian$/);

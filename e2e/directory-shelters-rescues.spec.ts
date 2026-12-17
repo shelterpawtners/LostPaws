@@ -247,7 +247,7 @@ for (const width of [390, 768, 1280]) {
     ).toBeVisible();
     const tip = page.getByRole("link", { name: "Tell us" });
     await expect(tip).toHaveAttribute("href", "/support");
-    const claim = page.getByRole("link", { name: "Claim your page" });
+    const claim = page.getByRole("link", { name: "Claim this page" });
     await expect(claim).toHaveAttribute("href", "/register?type=shelter");
     await expect(page.locator("main .sp-btn--primary")).toHaveCount(1);
     await expect(claim).toHaveClass(/sp-btn--primary/);

@@ -49,6 +49,7 @@ import {
   oauthCallbackAccessToken,
   rememberOAuthReturn,
   signInReturnPath,
+  signInNavigationState,
   takeOAuthReturn,
 } from "./lib/sign-in-return";
 import {
@@ -816,6 +817,12 @@ function Register() {
     </Page>
   );
 }
+const signupRoleLabel: Record<Kind, string> = {
+  guardian: "a shelter pet Guardian",
+  shelter: "a shelter or rescue",
+  petbiz: "a pet business Pawtner",
+  rave_vendor: "a RAVE Shelter Pawtner",
+};
 function Signup({ c }: { c: (typeof choices)[number] }) {
   // A claim on a listed shelter or business sends people here with `next`:
   // after they confirm their email they go back to that claim, not to a new
@@ -853,8 +860,6 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     }
     rememberPartnerType();
     const fd = new FormData(e.currentTarget);
-    if (fd.get("password") !== fd.get("password_confirm"))
-      return fail("Passwords don't match.");
     const { data, error } = await db.auth.signUp({
       email: String(fd.get("email")),
       password: String(fd.get("password")),
@@ -963,6 +968,11 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           <ArrowLeft aria-hidden="true" /> Choose another account type
         </Link>
         <h2>Create your free account</h2>
+        <p className="signupRole">
+          You&apos;re signing up as{" "}
+          {partner ? `a ${partner.label} Pawtner` : signupRoleLabel[c.kind]}.
+          Use the eye button to check your password before you continue.
+        </p>
         {claimReturn && (
           <p>
             After you confirm your email, you’ll come back to the listing to
@@ -985,14 +995,6 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         <PasswordField
           label="Password"
           name="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          enterKeyHint="next"
-        />
-        <PasswordField
-          label="Confirm password"
-          name="password_confirm"
           required
           minLength={8}
           autoComplete="new-password"
@@ -1791,7 +1793,7 @@ const publicFoundations: Record<
     },
   },
   partners: {
-    eyebrow: "PetBiz and community partners",
+    eyebrow: "Pet business and community Pawtners",
     title: "Give guardians practical value after adoption.",
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
@@ -1864,7 +1866,7 @@ const legalPlaceholders: Record<
     eyebrow: "Legal",
     title: "Terms of service",
     needs: [
-      "Account eligibility, registration accuracy, and acceptable use across Guardian, shelter, PetBiz, and RAVE Shelter roles.",
+      "Account eligibility, registration accuracy, and acceptable use across Guardian, shelter, pet business Pawtner, and RAVE Shelter roles.",
       "Marketplace terms: how offers are listed, claimed, and redeemed, and each party's responsibilities when a redemption is disputed.",
       "Pet profile data ownership and what a Guardian controls versus what a confirming shelter can see.",
       "Giving and Hero Vendor commitments: that a commitment is a pledge, not a payment, and platform limitation of liability around third-party giving processors once one is selected.",
@@ -1982,10 +1984,7 @@ function Login() {
       });
     if (error) return fail(error.message);
     // The dashboard sends platform administrators on to Administration (W-056).
-    navigate(next, {
-      replace: true,
-      state: next === "/dashboard" ? { fromSignIn: true } : undefined,
-    });
+    navigate(next, { replace: true, state: signInNavigationState(next) });
   }
   async function google() {
     setStatusIsError(false);
@@ -2877,7 +2876,9 @@ function HomeAfterSignIn() {
       if (!current) return;
       initialOAuthToken = null;
       const next = takeOAuthReturn();
-      if (!error && next) navigate(next, { replace: true });
+      // Google and Facebook sign-ins get the same admin redirect (W-056).
+      if (!error && next)
+        navigate(next, { replace: true, state: signInNavigationState(next) });
     });
     return () => {
       current = false;

@@ -203,7 +203,13 @@ jobs:
           const url = `${process.env.SITE_URL}?browser=${process.env.GITHUB_SHA || Date.now()}`;
           const response = await page.goto(url, { waitUntil: 'networkidle' });
           if (!response || !response.ok()) throw new Error(`Navigation failed: ${response?.status()}`);
-          await page.getByRole('heading', { name: 'Better pet care starts with a connected community.' }).waitFor({ timeout: 15000 });
+          // Expected h1 comes from the checked-out HomePage source, so a copy
+          // change cannot silently break (or loosen) this live check.
+          const { readFileSync } = await import('node:fs');
+          const homeSource = readFileSync('src/components/HomePage.tsx', 'utf8');
+          const homeTitle = homeSource.match(/<h1 id="u1-home-title">([^<]+)<\/h1>/)?.[1]?.trim();
+          if (!homeTitle) throw new Error('Could not read the home h1 (#u1-home-title) from src/components/HomePage.tsx.');
+          await page.getByRole('heading', { level: 1, name: homeTitle, exact: true }).waitFor({ timeout: 15000 });
           await page.getByTestId('home-rave-shelter-teaser').waitFor({ timeout: 15000 });
           await page.getByRole('link', { name: 'See the RAVE Shelter mission' }).waitFor({ timeout: 15000 });
           const skipTransform = await page.locator('.skip').evaluate(el => getComputedStyle(el).transform);
