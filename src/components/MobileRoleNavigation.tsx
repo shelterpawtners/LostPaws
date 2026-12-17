@@ -1,4 +1,14 @@
-import { PawPrint, ScanLine, Store, Tag, UserRound, Users } from "lucide-react";
+import {
+  BadgePercent,
+  CreditCard,
+  LogIn,
+  PawPrint,
+  ScanLine,
+  Store,
+  Tag,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const guardianLinks = [
@@ -51,6 +61,36 @@ export function MobileRoleNavigation({
           </Link>
         ),
       )}
+    </nav>
+  );
+}
+
+/**
+ * The phone dock for visitors who are not signed in (R5.16 home polish): the
+ * core pages one tap away, the offers and Guardians first; the logo goes home. Signed-in Guardians
+ * and businesses get their own role dock above instead.
+ */
+const publicLinks = [
+  { label: "Offers", to: "/marketplace", icon: BadgePercent },
+  { label: "ShelterCARD", to: "/sheltercard", icon: CreditCard },
+  { label: "Guardians", to: "/participate/guardians", icon: PawPrint },
+  { label: "Sign in", to: "/login", icon: LogIn },
+];
+
+export function PublicMobileNavigation() {
+  const { pathname } = useLocation();
+  return (
+    <nav className="u1PublicNav" data-side="pets" aria-label="Quick links">
+      {publicLinks.map(({ label, to, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          aria-current={to === pathname ? "page" : undefined}
+        >
+          <Icon aria-hidden="true" />
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }

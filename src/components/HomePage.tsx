@@ -1,7 +1,7 @@
 import {
   ArrowRight,
   BadgePercent,
-  BookHeart,
+  HeartHandshake,
   MapPin,
   PawPrint,
   Store,
@@ -10,70 +10,52 @@ import {
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
-import { HomeHeroMark } from "./HomeHeroMark";
+import { BrandTagline } from "./BrandTagline";
 import "./home-value.css";
 import "./home-story.css";
 
-// pet profile story (issue 558): its own chunk, so the entry bundle that every
-// visitor downloads stays within budget. All three come from one module; the
-// hero copy around the book is eager, so the heading never waits on it.
-import { BrandTagline } from "./BrandTagline";
-// The ShelterCARD motion set (issue 610): the turning card and the punch loop.
+// The ShelterCARD motion set (issue 610), in its own chunk so the entry bundle
+// every visitor downloads stays within budget. The hero copy is eager, so the
+// heading never waits on it.
 const HomeHeroCard = lazy(() =>
   import("./home/HomeShelterCardMotion").then((m) => ({
     default: m.HomeHeroCard,
   })),
 );
-const HomePunchLoop = lazy(() =>
+const HomeBookletLoop = lazy(() =>
   import("./home/HomeShelterCardMotion").then((m) => ({
-    default: m.HomePunchLoop,
-  })),
-);
-const HomePawsPortPair = lazy(() =>
-  import("./pawsport/HomeStory").then((m) => ({
-    default: m.HomePawsPortPair,
-  })),
-);
-const HomeNetworkStory = lazy(() =>
-  import("./pawsport/HomeStory").then((m) => ({
-    default: m.HomeNetworkStory,
+    default: m.HomeBookletLoop,
   })),
 );
 
 /**
- * Public home (R5.6, issue 558): one story from top to bottom.
+ * Public home, mobile first (R5.16 polish). Four short hooks, aimed at
+ * Guardians and the offers:
  *
- * 1. Hook: adoption now has rewards, beside the working pet profile.
- * 2. Local businesses become Pawtners; the pet profile keeps track.
- * 3. Every pet can have a pet profile; shelter pets get more.
- * 4. How the ShelterCARD works (the network story).
- * 5. Why we are doing this.
- * 6. Where you fit: Guardians and pets, then shelters, then vets,
- *    businesses and partners. Each links to its landing page first.
- * 7. Close, then the RAVE Shelter strip.
+ * 1. Hero, on a light surface that stands apart from the dark header: the
+ *    promise, the turning ShelterCARD and the two main actions.
+ * 2. How it works in three steps, beside the card opening its book of offers.
+ * 3. Where you fit: one line and one link per role.
+ * 4. The mission in one line, then the RAVE Shelter pointer.
  *
- * Sections that used to live here moved to other pages (see
- * home/MovedSections.tsx). Every statement stays supportable (PRODUCT.md,
- * OD-003): no savings totals, percentages, ratings or outcomes.
+ * The long pet profile pair, the nine-step network story, the punch band and
+ * the separate "why" section left the home page in this pass; their content
+ * lives on /sheltercard, /how-it-works, /passport and /about. Every statement
+ * stays supportable (PRODUCT.md, OD-003): no savings totals, ratings or
+ * outcomes.
  */
 export function HomePage({ petPath }: { petPath: string }) {
   const signedInGuardian = petPath === "/pets/new";
   return (
     <div className="spHome">
-      <section
-        className="spHero hhHero sp-inverse"
-        aria-labelledby="u1-home-title"
-      >
-        <div className="hhWatermark" aria-hidden="true">
-          <HomeHeroMark />
-        </div>
+      <section className="spHero hhHero" aria-labelledby="u1-home-title">
         <div className="sp-container spHeroLayout hhHeroLayout">
           <div className="spHeroCopy hhHeroTop">
             <h1 id="u1-home-title">Adoption now has rewards.</h1>
             <BrandTagline />
             <p className="hhHook">
               Meet the ShelterCARD. Once your shelter confirms the adoption, it
-              unlocks exclusive savings for your pet, for life.
+              unlocks exclusive offers from local businesses, for life.
             </p>
           </div>
           <div className="hhHeroBook">
@@ -84,12 +66,6 @@ export function HomePage({ petPath }: { petPath: string }) {
             </Suspense>
           </div>
           <div className="spHeroCopy hhHeroRest">
-            <p className="spHeroLead">
-              Local businesses join as Pawtners and offer adopted shelter pets
-              more on food, care and everyday services. Already have a shelter
-              pet? Join free, ask your shelter to confirm, and start getting
-              rewards.
-            </p>
             <div className="spHeroActions">
               {signedInGuardian ? (
                 <Button to={petPath} data-side="pets">
@@ -100,307 +76,156 @@ export function HomePage({ petPath }: { petPath: string }) {
                   See what you get <ArrowRight aria-hidden="true" />
                 </Button>
               )}
-              <Button href="#how-pawsport" variant="secondary">
-                How the ShelterCARD works
+              <Button to="/marketplace" variant="secondary">
+                Browse offers
               </Button>
             </div>
             <p className="spHeroLaunch">
               <MapPin aria-hidden="true" />
-              Signups are open across the U.S. We’re starting in Metro Detroit
-              and Michigan. Offers come from participating businesses, subject
-              to availability and each offer’s terms.
+              Free to join. Starting in Metro Detroit. Offers follow each
+              business’s terms.
             </p>
           </div>
         </div>
       </section>
 
-      <PunchBand />
-      <Pawtners />
-      <TwoPawsPorts />
-      <div id="how-pawsport" className="hhAnchor">
-        <Suspense
-          fallback={<div className="hpNetworkHold" aria-hidden="true" />}
-        >
-          <HomeNetworkStory />
-        </Suspense>
-      </div>
-      <WhyThisMatters />
+      <HowItWorks />
       <WhereYouFit />
-      <ClosingCall signedInGuardian={signedInGuardian} petPath={petPath} />
+      <Mission signedInGuardian={signedInGuardian} petPath={petPath} />
       <RaveStrip />
     </div>
   );
 }
 
-const flow: { icon: LucideIcon; title: string; body: string }[] = [
+const steps: { title: string; body: string }[] = [
   {
-    icon: Store,
-    title: "A Pawtner makes an offer",
-    body: "Pet stores, groomers, trainers and neighborhood shops set their own offers, with more for Certified Shelter Pets.",
+    title: "Adopt, or join with your shelter pet.",
+    body: "Start a free pet profile in a few minutes.",
   },
   {
-    icon: BadgePercent,
-    title: "You claim it",
-    body: "Find it in the Marketplace, see who qualifies and when it ends, then use it at the business.",
+    title: "Your shelter confirms it.",
+    body: "Your pet’s ShelterCARD unlocks.",
   },
   {
-    icon: BookHeart,
-    title: "Your pet profile keeps track",
-    body: "Each claim is stamped into your pet’s profile with the date and a unique code, so nothing gets lost.",
+    title: "Redeem offers at local Pawtners.",
+    body: "Every offer you redeem adds a punch to the card.",
   },
 ];
 
-/** Business Pawtners make the offers; the pet profile tracks every claim. */
-/** Just below the hero: every redeemed offer is a punch (issue 610 motion set). */
-function PunchBand() {
+/** The card is the cover; it opens to the book of offers. */
+function HowItWorks() {
   return (
-    <section className="hhPunch" aria-labelledby="hh-punch-title">
-      <div className="sp-container hhPunchLayout">
-        <div className="hhPunchCopy">
-          <h2 id="hh-punch-title" className="hvH2 hhH2">
-            A punch for every offer you redeem.
+    <section
+      id="how-sheltercard"
+      className="hhHow hhAnchor"
+      aria-labelledby="hh-how-title"
+    >
+      <div className="sp-container hhHowLayout">
+        <div className="hhHowCopy">
+          <h2 id="hh-how-title" className="hvH2 hhH2">
+            Your card opens a book of offers.
           </h2>
-          <p className="hvLead">
-            Show your ShelterCARD at a participating business and redeem an
-            offer. Each one adds a house-shaped punch to the card, and every
-            fifth punch is a violet milestone.
-          </p>
-          <Link className="spTextLink" to="/sheltercard">
-            See how the ShelterCARD works <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-        <Suspense fallback={<div className="hhPunchHold" aria-hidden="true" />}>
-          <HomePunchLoop />
-        </Suspense>
-      </div>
-    </section>
-  );
-}
-
-function Pawtners() {
-  return (
-    <section className="hhPawtners" aria-labelledby="hh-pawtners-title">
-      <div className="sp-container">
-        <h2 id="hh-pawtners-title" className="hvH2 hhH2">
-          Local businesses become Pawtners. Your pet profile keeps track.
-        </h2>
-        <p className="hvLead">
-          Pawtners are businesses that want to help shelter pets find homes.
-          They make offers just for Guardians, and adopted shelter pets get the
-          best of them.
-        </p>
-        <ol className="hhFlow">
-          {flow.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.title}>
-                <span className="hhFlowIcon" aria-hidden="true">
-                  <Icon />
+          <ol className="hhSteps">
+            {steps.map((step, i) => (
+              <li key={step.title}>
+                <span className="hhStepNum" aria-hidden="true">
+                  {i + 1}
                 </span>
-                <h3>
-                  {item.title} <span className="hhChip is-today">Today</span>
-                </h3>
-                <p>{item.body}</p>
+                <div>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                </div>
               </li>
-            );
-          })}
-        </ol>
-        <div className="hsLinks hhLinks">
-          <Link className="spTextLink" to="/marketplace">
-            Browse current offers <ArrowRight aria-hidden="true" />
-          </Link>
-          <Link className="spTextLink" to="/participate/pet-businesses">
-            Own a pet business? Become a Pawtner{" "}
-            <ArrowRight aria-hidden="true" />
+            ))}
+          </ol>
+          <Link className="spTextLink" to="/sheltercard">
+            How the ShelterCARD works <ArrowRight aria-hidden="true" />
           </Link>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** All pets benefit; shelter pets get extra, exclusive rewards. */
-function TwoPawsPorts() {
-  return (
-    <section className="hhTwo" aria-labelledby="hh-two-title">
-      <div className="sp-container hhTwoLayout">
-        <div className="hhTwoCopy">
-          <h2 id="hh-two-title" className="hvH2 hhH2">
-            Every pet can have a profile. Shelter pets get a ShelterCARD.
-          </h2>
-          <p className="hvLead">
-            All pets benefit: one private record for their whole life, and
-            everyday offers from participating businesses.
-          </p>
-          <p className="hhTwoExtra">
-            Adopted from a shelter or rescue? Once the shelter confirms it, your
-            pet’s profile becomes Shelter Certified and unlocks extra, exclusive
-            rewards just for them.
-          </p>
-          <Link className="spTextLink" to="/passport">
-            Inside the pet profile <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-        <Suspense fallback={<div className="hhPairHold" aria-hidden="true" />}>
-          <HomePawsPortPair />
+        <Suspense fallback={<div className="hhLoopHold" aria-hidden="true" />}>
+          <HomeBookletLoop />
         </Suspense>
       </div>
     </section>
   );
 }
 
-/** The mission, from the heart. */
-function WhyThisMatters() {
-  return (
-    <section className="hhWhy sp-inverse" aria-labelledby="hh-why-title">
-      <div className="sp-container hhWhyLayout">
-        <h2 id="hh-why-title" className="hhWhyTitle">
-          Why we’re doing this.
-        </h2>
-        <div className="hhWhyBody">
-          <p>
-            Good pets wait in shelters while families who would love them hold
-            back over the cost of food, vet visits and everyday care, at a time
-            when many families are already stretched.
-          </p>
-          <p>
-            We believe a community can change that. When shelters, businesses,
-            vets and neighbors come together as Pawtners, choosing a shelter pet
-            comes with real help: savings on the cost, support with the care,
-            and people in your corner.
-          </p>
-          <p className="hhWhyGoal">
-            More adoptions that last. Fewer avoidable deaths in shelters.
-          </p>
-          <Link className="hhWhyLink" to="/about">
-            Read why we started <ArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-type Status = "Today" | "Planned";
 const roles: {
   key: string;
-  tone: "pets" | "shelter" | "business";
+  tone: "pets" | "offers" | "shelter" | "business";
+  icon: LucideIcon;
   title: string;
-  steps: { text: string; status: Status }[];
-  cta: { label: string; to: string };
-  more?: { label: string; to: string };
+  body: string;
+  to: string;
 }[] = [
   {
     key: "guardians",
     tone: "pets",
-    title: "Guardians and pets",
-    steps: [
-      {
-        text: "Adopt from a shelter or rescue, or join with the shelter pet you already have.",
-        status: "Today",
-      },
-      {
-        text: "Start your free pet profile and ask your shelter to confirm.",
-        status: "Today",
-      },
-      {
-        text: "Get the Certified Shelter Pet Stamp and claim exclusive offers.",
-        status: "Today",
-      },
-    ],
-    cta: { label: "What Guardians get", to: "/participate/guardians" },
+    icon: PawPrint,
+    title: "Guardians",
+    body: "Free card, exclusive offers, one record for your pet.",
+    to: "/participate/guardians",
+  },
+  {
+    key: "offers",
+    tone: "offers",
+    icon: BadgePercent,
+    title: "Offers",
+    body: "See what participating businesses offer today.",
+    to: "/marketplace",
   },
   {
     key: "shelters",
     tone: "shelter",
+    icon: HeartHandshake,
     title: "Shelters and rescues",
-    steps: [
-      {
-        text: "Confirm adoptions through a secure, single-purpose link. Free, with no subscription.",
-        status: "Today",
-      },
-      {
-        text: "Send adopters home with savings and support that keep going.",
-        status: "Today",
-      },
-      {
-        text: "Start a pet’s profile on the day they arrive.",
-        status: "Planned",
-      },
-    ],
-    cta: {
-      label: "What shelters get",
-      to: "/participate/shelters-and-rescues",
-    },
+    body: "Confirm adoptions free and send adopters home with more.",
+    to: "/participate/shelters-and-rescues",
   },
   {
-    key: "partners",
+    key: "business",
     tone: "business",
-    title: "Vets, businesses and partners",
-    steps: [
-      {
-        text: "Register free and publish offers on your own terms.",
-        status: "Today",
-      },
-      {
-        text: "Vets and care providers join a care network with adopter benefits.",
-        status: "Planned",
-      },
-      {
-        text: "Give back to local shelters. Coming soon.",
-        status: "Planned",
-      },
-    ],
-    cta: { label: "What businesses get", to: "/participate/pet-businesses" },
-    more: { label: "Vets and other partners", to: "/participate" },
+    icon: Store,
+    title: "Businesses and vets",
+    body: "Become a Pawtner and reach new adopters on your terms.",
+    to: "/participate/pet-businesses",
   },
 ];
 
-/** Where you fit, in the owner's order: Guardians, shelters, then partners. */
+/** One line and one link per role; each landing page tells the rest. */
 function WhereYouFit() {
   return (
     <section className="hhFit" aria-labelledby="hh-fit-title">
       <div className="sp-container">
         <h2 id="hh-fit-title" className="hvH2 hhH2">
-          Adoption now has rewards. Here’s where you fit.
+          Find your place.
         </h2>
-        <p className="hvLead">
-          Everyone who joins makes it easier to choose a shelter pet. See what
-          you get before you sign up; every role is free to join.
-        </p>
-        <ol className="hhFitList">
-          {roles.map((role) => (
-            <li key={role.key} className="hhFitRole" data-tone={role.tone}>
-              <h3>{role.title}</h3>
-              <ol className="hhFitSteps">
-                {role.steps.map((step) => (
-                  <li key={step.text}>
-                    <span>{step.text}</span>
-                    <span className={`hhChip is-${step.status.toLowerCase()}`}>
-                      {step.status}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <div className="hhFitActions">
-                <Button to={role.cta.to} variant="secondary">
-                  {role.cta.label} <ArrowRight aria-hidden="true" />
-                </Button>
-                {role.more && (
-                  <Link className="spTextLink" to={role.more.to}>
-                    {role.more.label} <ArrowRight aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
+        <ul className="hhRoleList">
+          {roles.map((role) => {
+            const Icon = role.icon;
+            return (
+              <li key={role.key} data-tone={role.tone}>
+                <Link className="hhRole" to={role.to}>
+                  <span className="hhRoleIcon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <span className="hhRoleText">
+                    <strong>{role.title}</strong>
+                    <span>{role.body}</span>
+                  </span>
+                  <ArrowRight className="hhRoleArrow" aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );
 }
 
-function ClosingCall({
+/** The mission, in one line, with one way in. */
+function Mission({
   signedInGuardian,
   petPath,
 }: {
@@ -408,17 +233,17 @@ function ClosingCall({
   petPath: string;
 }) {
   return (
-    <section className="hsClose sp-inverse" aria-labelledby="hs-close-title">
-      <div className="sp-container hsCloseLayout">
+    <section className="hhMission sp-inverse" aria-labelledby="hh-why-title">
+      <div className="sp-container hhMissionLayout">
         <div>
-          <h2 id="hs-close-title" className="hsCloseTitle">
-            Adoption now has rewards. See what’s in it for you.
+          <h2 id="hh-why-title" className="hhMissionTitle">
+            More adoptions that last. Fewer avoidable deaths in shelters.
           </h2>
           <p>
-            Read exactly what Guardians get, how the shelter confirms, and which
-            offers your pet can claim. Joining is free.
+            Families hold back from adopting over the cost of care. When
+            shelters, businesses and neighbors team up, choosing a shelter pet
+            comes with real help.
           </p>
-          <BrandTagline />
         </div>
         <div className="hsCloseActions">
           {signedInGuardian ? (
@@ -427,12 +252,12 @@ function ClosingCall({
             </Button>
           ) : (
             <Button to="/participate/guardians" data-side="pets">
-              See what Guardians get <ArrowRight aria-hidden="true" />
+              Get your ShelterCARD <ArrowRight aria-hidden="true" />
             </Button>
           )}
-          <Button to="/participate" variant="secondary">
-            Shelter, vet or business? Find your role
-          </Button>
+          <Link className="hhWhyLink" to="/about">
+            Read why we started <ArrowRight aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>

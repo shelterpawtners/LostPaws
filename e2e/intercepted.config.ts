@@ -43,6 +43,7 @@ export default defineConfig({
     "partner-type-tiles.spec.ts",
     "sheltercard-book.spec.ts",
     "sheltercard-card.spec.ts",
+    "home-polish.spec.ts",
     "giveback-builder.spec.ts",
     "giveback-guardian.spec.ts",
     "giveback-placement.spec.ts",

@@ -107,6 +107,7 @@ import { SignupValue } from "./components/SignupValue";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
+  PublicMobileNavigation,
   mobileNavigationRole,
 } from "./components/MobileRoleNavigation";
 import "./components/u1-shell.css";
@@ -706,7 +707,11 @@ function Footer({ hasDock }: { hasDock: boolean }) {
 }
 function Page({ children }: { children: React.ReactNode }) {
   const { activeRole } = useActiveRole();
+  const { session, loading, signingOut } = useAuth();
   const mobileRole = mobileNavigationRole(activeRole);
+  // Visitors who are not signed in get the public dock (R5.16); it waits for
+  // the session check so a signed-in visitor never sees it flash.
+  const publicDock = !session && !loading && !signingOut;
   return (
     <>
       <Header />
@@ -715,7 +720,8 @@ function Page({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       {mobileRole && <MobileRoleNavigation role={mobileRole} />}
-      <Footer hasDock={Boolean(mobileRole)} />
+      {!mobileRole && publicDock && <PublicMobileNavigation />}
+      <Footer hasDock={Boolean(mobileRole) || publicDock} />
     </>
   );
 }

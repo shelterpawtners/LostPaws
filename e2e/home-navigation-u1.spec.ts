@@ -219,25 +219,26 @@ test.describe("U1 public", () => {
     }
   });
 
-  test("home hero mark is a quiet watermark behind the hero copy and fades in under reduced motion", async ({
+  test("home hero stays clear of decoration and keeps a still card under reduced motion", async ({
     page,
   }) => {
-    // R5.6 (#558): the pet profile replaced the mark at the top of the hero;
-    // the mark moved behind the copy as a decorative watermark.
+    // R5.16: the hero is light so it stands apart from the dark header, and
+    // the watermark behind the copy is gone. The copy still sits above the
+    // card's glow.
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
-      const watermark = page.locator(".hhWatermark");
-      const mark = watermark.locator(".spHeroMark");
-      await expect(watermark).toHaveAttribute("aria-hidden", "true");
-      await expect(watermark).toHaveCSS("pointer-events", "none");
-      await expect(mark).toHaveAttribute("data-phase", "static");
-      await expect(mark.locator("img")).toHaveCSS("animation-name", "spFadeIn");
+      await expect(page.locator(".hhWatermark")).toHaveCount(0);
+      await expect(page.locator(".hhHero")).not.toHaveClass(/sp-inverse/);
+      await expect(page.locator(".hhHero .scmDepth__slab")).toHaveCSS(
+        "animation-name",
+        "none",
+      );
       const z = await page
         .locator(".hhHeroTop")
         .evaluate((el) => getComputedStyle(el).zIndex);
-      expect(Number(z), `copy sits above the mark at ${width}px`).toBe(1);
+      expect(Number(z), `copy sits above the glow at ${width}px`).toBe(1);
     }
   });
 
