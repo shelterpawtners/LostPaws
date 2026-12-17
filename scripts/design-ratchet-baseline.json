@@ -1,6 +1,6 @@
 {
   "literals": {
-    "total": 698,
+    "total": 473,
     "files": {
       "src/components/BackToTop.css": 3,
       "src/components/events/EventAttendancePrompt.tsx": 1,
@@ -25,11 +25,11 @@
       "src/marketplace.css": 191,
       "src/site-header.css": 9,
       "src/store/catalog.ts": 1,
-      "src/styles.css": 228
+      "src/styles.css": 3
     }
   },
   "detector": {
-    "total": 466,
+    "total": 361,
     "files": {
       "src/components/BackToTop.css": 1,
       "src/components/giving/Giving.css": 7,
@@ -49,8 +49,7 @@
       "src/marketplace-launch-density.css": 43,
       "src/marketplace-premium.css": 52,
       "src/marketplace.css": 92,
-      "src/site-header.css": 3,
-      "src/styles.css": 105
+      "src/site-header.css": 3
     }
   }
 }
