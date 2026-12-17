@@ -213,7 +213,7 @@
     },
     {
       "use": "Pawtner onboarding match details on the match panel",
-      "fg": "ink-market-muted",
+      "fg": "ink-muted",
       "bg": "surface-subtle",
       "min": 4.5
     },

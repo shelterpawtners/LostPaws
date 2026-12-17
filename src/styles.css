@@ -13,7 +13,7 @@
   color: var(--color-ink);
   background: var(--color-surface);
   --navy: var(--color-ink);
-  --muted: var(--color-ink-market-muted);
+  --muted: var(--color-ink-muted);
   --line: var(--color-border);
   --purple: var(--color-action);
   --teal: var(--color-brand-green);
@@ -21,7 +21,7 @@
   --background: var(--color-surface);
   --surface: var(--color-surface);
   --text: var(--color-ink);
-  --muted-text: var(--color-ink-market-muted);
+  --muted-text: var(--color-ink-muted);
   --primary: var(--color-action);
   --secondary: var(--color-brand-green);
   --success: var(--color-success);
