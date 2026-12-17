@@ -227,6 +227,7 @@ Teal #12a0b4, blue #2a93cc, indigo #6e6fd3, violet #8e57d0, magenta #c23cc4, pur
 ## Layout
 
 - Content container: max 1200px with 20px gutters on phones, 32px on tablets and 40px on desktop.
+- Every page shell (`.shell`, `.sp-container` and page wrappers) uses `width: var(--page-width)` from `src/design/tokens.css`; never a page-specific max width. Informational pages use `.infoPage`; prose inside a page is capped at `--measure` (70ch). Narrow single-task forms (`.formPage`) stay at 600px.
 - Section rhythm: 72px between sections on desktop, 48px on phones. Groups inside a section use 12–24px.
 - Breakpoints: 640px (phone to large phone), 900px (two-column), 1200px (container).
 - Offer and business pages are two columns from 900px: identity and value on the left, the claim and terms card on the right. On phones they stack in reading order: value, business, benefits, claim, terms.

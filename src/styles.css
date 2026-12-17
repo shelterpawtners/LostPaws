@@ -49,6 +49,16 @@
 * {
   box-sizing: border-box;
 }
+/* Site-wide polish: even heading lines and no one-word last lines in prose. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
 body {
   margin: 0;
 }
@@ -72,7 +82,7 @@ svg {
   width: 22px;
 }
 .shell {
-  width: min(1160px, calc(100% - 40px));
+  width: var(--page-width);
   margin: auto;
 }
 .narrow {
@@ -547,9 +557,6 @@ nav > a:not(.btn, .sp-btn):hover {
     radial-gradient(circle at 80% 20%, #6d3a7d55, transparent 28%), #0b1327;
   color: #fff;
 }
-.raveHero .shell {
-  max-width: 1000px;
-}
 .raveHero img {
   display: block;
   width: 300px;
@@ -661,9 +668,6 @@ select:focus {
   display: grid;
   gap: 18px;
   margin-top: 35px;
-}
-.partnerOnboarding {
-  max-width: 1160px;
 }
 .partnerOnboarding > h1 {
   font-family: Outfit;
@@ -927,6 +931,20 @@ select:focus {
 }
 .formPage {
   max-width: 600px;
+}
+/* Informational pages: the shared page width, prose at a readable measure. */
+.infoPage h1 {
+  max-width: 20ch;
+  margin: 5px 0;
+  font-family: Outfit;
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+}
+.infoPage p,
+.infoPage li {
+  max-width: var(--measure);
+}
+.infoPage p {
+  color: var(--muted);
 }
 .offerManagerPage {
   max-width: 760px;

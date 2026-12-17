@@ -4,14 +4,6 @@
 }
 
 @media (min-width: 1024px) {
-  .marketBrowse.shell,
-  .marketDetail.shell,
-  .section.shell.partnerProfilePage,
-  .section.shell.structuredOfferPage,
-  .section.shell.petDetail {
-    max-width: 1160px;
-  }
-
   .marketBrowseHead {
     margin-bottom: 1rem;
     padding-bottom: 1rem;
