@@ -222,6 +222,12 @@ for (const width of [390, 1440]) {
     await expect(
       demo.getByText(/Demo card\. The offers are samples/),
     ).toBeVisible();
+    // Ruby's real photo sits on the back of the card and loads.
+    const photo = folio.locator('img[alt="Photo of Ruby"]');
+    await expect(photo).toHaveCount(1);
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     await folio
       .getByRole("button", { name: "Lift the card to see offers" })
       .click();

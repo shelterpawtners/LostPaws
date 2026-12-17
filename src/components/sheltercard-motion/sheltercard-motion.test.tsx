@@ -9,7 +9,7 @@ import {
   SAMPLE_OFFERS,
   ShelterCardFolio,
 } from "./index";
-import { COMMUNITY_SAMPLE_OFFERS, rubyCard } from "./ruby";
+import { COMMUNITY_SAMPLE_OFFERS, RUBY_PHOTO, rubyCard } from "./ruby";
 
 describe("ShelterCARD motion helpers", () => {
   it("finds the next punch and marks every fifth as a milestone", () => {
@@ -86,6 +86,20 @@ describe("Ruby's community edition card", () => {
     expect(html).not.toContain("Certified Shelter Pet");
     expect(html).toContain("Ruby’s ShelterCARD and offer booklet");
     expect(html).toContain("3 of 10 punches");
+  });
+
+  it("shows Ruby's photo on the back of the card", () => {
+    const card = rubyCard({
+      community: "Royal Oak",
+      shelter: "Royal Oak Animal Shelter",
+      photoSrc: RUBY_PHOTO,
+    });
+    const html = renderToStaticMarkup(
+      <ShelterCardFolio card={card} redeemed={card.redeemed} />,
+    );
+    expect(html).toContain(`src="${RUBY_PHOTO}"`);
+    expect(html).toContain('alt="Photo of Ruby"');
+    expect(html).not.toContain("scBack__photo--empty");
   });
 
   it("keeps the sample card as it was when no card is passed", () => {

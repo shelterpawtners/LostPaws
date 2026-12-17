@@ -1,8 +1,9 @@
 /**
  * Ruby's demo ShelterCARD (owner ask 2026-12-17). Ruby is the ShelterPawtners
  * family dog, so community pages can show how a real card would look and work.
- * Only what the owner has confirmed goes here: her name. Breed, photo, adoption
- * shelter and date stay empty until the owner supplies them, and the card stays
+ * Only what the owner has confirmed goes here: her name and the photos he sent
+ * (2026-12-17, cropped to Ruby alone). Breed, adoption shelter and date stay
+ * empty until the owner supplies them, and the card stays
  * "pending" (no Certified Shelter Pet badge) until her adoption is verified
  * through the normal flow. Offers are samples: no real business appears
  * without a written agreement (D11, D12 on issue 610).
@@ -18,7 +19,12 @@ import { SAMPLE_OFFERS, type FolioOffer } from "./demo";
 
 export const RUBY_NAME = "Ruby";
 
-/** Ruby's card in a community edition. `photoSrc` once the owner sends one. */
+/** Ruby's card photo (background removed, cropped to her head and bandana). */
+export const RUBY_PHOTO = "/images/ruby/ruby-card.webp";
+/** A small cut-out of Ruby for headings. */
+export const RUBY_AVATAR = "/images/ruby/ruby-avatar.webp";
+
+/** Ruby's card in a community edition. Pass `photoSrc` to show her photo. */
 export function rubyCard({
   community,
   shelter,

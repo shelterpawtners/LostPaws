@@ -8,7 +8,9 @@
 import { ShelterCardFolio } from "../sheltercard-motion";
 import {
   COMMUNITY_SAMPLE_OFFERS,
+  RUBY_AVATAR,
   RUBY_NAME,
+  RUBY_PHOTO,
   rubyCard,
 } from "../sheltercard-motion/ruby";
 import "./community.css";
@@ -20,7 +22,7 @@ export function CommunityCardDemo({
   city: string;
   shelter: string;
 }) {
-  const card = rubyCard({ community: city, shelter });
+  const card = rubyCard({ community: city, shelter, photoSrc: RUBY_PHOTO });
   return (
     <section
       className="communityBlock communityDemo"
@@ -28,6 +30,15 @@ export function CommunityCardDemo({
     >
       <div className="communityDemo__text">
         <div className="communitySectionHead">
+          <img
+            className="communityDemo__avatar"
+            src={RUBY_AVATAR}
+            alt=""
+            width={64}
+            height={64}
+            loading="lazy"
+            decoding="async"
+          />
           <h2 id="community-card-demo">See it with {RUBY_NAME}</h2>
           <p>
             {RUBY_NAME} is the ShelterPawtners family dog. This is her {city}{" "}
