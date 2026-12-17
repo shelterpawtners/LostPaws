@@ -20,7 +20,10 @@ const sizes = [
 async function openHome(page: Page) {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Adoption now has rewards." }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "ShelterCARD is the best value in pet care.",
+    }),
   ).toBeVisible();
 }
 
@@ -44,6 +47,7 @@ for (const size of sizes) {
 
     // Four hooks, in order, then the RAVE Shelter pointer.
     await expect(page.locator("main h2")).toHaveText([
+      "Adoption, rewarded.",
       "Your card opens a book of offers.",
       "Find your place.",
       "More adoptions that last. Fewer avoidable deaths in shelters.",

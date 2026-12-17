@@ -859,6 +859,61 @@
 }
 
 /* ---------- Where you fit: one row per role ---------- */
+.hhHeroLead {
+  max-width: 44ch;
+  margin: 0.75rem 0 0;
+  color: var(--color-ink-muted);
+}
+/* Why ShelterCARD: four short reasons, in order of weight. */
+.hhWhy {
+  padding-block: clamp(3rem, 8vw, 5.5rem);
+}
+.hhValueList {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hhValue {
+  --hh-tone: var(--hs-guardian);
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+.hhValue[data-tone="offers"] {
+  --hh-tone: var(--color-teal-on-dark);
+}
+.hhValue[data-tone="shelter"] {
+  --hh-tone: var(--hs-shelter);
+}
+.hhValue[data-tone="business"] {
+  --hh-tone: var(--hs-business);
+}
+.hhValue h3 {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+.hhValue p {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+@media (min-width: 768px) {
+  .hhValueList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .hhValueList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .hhFit {
   padding-block: clamp(3rem, 8vw, 5.5rem);
   background: var(--color-surface-subtle);

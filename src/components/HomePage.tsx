@@ -1,16 +1,17 @@
 import {
   ArrowRight,
   BadgePercent,
+  HandHeart,
   HeartHandshake,
   MapPin,
   PawPrint,
+  Shirt,
   Store,
   type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
-import { BrandTagline } from "./BrandTagline";
 import "./home-value.css";
 import "./home-story.css";
 
@@ -51,14 +52,18 @@ export function HomePage({ petPath }: { petPath: string }) {
       <section className="spHero hhHero" aria-labelledby="u1-home-title">
         <div className="sp-container spHeroLayout hhHeroLayout">
           <div className="spHeroCopy hhHeroTop">
-            <h1 id="u1-home-title">Adoption now has rewards.</h1>
-            <BrandTagline />
-            <p className="hhHook">
-              Meet the ShelterCARD. Once your shelter confirms the adoption, it
-              unlocks exclusive offers from local businesses, for life.
+            <h1 id="u1-home-title">
+              ShelterCARD is the best value in pet care.
+            </h1>
+            <p className="hhHook">Exclusive savings for adopted pets.</p>
+            <p className="hhHeroLead">
+              We reward adoption. Your shelter pet’s ShelterCARD unlocks new
+              discounts from local businesses, for life.
             </p>
           </div>
-          <div className="hhHeroBook">
+          {/* Card slot: the demo card today. Ruby's Royal Oak ShelterCARD
+              takes this place once its component lands. */}
+          <div className="hhHeroBook" data-card-slot="hero">
             <Suspense
               fallback={<div className="hhBookHold" aria-hidden="true" />}
             >
@@ -90,11 +95,84 @@ export function HomePage({ petPath }: { petPath: string }) {
         </div>
       </section>
 
+      <WhyShelterCard />
       <HowItWorks />
       <WhereYouFit />
       <Mission signedInGuardian={signedInGuardian} petPath={petPath} />
       <RaveStrip />
     </div>
+  );
+}
+
+const values: {
+  key: string;
+  title: string;
+  body: string;
+  icon: LucideIcon;
+  tone: string;
+  link?: { to: string; label: string };
+}[] = [
+  {
+    key: "adopt",
+    title: "We reward adoption.",
+    body: "Adopted pets get exclusive savings on food, care and services, so choosing a shelter pet pays off.",
+    icon: HeartHandshake,
+    tone: "pets",
+  },
+  {
+    key: "local",
+    title: "Free for local pet businesses.",
+    body: "Local Pawtners join at no cost and post new discounts made only for adopted pets.",
+    icon: Store,
+    tone: "business",
+    link: { to: "/participate/pet-businesses", label: "Join as a business" },
+  },
+  {
+    key: "people",
+    title: "Rewards for you, too.",
+    body: "Offers for people, like clothing and restaurants, from businesses that back your local shelter.",
+    icon: Shirt,
+    tone: "offers",
+    link: { to: "/marketplace?channel=rave", label: "See offers for people" },
+  },
+  {
+    key: "give",
+    title: "Give back to your community.",
+    body: "Pawtners will pledge part of each redeemed offer to local shelters. Donations are coming soon.",
+    icon: HandHeart,
+    tone: "shelter",
+  },
+];
+
+/** The four reasons to care, in Jim's order of weight. */
+function WhyShelterCard() {
+  return (
+    <section className="hhWhy" aria-labelledby="hh-why-card-title">
+      <div className="sp-container">
+        <h2 id="hh-why-card-title" className="hvH2 hhH2">
+          Adoption, rewarded.
+        </h2>
+        <ul className="hhValueList">
+          {values.map((value) => {
+            const Icon = value.icon;
+            return (
+              <li key={value.key} className="hhValue" data-tone={value.tone}>
+                <span className="hhRoleIcon" aria-hidden="true">
+                  <Icon />
+                </span>
+                <h3>{value.title}</h3>
+                <p>{value.body}</p>
+                {value.link && (
+                  <Link className="spTextLink" to={value.link.to}>
+                    {value.link.label} <ArrowRight aria-hidden="true" />
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
   );
 }
 
