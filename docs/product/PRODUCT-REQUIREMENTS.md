@@ -1,5 +1,7 @@
 # Product requirements
 
+> **Terminology ([D-053](../DECISIONS.md)):** ShelterCARD is the main name; the record inside it is the **pet profile**. "Passport" and "Digital Pet Passport" in this document mean the pet profile and are retired in user text. Database names stay `pawsport_*` until the scheduled rename.
+
 ## Status and scope
 
 This page defines intended behavior. Read current `main`, the controller and acceptance evidence to establish what is implemented, deployed or accepted. [Roadmap](ROADMAP.md) defines sequencing, and explicit MVP approval is required before implementation. These requirements define behavior without prescribing a database schema. Permissions are further defined in [User roles](USER-ROLES.md) and [Security and privacy](../security/SECURITY-AND-PRIVACY.md).
