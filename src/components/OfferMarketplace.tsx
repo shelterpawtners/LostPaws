@@ -23,6 +23,7 @@ import {
   MarketplaceOfferCard,
   MarketplaceOfferDetail,
 } from "./marketplace/MarketplaceOffer";
+import { CertifiedLockedNotice } from "./marketplace/CertifiedLockedNotice";
 import {
   GivingFirstNotice,
   useGivingBackOfferIds,
@@ -288,6 +289,7 @@ export function OfferMarketplace({
       >
         <BadgeCheck aria-hidden="true" /> Certified Shelter Pet rewards
       </button>
+      <CertifiedLockedNotice userId={claimUserId} />
       {linkedEvent !== undefined && (
         <Link className="marketButton marketButtonSecondary" to="/marketplace">
           Browse all current offers
