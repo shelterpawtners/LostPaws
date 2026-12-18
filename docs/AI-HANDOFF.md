@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.16 (home refresh #719, Royal Oak community page #718 and Ruby's ShelterCARD #720) is approved and releasing from integration to main. R5.15 is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.16 approved by the founder in chat on 2026-12-17 with only required checks. Frontend only, no database changes. R5.15 (#717, e270e75) released 2026-12-17. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.16.md.
-NEXT_CHECKPOINT: Signed-out smoke after the R5.16 deploy; founder signed-in phone review of R5.9 to R5.16 later.
+CURRENT_PHASE: R5.16 (home refresh #719, Royal Oak community page #718 and Ruby's ShelterCARD #720) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.16 released 2026-12-18 (#721, 42f8940) with only required checks, by the founder's chat approval. Frontend only, no database changes. GitHub Pages staging check fails on Ruby's photo base path; production unaffected. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.16.md.
+NEXT_CHECKPOINT: Fix the Ruby photo base path for GitHub Pages; founder signed-in phone review of R5.9 to R5.16 later.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
