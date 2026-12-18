@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.15 (ShelterCARD motion set and its placement on site pages, #715 and #716) is approved and releasing from integration to main. R5.14 is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.15 approved by the founder in chat on 2026-12-17 with only required checks. Frontend only, no database changes. R5.14 (#714, b5fae3f) released 2026-12-17 with GB-3 applied first. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.15.md.
-NEXT_CHECKPOINT: Signed-out smoke after the R5.15 deploy; founder signed-in phone review of R5.9 to R5.15 later.
+CURRENT_PHASE: R5.16 (home refresh #719, Royal Oak community page #718 and Ruby's ShelterCARD #720) is approved and releasing from integration to main. R5.15 is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.16 approved by the founder in chat on 2026-12-17 with only required checks. Frontend only, no database changes. R5.15 (#717, e270e75) released 2026-12-17. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.16.md.
+NEXT_CHECKPOINT: Signed-out smoke after the R5.16 deploy; founder signed-in phone review of R5.9 to R5.16 later.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
