@@ -1,11 +1,9 @@
 import {
   ArrowRight,
-  BadgePercent,
   HandHeart,
   HeartHandshake,
   MapPin,
   PawPrint,
-  Shirt,
   Store,
   type LucideIcon,
 } from "lucide-react";
@@ -55,10 +53,11 @@ export function HomePage({ petPath }: { petPath: string }) {
             <h1 id="u1-home-title">
               ShelterCARD is the best value in pet care.
             </h1>
-            <p className="hhHook">Exclusive savings for adopted pets.</p>
+            <p className="hhHook">Save shelter pets. Save cash.</p>
             <p className="hhHeroLead">
-              We reward adoption. Your shelter pet’s ShelterCARD unlocks new
-              discounts from local businesses, for life.
+              Your adopted pet’s ShelterCARD opens a book of exclusive offers
+              from the ShelterPawtners network of local businesses. We’re the
+              shelter pet experts, here to help you save.
             </p>
           </div>
           {/* Card slot: the demo card today. Ruby's Royal Oak ShelterCARD
@@ -95,84 +94,11 @@ export function HomePage({ petPath }: { petPath: string }) {
         </div>
       </section>
 
-      <WhyShelterCard />
+      <EveryoneWins />
       <HowItWorks />
-      <WhereYouFit />
       <Mission signedInGuardian={signedInGuardian} petPath={petPath} />
       <RaveStrip />
     </div>
-  );
-}
-
-const values: {
-  key: string;
-  title: string;
-  body: string;
-  icon: LucideIcon;
-  tone: string;
-  link?: { to: string; label: string };
-}[] = [
-  {
-    key: "adopt",
-    title: "We reward adoption.",
-    body: "Adopted pets get exclusive savings on food, care and services, so choosing a shelter pet pays off.",
-    icon: HeartHandshake,
-    tone: "pets",
-  },
-  {
-    key: "local",
-    title: "Free for local pet businesses.",
-    body: "Local Pawtners join at no cost and post new discounts made only for adopted pets.",
-    icon: Store,
-    tone: "business",
-    link: { to: "/participate/pet-businesses", label: "Join as a business" },
-  },
-  {
-    key: "people",
-    title: "Rewards for you, too.",
-    body: "Offers for people, like clothing and restaurants, from businesses that back your local shelter.",
-    icon: Shirt,
-    tone: "offers",
-    link: { to: "/marketplace?channel=rave", label: "See offers for people" },
-  },
-  {
-    key: "give",
-    title: "Give back to your community.",
-    body: "Pawtners will pledge part of each redeemed offer to local shelters. Donations are coming soon.",
-    icon: HandHeart,
-    tone: "shelter",
-  },
-];
-
-/** The four reasons to care, in Jim's order of weight. */
-function WhyShelterCard() {
-  return (
-    <section className="hhWhy" aria-labelledby="hh-why-card-title">
-      <div className="sp-container">
-        <h2 id="hh-why-card-title" className="hvH2 hhH2">
-          Adoption, rewarded.
-        </h2>
-        <ul className="hhValueList">
-          {values.map((value) => {
-            const Icon = value.icon;
-            return (
-              <li key={value.key} className="hhValue" data-tone={value.tone}>
-                <span className="hhRoleIcon" aria-hidden="true">
-                  <Icon />
-                </span>
-                <h3>{value.title}</h3>
-                <p>{value.body}</p>
-                {value.link && (
-                  <Link className="spTextLink" to={value.link.to}>
-                    {value.link.label} <ArrowRight aria-hidden="true" />
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </section>
   );
 }
 
@@ -242,44 +168,47 @@ const roles: {
     tone: "pets",
     icon: PawPrint,
     title: "Guardians",
-    body: "Free card, exclusive offers, one record for your pet.",
+    body: "Save on food, care and services for your adopted pet, with offers for you too.",
     to: "/participate/guardians",
-  },
-  {
-    key: "offers",
-    tone: "offers",
-    icon: BadgePercent,
-    title: "Offers",
-    body: "See what participating businesses offer today.",
-    to: "/marketplace",
   },
   {
     key: "shelters",
     tone: "shelter",
     icon: HeartHandshake,
     title: "Shelters and rescues",
-    body: "Confirm adoptions free and send adopters home with more.",
+    body: "Send every adopter home with a ShelterCARD and a reason to choose adoption.",
     to: "/participate/shelters-and-rescues",
   },
   {
     key: "business",
     tone: "business",
     icon: Store,
-    title: "Businesses and vets",
-    body: "Become a Pawtner and reach new adopters on your terms.",
+    title: "Local businesses and vets",
+    body: "Join the network free, reach new adopters and post offers made for adopted pets.",
     to: "/participate/pet-businesses",
+  },
+  {
+    key: "community",
+    tone: "offers",
+    icon: HandHeart,
+    title: "Your community",
+    body: "Offers for people, like clothing and dining, from businesses that back your shelter. Shelter donations are coming soon.",
+    to: "/rave",
   },
 ];
 
-/** One line and one link per role; each landing page tells the rest. */
-function WhereYouFit() {
+/** Everyone wins: one line of value and one link per persona. */
+function EveryoneWins() {
   return (
     <section className="hhFit" aria-labelledby="hh-fit-title">
       <div className="sp-container">
         <h2 id="hh-fit-title" className="hvH2 hhH2">
-          Find your place.
+          Everyone wins.
         </h2>
-        <p className="hhFitLead">Every role is free to join.</p>
+        <p className="hhFitLead">
+          Guardians, shelters and local businesses work together in one app.
+          Every role is free to join.
+        </p>
         <ul className="hhRoleList">
           {roles.map((role) => {
             const Icon = role.icon;
@@ -299,6 +228,9 @@ function WhereYouFit() {
             );
           })}
         </ul>
+        <p className="hhFitNext">
+          Coming next: connections to the pet apps and services you already use.
+        </p>
       </div>
     </section>
   );

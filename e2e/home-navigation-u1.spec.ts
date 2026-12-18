@@ -120,7 +120,7 @@ test.describe("U1 public", () => {
           level: 1,
           name: "ShelterCARD is the best value in pet care.",
         }),
-        page.getByText("Exclusive savings for adopted pets.", { exact: true }),
+        page.getByText("Save shelter pets. Save cash.", { exact: true }),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();
@@ -232,10 +232,9 @@ test.describe("U1 public", () => {
       await page.goto("/");
       await expect(page.locator(".hhWatermark")).toHaveCount(0);
       await expect(page.locator(".hhHero")).not.toHaveClass(/sp-inverse/);
-      await expect(page.locator(".hhHero .scmDepth__slab")).toHaveCSS(
-        "animation-name",
-        "none",
-      );
+      await expect(
+        page.locator(".hhHero").getByTestId("sheltercard-folio"),
+      ).toBeVisible();
       const z = await page
         .locator(".hhHeroTop")
         .evaluate((el) => getComputedStyle(el).zIndex);

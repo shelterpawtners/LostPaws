@@ -47,9 +47,8 @@ for (const size of sizes) {
 
     // Four hooks, in order, then the RAVE Shelter pointer.
     await expect(page.locator("main h2")).toHaveText([
-      "Adoption, rewarded.",
+      "Everyone wins.",
       "Your card opens a book of offers.",
-      "Find your place.",
       "More adoptions that last. Fewer avoidable deaths in shelters.",
       "Our community initiative for shelter support, everywhere.",
     ]);
@@ -64,10 +63,17 @@ for (const size of sizes) {
     );
     expect(luminance(hero) - luminance(header)).toBeGreaterThan(0.8);
 
-    // The promise, the 3D ShelterCARD and the two main actions lead.
+    // The promise, Ruby's card and Book of offers, and the two main actions.
     const heroSection = page.locator(".hhHero");
     await expect(
-      heroSection.getByRole("img", { name: "Biscuit’s ShelterCARD" }),
+      heroSection.getByRole("figure", {
+        name: "Ruby’s Royal Oak edition ShelterCARD and Book of offers",
+      }),
+    ).toBeVisible();
+    await expect(
+      heroSection.getByText(
+        "Example ShelterCARD. The offers shown are samples.",
+      ),
     ).toBeVisible();
     await expect(
       heroSection.getByRole("link", { name: "See what you get" }),
@@ -85,13 +91,16 @@ for (const size of sizes) {
       }),
     ).toHaveAttribute("href", "/sheltercard");
 
-    // One row per role, Guardians and the offers first.
+    // Everyone wins: one row per persona, Guardians first.
     await expect(page.locator(".hhRole strong")).toHaveText([
       "Guardians",
-      "Offers",
       "Shelters and rescues",
-      "Businesses and vets",
+      "Local businesses and vets",
+      "Your community",
     ]);
+    await expect(
+      page.getByText(/Shelter donations are coming soon/),
+    ).toBeVisible();
 
     // The public dock shows on phones only.
     const dock = page.getByRole("navigation", { name: "Quick links" });
@@ -149,17 +158,24 @@ test("the dock takes a phone visitor to the offers", async ({ page }) => {
   );
 });
 
-test("the hero ShelterCARD turns and the book loop can be paused", async ({
+test("the hero card lifts to open the Book of offers, and the loop can be paused", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
-  const card = page.locator(".hhHero .scmDepth--spin");
-  await expect(card).toBeVisible();
-  const turn = await card
-    .locator(".scmDepth__slab")
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(turn).not.toBe("none");
+  const folio = page.locator(".hhHero").getByRole("figure", {
+    name: "Ruby’s Royal Oak edition ShelterCARD and Book of offers",
+  });
+  const lift = folio.getByRole("button", {
+    name: "Lift the card to see offers",
+  });
+  await lift.click();
+  await expect(
+    folio.getByRole("button", { name: "Close the card" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    folio.getByRole("region", { name: "ShelterCARD offer booklet" }),
+  ).toBeVisible();
 
   const how = page.locator(".hhHow");
   await how.scrollIntoViewIfNeeded();
@@ -182,10 +198,9 @@ test("reduced motion shows a still card and a still book", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await openHome(page);
-  const slab = await page
-    .locator(".hhHero .scmDepth__slab")
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(slab).toBe("none");
+  await expect(
+    page.locator(".hhHero").getByTestId("sheltercard-folio"),
+  ).toBeVisible();
   const how = page.locator(".hhHow");
   await expect(how.locator("video")).toHaveCount(0);
   await expect(
