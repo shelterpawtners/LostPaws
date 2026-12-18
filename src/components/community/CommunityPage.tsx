@@ -49,6 +49,7 @@ import { directoryListingPath } from "../DirectoryListingDetail";
 import { LoadingState } from "../LoadingState";
 import { BusinessIdentity } from "../marketplace/BusinessIdentity";
 import { MarketplaceOfferCard } from "../marketplace/MarketplaceOffer";
+import { CommunityCardDemo } from "./CommunityCardDemo";
 import { CommunityShelterCard } from "./CommunityShelterCard";
 import {
   useCommunity,
@@ -290,6 +291,13 @@ function CommunityLanding({
           <CommunityShelterCard model={card} />
         </div>
       </div>
+
+      {reference?.cardDemo && (
+        <CommunityCardDemo
+          city={community.city}
+          shelter={card.shelterName ?? reference.shelterName ?? community.city}
+        />
+      )}
 
       {supabase && community.programFailed && (
         <div className="communityBlock">

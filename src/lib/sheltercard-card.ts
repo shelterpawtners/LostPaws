@@ -62,12 +62,31 @@ export function cardQrUrl(origin: string, code: string, base = "/") {
 
 export type CardStatus = "certified" | "pending" | "withdrawn";
 
+/**
+ * A community edition of a Guardian's card (owner ask 2026-12-17): the city or
+ * neighborhood program the card belongs to and its local shelter. Shown on the
+ * front under the pet's name. When the pet's own adoption shelter is known it
+ * keeps the "Adopted from" spot; otherwise the local shelter fills it, labeled
+ * as the local shelter so the card never claims an adoption it can't show.
+ */
+export type CardEdition = {
+  /** "Royal Oak edition". */
+  label: string;
+  /** Public name of the community's shelter. */
+  shelter: string;
+  shelterInitials: string;
+  /** The shelter's logo, only where the owner has decided to show it. */
+  shelterLogoSrc?: string;
+};
+
 export type ShelterCardModel = {
   status: CardStatus;
   petName: string;
   /** "Dog, Weimaraner mix". */
   petLine?: string;
   shelter?: string;
+  /** Where the pet came from when no adoption shelter is known ("Rescued in Detroit"). */
+  origin?: string;
   shelterInitials: string;
   shelterLogoSrc?: string;
   confirmed?: string;
@@ -79,6 +98,7 @@ export type ShelterCardModel = {
   filled: number;
   card: number;
   punches: PunchState[];
+  edition?: CardEdition;
 };
 
 export function toShelterCard(

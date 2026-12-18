@@ -210,6 +210,42 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByRole("heading", { name: "Why community matters" }),
     ).toBeVisible();
+    // "See it with Ruby": her Royal Oak edition card opens into the Book of
+    // offers. Sample offers, no adoption or certification claimed, and a
+    // caption beside the card (not on it) says it's an example.
+    const demo = page.getByRole("region", { name: "See it with Ruby" });
+    const folio = demo.getByRole("figure", {
+      name: "Ruby’s Royal Oak edition ShelterCARD and Book of offers",
+    });
+    await expect(folio.getByText("Royal Oak edition")).toBeVisible();
+    await expect(folio.getByText("Adopted from")).toHaveCount(0);
+    await expect(folio.getByText("Certified Shelter Pet")).toHaveCount(0);
+    await expect(
+      demo.getByText("Example ShelterCARD. The offers shown are samples."),
+    ).toBeVisible();
+    await expect(folio.getByText(/demo/i)).toHaveCount(0);
+    await expect(folio.getByText("Rescued in Detroit")).toHaveCount(1);
+    await expect(
+      demo.getByText(/Sample give-back to Royal Oak Animal Shelter/),
+    ).toBeVisible();
+    // Ruby's real photo sits on the back of the card and loads.
+    const photo = folio.locator('img[alt="Photo of Ruby"]');
+    await expect(photo).toHaveCount(1);
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await folio
+      .getByRole("button", { name: "Lift the card to see offers" })
+      .click();
+    const book = folio.getByRole("region", {
+      name: "ShelterCARD offer booklet",
+    });
+    await expect(
+      book.getByRole("button", {
+        name: /Redeem 20% off low-fat training treats/,
+      }),
+    ).toBeVisible();
+    await expect(book.getByText("Fits Ruby’s diet")).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await capture(page, "royal-oak-today", width);
     expect(blocked).toEqual([]);

@@ -9,6 +9,13 @@ import {
   SAMPLE_OFFERS,
   ShelterCardFolio,
 } from "./index";
+import { RubyExampleCard } from "./RubyExampleCard";
+import {
+  COMMUNITY_SAMPLE_OFFERS,
+  RUBY_OFFERS,
+  RUBY_PHOTO,
+  rubyCard,
+} from "./ruby";
 
 describe("ShelterCARD motion helpers", () => {
   it("finds the next punch and marks every fifth as a milestone", () => {
@@ -56,5 +63,112 @@ describe("ShelterCARD motion pieces", () => {
       renderToStaticMarkup(<CardDepth />);
     expect(html).toContain("Redeem a sample offer");
     expect(html).not.toMatch(/passport|pawsport|petport|stamp/i);
+  });
+});
+
+describe("Ruby's community edition card", () => {
+  it("names the edition and the local shelter without claiming an adoption", () => {
+    const card = rubyCard({
+      community: "Royal Oak",
+      shelter: "Royal Oak Animal Shelter",
+    });
+    expect(card.status).toBe("pending");
+    expect(card.edition).toEqual({
+      label: "Royal Oak edition",
+      shelter: "Royal Oak Animal Shelter",
+      shelterInitials: "RO",
+    });
+    const html = renderToStaticMarkup(
+      <ShelterCardFolio
+        card={card}
+        redeemed={card.redeemed}
+        offers={COMMUNITY_SAMPLE_OFFERS}
+        tilt
+      />,
+    );
+    expect(html).toContain("Royal Oak edition");
+    expect(html).toContain("Local shelter");
+    expect(html).not.toContain("Adopted from");
+    expect(html).not.toContain("Certified Shelter Pet");
+    expect(html).toContain("Ruby’s ShelterCARD and offer booklet");
+    expect(html).toContain("3 of 10 punches");
+  });
+
+  it("shows Ruby's photo on the back of the card", () => {
+    const card = rubyCard({
+      community: "Royal Oak",
+      shelter: "Royal Oak Animal Shelter",
+      photoSrc: RUBY_PHOTO,
+    });
+    const html = renderToStaticMarkup(
+      <ShelterCardFolio card={card} redeemed={card.redeemed} />,
+    );
+    expect(html).toContain(`src="${RUBY_PHOTO}"`);
+    expect(html).toContain('alt="Photo of Ruby"');
+    expect(html).not.toContain("scBack__photo--empty");
+  });
+
+  it("says where Ruby came from and names no adoption shelter", () => {
+    const card = rubyCard({
+      community: "Detroit",
+      shelter: "Michigan Humane",
+    });
+    expect(card.petLine).toBe("Pit bull and coonhound mix, 11 years");
+    expect(card.origin).toBe("Rescued in Detroit");
+    expect(card.shelter).toBeUndefined();
+    expect(card.status).toBe("pending");
+    const html = renderToStaticMarkup(
+      <ShelterCardFolio card={card} redeemed={card.redeemed} />,
+    );
+    expect(html).toContain("Rescued in Detroit");
+    expect(html).not.toContain("Adopted from");
+    expect(html.toLowerCase()).not.toContain("demo");
+  });
+
+  it("shows Ruby's personalized offer, give-back and example caption", () => {
+    const html = renderToStaticMarkup(<RubyExampleCard />);
+    expect(RUBY_OFFERS[0].fit).toBe("Fits Ruby’s diet");
+    expect(html).toContain("Fits Ruby’s diet");
+    expect(html).toContain("3% crude fat or less");
+    expect(html).toContain(
+      "Sample give-back to Royal Oak Animal Shelter: <strong",
+    );
+    expect(html).toContain("$3.00");
+    expect(html).toContain(
+      "Example ShelterCARD. The offers shown are samples.",
+    );
+    expect(html).toContain("scmRuby--light");
+    expect(html.match(/scmOffer__fit/g)).toHaveLength(1);
+    const bare = renderToStaticMarkup(
+      <RubyExampleCard tone="dark" caption={false} />,
+    );
+    expect(bare).not.toContain("Example ShelterCARD.");
+    expect(bare).toContain("scmRuby--dark");
+  });
+
+  it("puts an edition's shelter logo on the front when one is given", () => {
+    const card = rubyCard({
+      community: "Royal Oak",
+      shelter: "Royal Oak Animal Shelter",
+    });
+    const withLogo = {
+      ...card,
+      edition: { ...card.edition!, shelterLogoSrc: "/images/logo.png" },
+    };
+    const html = renderToStaticMarkup(
+      <ShelterCardFolio card={withLogo} redeemed={card.redeemed} />,
+    );
+    expect(html).toContain('src="/images/logo.png"');
+    const plain = renderToStaticMarkup(
+      <ShelterCardFolio card={card} redeemed={card.redeemed} />,
+    );
+    expect(plain).not.toContain("/images/logo.png");
+    expect(plain).toContain(">RO<");
+  });
+
+  it("keeps the sample card as it was when no card is passed", () => {
+    const html = renderToStaticMarkup(<ShelterCardFolio redeemed={4} />);
+    expect(html).toContain("Adopted from");
+    expect(html).not.toContain("scmFolio--tilt");
   });
 });
