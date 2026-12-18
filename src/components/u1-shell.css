@@ -1,7 +1,8 @@
 /* U1 uses the K1 surface, accent and focus values without reskinning other pages. */
 .u1Header,
 .u1Footer,
-.u1RoleNav {
+.u1RoleNav,
+.u1PublicNav {
   --u1-pets: #7c2db8;
   --u1-business: var(--color-side-business);
   --u1-ink: var(--color-ink);
@@ -47,7 +48,7 @@
   outline-offset: 3px;
 }
 .u1Header :is(.guardianAccountPanel, .navGroupPanel) :focus-visible,
-.u1RoleNav a:focus-visible,
+:is(.u1RoleNav, .u1PublicNav) a:focus-visible,
 #guardian-pets:focus-visible {
   outline: 3px solid #006964;
   outline-offset: 3px;
@@ -136,7 +137,7 @@
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
 }
-.u1RoleNav {
+:is(.u1RoleNav, .u1PublicNav) {
   display: none;
 }
 #guardian-pets {
@@ -187,16 +188,16 @@
   }
 }
 @media (max-width: 767px) {
-  body:has(.u1RoleNav) {
+  body:has(:is(.u1RoleNav, .u1PublicNav)) {
     --u1-dock-height: calc(66px + env(safe-area-inset-bottom, 0px));
   }
-  html:has(.u1RoleNav) {
+  html:has(:is(.u1RoleNav, .u1PublicNav)) {
     scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
   .u1Footer[data-role-dock] {
     padding-bottom: var(--u1-dock-height);
   }
-  .u1RoleNav {
+  :is(.u1RoleNav, .u1PublicNav) {
     --u1-role: var(--u1-pets);
     display: grid;
     position: fixed;
@@ -214,10 +215,10 @@
     background: var(--color-surface);
     box-shadow: 0 -4px 18px #13213b12;
   }
-  .u1RoleNav[data-side="business"] {
+  :is(.u1RoleNav, .u1PublicNav)[data-side="business"] {
     --u1-role: var(--u1-business);
   }
-  .u1RoleNav > a {
+  :is(.u1RoleNav, .u1PublicNav) > a {
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -230,29 +231,29 @@
     font-size: var(--text-xs);
     text-align: center;
   }
-  .u1RoleNav > a:hover,
-  .u1RoleNav > a[aria-current="page"] {
+  :is(.u1RoleNav, .u1PublicNav) > a:hover,
+  :is(.u1RoleNav, .u1PublicNav) > a[aria-current="page"] {
     color: var(--u1-role);
     background: var(--u1-tint);
     text-decoration: underline;
   }
-  .u1RoleNav svg {
+  :is(.u1RoleNav, .u1PublicNav) svg {
     width: 19px;
     height: 19px;
   }
-  body:has(.u1RoleNav) .backToTop,
-  body:has(.u1RoleNav) .gfStickyBar,
-  body:has(.u1RoleNav) .partnerOnboardingSticky,
-  body:has(.u1RoleNav) .marketStickyAction {
+  body:has(:is(.u1RoleNav, .u1PublicNav)) .backToTop,
+  body:has(:is(.u1RoleNav, .u1PublicNav)) .gfStickyBar,
+  body:has(:is(.u1RoleNav, .u1PublicNav)) .partnerOnboardingSticky,
+  body:has(:is(.u1RoleNav, .u1PublicNav)) .marketStickyAction {
     bottom: var(--u1-dock-height);
   }
-  body:has(.u1RoleNav) .backToTop {
+  body:has(:is(.u1RoleNav, .u1PublicNav)) .backToTop {
     margin-bottom: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .u1Header *,
-  .u1RoleNav *,
+  :is(.u1RoleNav, .u1PublicNav) *,
   .u1Footer * {
     animation: none;
   }
