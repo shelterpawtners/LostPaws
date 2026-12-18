@@ -5,7 +5,7 @@
  * Node frame renderer.
  */
 import qrcode from "qrcode-generator";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { BODY, DISPLAY, T } from "./tokens";
 
 export const CARD_W = 548;
@@ -55,6 +55,53 @@ export function House({
   );
 }
 
+/**
+ * What the loops print on the card and in the booklet. The default is the
+ * sample card; a community edition (owner ask 2026-12-17) passes its own
+ * through CardDataContext, so every scene renders it unchanged.
+ */
+export type CardData = {
+  petName: string;
+  /** Shelter named top right, with the label above it. */
+  shelter: string;
+  initials: string;
+  shelterLabel: string;
+  /** Community edition pill under the pet's name, e.g. "Royal Oak edition". */
+  edition?: string;
+  certified: boolean;
+  details: [string, string][];
+  code: string;
+  backShelter: string;
+  backNote: string;
+  /** A photo (data URL) for the back; otherwise a marked placeholder. */
+  photoHref?: string;
+  photoNote?: string;
+  offers: [string, string, string][];
+};
+
+export const SAMPLE_CARD_DATA: CardData = {
+  petName: "Biscuit",
+  shelter: "Hometown Animal Shelter",
+  initials: "HA",
+  shelterLabel: "Adopted from",
+  certified: true,
+  details: [
+    ["Guardian", "Sam"],
+    ["Adopted", "Sample date"],
+    ["Card", "SC-SAMPLE-01"],
+  ],
+  code: "SC-SAMPLE-01",
+  backShelter: "Hometown Animal Shelter",
+  backNote: "Sample card. Offers and terms vary by business.",
+  offers: [
+    ["Sample Groomer", "15% off a first full groom", "One per pet"],
+    ["Sample Pet Supply", "$5 off a $25 purchase", "Up to 2 per Guardian"],
+  ],
+};
+
+export const CardDataContext = createContext<CardData>(SAMPLE_CARD_DATA);
+export const useCardData = () => useContext(CardDataContext);
+
 export type CardProps = {
   markHref: string;
   /** How many punches are filled. */
@@ -67,14 +114,11 @@ export type CardProps = {
 };
 
 /** The card front, origin top left, 548 x 345. */
-export function CardFront({
-  markHref,
-  filled,
-  pop,
-  petName = "Biscuit",
-  shelter = "Hometown Animal Shelter",
-  initials = "HA",
-}: CardProps) {
+export function CardFront({ markHref, filled, pop, ...given }: CardProps) {
+  const d = useCardData();
+  const petName = given.petName ?? d.petName;
+  const shelter = given.shelter ?? d.shelter;
+  const initials = given.initials ?? d.initials;
   return (
     <g>
       <rect width={CARD_W} height={CARD_H} rx={22} fill={T.cardFace} />
@@ -99,6 +143,31 @@ export function CardFront({
       >
         {petName}
       </text>
+      {d.edition && (
+        <g>
+          <rect
+            x={24}
+            y={64}
+            width={d.edition.length * 7.4 + 22}
+            height={21}
+            rx={10.5}
+            fill="none"
+            stroke={T.cardAccent}
+            strokeOpacity={0.6}
+          />
+          <text
+            x={35}
+            y={78.5}
+            fill={T.cardAccent}
+            fontFamily={BODY}
+            fontWeight={700}
+            fontSize={10}
+            letterSpacing={0.6}
+          >
+            {d.edition.toUpperCase()}
+          </text>
+        </g>
+      )}
       <text
         x={464}
         y={42}
@@ -108,7 +177,7 @@ export function CardFront({
         fontWeight={500}
         fontSize={10.5}
       >
-        Adopted from
+        {d.shelterLabel}
       </text>
       <text
         x={464}
@@ -365,8 +434,11 @@ export function ShadowDefs() {
 }
 
 /** The card back, 548 x 345: photo spot, name, badge, details and QR. */
-export function CardBack({ petName = "Biscuit" }: { petName?: string }) {
-  const q = 100 / SAMPLE_QR.size;
+export function CardBack({ petName: name }: { petName?: string }) {
+  const d = useCardData();
+  const petName = name ?? d.petName;
+  const qr = d.code === SAMPLE_QR_CODE ? SAMPLE_QR : qrFor(d.code);
+  const q = 100 / qr.size;
   return (
     <g>
       <rect width={CARD_W} height={CARD_H} rx={22} fill={T.cardFace} />
@@ -389,26 +461,71 @@ export function CardBack({ petName = "Biscuit" }: { petName?: string }) {
         rx={14}
         fill={T.surfaceInverseRaised}
       />
-      <path
-        d={HOUSE}
-        transform="translate(67 78) scale(2.5)"
-        fill="none"
-        stroke={T.cardLine}
-        strokeOpacity={0.6}
-        strokeWidth={0.8}
-      />
-      <rect x={22} y={206} width={150} height={26} rx={13} fill={T.cardTag} />
-      <text
-        x={97}
-        y={223}
-        textAnchor="middle"
-        fill={T.onAction}
-        fontFamily={BODY}
-        fontWeight={700}
-        fontSize={11}
-      >
-        Certified Shelter Pet
-      </text>
+      {d.photoHref ? (
+        <>
+          <defs>
+            <clipPath id="photoClip">
+              <rect x={22} y={20} width={150} height={176} rx={14} />
+            </clipPath>
+          </defs>
+          <image
+            href={d.photoHref}
+            x={22}
+            y={20}
+            width={150}
+            height={176}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath="url(#photoClip)"
+          />
+        </>
+      ) : (
+        <>
+          <path
+            d={HOUSE}
+            transform="translate(67 66) scale(2.5)"
+            fill="none"
+            stroke={T.cardLine}
+            strokeOpacity={0.6}
+            strokeWidth={0.8}
+          />
+          {d.photoNote && (
+            <text
+              x={97}
+              y={164}
+              textAnchor="middle"
+              fill={T.cardLine}
+              fontFamily={BODY}
+              fontWeight={600}
+              fontSize={11}
+            >
+              {d.photoNote}
+            </text>
+          )}
+        </>
+      )}
+      {d.certified && (
+        <>
+          <rect
+            x={22}
+            y={206}
+            width={150}
+            height={26}
+            rx={13}
+            fill={T.cardTag}
+          />
+          <text
+            x={97}
+            y={223}
+            textAnchor="middle"
+            fill={T.onAction}
+            fontFamily={BODY}
+            fontWeight={700}
+            fontSize={11}
+          >
+            Certified Shelter Pet
+          </text>
+        </>
+      )}
       <text
         x={192}
         y={52}
@@ -419,11 +536,7 @@ export function CardBack({ petName = "Biscuit" }: { petName?: string }) {
       >
         {petName}
       </text>
-      {[
-        ["Guardian", "Sam"],
-        ["Adopted", "Sample date"],
-        ["Card", "SC-SAMPLE-01"],
-      ].map(([k, v], i) => (
+      {d.details.map(([k, v], i) => (
         <g key={k}>
           <text
             x={192}
@@ -449,11 +562,7 @@ export function CardBack({ petName = "Biscuit" }: { petName?: string }) {
       ))}
       <g transform="translate(424 24)">
         <rect width={100} height={100} rx={6} fill={T.surface} />
-        <path
-          d={SAMPLE_QR.path}
-          transform={`scale(${q})`}
-          fill={T.surfaceInverse}
-        />
+        <path d={qr.path} transform={`scale(${q})`} fill={T.surfaceInverse} />
       </g>
       <text
         x={474}
@@ -482,7 +591,7 @@ export function CardBack({ petName = "Biscuit" }: { petName?: string }) {
         fontWeight={700}
         fontSize={13}
       >
-        Hometown Animal Shelter
+        {d.backShelter}
       </text>
       <text
         x={24}
@@ -492,7 +601,7 @@ export function CardBack({ petName = "Biscuit" }: { petName?: string }) {
         fontWeight={500}
         fontSize={11}
       >
-        Sample card. Offers and terms vary by business.
+        {d.backNote}
       </text>
       <defs>
         <clipPath id="backClip">
@@ -515,4 +624,5 @@ function qrFor(value: string) {
       if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
   return { path: d, size: count + 4 };
 }
-const SAMPLE_QR = qrFor("SC-SAMPLE-01");
+const SAMPLE_QR_CODE = "SC-SAMPLE-01";
+const SAMPLE_QR = qrFor(SAMPLE_QR_CODE);

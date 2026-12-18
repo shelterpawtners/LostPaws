@@ -57,8 +57,14 @@ export function MotionLoop({
   useEffect(() => {
     const el = video.current;
     if (!el || reduced) return;
-    if (visible && !paused) void el.play().catch(() => setPaused(true));
-    else el.pause();
+    if (visible && !paused) {
+      // Only a blocked autoplay should show the loop as paused. A play() that
+      // a scroll interrupts (AbortError) resumes on its own next time.
+      void el.play().catch((err: unknown) => {
+        if ((err as { name?: string } | null)?.name === "NotAllowedError")
+          setPaused(true);
+      });
+    } else el.pause();
   }, [visible, paused, reduced]);
 
   const cls = ["scmLoop", className].filter(Boolean).join(" ");

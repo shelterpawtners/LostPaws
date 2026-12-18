@@ -31,6 +31,7 @@ function routerPaths(source: string) {
 /** Routes that are deliberately not on the site map, with the reason. */
 const notOnSiteMap: Record<string, string> = {
   "/rave-shelter": "redirect to /rave",
+  "/communities/royal-oak": "redirect to /royal-oak",
   "/sign-in": "redirect to /login",
   "/sign-up": "redirect to /register",
   "/register.html": "legacy redirect",

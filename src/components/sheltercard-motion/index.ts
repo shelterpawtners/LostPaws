@@ -12,3 +12,5 @@ export {
 } from "./demo";
 export type { FolioOffer } from "./demo";
 export { NewPunch, useNewPunch } from "./NewPunch";
+export { RubyExampleCard, EXAMPLE_CAPTION } from "./RubyExampleCard";
+export type { FolioGiveBack } from "./ShelterCardFolio";

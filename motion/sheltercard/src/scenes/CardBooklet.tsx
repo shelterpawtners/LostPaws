@@ -18,6 +18,7 @@ import {
   PunchTool,
   ShadowDefs,
   punchX,
+  useCardData,
 } from "../parts";
 import { BODY, DISPLAY, SIZE, T } from "../tokens";
 import type { SceneProps } from "./types";
@@ -31,11 +32,6 @@ const TAP = 92;
 const PRESS = 150;
 export const EDITION = "New offers this week";
 
-const OFFERS = [
-  ["Sample Groomer", "15% off a first full groom", "One per pet"],
-  ["Sample Pet Supply", "$5 off a $25 purchase", "Up to 2 per Guardian"],
-] as const;
-
 /** The paper booklet page, in card units (548 x 345). */
 function BookletPage({
   redeemed,
@@ -44,6 +40,7 @@ function BookletPage({
   redeemed: boolean;
   frame: number;
 }) {
+  const OFFERS = useCardData().offers.slice(0, 2);
   const bx = 16;
   const by = 9;
   const bw = CARD_W - 32;

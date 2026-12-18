@@ -107,6 +107,7 @@ import { SignupValue } from "./components/SignupValue";
 import { ActiveRoleProvider, useActiveRole } from "./components/ActiveRole";
 import {
   MobileRoleNavigation,
+  PublicMobileNavigation,
   mobileNavigationRole,
 } from "./components/MobileRoleNavigation";
 import "./components/u1-shell.css";
@@ -296,8 +297,14 @@ const EventsPage = lazyPage(() =>
 const EventDetailPage = lazyPage(() =>
   import("./components/events/EventDetailPage").then((m) => m.EventDetailPage),
 );
-const RoyalOakPages = lazyPage(() =>
-  import("./components/RoyalOakPages").then((m) => m.RoyalOakPages),
+const RoyalOakShelterPage = lazyPage(() =>
+  import("./components/RoyalOakPages").then((m) => m.RoyalOakShelterPage),
+);
+const CommunityPage = lazyPage(() =>
+  import("./components/community/CommunityPage").then((m) => m.CommunityPage),
+);
+const CommunityRoute = lazyPage(() =>
+  import("./components/community/CommunityPage").then((m) => m.CommunityRoute),
 );
 const StorePage = lazyPage(() =>
   import("./components/store/StorePage").then((m) => m.StorePage),
@@ -700,7 +707,11 @@ function Footer({ hasDock }: { hasDock: boolean }) {
 }
 function Page({ children }: { children: React.ReactNode }) {
   const { activeRole } = useActiveRole();
+  const { session, loading, signingOut } = useAuth();
   const mobileRole = mobileNavigationRole(activeRole);
+  // Visitors who are not signed in get the public dock (R5.16); it waits for
+  // the session check so a signed-in visitor never sees it flash.
+  const publicDock = !session && !loading && !signingOut;
   return (
     <>
       <Header />
@@ -709,7 +720,8 @@ function Page({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       {mobileRole && <MobileRoleNavigation role={mobileRole} />}
-      <Footer hasDock={Boolean(mobileRole)} />
+      {!mobileRole && publicDock && <PublicMobileNavigation />}
+      <Footer hasDock={Boolean(mobileRole) || publicDock} />
     </>
   );
 }
@@ -3178,7 +3190,19 @@ function App() {
           path="/royal-oak"
           element={
             <Page>
-              <RoyalOakPages />
+              <CommunityPage slug="royal-oak" />
+            </Page>
+          }
+        />
+        <Route
+          path="/communities/royal-oak"
+          element={<Navigate to="/royal-oak" replace />}
+        />
+        <Route
+          path="/communities/:slug"
+          element={
+            <Page>
+              <CommunityRoute />
             </Page>
           }
         />
@@ -3203,7 +3227,7 @@ function App() {
           path="/royal-oak/animal-shelter"
           element={
             <Page>
-              <RoyalOakPages shelter />
+              <RoyalOakShelterPage />
             </Page>
           }
         />

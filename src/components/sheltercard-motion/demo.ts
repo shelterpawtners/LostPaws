@@ -16,6 +16,11 @@ export type FolioOffer = {
   business: string;
   reward: string;
   detail: string;
+  /**
+   * A personalized match for this pet, such as a diet limit the offer meets.
+   * Shown as a tag on the offer.
+   */
+  fit?: string;
 };
 
 export const SAMPLE_OFFERS: FolioOffer[] = [

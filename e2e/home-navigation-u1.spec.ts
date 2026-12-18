@@ -118,9 +118,9 @@ test.describe("U1 public", () => {
       for (const element of [
         page.getByRole("heading", {
           level: 1,
-          name: "Adoption now has rewards.",
+          name: "ShelterCARD is the best value in pet care.",
         }),
-        page.getByText(/Meet the ShelterCARD/),
+        page.getByText("Save shelter pets. Save cash.", { exact: true }),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();
@@ -150,7 +150,8 @@ test.describe("U1 public", () => {
     ).toBeVisible();
     await page.goto("/");
     await page
-      .getByRole("link", { name: "Browse current offers", exact: true })
+      .getByRole("main")
+      .getByRole("link", { name: "Browse offers", exact: true })
       .click();
     await expect(page).toHaveURL(/\/marketplace$/);
   });
@@ -164,7 +165,7 @@ test.describe("U1 public", () => {
       main.getByText(/Signups are open across the U.S./),
     ).toContainText("Metro Detroit and Michigan");
     await expect(main.getByText(/subject to availability/)).toBeVisible();
-    await expect(main.getByText(/every role is free to join/)).toBeVisible();
+    await expect(main.getByText(/every role is free to join/i)).toBeVisible();
     await expect(main).not.toContainText(
       /Certified Shelter Pets earn more|Verified to shelters|Shelters certif|My offers|Two.tier/i,
     );
@@ -219,25 +220,25 @@ test.describe("U1 public", () => {
     }
   });
 
-  test("home hero mark is a quiet watermark behind the hero copy and fades in under reduced motion", async ({
+  test("home hero stays clear of decoration and keeps a still card under reduced motion", async ({
     page,
   }) => {
-    // R5.6 (#558): the pet profile replaced the mark at the top of the hero;
-    // the mark moved behind the copy as a decorative watermark.
+    // R5.16: the hero is light so it stands apart from the dark header, and
+    // the watermark behind the copy is gone. The copy still sits above the
+    // card's glow.
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
-      const watermark = page.locator(".hhWatermark");
-      const mark = watermark.locator(".spHeroMark");
-      await expect(watermark).toHaveAttribute("aria-hidden", "true");
-      await expect(watermark).toHaveCSS("pointer-events", "none");
-      await expect(mark).toHaveAttribute("data-phase", "static");
-      await expect(mark.locator("img")).toHaveCSS("animation-name", "spFadeIn");
+      await expect(page.locator(".hhWatermark")).toHaveCount(0);
+      await expect(page.locator(".hhHero")).not.toHaveClass(/sp-inverse/);
+      await expect(
+        page.locator(".hhHero").getByTestId("sheltercard-folio"),
+      ).toBeVisible();
       const z = await page
         .locator(".hhHeroTop")
         .evaluate((el) => getComputedStyle(el).zIndex);
-      expect(Number(z), `copy sits above the mark at ${width}px`).toBe(1);
+      expect(Number(z), `copy sits above the glow at ${width}px`).toBe(1);
     }
   });
 

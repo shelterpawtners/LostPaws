@@ -1,21 +1,18 @@
 /**
- * The ShelterCARD on the home page (issue 610 motion set, placement 1): the
- * turning 3D card in the hero, and the punch loop just below it. Its own chunk,
- * so the entry bundle every visitor downloads stays within budget.
+ * The ShelterCARD on the home page (issue 610 motion set): Ruby's Royal Oak
+ * edition card in the hero, as the cover of her Book of offers (lift it to see
+ * the offers), and the loop of the card opening its book in "How it works".
+ * Its own chunk, so the entry bundle every visitor downloads stays within
+ * budget.
  */
-import { CardDepth, MotionLoop, sampleCard } from "../sheltercard-motion";
+import { MotionLoop, RubyExampleCard } from "../sheltercard-motion";
 
 export function HomeHeroCard() {
-  return (
-    <div className="hhHeroCard">
-      <CardDepth model={sampleCard(4)} motion="spin" />
-      <p className="hhHeroCardNote">Sample card</p>
-    </div>
-  );
+  return <RubyExampleCard className="hhHeroCard" tone="light" />;
 }
 
-export function HomePunchLoop() {
-  return <MotionLoop name="punch" className="hhPunchLoop" />;
+export function HomeBookletLoop() {
+  return <MotionLoop name="booklet" className="hhLoop" />;
 }
 
 export default HomeHeroCard;

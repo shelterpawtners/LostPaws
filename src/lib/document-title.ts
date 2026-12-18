@@ -75,6 +75,7 @@ export function titleForPath(pathname: string, contentTitle?: string): string {
     if (audience) return `${audience} | ${SUFFIX}`;
   }
   if (path.startsWith("/events/")) return `Event details | ${SUFFIX}`;
+  if (path.startsWith("/communities/")) return `Community | ${SUFFIX}`;
   if (path.startsWith("/news/")) return `News post | ${SUFFIX}`;
   if (path.startsWith("/partners/")) return `Partner profile | ${SUFFIX}`;
   if (path.startsWith("/learn/")) return `Learn | ${SUFFIX}`;
