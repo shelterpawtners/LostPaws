@@ -572,6 +572,12 @@
 .scPage__scan p,
 .scPublic p {
   margin: 0;
+}
+
+.scPage__offers > p,
+.scPage__scan > p,
+.scPublic__counter > p,
+.scPublic__note {
   max-width: 65ch;
 }
 
