@@ -7,7 +7,7 @@ Approved by owner in ChatGPT on 2026-09-13. This document records business/polic
 ## Identity, eligibility, and disputes
 
 1. **Legal/public name:** Use **Shelter Pawtners** as the public-facing contracting/business name for MVP, subject to matching the exact registered entity name before final publication.
-2. **Mailing address:** Use **1627 E. 6th Street, Royal Oak, MI 48067** temporarily for legal notices. Replace later with a commercial/business mailing address when practical.
+2. **Mailing address:** Kept privately by the owner and not recorded in this public repository. Use a commercial/business mailing address for legal notices before the policies are published.
 3. **Launch geography:** United States only for MVP.
 4. **Minimum age:** Individual account holders must be 18 or older. Do not support independent minor accounts or parental-consent flows at MVP.
 5. **Governing law:** Michigan law.
