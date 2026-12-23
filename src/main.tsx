@@ -175,8 +175,10 @@ const AdoptionCodeClaim = lazyPage(() =>
 const ClaimPage = lazyPage(() =>
   import("./components/pawsport/ClaimPage").then((m) => m.ClaimPage),
 );
-const VerifyPage = lazyPage(() =>
-  import("./components/pawsport/VerifyPage").then((m) => m.VerifyPage),
+const PublicShelterCardPage = lazyPage(() =>
+  import("./components/sheltercard/PublicShelterCard").then(
+    (m) => m.PublicShelterCardPage,
+  ),
 );
 const HowItWorksPage = lazyPage(() =>
   import("./components/future/HowItWorksPage").then((m) => m.HowItWorksPage),
@@ -3074,18 +3076,16 @@ function App() {
           path="/verify/:code"
           element={
             <Page>
-              <VerifyPage />
+              <PublicShelterCardPage />
             </Page>
           }
         />
         <Route
           path="/pets/:petId/card"
           element={
-            <Protected>
-              <Page>
-                <PetShelterCardPage />
-              </Page>
-            </Protected>
+            <Page>
+              <PetShelterCardPage />
+            </Page>
           }
         />
         <Route

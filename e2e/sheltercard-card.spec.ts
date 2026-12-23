@@ -72,6 +72,14 @@ async function install(page: Page, status: "active" | "revoked" | "none") {
       await json(route, view(status));
       return true;
     }
+    // The pet page lists current offers; none are live here.
+    if (
+      method === "POST" &&
+      path === "/rest/v1/rpc/public_community_programs"
+    ) {
+      await json(route, []);
+      return true;
+    }
     if (
       method === "POST" &&
       path.startsWith("/storage/v1/object/sign/pet-photos/")
@@ -201,6 +209,9 @@ test("at 1280px both faces show side by side and pass axe", async ({
   await expect(
     page.getByRole("link", { name: "Open Biscuit’s ShelterCARD Book" }),
   ).toHaveAttribute("href", `/pets/${petId}/book`);
+  await expect(
+    page.getByRole("link", { name: "Open the page a scan shows" }),
+  ).toHaveAttribute("href", "/verify/SC-4F7A-21QX");
   await shoot(page, "card-1280.png", info.outputPath("both.png"));
 
   const axe = await new AxeBuilder({ page }).include(".scPage").analyze();

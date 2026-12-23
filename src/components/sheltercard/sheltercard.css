@@ -537,3 +537,161 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
+
+/* Pet page sections (issue 610 P1b), shared by both layers. */
+.scPage__offers,
+.scPage__scan,
+.scPublic__counter {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--spacing) * 3);
+}
+
+.scPage__offers {
+  padding-top: calc(var(--spacing) * 6);
+  border-top: 1px solid var(--color-border);
+}
+
+.scPage__offers .scbCoupons {
+  width: 100%;
+  margin: 0;
+}
+
+/* Up to three offers share the row, whatever the book's own grid does. */
+@media (min-width: 900px) {
+  .scPage__offers .scbCoupons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.scPage__offers .scbCouponReward {
+  margin: 0;
+}
+
+.scPage__offers p,
+.scPage__scan p,
+.scPublic p {
+  margin: 0;
+  max-width: 65ch;
+}
+
+.scPage__offers > h2,
+.scPage__scan > h2,
+.scPublic__counter > h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+}
+
+.scPage__offers > a,
+.scPage__scan > a,
+.scPublic__note a {
+  color: var(--color-link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.scPage__offers > a,
+.scPage__scan > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Public layer: the answer first, the card beside it from 900 px. */
+.scPublic__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: calc(var(--spacing) * 6);
+}
+
+.scPublic__top .scFace {
+  justify-self: center;
+}
+
+@media (min-width: 900px) {
+  .scPublic__top.has-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    gap: calc(var(--spacing) * 10);
+  }
+}
+
+.scPublic__check {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--spacing) * 5);
+}
+
+.scVerdict {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 4);
+  width: 100%;
+  padding: calc(var(--spacing) * 5);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-lg);
+}
+
+.scVerdict > svg {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.scVerdict h1 {
+  margin: 0 0 calc(var(--spacing) * 2);
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.scVerdict p {
+  color: var(--color-ink);
+}
+
+.scVerdict--good {
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+}
+
+.scVerdict--bad {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-strong);
+}
+
+.scVerdict--wait {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-strong);
+}
+
+.scPublic__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
+  width: 100%;
+  margin: 0;
+}
+
+.scPublic__facts dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.scPublic__facts dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.scPublic__note {
+  color: var(--color-ink-muted);
+}

@@ -7,6 +7,7 @@ import {
   punchSummary,
   punchTrack,
   shelterInitials,
+  toPublicCard,
   toShelterCard,
 } from "./sheltercard-card";
 
@@ -108,6 +109,43 @@ describe("ShelterCARD card model", () => {
         }),
       ).status,
     ).toBe("withdrawn");
+  });
+
+  const row = {
+    status: "certified",
+    certificate_code: "SC-4F7A-21QX",
+    shelter_name: "Synthetic County Animal Shelter",
+    issued_on: "2026-11-08",
+    pet_name: "Biscuit",
+    species: "dog",
+    breed: "Weimaraner mix",
+  };
+
+  it("maps the public card without Guardian, photo or offer activity", () => {
+    const card = toPublicCard(row);
+    expect(card).toMatchObject({
+      status: "certified",
+      model: {
+        petName: "Biscuit",
+        petLine: "Dog, weimaraner mix",
+        shelter: "Synthetic County Animal Shelter",
+        confirmed: "8 Nov 2026",
+        code: "SC-4F7A-21QX",
+        punches: [],
+      },
+    });
+    const model = "model" in card ? card.model : undefined;
+    expect(model?.guardianName).toBeUndefined();
+    expect(model?.photoSrc).toBeUndefined();
+  });
+
+  it("never reads a surprise as a pass", () => {
+    expect(toPublicCard(undefined).status).toBe("unknown");
+    expect(toPublicCard({ ...row, status: "unknown" }).status).toBe("unknown");
+    expect(toPublicCard({ ...row, status: "active" }).status).toBe("unknown");
+    expect(toPublicCard({ ...row, status: "withdrawn" }).status).toBe(
+      "withdrawn",
+    );
   });
 
   it("builds initials and the QR target", () => {
