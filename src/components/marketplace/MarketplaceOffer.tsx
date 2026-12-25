@@ -660,8 +660,12 @@ function ClaimPanel({
           selected &&
           !selected.pet_id && (
             <p>
-              {previewReason(selected) ||
-                "This offer can’t be claimed right now."}
+              {forPet && !choices.length && !selected.limit_reached
+                ? pets.length
+                  ? "None of your pets can claim this offer right now."
+                  : "Add a pet to claim this offer."
+                : previewReason(selected) ||
+                  "This offer can’t be claimed right now."}
             </p>
           )
         )}
@@ -700,7 +704,8 @@ function ClaimPanel({
             previewing ||
             previewFailed ||
             versionChanged ||
-            !selected?.claimable
+            !selected?.claimable ||
+            (forPet && !selected.pet_id)
           }
           onClick={getCode}
         >
