@@ -89,12 +89,15 @@ export function ReissueCode({
 
   return (
     <div className="reissueCode" ref={root}>
-      {code && (
-        <div role="status">
-          <p>Your new code. Show it to the business.</p>
-          <code ref={codeText}>{code}</code>
-        </div>
-      )}
+      {/* Always mounted, so screen readers announce the code when it arrives. */}
+      <div role="status" className="reissueCodeResult">
+        {code && (
+          <>
+            <p>Your new code. Show it to the business.</p>
+            <code ref={codeText}>{code}</code>
+          </>
+        )}
+      </div>
       <div className="reissueCodeActions">
         {code && (
           <Button type="button" variant="secondary" onClick={copy}>
