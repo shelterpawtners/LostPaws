@@ -174,16 +174,18 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
 
   await test.step("Validate the Guardian code and confirm redemption", async () => {
     await page.goto("/redeem");
-    const codeInput = page.getByLabel("Manual redemption code");
+    const codeInput = page.getByLabel("Customer’s code");
     await codeInput.fill(code);
-    await page.getByRole("button", { name: "Validate code" }).click();
+    await page.getByRole("button", { name: "Check code" }).click();
     const offer = page.getByRole("heading", { name: offerTitle, exact: true });
-    const confirm = page.getByRole("button", { name: "Confirm utilization" });
+    const confirm = page.getByRole("button", { name: "Mark as used" });
     await expect(offer).toBeVisible();
     await expect(
-      page.getByText("Valid claim. Confirm only after the offer was used."),
+      page.getByText(
+        "Valid code. Mark it used once the customer gets the offer.",
+      ),
     ).toBeVisible();
-    await expect(page.getByText("Recorded benefit: 10% off")).toBeVisible();
+    await expect(page.getByText("10% off")).toBeVisible();
     await confirm.scrollIntoViewIfNeeded();
     await page.screenshot({
       path: info.outputPath("05-validated.png"),
@@ -192,9 +194,7 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
 
     page.once("dialog", (dialog) => dialog.accept());
     await confirm.click();
-    await expect(
-      page.getByText(/Utilization confirmed\. Record/),
-    ).toBeVisible();
+    await expect(page.getByText(/Marked as used\. Record/)).toBeVisible();
     await expect(confirm).toHaveCount(0);
     await expect(codeInput).toHaveValue("");
     await page.screenshot({ path: info.outputPath("06-redeemed.png") });

@@ -3,7 +3,7 @@
  * pet profile offer stamp opens. Read from `pawsport_claim`: active Guardians,
  * own claims only. The private redemption code is shown once at claim time
  * and is never stored readable, so this page shows the claim code as a
- * reference only. Businesses keep using /redeem/:code.
+ * reference only and offers a new code when the first one is lost. Businesses keep using /redeem/:code.
  */
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -13,6 +13,7 @@ import { Badge, Button, type BadgeTone } from "../../design/ui";
 import { benefitDescription } from "../../lib/offer-benefits";
 import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
+import { ReissueCode } from "../ReissueCode";
 import { formatDate } from "./pawsport-record";
 import { BusinessIdentity } from "../marketplace/BusinessIdentity";
 import "./claim.css";
@@ -172,6 +173,16 @@ export function ClaimPage() {
       <p className="ppClaimNote" role="status">
         {statusNote(claim)}
       </p>
+      {claim.display_state === "claimed" && (
+        <div>
+          <p>Lost your private code? Get a new one.</p>
+          <ReissueCode
+            key={claim.claim_id}
+            claimId={claim.claim_id}
+            offerTitle={claim.offer_title}
+          />
+        </div>
+      )}
 
       <dl className="ppClaimFacts">
         <div>

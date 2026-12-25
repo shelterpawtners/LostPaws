@@ -134,6 +134,9 @@ export async function mockBackend(
         path === "/rest/v1/rpc/claim_review_queue")
     )
       return json(route, []);
+    // The counter page lists recent redemptions for those who may reverse them.
+    if (method === "POST" && path === "/rest/v1/rpc/business_redemptions")
+      return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/pawsport_offer_history")
       return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/pawsport_offer_summary")
