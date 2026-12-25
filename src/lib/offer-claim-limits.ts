@@ -11,6 +11,36 @@ export const claimLimitFields = [
 type ClaimLimitKey = (typeof claimLimitFields)[number]["key"];
 export type ClaimLimits = Record<ClaimLimitKey, number | null>;
 
+/**
+ * The limits as the server applies them. A Human offer belongs to the Guardian
+ * account, so a per-pet limit on one counts per Guardian (RO-09).
+ */
+export function appliedClaimLimits<
+  T extends Partial<Pick<ClaimLimits, "per_guardian_limit" | "per_pet_limit">>,
+>(limits: T, side: string | null | undefined): T {
+  if (side !== "people" || limits.per_pet_limit == null) return limits;
+  return {
+    ...limits,
+    per_guardian_limit: Math.min(
+      limits.per_pet_limit,
+      limits.per_guardian_limit ?? limits.per_pet_limit,
+    ),
+    per_pet_limit: null,
+  };
+}
+
+/** What is left of a limited offer, or undefined when it has no total limit. */
+export function remainingLabel(offer: {
+  remaining_quantity?: number | null;
+  availability_limit?: number | null;
+}) {
+  const left = offer.remaining_quantity;
+  if (left == null || offer.availability_limit == null) return undefined;
+  return left > 0
+    ? `${left.toLocaleString("en-US")} of ${offer.availability_limit.toLocaleString("en-US")} left`
+    : "All claimed";
+}
+
 export function readClaimLimits(form: FormData): ClaimLimits {
   function read({ key, label, max }: (typeof claimLimitFields)[number]) {
     const value = String(form.get(key) ?? "").trim();

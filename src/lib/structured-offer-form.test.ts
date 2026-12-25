@@ -1,3 +1,4 @@
+import { appliedClaimLimits } from "./offer-claim-limits";
 import { describe, expect, it } from "vitest";
 import {
   claimLimitChoice,
@@ -191,6 +192,12 @@ describe("claim limit choice", () => {
     expect(
       claimLimitChoice({ per_guardian_limit: 2, availability_limit: 20 }),
     ).toBe("custom");
+  });
+
+  it("opens a per-pet limit on a People offer as the account limit", () => {
+    const saved = { per_pet_limit: 1, availability_limit: null };
+    expect(claimLimitChoice(appliedClaimLimits(saved, "people"))).toBe("once");
+    expect(claimLimitChoice(appliedClaimLimits(saved, "pets"))).toBe("pet");
   });
 
   it("saves each preset as the existing limit fields", () => {

@@ -989,8 +989,9 @@ for (const width of [390, 768, 1280]) {
     await destination.fill("https://example.com/reward");
     await event.selectOption({ label: "Adoption fair" });
     const guardianLimit = page.getByLabel("Claims per Guardian (optional)");
-    const petLimit = page.getByLabel("Claims per pet (optional)");
     const totalLimit = page.getByLabel("Total claims available (optional)");
+    // A People offer belongs to the account, so it has no per-pet limit.
+    await expect(page.getByLabel("Claims per pet (optional)")).toHaveCount(0);
     await guardianLimit.fill("2");
     await totalLimit.fill("20");
     await page.getByRole("button", { name: "Save and preview" }).click();
@@ -1046,13 +1047,7 @@ for (const width of [390, 768, 1280]) {
       path: info.outputPath(`offer-preview-${width}.png`),
     });
     await moreOptions.focus();
-    for (const field of [
-      destination,
-      event,
-      guardianLimit,
-      petLimit,
-      totalLimit,
-    ]) {
+    for (const field of [destination, event, guardianLimit, totalLimit]) {
       await page.keyboard.press("Tab");
       await expect(field).toBeFocused();
     }
@@ -1297,11 +1292,11 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
   });
   await limit.getByRole("radio", { name: "Set my own limits" }).check();
   await reviewOffer(page);
-  await page.getByLabel("Claims per pet (optional)").fill("1.5");
+  await page.getByLabel("Claims per Guardian (optional)").fill("1.5");
   const sent = fixture.requests.length;
   await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "Claims per pet must be a whole number",
+    "Claims per Guardian must be a whole number",
   );
   expect(fixture.requests).toHaveLength(sent);
   await page.getByRole("button", { name: "Back", exact: true }).click();

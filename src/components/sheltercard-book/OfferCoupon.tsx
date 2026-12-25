@@ -1,3 +1,4 @@
+import { appliedClaimLimits } from "../../lib/offer-claim-limits";
 import { Link } from "react-router-dom";
 import { Badge } from "../../design/ui";
 import { GivesBackBadge } from "../giving/OfferGiveBack";
@@ -47,9 +48,10 @@ export function endLine(offer: BookOffer) {
 export function limitLine(offer: BookOffer) {
   const one = (n: number, who: string) =>
     n === 1 ? `One per ${who}` : `Up to ${n} per ${who}`;
-  if (offer.per_pet_limit) return one(offer.per_pet_limit, "pet");
-  if (offer.per_guardian_limit)
-    return one(offer.per_guardian_limit, "Guardian");
+  const limits = appliedClaimLimits(offer, offer.market_side);
+  if (limits.per_pet_limit) return one(limits.per_pet_limit, "pet");
+  if (limits.per_guardian_limit)
+    return one(limits.per_guardian_limit, "Guardian");
   return undefined;
 }
 

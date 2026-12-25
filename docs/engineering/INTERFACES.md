@@ -107,19 +107,19 @@ On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offe
 
 **Draft object** (`p_draft`, jsonb). Every key is optional; a key you send replaces that part. Unknown keys: `22023`.
 
-| Key                                                         | Value                                                                                                                                                                                              |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`, `summary`, `terms`                                 | Text; required to publish                                                                                                                                                                          |
-| `redemption_instructions`                                   | Text; required to publish on the Pets side                                                                                                                                                         |
-| `details`, `disclosure`                                     | Text or null                                                                                                                                                                                       |
-| `starts_at`, `ends_at`                                      | Timestamps or null; the end must follow the start. A future start publishes as `scheduled`                                                                                                         |
-| `open_ended`                                                | D6: `true` for No expiration (clears `ends_at`), `false` to undo. Publishing needs `ends_at` or `open_ended: true`. Setting `ends_at` clears `open_ended`                                          |
-| `destination_url`                                           | An `https://` link or null                                                                                                                                                                         |
-| `applicability`                                             | `online` (default), `all_organization_locations` or `national`                                                                                                                                     |
-| `per_guardian_limit`, `per_pet_limit`, `availability_limit` | Claim limits the business sets: whole numbers of at least 1, or null for no limit (#355). Per Guardian and per pet count claims on this version; `availability_limit` is the total for the version |
-| `scope`                                                     | `{"kind":"all"}`, `{"kind":"group","group_id":id}` or `{"kind":"items","item_ids":[ids]}`. Add `"confirm_reconnection": true` to reconnect a group that was retired and restored                   |
-| `reward_form`                                               | `greater_value`, `certified_only` or `doubled`. Set it before (or with) the benefits                                                                                                               |
-| `benefits`                                                  | `{"standard": Benefit or null, "certified": Benefit or null}`; null removes that tier                                                                                                              |
+| Key                                                         | Value                                                                                                                                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`, `summary`, `terms`                                 | Text; required to publish                                                                                                                                                                                    |
+| `redemption_instructions`                                   | Text; required to publish on the Pets side                                                                                                                                                                   |
+| `details`, `disclosure`                                     | Text or null                                                                                                                                                                                                 |
+| `starts_at`, `ends_at`                                      | Timestamps or null; the end must follow the start. A future start publishes as `scheduled`                                                                                                                   |
+| `open_ended`                                                | D6: `true` for No expiration (clears `ends_at`), `false` to undo. Publishing needs `ends_at` or `open_ended: true`. Setting `ends_at` clears `open_ended`                                                    |
+| `destination_url`                                           | An `https://` link or null                                                                                                                                                                                   |
+| `applicability`                                             | `online` (default), `all_organization_locations` or `national`                                                                                                                                               |
+| `per_guardian_limit`, `per_pet_limit`, `availability_limit` | Claim limits the business sets: whole numbers of at least 1, or null for no limit (#355). They count every claim on the offer, whichever version it was made under (RO-09), so a revision never refills them |
+| `scope`                                                     | `{"kind":"all"}`, `{"kind":"group","group_id":id}` or `{"kind":"items","item_ids":[ids]}`. Add `"confirm_reconnection": true` to reconnect a group that was retired and restored                             |
+| `reward_form`                                               | `greater_value`, `certified_only` or `doubled`. Set it before (or with) the benefits                                                                                                                         |
+| `benefits`                                                  | `{"standard": Benefit or null, "certified": Benefit or null}`; null removes that tier                                                                                                                        |
 
 A `Benefit` is `{"kind": ..., ...fields}` with the fields above (integer minor units and basis points; `currency_code` such as `USD`; `free_item_id` or `free_item_label`).
 
@@ -243,7 +243,7 @@ Listed only when the version is the offer's current published version, it has st
 
 **Rule.** A pet is certified for an offer when the caller is an active Guardian (primary or co-Guardian), the pet's record is `active`, its demo flag matches the offer's, it has a `verified` `pet_adoption_records` row, and either it is `living` with no transfer to a new primary in the last 30 days, or it is `deceased` and the offer is on the **People** side, the caller has a `recorded` compassionate transition covering today, and the adoption was verified before the death was reported. Revocation affects new claims only; open claims stay valid. A certified claim must name the pet. The best tier applies automatically.
 
-**`preview_offer_claim(p_offer_id uuid)`** → one row with `pet_id` null ("no pet") and one row per pet the caller is an active Guardian of:
+**`preview_offer_claim(p_offer_id uuid)`** → for a People offer, one row for the account (`pet_id` null). For a Pets offer, one row per pet the caller is an active Guardian of, plus a `pet_id` null row that is never claimable (RO-09):
 
 | Column                 | Meaning                                                                                           |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
@@ -257,7 +257,7 @@ Listed only when the version is the offer's current published version, it has st
 | `certified_hold_until` | With `transfer_pause`: when the certified tier returns                                            |
 | `transition_through`   | With `compassionate_transition`: the last day of the transition year                              |
 
-`reason`: `certified`, `compassionate_transition`, `no_pet` (standard without a pet; naming a certified pet may give more), `standard` (the offer has no certified tier), `pet_required` (certified-only offer, no pet), `not_verified`, `verification_pending` (adoption evidence or a shelter confirmation awaits review), `verification_revoked`, `transfer_pause`, `pets_side_after_death`, `transition_not_available`, `pet_inactive` (archived or withdrawn record), `demo_mismatch`, `not_guardian`. Signed-in only (`42501`); an offer that is not claimable: `23514` `Offer is not claimable`. Rows are ordered: no pet first, then pets by name.
+`reason`: `certified`, `compassionate_transition`, `no_linked_pet` (People offer, the account has no pet), `standard` (the offer has no certified tier), `pet_required` (Pets offer, no pet), `not_verified`, `verification_pending` (adoption evidence or a shelter confirmation awaits review), `verification_revoked`, `transfer_pause`, `pets_side_after_death`, `transition_not_available`, `pet_inactive` (archived or withdrawn record), `demo_mismatch`, `not_guardian`. Signed-in only (`42501`); an offer that is not claimable: `23514` `Offer is not claimable`. Rows are ordered: no pet first, then pets by name.
 
 **Claim refusals** (all `23514`; branch on `hint`):
 
@@ -269,6 +269,13 @@ Listed only when the version is the offer's current published version, it has st
 | `Your benefit for this offer changed. Review it before claiming.` | `preview_changed` | `p_expected_tier` is not the tier the claim would apply. Refresh the preview and ask the Guardian again |
 
 `p_expected_tier` other than `standard` or `certified`: `22023`. The app should always send both expected values from the preview the Guardian accepted.
+
+**Who can claim (RO-09, #582).**
+
+- A Pets offer needs one active, living, linked pet, also for the standard benefit. No pet: `23514` `Choose a pet to claim this offer`, `hint` `pet_required`. Archived or deceased: `23514` `This pet cannot be used for this offer`, `hint` `pet_ineligible`, `detail` the reason.
+- A People offer belongs to the Guardian account. The claim keeps no pet and ignores `p_pet_id` (a pet that is not the caller's is still refused). The certified benefit applies when one linked pet qualifies by itself; the private evidence records which adoption proved it.
+- Limit refusals carry `hint` `availability`, `per_guardian` or `per_pet`. On a People offer a `per_pet_limit` counts per account.
+- `public_structured_offers` adds `remaining_quantity` (last column): what is left of `availability_limit`, never below 0, null without a total limit. Claimed, reserved and used claims count.
 
 **Limits (E8).** `per_pet_limit` counts the pet's claims across all its Guardians. A pet can have at most four active co-Guardians: accepting a fifth co-Guardian invitation fails with `23514` `A pet can have at most four co-Guardians`.
 

@@ -60,7 +60,7 @@ select results_eq($$select offer_id, version_number, title, summary, terms, open
     from t_ids where k = 'o'$$, 'the public list shows the published terms');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
-insert into t_ids select 'c1', claim_id from public.claim_structured_offer((select v from t_ids where k = 'o'));
+insert into t_ids select 'c1', claim_id from public.claim_structured_offer((select v from t_ids where k = 'o'), '30000000-0000-0000-0000-000000000001');
 select isnt((select v from t_ids where k = 'c1'), null, 'a Guardian claims the live offer');
 
 -- Pause: hidden and not claimable; the business still reads it.

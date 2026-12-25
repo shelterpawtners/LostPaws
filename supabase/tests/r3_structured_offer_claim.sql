@@ -55,20 +55,20 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001
 insert into t_codes select 'group', redeem_code from public.claim_structured_offer((select v from t_ids where k = 'group'),
   '30000000-0000-0000-0000-000000000001', '2f100000-0000-4000-8000-000000000001');
 select is((select count(*)::integer from t_codes where code ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$'), 1, 'a claim returns a one-time short code (D5)');
-select results_eq($$select tier_applied, benefit->>'kind', benefit->>'percent_bps' from public.claim_structured_offer((select v from t_ids where k = 'group'))$$,
-  $$values ('standard'::text, 'percent_off'::text, '1000'::text)$$, 'without a pet the standard tier applies');
-select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'group'), null, '2f100000-0000-4000-8000-000000000002')$$,
+select results_eq($$select tier_applied, benefit->>'kind', benefit->>'percent_bps' from public.claim_structured_offer((select v from t_ids where k = 'group'), '30000000-0000-0000-0000-000000000001')$$,
+  $$values ('standard'::text, 'percent_off'::text, '1000'::text)$$, 'a pet without a verified adoption gets the standard tier');
+select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'group'), '30000000-0000-0000-0000-000000000001', '2f100000-0000-4000-8000-000000000002')$$,
   '23514', 'This offer does not cover that item', 'an item outside the scope is refused');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'group'), '30000000-0000-0000-0000-000000000002')$$,
   '42501', 'Pet is not under your guardianship', 'another Guardian''s pet is refused');
 select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'certonly'))$$,
-  '23514', 'Choose your adopted pet to claim this offer', 'a certified-only offer needs a pet (IF-05)');
+  '23514', 'Choose a pet to claim this offer', 'a pet offer needs a pet (RO-09)');
 select throws_ok($$select * from public.claim_structured_offer('00000000-0000-4000-8000-000000000000')$$,
   '23514', 'Offer is not claimable', 'an unknown offer is not claimable');
-select lives_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$, 'the first claim within the business limit works');
-select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'))$$,
+select lives_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'), '30000000-0000-0000-0000-000000000001')$$, 'the first claim within the business limit works');
+select throws_ok($$select * from public.claim_structured_offer((select v from t_ids where k = 'limited'), '30000000-0000-0000-0000-000000000001')$$,
   '23514', 'Per-user claim limit reached', 'the business-set limit per Guardian is enforced');
-insert into t_codes select 'items1', redeem_code from public.claim_structured_offer((select v from t_ids where k = 'items1'));
+insert into t_codes select 'items1', redeem_code from public.claim_structured_offer((select v from t_ids where k = 'items1'), '30000000-0000-0000-0000-000000000001');
 
 -- Evidence (private table; read as the owner of the database)
 set local role postgres;

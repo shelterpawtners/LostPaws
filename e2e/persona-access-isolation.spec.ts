@@ -152,7 +152,10 @@ test.describe("Seeded persona access and isolation", () => {
       1,
     );
     const claim = () =>
-      guardian.rpc("claim_structured_offer", { p_offer_id: offerId });
+      guardian.rpc("claim_structured_offer", {
+        p_offer_id: offerId,
+        p_pet_id: "30000000-0000-0000-0000-000000000002",
+      });
     const results = await Promise.all([claim(), claim()]);
     expect(results.filter(({ error }) => !error)).toHaveLength(1);
     expect(results.find(({ error }) => error)?.error).toMatchObject({

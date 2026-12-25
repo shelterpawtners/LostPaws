@@ -52,7 +52,10 @@ import {
   type ClaimLimitChoice,
   type OfferKind,
 } from "../lib/structured-offer-form";
-import { claimLimitFields } from "../lib/offer-claim-limits";
+import {
+  appliedClaimLimits,
+  claimLimitFields,
+} from "../lib/offer-claim-limits";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
@@ -128,7 +131,13 @@ export function StructuredOfferForm({
   reloadDraft: (versionId: string, side: MarketSide) => void;
   finish: () => void;
 }) {
-  const initialData = initial?.data ?? template?.data;
+  const savedSide = initial?.side ?? template?.side;
+  const savedData = initial?.data ?? template?.data;
+  // A per-pet limit saved on a People offer opens as the account limit it is.
+  const initialData = useMemo(
+    () => savedData && appliedClaimLimits(savedData, savedSide),
+    [savedData, savedSide],
+  );
   const [stepIndex, setStepIndex] = useState(0);
   // A saved or duplicated offer already has values for every step.
   const [reached, setReached] = useState(initialData ? lastStep : 0);
@@ -147,7 +156,7 @@ export function StructuredOfferForm({
     "loading",
   );
   const [side, setSide] = useState<MarketSide | "">(
-    initial?.side ?? template?.side ?? (sides.length === 1 ? sides[0] : ""),
+    savedSide ?? (sides.length === 1 ? sides[0] : ""),
   );
   const [scope, setScope] = useState<StructuredScope["kind"]>(
     initialData?.scope?.kind ?? "all",
@@ -1063,8 +1072,8 @@ export function StructuredOfferForm({
                     )
                   )}
                   <p className="rewardHelp">
-                    You can change this later. Claims already made keep the
-                    limit they were made under.
+                    You can change this later. Codes already claimed stay valid,
+                    and every past claim still counts toward a new limit.
                   </p>
                 </fieldset>
                 <div className="rewardCopyField">
@@ -1192,20 +1201,25 @@ export function StructuredOfferForm({
                       hidden={limitChoice !== "custom"}
                       disabled={limitChoice !== "custom"}
                     >
-                      {claimLimitFields.map(({ key, label }) => (
-                        <Field key={key} label={<>{label} (optional)</>}>
-                          <input
-                            name={key}
-                            inputMode="numeric"
-                            defaultValue={
-                              initialData?.[key] ??
-                              (!initialData && key === "per_guardian_limit"
-                                ? 1
-                                : "")
-                            }
-                          />
-                        </Field>
-                      ))}
+                      {claimLimitFields
+                        .filter(
+                          ({ key }) =>
+                            side !== "people" || key !== "per_pet_limit",
+                        )
+                        .map(({ key, label }) => (
+                          <Field key={key} label={<>{label} (optional)</>}>
+                            <input
+                              name={key}
+                              inputMode="numeric"
+                              defaultValue={
+                                initialData?.[key] ??
+                                (!initialData && key === "per_guardian_limit"
+                                  ? 1
+                                  : "")
+                              }
+                            />
+                          </Field>
+                        ))}
                     </fieldset>
                     <Field label="Details (optional)">
                       <textarea

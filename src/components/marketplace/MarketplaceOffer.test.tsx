@@ -36,6 +36,7 @@ const offer: PublicStructuredOffer = {
   per_guardian_limit: null,
   per_pet_limit: null,
   availability_limit: null,
+  remaining_quantity: null,
 };
 
 function renderCard(overrides: Partial<PublicStructuredOffer> = {}) {

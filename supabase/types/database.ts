@@ -7017,6 +7017,7 @@ export type Database = {
           per_pet_limit: number;
           published_at: string;
           redemption_instructions: string;
+          remaining_quantity: number;
           reward_form: string;
           scope_group_name: string;
           scope_item_names: string[];

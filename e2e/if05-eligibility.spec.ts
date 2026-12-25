@@ -55,10 +55,10 @@ for (const width of [390, 768, 1280]) {
             {
               pet_id: null,
               offer_version_id: offer,
-              tier: "standard",
-              claimable: true,
-              reason: "no_pet",
-              benefit: standard,
+              tier: null,
+              claimable: false,
+              reason: "pet_required",
+              benefit: null,
             },
             {
               pet_id: pet,
@@ -120,14 +120,13 @@ for (const width of [390, 768, 1280]) {
       await page.goto("/offers/structured/" + offer);
       const panel = page.getByRole("region", { name: "Claim this offer" });
       const juniper = panel.getByRole("radio", { name: "Juniper" });
-      await expect(
-        panel.getByRole("radio", { name: "Claim without a pet" }),
-      ).toBeChecked();
+      // The only eligible pet is chosen; there is no claim without a pet.
+      await expect(panel.getByRole("radio")).toHaveCount(1);
+      await expect(juniper).toBeChecked();
       await expect(
         panel.getByText("Adoption verification is under review."),
       ).toBeVisible();
       await juniper.focus();
-      await page.keyboard.press("Space");
       await expect(
         panel.getByText("Juniper · Certified benefit"),
       ).toBeVisible();
@@ -166,6 +165,107 @@ for (const width of [390, 768, 1280]) {
       });
     },
   );
+}
+
+for (const width of [390, 768, 1280]) {
+  test(`A People offer is claimed for the account, then sells out, at ${width} px`, async ({
+    page,
+  }) => {
+    let remaining = 1;
+    const attempts: unknown[] = [];
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockBackend(page, async (route, path, method) => {
+      const name = path.split("/").at(-1);
+      if (name === "public_structured_offers") {
+        await json(route, [
+          {
+            offer_id: offer,
+            offer_version_id: offer,
+            market_side: "people",
+            business_name: "Fern Cafe",
+            title: "Family dinner",
+            terms: "Dine in only.",
+            scope_kind: "all",
+            applicability: ["all_organization_locations"],
+            reward_form: "greater_value",
+            standard_benefit: standard,
+            certified_benefit: certified,
+            open_ended: true,
+            per_pet_limit: 1,
+            availability_limit: 20,
+            remaining_quantity: remaining,
+          },
+        ]);
+      } else if (name === "preview_offer_claim") {
+        await json(route, [
+          {
+            pet_id: null,
+            offer_version_id: offer,
+            tier: "certified",
+            claimable: remaining > 0,
+            limit_reached: remaining > 0 ? null : "availability",
+            reason: "certified",
+            benefit: certified,
+          },
+        ]);
+      } else if (name === "claim_structured_offer") {
+        // Another Guardian takes the last one first.
+        attempts.push(route.request().postDataJSON());
+        remaining = 0;
+        await json(
+          route,
+          {
+            code: "23514",
+            hint: "availability",
+            message: "Offer inventory is no longer available",
+          },
+          400,
+        );
+      } else if (name === "guardianships") {
+        await json(route, [
+          { relationship: "primary", pets: { id: pet, name: "Juniper" } },
+        ]);
+      } else if (method === "GET" && path.startsWith("/rest/v1/")) {
+        await json(route, []);
+      } else return false;
+      return true;
+    });
+
+    await page.goto("/offers/structured/" + offer);
+    const panel = page.getByRole("region", { name: "Claim this offer" });
+    await expect(page.getByText("1 of 20 left")).toBeVisible();
+    await expect(page.getByText("Claims per Guardian")).toBeVisible();
+    await expect(page.getByText("Claims per pet")).toHaveCount(0);
+    const claim = panel.getByRole("button", { name: "Get my code" });
+    await expect(claim).toBeEnabled();
+    await expect(panel.getByRole("radio")).toHaveCount(0);
+    await claim.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("All claimed").first()).toBeVisible();
+    await expect(
+      panel.getByText("This offer has reached its availability limit.").first(),
+    ).toBeVisible();
+    expect(attempts).toEqual([
+      expect.objectContaining({ p_pet_id: null, p_expected_tier: "certified" }),
+    ]);
+    const audit = await new AxeBuilder({ page })
+      .include("main")
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(audit.violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: test.info().outputPath(`people-sold-out-${width}.png`),
+      fullPage: true,
+    });
+  });
 }
 
 test("Administrator approves a verified adoption and explicitly scopes the future approval", async ({
