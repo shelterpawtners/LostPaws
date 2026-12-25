@@ -95,9 +95,17 @@ export async function installFixtures(
         {
           pet_id: null,
           offer_version_id: offerId,
+          claimable: false,
+          tier: null,
+          reason: "pet_required",
+          benefit: null,
+        },
+        {
+          pet_id: pet.id,
+          offer_version_id: offerId,
           claimable: true,
           tier: "standard",
-          reason: "no_pet",
+          reason: "not_verified",
           benefit: { kind: "percent_off", percent_bps: 1000 },
         },
       ]);
