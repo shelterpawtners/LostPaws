@@ -190,6 +190,7 @@ type Options = {
   empty?: boolean;
   claimError?: string;
   openClaim?: boolean;
+  historyDown?: boolean;
   photo?: boolean;
   eventOffer?: boolean;
   claimPet?: string;
@@ -392,6 +393,8 @@ async function install(page: Page, options: Options = {}) {
       const query = new URL(req.url()).searchParams;
       return json(route, query.has("id") ? event : [event]);
     }
+    if (path.endsWith("/rpc/pawsport_offer_history") && options.historyDown)
+      return json(route, { message: "Synthetic history failure" }, 500);
     if (path.endsWith("/rpc/pawsport_offer_history"))
       return json(
         route,
@@ -878,10 +881,16 @@ test("event links filter structured offers and a converted offer keeps its old U
 test("a Guardian who lost a code replaces it from the offer (issue 582)", async ({
   page,
 }) => {
-  const mock = await install(page, { openClaim: true });
+  const backend = { openClaim: true, historyDown: true };
+  const mock = await install(page, backend);
   await page.goto("/login?next=" + encodeURIComponent("/offers/" + petId));
   await login(page);
   const open = page.getByRole("region", { name: "You have a code to use" });
+  // A failed lookup says so and can be retried.
+  const again = page.getByRole("button", { name: "Check again" });
+  await expect(again).toBeVisible();
+  backend.historyDown = false;
+  await again.press("Enter");
   await expect(open.getByRole("listitem")).toHaveCount(1);
   await expect(open).toContainText("Juniper · 10% off");
   await open

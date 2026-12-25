@@ -397,6 +397,8 @@ function ClaimPanel({
   const [revision, setRevision] = useState(0);
   const [petId, setPetId] = useState("");
   const [openClaims, setOpenClaims] = useState<OpenClaim[]>([]);
+  const [openClaimsFailed, setOpenClaimsFailed] = useState(false);
+  const [openClaimsRead, setOpenClaimsRead] = useState(0);
   const inFlight = useRef(false);
   const offerPath = publicStructuredOfferPath(offer.offer_id);
   const selected = rows.find((entry) => (entry.pet_id ?? "") === petId);
@@ -477,12 +479,15 @@ function ClaimPanel({
   useEffect(() => {
     // Never show one account's claims to the next.
     setOpenClaims([]);
+    setOpenClaimsFailed(false);
     if (!supabase || !claimUserId || recoverySession) return;
     let current = true;
     void supabase
       .rpc("pawsport_offer_history", { p_limit: 100 })
-      .then(({ data }) => {
-        if (current)
+      .then(({ data, error: failure }) => {
+        if (!current) return;
+        if (failure) setOpenClaimsFailed(true);
+        else
           setOpenClaims(
             (data ?? []).filter(
               (row: OpenClaim) =>
@@ -494,7 +499,7 @@ function ClaimPanel({
     return () => {
       current = false;
     };
-  }, [claimUserId, recoverySession, offer.offer_id]);
+  }, [claimUserId, recoverySession, offer.offer_id, openClaimsRead]);
 
   function signIn() {
     navigate("/login?next=" + encodeURIComponent(offerPath));
@@ -623,6 +628,19 @@ function ClaimPanel({
       className="marketClaimPreview"
       aria-labelledby="market-claim-heading"
     >
+      {openClaimsFailed && (
+        <p role="status">
+          We couldn’t check for codes you already have.{" "}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setOpenClaimsRead((value) => value + 1)}
+          >
+            Check again
+          </Button>
+        </p>
+      )}
       {openClaims.length > 0 && (
         <section aria-labelledby="market-open-claims-heading">
           <h2 id="market-open-claims-heading">You have a code to use</h2>

@@ -57,6 +57,14 @@ test("short and legacy redemption codes are accepted without exposing manual ent
     await validate.click();
     await expect(confirm).toBeEnabled();
     await expect(page).toHaveURL(/\/redeem$/);
+    // One customer's sale details never carry over to the next code.
+    await page.getByText("Add sale details (optional)").click();
+    const paid = page.getByLabel("Amount paid");
+    const customer = page.getByLabel("Customer", { exact: true });
+    await expect(paid).toHaveValue("");
+    await expect(customer).toHaveValue("unknown");
+    await paid.fill("40.00");
+    await customer.selectOption("existing_customer");
   }
   await input.fill("ab23 cd45");
   await validate.click();

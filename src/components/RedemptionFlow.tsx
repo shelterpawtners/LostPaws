@@ -50,6 +50,14 @@ export function RedemptionFlow() {
   function clearValidation() {
     validatedCode.current = "";
     setClaim(null);
+    // Sale details belong to one customer; never carry them to the next code.
+    setRegularPrice("");
+    setAmountPaid("");
+    setCurrencyCode("USD");
+    setReferenceKind("");
+    setReferenceSource("");
+    setEvidenceReference("");
+    setCustomerAttestation("unknown");
   }
 
   function showRateLimit(message: string) {
@@ -152,9 +160,6 @@ export function RedemptionFlow() {
       } else {
         clearValidation();
         setCode("");
-        setRegularPrice("");
-        setAmountPaid("");
-        setEvidenceReference("");
         setPunched(Date.now());
         // The button just pressed is gone; the result is the next thing to hear.
         statusLine.current?.focus();
