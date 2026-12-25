@@ -3,9 +3,10 @@
 -- Personas (seed): A 10..01, B 10..02, admin 10..05, business owner 10..06.
 -- Pets (A primary): Bella (verified; B co-Guardian), Rex (no record), Milo (revoked),
 -- Luna (transferred to A today), Daisy (verified, then reported deceased).
+-- Penny (Guardian 10..03's only pet: verified, then reported deceased).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(45);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -20,21 +21,24 @@ insert into public.pets(id, created_by, name, species) values
   ('6f000000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000001', 'Rex', 'dog'),
   ('6f000000-0000-4000-8000-000000000003', '10000000-0000-0000-0000-000000000001', 'Milo', 'cat'),
   ('6f000000-0000-4000-8000-000000000004', '10000000-0000-0000-0000-000000000002', 'Luna', 'cat'),
-  ('6f000000-0000-4000-8000-000000000005', '10000000-0000-0000-0000-000000000001', 'Daisy', 'dog');
+  ('6f000000-0000-4000-8000-000000000005', '10000000-0000-0000-0000-000000000001', 'Daisy', 'dog'),
+  ('6f000000-0000-4000-8000-000000000006', '10000000-0000-0000-0000-000000000003', 'Penny', 'dog');
 insert into public.guardianships(pet_id, guardian_id, relationship, status, started_at, start_reason) values
   ('6f000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '2 years', 'onboarding'),
   ('6f000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000002', 'co_guardian', 'active', now() - interval '1 year', 'invitation'),
   ('6f000000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '2 years', 'onboarding'),
   ('6f000000-0000-4000-8000-000000000003', '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '2 years', 'onboarding'),
   ('6f000000-0000-4000-8000-000000000004', '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '1 hour', 'transfer'),
-  ('6f000000-0000-4000-8000-000000000005', '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '2 years', 'onboarding');
+  ('6f000000-0000-4000-8000-000000000005', '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '2 years', 'onboarding'),
+  ('6f000000-0000-4000-8000-000000000006', '10000000-0000-0000-0000-000000000003', 'primary', 'active', now() - interval '2 years', 'onboarding');
 insert into public.guardianships(pet_id, guardian_id, relationship, status, started_at, start_reason, ended_at, end_reason) values
   ('6f000000-0000-4000-8000-000000000004', '10000000-0000-0000-0000-000000000002', 'primary', 'ended', now() - interval '2 years', 'onboarding',
    now() - interval '1 hour', 'transferred');
 insert into public.pet_adoption_records(pet_id, shelter_name, first_verification_path, verified_at) values
   ('6f000000-0000-4000-8000-000000000001', 'Huron Valley Humane', 'administrator_evidence_review', now() - interval '1 day'),
   ('6f000000-0000-4000-8000-000000000004', 'Huron Valley Humane', 'administrator_evidence_review', now() - interval '1 day'),
-  ('6f000000-0000-4000-8000-000000000005', 'Huron Valley Humane', 'administrator_evidence_review', now() - interval '1 day');
+  ('6f000000-0000-4000-8000-000000000005', 'Huron Valley Humane', 'administrator_evidence_review', now() - interval '1 day'),
+  ('6f000000-0000-4000-8000-000000000006', 'Huron Valley Humane', 'administrator_evidence_review', now() - interval '1 day');
 insert into public.pet_adoption_records(pet_id, shelter_name, first_verification_path, verified_at, record_status, revoked_at, revoke_reason) values
   ('6f000000-0000-4000-8000-000000000003', 'Huron Valley Humane', 'administrator_evidence_review', now() - interval '1 day', 'revoked', now(), 'test');
 
@@ -73,6 +77,9 @@ select pg_temp.publish('ppl', 'people', '{"title":"Family dinner","summary":"S",
 -- Daisy dies ten days ago (reported now, after the adoption was verified).
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select death_record_id from public.report_pet_death('6f000000-0000-4000-8000-000000000005', current_date - 10);
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select death_record_id from public.report_pet_death('6f000000-0000-4000-8000-000000000006', current_date - 10);
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 set constraints all immediate;
 
 -- Privileges ------------------------------------------------------------------------------------------
@@ -84,14 +91,14 @@ select ok(not has_function_privilege('anon', 'public.review_shelter_confirmation
       and not has_function_privilege('anon', 'public.revoke_shelter_contact(uuid,text)', 'EXECUTE'),
   'anonymous callers cannot use the shelter contact commands');
 
--- Preview: one row for "no pet" and one per pet, each with the server's reason -------------------------
-select set_eq($$select coalesce(pet_id::text, 'none'), tier, reason, claimable from public.preview_offer_claim(pg_temp.o('gv'))$$,
-  $$values ('none', 'standard', 'no_pet', true),
+-- Preview: one row per pet, plus an unclaimable row without a pet (RO-09) ------------------------------
+select set_eq($$select coalesce(pet_id::text, 'none') as p, coalesce(tier, '-') as t, reason, claimable from public.preview_offer_claim(pg_temp.o('gv'))$$,
+  $$values ('none', '-', 'pet_required', false),
            ('6f000000-0000-4000-8000-000000000001', 'certified', 'certified', true),
            ('6f000000-0000-4000-8000-000000000002', 'standard', 'not_verified', true),
            ('6f000000-0000-4000-8000-000000000003', 'standard', 'verification_revoked', true),
            ('6f000000-0000-4000-8000-000000000004', 'standard', 'transfer_pause', true),
-           ('6f000000-0000-4000-8000-000000000005', 'standard', 'pets_side_after_death', true),
+           ('6f000000-0000-4000-8000-000000000005', '-', 'pets_side_after_death', false),
            ('30000000-0000-0000-0000-000000000001', 'standard', 'demo_mismatch', true)$$,
   'the preview gives each pet its tier and reason (E1, E7, E8, demo isolation)');
 select is((select benefit->>'percent_bps' from public.preview_offer_claim(pg_temp.o('gv')) where pet_id = '6f000000-0000-4000-8000-000000000001'),
@@ -105,10 +112,14 @@ select set_eq($$select coalesce(pet_id::text, 'none') as p, coalesce(tier, '-') 
            ('6f000000-0000-4000-8000-000000000001', 'certified', 'certified', true),
            ('6f000000-0000-4000-8000-000000000002', '-', 'not_verified', false)$$,
   'a certified-only offer needs a certified pet');
-select is((select reason || '/' || tier || '/' || transition_through::text from public.preview_offer_claim(pg_temp.o('ppl'))
-           where pet_id = '6f000000-0000-4000-8000-000000000005'),
-  'compassionate_transition/certified/' || ((current_date - 10 + interval '1 year')::date - 1)::text,
+select results_eq($$select pet_id, tier, reason from public.preview_offer_claim(pg_temp.o('ppl'))$$,
+  $$values (null::uuid, 'certified'::text, 'certified'::text)$$, 'a People offer has one row, for the account (RO-09)');
+set local role postgres;
+select is((select t.reason || '/' || t.basis || '/' || t.transition_through::text
+           from private.if05_certification('6f000000-0000-4000-8000-000000000005', '10000000-0000-0000-0000-000000000001', 'people', false) t),
+  'compassionate_transition/compassionate_transition/' || ((current_date - 10 + interval '1 year')::date - 1)::text,
   'during the transition year a People offer keeps the certified tier, with its last day (E7)');
+set local role authenticated;
 
 -- Claims ----------------------------------------------------------------------------------------------
 insert into t_codes select 'bella', redeem_code from public.claim_structured_offer(pg_temp.o('gv'), '6f000000-0000-4000-8000-000000000001',
@@ -129,13 +140,13 @@ select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('gv'), 
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('gv'), '6f000000-0000-4000-8000-000000000001', null, null, 'gold')$$,
   '22023', 'Expected tier must be standard or certified', 'an unknown expected tier is invalid');
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('co'))$$,
-  '23514', 'Choose your adopted pet to claim this offer', 'a certified-only claim names the pet (E5)');
+  '23514', 'Choose a pet to claim this offer', 'a certified-only claim names the pet (E5)');
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('co'), '6f000000-0000-4000-8000-000000000002')$$,
   '23514', 'This offer is for adopted shelter pets', 'a certified-only offer refuses a pet without verification');
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('co'), '6f000000-0000-4000-8000-000000000005')$$,
-  '23514', 'This offer is for adopted shelter pets', 'Pets offers stop after a death (E7)');
-select results_eq($$select tier_applied, benefit->>'percent_bps' from public.claim_structured_offer(pg_temp.o('ppl'), '6f000000-0000-4000-8000-000000000005')$$,
-  $$values ('certified'::text, '1500'::text)$$, 'a People offer keeps the certified tier during the transition');
+  '23514', 'This pet cannot be used for this offer', 'Pets offers stop after a death (E7)');
+select results_eq($$select tier_applied, benefit->>'percent_bps', pet_id from public.claim_structured_offer(pg_temp.o('ppl'))$$,
+  $$values ('certified'::text, '1500'::text, null::uuid)$$, 'a People claim belongs to the account and keeps no pet (RO-09)');
 select lives_ok($$select * from public.claim_structured_offer(pg_temp.o('perpet'), '6f000000-0000-4000-8000-000000000001')$$,
   'Guardian A uses Bella''s once-per-pet offer');
 
@@ -149,6 +160,10 @@ select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('gv'), 
   '42501', 'Pet is not under your guardianship', 'another Guardian''s pet is still refused');
 set constraints all immediate;
 
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select results_eq($$select tier_applied, benefit->>'percent_bps' from public.claim_structured_offer(pg_temp.o('ppl'))$$,
+  $$values ('certified'::text, '1500'::text)$$, 'a People offer keeps the certified tier during the transition');
+
 -- Evidence (private; read as the database owner)
 set local role postgres;
 select results_eq($$select e.tier_applied, e.eligibility_basis, e.adoption_record_id = r.id, e.transition_id is null
@@ -158,8 +173,8 @@ select results_eq($$select e.tier_applied, e.eligibility_basis, e.adoption_recor
   $$values ('certified'::text, 'adoption_record'::text, true, true)$$, 'a certified claim records its adoption record');
 select results_eq($$select e.eligibility_basis, e.transition_id = t.id
   from public.offer_claim_evidence_snapshots e join public.offer_claims c on c.id = e.claim_id
-  join public.pet_compassionate_transitions t on t.pet_id = c.pet_id and t.guardian_id = c.guardian_id
-  where c.offer_id = pg_temp.o('ppl')$$,
+  join public.pet_compassionate_transitions t on t.guardian_id = c.guardian_id and t.pet_id = '6f000000-0000-4000-8000-000000000006'
+  where c.offer_id = pg_temp.o('ppl') and c.guardian_id = '10000000-0000-0000-0000-000000000003'$$,
   $$values ('compassionate_transition'::text, true)$$, 'a transition claim records its transition');
 select is((select count(*)::integer from public.offer_claim_evidence_snapshots e join public.offer_claims c on c.id = e.claim_id
            where c.pet_id in ('6f000000-0000-4000-8000-000000000002', '6f000000-0000-4000-8000-000000000004')

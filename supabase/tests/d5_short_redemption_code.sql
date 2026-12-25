@@ -54,7 +54,7 @@ select is(private.d5_redeem_digest('ABCD-EF0H'), null, 'a code with an ambiguous
 select is(private.d5_redeem_digest(upper(repeat('ab12', 16))), encode(extensions.digest(repeat('ab12', 16), 'sha256'), 'hex'),
   'legacy 64-hex codes keep their digest in any case');
 
--- Guardian A claims: one open-ended offer with a pet, one dated offer without.
+-- Guardian A claims: one open-ended offer and one dated offer, both for a pet.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 select pg_temp.publish('main', '{"title":"Open bath","open_ended":true}');
@@ -64,8 +64,8 @@ select pg_temp.publish('limit', '{"title":"Limit bath","open_ended":true}');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select pg_temp.claim('main', 'main', '30000000-0000-0000-0000-000000000001');
-select pg_temp.claim('dated', 'dated');
-select pg_temp.claim('limit', 'limit');
+select pg_temp.claim('dated', 'dated', '30000000-0000-0000-0000-000000000001');
+select pg_temp.claim('limit', 'limit', '30000000-0000-0000-0000-000000000001');
 select ok(pg_temp.code('main') ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$',
   'the claim returns the code as XXXX-XXXX');
 select results_eq($$select r->>'pet_name', r->>'pet_photo_path', (r->>'offer_open_ended')::boolean, r->>'offer_ends_at'
@@ -74,7 +74,7 @@ select results_eq($$select r->>'pet_name', r->>'pet_photo_path', (r->>'offer_ope
   'the claim result names the pet, its photo and the No expiration choice');
 select results_eq($$select r->>'pet_name', (r->>'offer_open_ended')::boolean, (r->>'offer_ends_at')::timestamptz
                     from t_claims where k = 'dated'$$,
-  $$values (null::text, false, '2099-06-01T00:00:00Z'::timestamptz)$$, 'the claim result gives the offer''s end date');
+  $$values ('Demo Pet A'::text, false, '2099-06-01T00:00:00Z'::timestamptz)$$, 'the claim result gives the offer''s end date');
 
 set local role postgres;
 select is((select t.token_digest from private.secure_tokens t join public.offer_claims c on c.token_id = t.id
@@ -128,7 +128,7 @@ select throws_ok($$select public.confirm_redemption(pg_temp.code('dated'))$$,
 
 -- Legacy 64-hex codes keep working until used or expired.
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
-select pg_temp.claim('legacy', 'legacy');
+select pg_temp.claim('legacy', 'legacy', '30000000-0000-0000-0000-000000000002');
 set local role postgres;
 update private.secure_tokens set token_digest = encode(extensions.digest(repeat('ab12', 16), 'sha256'), 'hex')
 where id = (select token_id from public.offer_claims where id = (select claim_id from t_claims where k = 'legacy'));

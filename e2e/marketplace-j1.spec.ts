@@ -204,6 +204,7 @@ async function install(page: Page, options: Options = {}) {
   let claims = 0;
   let logins = 0;
   let authorizations = 0;
+  const claimPet = options.claimPet ?? "f5fa0000-0000-4000-8000-000000000041";
   const requests: Record<string, unknown>[] = [];
   const structuredRequests: {
     args: Record<string, unknown>;
@@ -287,30 +288,26 @@ async function install(page: Page, options: Options = {}) {
         {
           pet_id: null,
           offer_version_id: args.p_offer_id,
+          tier: null,
+          reason: "pet_required",
+          benefit: null,
+          claimable: false,
+        },
+        {
+          pet_id: claimPet,
+          offer_version_id: args.p_offer_id,
           tier: "standard",
-          reason: "no_pet",
+          reason: "not_verified",
           benefit: { kind: "percent_off", percent_bps: 2000 },
           claimable: true,
         },
-        ...(options.claimPet
-          ? [
-              {
-                pet_id: options.claimPet,
-                offer_version_id: args.p_offer_id,
-                tier: "standard",
-                reason: "not_verified",
-                benefit: { kind: "percent_off", percent_bps: 2000 },
-                claimable: true,
-              },
-            ]
-          : []),
       ]);
     }
     if (path.endsWith("/rpc/claim_structured_offer")) {
       claims++;
       const expected: ClaimStructuredArgs = {
         p_offer_id: petId,
-        p_pet_id: options.claimPet ?? null,
+        p_pet_id: claimPet,
         p_item_id: null,
         p_expected_offer_version_id: petId,
         p_expected_tier: "standard",
@@ -328,11 +325,11 @@ async function install(page: Page, options: Options = {}) {
         ? json(route, { message: options.claimError }, 400)
         : json(route, [claim]);
     }
-    if (path === "/rest/v1/guardianships" && options.claimPet)
+    if (path === "/rest/v1/guardianships")
       return json(route, [
         {
           relationship: "primary",
-          pets: { id: options.claimPet, name: "Clover" },
+          pets: { id: claimPet, name: "Clover" },
         },
       ]);
     if (path === "/auth/v1/token") {
@@ -690,7 +687,7 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
   await expect(
     page
       .getByRole("region", { name: "Claim this offer" })
-      .getByText("Standard benefit 20% off", { exact: true }),
+      .getByText("Clover · Standard benefit 20% off", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(

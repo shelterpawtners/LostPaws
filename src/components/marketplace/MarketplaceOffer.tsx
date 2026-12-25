@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Database } from "../../../supabase/types/database";
 import {
@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   CalendarDays,
+  Tag,
 } from "lucide-react";
 import { isSafeHttpsUrl, mediaPublicUrl } from "../../lib/offer-media";
 import { marketSideNames } from "../../lib/business-catalog";
@@ -20,6 +21,7 @@ import {
   type ClaimStructuredArgs,
   type StructuredClaim,
 } from "../../lib/structured-claim";
+import { remainingLabel } from "../../lib/offer-claim-limits";
 import { supabase } from "../../lib/supabase";
 import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
@@ -68,6 +70,7 @@ function OfferPhoto({ path }: { path: string | null }) {
 
 function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
   const scope = structuredScopeLabel(offer);
+  const remaining = remainingLabel(offer);
   const date = (value: string) =>
     new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
   return (
@@ -97,6 +100,12 @@ function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
             "No expiration"
           )}
         </span>
+        {remaining && (
+          <span>
+            <Tag aria-hidden="true" />
+            {remaining}
+          </span>
+        )}
       </div>
     </>
   );
@@ -262,7 +271,7 @@ type Preview = Omit<PreviewRow, "pet_id" | "tier"> & {
 type ClaimPet = { id: string; name: string; relationship: string };
 
 const reasons: Record<string, string> = {
-  pet_required: "Choose a pet with a verified shelter adoption.",
+  pet_required: "Choose the pet you want to use this offer for.",
   not_verified: "Shelter adoption has not been verified.",
   verification_pending: "Adoption verification is under review.",
   verification_revoked: "Adoption verification was removed.",
@@ -273,6 +282,21 @@ const reasons: Record<string, string> = {
   pet_inactive: "This pet's record is inactive.",
   demo_mismatch: "This pet cannot be selected for this offer.",
   not_guardian: "You do not currently have access to this pet.",
+};
+
+/** A Human offer is checked for the account, so its reasons name no pet. */
+const accountReasons: Record<string, string> = {
+  no_linked_pet:
+    "The certified benefit needs a linked pet with a verified shelter adoption.",
+  not_verified: "None of your pets has a verified shelter adoption yet.",
+  verification_pending: "Your pet’s adoption verification is under review.",
+  verification_revoked: "Your pet’s adoption verification was removed.",
+  transfer_pause:
+    "Certified benefits are on hold after a guardianship transfer.",
+  pet_inactive: "None of your pets has a verified shelter adoption yet.",
+  demo_mismatch: "None of your pets has a verified shelter adoption yet.",
+  transition_not_available:
+    "The household transition does not apply to this offer.",
 };
 
 const limits: Record<string, string> = {
@@ -291,13 +315,17 @@ function previewReason(row: Preview, pet?: ClaimPet) {
       ).toLocaleDateString(undefined, { dateStyle: "medium" })
     : "";
   if (row.reason === "transfer_pause") {
-    return day
+    return day && pet
       ? "Certified benefits for " +
-          (pet?.name ?? "this pet") +
+          pet.name +
           " are on hold until " +
           day +
           " after a guardianship transfer."
-      : "Certified benefits are on hold after a guardianship transfer.";
+      : day
+        ? "Certified benefits are on hold until " +
+          day +
+          " after a guardianship transfer."
+        : accountReasons.transfer_pause;
   }
   if (row.reason === "compassionate_transition" && day) {
     return (
@@ -306,7 +334,9 @@ function previewReason(row: Preview, pet?: ClaimPet) {
       " on eligible People offers."
     );
   }
-  return reasons[row.reason] ?? "";
+  return (
+    (!row.pet_id && accountReasons[row.reason]) || (reasons[row.reason] ?? "")
+  );
 }
 
 function AdoptionLink({ row, pet }: { row: Preview; pet?: ClaimPet }) {
@@ -343,7 +373,12 @@ function ClaimPanel({
   authLoading,
   recoverySession,
   refreshOffer,
-}: ClaimSession & { offer: PublicStructuredOffer; refreshOffer: () => void }) {
+  onAllClaimed,
+}: ClaimSession & {
+  offer: PublicStructuredOffer;
+  refreshOffer: () => void;
+  onAllClaimed: () => void;
+}) {
   const navigate = useNavigate();
   const [claim, setClaim] = useState<StructuredClaim>();
   const [busy, setBusy] = useState(false);
@@ -362,6 +397,11 @@ function ClaimPanel({
     ({ offer_version_id }) => offer_version_id !== offer.offer_version_id,
   );
   const exclusive = offer.reward_form === "certified_only";
+  // A Pets offer is claimed for one pet; a People offer for the account.
+  const forPet = offer.market_side === "pets";
+  const choices = forPet
+    ? rows.filter((row) => row.pet_id && row.claimable)
+    : [];
 
   useEffect(() => {
     if (!supabase || !claimUserId || recoverySession) return;
@@ -398,7 +438,14 @@ function ClaimPanel({
             })),
           ),
         );
-        setRows(preview.data as Preview[]);
+        const next = preview.data as Preview[];
+        setRows(next);
+        if (next.some((row) => row.limit_reached === "availability"))
+          onAllClaimed();
+        const eligible = next.filter((row) => row.pet_id && row.claimable);
+        // One eligible pet needs no choice.
+        if (offer.market_side === "pets" && eligible.length === 1)
+          setPetId((chosen) => chosen || (eligible[0].pet_id ?? ""));
       } catch {
         if (current) setPreviewFailed(true);
       } finally {
@@ -413,6 +460,8 @@ function ClaimPanel({
     recoverySession,
     offer.offer_id,
     offer.offer_version_id,
+    offer.market_side,
+    onAllClaimed,
     petId,
     revision,
   ]);
@@ -444,6 +493,7 @@ function ClaimPanel({
       previewFailed ||
       versionChanged ||
       !selected?.claimable ||
+      (forPet && !selected.pet_id) ||
       (selected.tier !== "standard" && selected.tier !== "certified")
     )
       return;
@@ -474,10 +524,18 @@ function ClaimPanel({
           );
         else if (
           refusal.hint === "pet_required" ||
+          refusal.hint === "pet_ineligible" ||
           refusal.hint === "certified_only"
         ) {
           refreshPreview(structuredClaimError(refusal.message, refusal.hint));
-        } else setError(structuredClaimError(refusal.message));
+        } else {
+          const limited = structuredClaimError(refusal.message);
+          // Someone took the last one, or another device used the allowance.
+          if (/limit/.test(limited)) {
+            refreshPreview();
+          }
+          setError(limited);
+        }
         return;
       }
       const result = response.data?.[0] as StructuredClaim | undefined;
@@ -496,6 +554,7 @@ function ClaimPanel({
     }
   }
 
+  const soldOut = offer.remaining_quantity === 0;
   if (claim) return <CodeDisplay claim={claim} />;
   if (!claimUserId || recoverySession)
     return (
@@ -504,14 +563,16 @@ function ClaimPanel({
           type="button"
           variant="primary"
           block
-          disabled={authLoading}
+          disabled={authLoading || (!recoverySession && soldOut)}
           onClick={getCode}
         >
           {recoverySession
             ? "Complete password reset"
-            : exclusive
-              ? "Sign in to check eligibility"
-              : "Get my code"}
+            : soldOut
+              ? "All claimed"
+              : exclusive
+                ? "Sign in to check eligibility"
+                : "Get my code"}
         </Button>
       </StickyAction>
     );
@@ -533,30 +594,26 @@ function ClaimPanel({
       aria-labelledby="market-claim-heading"
     >
       <h2 id="market-claim-heading">Claim this offer</h2>
-      {rows.some((row) => row.claimable) && (
+      {choices.length > 0 && (
         <fieldset disabled={busy}>
           <legend>Choose a pet for this claim</legend>
-          {rows
-            .filter((row) => row.claimable)
-            .map((row) => (
-              <label className="marketClaimChoice" key={row.pet_id ?? "no-pet"}>
-                <input
-                  type="radio"
-                  name="claim-pet"
-                  value={row.pet_id ?? ""}
-                  checked={(row.pet_id ?? "") === petId}
-                  onChange={() => {
-                    setPetId(row.pet_id ?? "");
-                    setPreviewing(true);
-                    setError("");
-                    setNotice("");
-                  }}
-                />
-                {row.pet_id
-                  ? (petName(row.pet_id)?.name ?? "Pet")
-                  : "Claim without a pet"}
-              </label>
-            ))}
+          {choices.map((row) => (
+            <label className="marketClaimChoice" key={row.pet_id}>
+              <input
+                type="radio"
+                name="claim-pet"
+                value={row.pet_id ?? ""}
+                checked={(row.pet_id ?? "") === petId}
+                onChange={() => {
+                  setPetId(row.pet_id ?? "");
+                  setPreviewing(true);
+                  setError("");
+                  setNotice("");
+                }}
+              />
+              {petName(row.pet_id)?.name ?? "Pet"}
+            </label>
+          ))}
         </fieldset>
       )}
       {!previewing && !previewFailed && unavailable.length > 0 && (
@@ -603,8 +660,12 @@ function ClaimPanel({
           selected &&
           !selected.pet_id && (
             <p>
-              {previewReason(selected) ||
-                "Choose an available pet to check its benefit."}
+              {forPet && !choices.length && !selected.limit_reached
+                ? pets.length
+                  ? "None of your pets can claim this offer right now."
+                  : "Add a pet to claim this offer."
+                : previewReason(selected) ||
+                  "This offer can’t be claimed right now."}
             </p>
           )
         )}
@@ -623,11 +684,14 @@ function ClaimPanel({
           Reload offer details
         </Button>
       )}
-      {!previewing && !previewFailed && exclusive && pets.length === 0 && (
-        <Link className="marketSource" to="/pets/new">
-          Add your pet
-        </Link>
-      )}
+      {!previewing &&
+        !previewFailed &&
+        pets.length === 0 &&
+        (forPet || offer.certified_benefit) && (
+          <Link className="marketSource" to="/pets/new">
+            Add your pet
+          </Link>
+        )}
       {notice && <FormStatus message={notice} />}
       {error && <FormStatus message={error} isError />}
       <StickyAction>
@@ -640,7 +704,8 @@ function ClaimPanel({
             previewing ||
             previewFailed ||
             versionChanged ||
-            !selected?.claimable
+            !selected?.claimable ||
+            (forPet && !selected.pet_id)
           }
           onClick={getCode}
         >
@@ -652,10 +717,14 @@ function ClaimPanel({
 }
 
 export function MarketplaceOfferDetail({
-  offer,
+  offer: loaded,
   refreshOffer,
   ...session
 }: ClaimSession & { offer: PublicStructuredOffer; refreshOffer: () => void }) {
+  // The claim check can learn that the last one went after this page loaded.
+  const [allClaimed, setAllClaimed] = useState(false);
+  const onAllClaimed = useCallback(() => setAllClaimed(true), []);
+  const offer = allClaimed ? { ...loaded, remaining_quantity: 0 } : loaded;
   const destination = offer.destination_url?.trim();
   // The business name links only to a published profile (Directory Phase A).
   const published = usePublishedPartnerIds();
@@ -698,7 +767,11 @@ export function MarketplaceOfferDetail({
               <Link to="/adopted">Add your pet with it</Link>.
             </p>
           </section>
-          <OfferClaimLimits limits={offer} headingLevel={2} />
+          <OfferClaimLimits
+            limits={offer}
+            side={offer.market_side}
+            headingLevel={2}
+          />
           <section>
             <h2>Terms</h2>
             <p className="marketOfferTerms">{offer.terms}</p>
@@ -732,7 +805,12 @@ export function MarketplaceOfferDetail({
               Visit provider website <ArrowUpRight aria-hidden="true" />
             </a>
           )}
-          <ClaimPanel offer={offer} refreshOffer={refreshOffer} {...session} />
+          <ClaimPanel
+            offer={offer}
+            refreshOffer={refreshOffer}
+            onAllClaimed={onAllClaimed}
+            {...session}
+          />
         </div>
       </div>
     </section>
