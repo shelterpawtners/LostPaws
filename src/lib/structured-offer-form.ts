@@ -18,7 +18,7 @@ export type OfferKind = StructuredBenefit["kind"];
 export const rewardKinds: Record<RewardForm, readonly OfferKind[]> = {
   greater_value: ["percent_off", "amount_off"],
   doubled: ["free_item", "buy_x_get_y"],
-  certified_only: ["free_item", "buy_x_get_y"],
+  certified_only: ["percent_off", "amount_off", "free_item", "buy_x_get_y"],
 };
 export const rewardKindNames: Record<OfferKind, string> = {
   percent_off: "Percentage off",
@@ -84,6 +84,15 @@ function wholeQuantity(value: string, label = "reward quantity") {
   return quantity;
 }
 
+function numericBenefit(
+  kind: "percent_off" | "amount_off",
+  value: number,
+): StructuredBenefit {
+  return kind === "percent_off"
+    ? { kind, percent_bps: value }
+    : { kind, amount_minor: value, currency_code: defaultCurrency };
+}
+
 function formBenefits(
   form: FormData,
   rewardForm: RewardForm,
@@ -94,6 +103,15 @@ function formBenefits(
   const certifiedText = text(form, "certifiedValue");
   const standardText = text(form, "standardValue");
   if (kind === "percent_off" || kind === "amount_off") {
+    if (rewardForm === "certified_only") {
+      const value = toHundredths(certifiedText);
+      if (!value || (kind === "percent_off" && value > 10_000)) {
+        throw new Error(
+          "Enter a value above 0 for shelter pet Guardians. Percentages can’t exceed 100%.",
+        );
+      }
+      return { standard: null, certified: numericBenefit(kind, value) };
+    }
     const standard = toHundredths(standardText);
     const certified = toHundredths(certifiedText);
     if (
@@ -106,23 +124,9 @@ function formBenefits(
         "Enter a positive standard value and a greater certified value. Percentages can’t exceed 100%.",
       );
     }
-    if (kind === "percent_off") {
-      return {
-        standard: { kind, percent_bps: standard },
-        certified: { kind, percent_bps: certified },
-      };
-    }
     return {
-      standard: {
-        kind,
-        amount_minor: standard,
-        currency_code: defaultCurrency,
-      },
-      certified: {
-        kind,
-        amount_minor: certified,
-        currency_code: defaultCurrency,
-      },
+      standard: numericBenefit(kind, standard),
+      certified: numericBenefit(kind, certified),
     };
   }
 
@@ -313,9 +317,25 @@ export const rewardShapeOrder: readonly OfferKind[] = [
   "buy_x_get_y",
 ];
 
-/** Percent and amount rewards always give everyone else a smaller value. */
-export function fixedRewardForm(kind: OfferKind | ""): RewardForm | "" {
-  return kind === "percent_off" || kind === "amount_off" ? "greater_value" : "";
+export function isDiscount(kind: OfferKind | "") {
+  return kind === "percent_off" || kind === "amount_off";
+}
+
+/**
+ * The "everyone else" choice after the reward shape changes. A discount starts
+ * with a smaller reward; "No offer" stays only between the two discount shapes
+ * or where the Partner carries it to a free item or bundle.
+ */
+export function nextRewardForm(
+  kind: OfferKind,
+  previousKind: OfferKind | "",
+  reward: RewardForm | "",
+): RewardForm | "" {
+  if (isDiscount(kind))
+    return isDiscount(previousKind) && reward === "certified_only"
+      ? reward
+      : "greater_value";
+  return reward === "greater_value" ? "" : reward;
 }
 
 export type ClaimLimitChoice = "once" | "pet" | "unlimited" | "custom";

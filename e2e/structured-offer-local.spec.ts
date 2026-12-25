@@ -424,17 +424,15 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     await expect(card).toContainText("Certified tier");
 
     await page.goto("/redeem");
-    await page.getByLabel("Manual redemption code").fill(code);
-    const confirm = page.getByRole("button", { name: "Confirm utilization" });
+    await page.getByLabel("Customer’s code").fill(code);
+    const confirm = page.getByRole("button", { name: "Mark as used" });
     await expect(confirm).toHaveCount(0);
-    await page.getByRole("button", { name: "Validate code" }).click();
+    await page.getByRole("button", { name: "Check code" }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByRole("status")).toContainText("Valid claim");
+    await expect(page.getByRole("status")).toContainText("Valid code");
     page.once("dialog", (dialog) => dialog.accept());
     await confirm.click();
-    await expect(page.getByRole("status")).toContainText(
-      "Utilization confirmed.",
-    );
+    await expect(page.getByRole("status")).toContainText("Marked as used.");
     await expect(confirm).toHaveCount(0);
   } finally {
     await guardianContext.close();
