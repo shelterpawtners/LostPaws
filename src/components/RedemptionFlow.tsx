@@ -4,11 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { benefitDescription } from "../lib/offer-benefits";
 import type { Database } from "../../supabase/types/database";
+import { parseMoneyMinor } from "../lib/currency";
 import { supabase as db } from "../lib/supabase";
+import { RecentRedemptions } from "./RecentRedemptions";
 import { HOUSE, PunchBurst, PunchTool } from "./sheltercard-motion/PunchMoment";
 
 type ValidatedClaim =
   Database["public"]["Functions"]["validate_redemption_code"]["Returns"][number];
+
+function appliesTo(claim: ValidatedClaim) {
+  return (
+    claim.claimed_item_name ||
+    claim.scope_group_name ||
+    claim.scope_item_names?.join(", ") ||
+    (claim.scope_kind === "all" ? "Everything the business sells" : "")
+  );
+}
 
 export function RedemptionFlow() {
   const params = useParams(),
@@ -21,8 +32,8 @@ export function RedemptionFlow() {
     [status, setStatus] = useState(""),
     [punched, setPunched] = useState(0),
     [scanning, setScanning] = useState(false),
-    [referenceAmountMinor, setReferenceAmountMinor] = useState(""),
-    [paidAmountMinor, setPaidAmountMinor] = useState(""),
+    [regularPrice, setRegularPrice] = useState(""),
+    [amountPaid, setAmountPaid] = useState(""),
     [currencyCode, setCurrencyCode] = useState("USD"),
     [referenceKind, setReferenceKind] = useState(""),
     [referenceSource, setReferenceSource] = useState(""),
@@ -30,6 +41,7 @@ export function RedemptionFlow() {
     [customerAttestation, setCustomerAttestation] = useState("unknown"),
     video = useRef<HTMLVideoElement>(null),
     stream = useRef<MediaStream | null>(null);
+  const statusLine = useRef<HTMLParagraphElement>(null);
   function stopCamera() {
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
@@ -58,14 +70,16 @@ export function RedemptionFlow() {
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
       } else if (error) {
-        setStatus("We could not validate the code. Please try again.");
+        setStatus("We could not check the code. Please try again.");
       } else if (!data?.[0]) {
-        setStatus("Check the code and try again.");
+        setStatus(
+          "Check the code and try again. It may be used, expired, replaced by a newer code, or for another business.",
+        );
       } else {
         validatedCode.current = value.trim();
         setClaim(data[0]);
         setPunched(0);
-        setStatus("Valid claim. Confirm only after the offer was used.");
+        setStatus("Valid code. Mark it used once the customer gets the offer.");
       }
     } finally {
       setBusy(false);
@@ -94,17 +108,24 @@ export function RedemptionFlow() {
       rateLimited
     )
       return;
+    const amounts = {
+      retail_amount_minor: parseMoneyMinor(regularPrice, currencyCode),
+      paid_amount_minor: parseMoneyMinor(amountPaid, currencyCode),
+    };
     if (
-      !window.confirm(
-        "Confirm this redemption? This marks the code as used and cannot be undone.",
-      )
+      amounts.retail_amount_minor === undefined ||
+      amounts.paid_amount_minor === undefined
+    ) {
+      setStatus("Enter amounts like 25.00, with a three-letter currency code.");
+      return;
+    }
+    if (
+      !window.confirm("Mark this offer as used? The code can’t be used again.")
     )
       return;
     const attribution: Record<string, string> = {};
-    if (referenceAmountMinor.trim())
-      attribution.retail_amount_minor = referenceAmountMinor.trim();
-    if (paidAmountMinor.trim())
-      attribution.paid_amount_minor = paidAmountMinor.trim();
+    for (const [name, value] of Object.entries(amounts))
+      if (value !== null) attribution[name] = String(value);
     if (currencyCode.trim()) attribution.currency_code = currencyCode.trim();
     if (referenceKind) attribution.reference_value_kind = referenceKind;
     if (referenceSource) attribution.reference_value_source = referenceSource;
@@ -125,15 +146,24 @@ export function RedemptionFlow() {
         showRateLimit(error.message);
       } else if (error?.hint === "code_invalid") {
         clearValidation();
-        setStatus("Validate the code again before confirming utilization.");
+        setStatus("Check the code again before marking it used.");
       } else if (error) {
         setStatus(error.message);
       } else {
         clearValidation();
         setCode("");
+        setRegularPrice("");
+        setAmountPaid("");
+        setEvidenceReference("");
         setPunched(Date.now());
+        // The button just pressed is gone; the result is the next thing to hear.
+        statusLine.current?.focus();
         setStatus(
-          `Utilization confirmed. Record ${data}. Captured amounts are candidate savings context, not a verified savings total.`,
+          `Marked as used. Record ${data}.${
+            regularPrice || amountPaid
+              ? " The amounts are saved as context, not a verified savings total."
+              : ""
+          }`,
         );
       }
     } finally {
@@ -189,10 +219,8 @@ export function RedemptionFlow() {
   return (
     <section className="section shell formPage redemptionPage">
       <PageHeader
-        title="Validate, then confirm utilization."
-        lead="
-        Scan/open → validate → confirm. No customer search or re-entry.
-      "
+        title="Redeem a customer’s code"
+        lead="Check the code, give the offer, then mark it used."
       />
       <div className="panel redemptionWorkspace">
         <Button
@@ -224,8 +252,8 @@ export function RedemptionFlow() {
           }}
         >
           <Field
-            label="Manual redemption code"
-            help="Enter the code shown by the Guardian. Hyphens and spaces are optional."
+            label="Customer’s code"
+            help="Eight letters and numbers. The dash is optional."
           >
             <input
               value={code}
@@ -245,10 +273,16 @@ export function RedemptionFlow() {
             type="submit"
             disabled={!code.trim() || busy || rateLimited}
           >
-            Validate code
+            Check code
           </Button>
         </form>
-        <p className="redemptionStatus" role="status" aria-live="polite">
+        <p
+          className="redemptionStatus"
+          role="status"
+          aria-live="polite"
+          tabIndex={-1}
+          ref={statusLine}
+        >
           {status}
         </p>
         {punched > 0 && !claim && (
@@ -275,65 +309,92 @@ export function RedemptionFlow() {
           <Card className="redemptionClaim">
             <div className="redemptionClaimSummary">
               <h2>{claim.offer_title}</h2>
-              <p>{claim.business_name}</p>
-              <p>
-                Claim status: <Badge tone="info">{claim.status}</Badge>
-              </p>
-              {claim.tier_applied && (
-                <p>
-                  Applied tier:{" "}
-                  <strong>
-                    {claim.tier_applied === "certified"
-                      ? "Certified"
-                      : "Standard"}
-                  </strong>
+              {benefitDescription(claim.benefit) && (
+                <p className="redemptionBenefit">
+                  <span>Give the customer</span>{" "}
+                  <strong>{benefitDescription(claim.benefit)}</strong>
                 </p>
               )}
-              {claim.certified_shelter_pet && <p>Certified Shelter Pet: Yes</p>}
-              {benefitDescription(claim.benefit) && (
-                <p>Recorded benefit: {benefitDescription(claim.benefit)}</p>
+              {claim.tier_applied && (
+                <p>
+                  <Badge
+                    tone={
+                      claim.tier_applied === "certified" ? "success" : "info"
+                    }
+                  >
+                    {claim.tier_applied === "certified"
+                      ? "Certified shelter pet benefit"
+                      : "Standard benefit"}
+                  </Badge>
+                </p>
               )}
-              <p>Expires {new Date(claim.expires_at).toLocaleString()}</p>
+              <dl className="redemptionFacts">
+                {appliesTo(claim) && (
+                  <div>
+                    <dt>Applies to</dt>
+                    <dd>{appliesTo(claim)}</dd>
+                  </div>
+                )}
+                {claim.redemption_instructions && (
+                  <div>
+                    <dt>How to redeem</dt>
+                    <dd>{claim.redemption_instructions}</dd>
+                  </div>
+                )}
+                {claim.offer_terms && (
+                  <div>
+                    <dt>Terms</dt>
+                    <dd>{claim.offer_terms}</dd>
+                  </div>
+                )}
+                {claim.offer_disclosure && (
+                  <div>
+                    <dt>Disclosure</dt>
+                    <dd>{claim.offer_disclosure}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Business</dt>
+                  <dd>{claim.business_name}</dd>
+                </div>
+                <div>
+                  <dt>Use by</dt>
+                  <dd>{new Date(claim.expires_at).toLocaleString()}</dd>
+                </div>
+              </dl>
             </div>
             <Button
               variant="publish"
               onClick={confirm}
               disabled={busy || rateLimited}
             >
-              Confirm utilization
+              Mark as used
             </Button>
             <details className="redemptionEvidence">
-              <summary>Optional savings and customer context</summary>
+              <summary>Add sale details (optional)</summary>
               <div className="redemptionEvidenceFields">
                 <p>
-                  Capture what was observed at redemption. These values are not
-                  labeled or presented as verified savings.
+                  Record what you saw at the sale. We don’t show these amounts
+                  as verified savings.
                 </p>
-                <Field label="Reference/list value in minor units">
+                <Field label="Regular price">
                   <input
-                    aria-describedby="minor-unit-help"
-                    inputMode="numeric"
-                    min="0"
-                    step="1"
-                    type="number"
-                    value={referenceAmountMinor}
-                    onChange={(e) => setReferenceAmountMinor(e.target.value)}
+                    inputMode="decimal"
+                    placeholder="25.00"
+                    autoComplete="off"
+                    value={regularPrice}
+                    onChange={(e) => setRegularPrice(e.target.value)}
                   />
                 </Field>
-                <Field label="Amount actually paid in minor units">
+                <Field label="Amount paid">
                   <input
-                    aria-describedby="minor-unit-help"
-                    inputMode="numeric"
-                    min="0"
-                    step="1"
-                    type="number"
-                    value={paidAmountMinor}
-                    onChange={(e) => setPaidAmountMinor(e.target.value)}
+                    inputMode="decimal"
+                    placeholder="25.00"
+                    autoComplete="off"
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
                   />
                 </Field>
-                <small id="minor-unit-help">
-                  Use the currency's smallest unit; for USD, 2500 means $25.00.
-                </small>
                 <Field label="Currency code">
                   <input
                     maxLength={3}
@@ -343,7 +404,7 @@ export function RedemptionFlow() {
                     }
                   />
                 </Field>
-                <Field label="Reference value type">
+                <Field label="Type of regular price">
                   <select
                     value={referenceKind}
                     onChange={(e) => setReferenceKind(e.target.value)}
@@ -355,26 +416,26 @@ export function RedemptionFlow() {
                     <option value="other">Other</option>
                   </select>
                 </Field>
-                <Field label="Reference source">
+                <Field label="Where the price came from">
                   <select
                     value={referenceSource}
                     onChange={(e) => setReferenceSource(e.target.value)}
                   >
                     <option value="">Not provided</option>
-                    <option value="partner_attested">Partner attested</option>
+                    <option value="partner_attested">Our records</option>
                     <option value="published_price">Published price</option>
                     <option value="receipt">Receipt</option>
                     <option value="unknown">Unknown</option>
                     <option value="other">Other</option>
                   </select>
                 </Field>
-                <Field label="Evidence/reference note">
+                <Field label="Receipt or note">
                   <input
                     value={evidenceReference}
                     onChange={(e) => setEvidenceReference(e.target.value)}
                   />
                 </Field>
-                <Field label="Partner customer attestation">
+                <Field label="Customer">
                   <select
                     value={customerAttestation}
                     onChange={(e) => setCustomerAttestation(e.target.value)}
@@ -391,6 +452,7 @@ export function RedemptionFlow() {
           </Card>
         )}
       </div>
+      <RecentRedemptions refreshKey={punched} />
     </section>
   );
 }

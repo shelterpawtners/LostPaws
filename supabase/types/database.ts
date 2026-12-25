@@ -6117,6 +6117,21 @@ export type Database = {
           verification_id: string;
         }[];
       };
+      business_redemptions: {
+        Args: { p_limit?: number };
+        Returns: {
+          benefit: Json;
+          business_name: string;
+          confirmed_at: string | null;
+          confirmed_by_name: string | null;
+          offer_title: string;
+          redemption_id: string;
+          reversal_reason: string | null;
+          reversed_at: string | null;
+          status: string;
+          tier_applied: string | null;
+        }[];
+      };
       cancel_store_request: {
         Args: { p_request_id: string };
         Returns: {
@@ -7160,6 +7175,22 @@ export type Database = {
           verification_id: string;
         }[];
       };
+      reissue_claim_code: {
+        Args: { p_claim_id: string };
+        Returns: {
+          benefit: Json;
+          claim_id: string;
+          expires_at: string;
+          offer_ends_at: string | null;
+          offer_open_ended: boolean;
+          offer_version_id: string;
+          pet_id: string | null;
+          pet_name: string | null;
+          pet_photo_path: string | null;
+          redeem_code: string;
+          tier_applied: string;
+        }[];
+      };
       request_community_participation: {
         Args: {
           p_message?: string;
@@ -7515,12 +7546,20 @@ export type Database = {
       validate_redemption_code: {
         Args: { p_code: string };
         Returns: {
+          applicability: string[];
           benefit: Json;
           business_name: string;
           certified_shelter_pet: boolean;
           claim_id: string;
+          claimed_item_name: string | null;
           expires_at: string;
+          offer_disclosure: string | null;
+          offer_terms: string | null;
           offer_title: string;
+          redemption_instructions: string | null;
+          scope_group_name: string | null;
+          scope_item_names: string[];
+          scope_kind: string | null;
           status: string;
           tier_applied: string;
         }[];

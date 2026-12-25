@@ -28,6 +28,7 @@ export default defineConfig({
     "structured-offer.spec.ts",
     "event-field-help.spec.ts",
     "redemption-entry.spec.ts",
+    "claim-recovery.spec.ts",
     "r4-responsive-layout.spec.ts",
     "r5-responsive-evidence.spec.ts",
     "support-keyboard.spec.ts",
