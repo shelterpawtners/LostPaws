@@ -25,6 +25,7 @@ import { remainingLabel } from "../../lib/offer-claim-limits";
 import { supabase } from "../../lib/supabase";
 import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
+import { ReissueCode } from "../ReissueCode";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
 import { GivesBackBadge, OfferGiveBack } from "../giving/OfferGiveBack";
@@ -208,7 +209,10 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
       <h2 id="offer-code-heading" ref={heading} tabIndex={-1}>
         Your private code
       </h2>
-      <p>This code is shown once. Copy it before leaving this page.</p>
+      <p>
+        This code is shown once. Copy it before leaving this page. If you lose
+        it, come back to this offer for a new one.
+      </p>
       <p>
         <strong>
           {claim.tier_applied === "certified"
@@ -262,6 +266,8 @@ type ClaimSession = {
   recoverySession: boolean;
 };
 
+type OpenClaim =
+  Database["public"]["Functions"]["pawsport_offer_history"]["Returns"][number];
 type PreviewRow =
   Database["public"]["Functions"]["preview_offer_claim"]["Returns"][number];
 type Preview = Omit<PreviewRow, "pet_id" | "tier"> & {
@@ -390,6 +396,7 @@ function ClaimPanel({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const [petId, setPetId] = useState("");
+  const [openClaims, setOpenClaims] = useState<OpenClaim[]>([]);
   const inFlight = useRef(false);
   const offerPath = publicStructuredOfferPath(offer.offer_id);
   const selected = rows.find((entry) => (entry.pet_id ?? "") === petId);
@@ -465,6 +472,27 @@ function ClaimPanel({
     petId,
     revision,
   ]);
+
+  // Claims already made and not used yet: their code may be lost.
+  useEffect(() => {
+    if (!supabase || !claimUserId || recoverySession) return;
+    let current = true;
+    void supabase
+      .rpc("pawsport_offer_history", { p_limit: 100 })
+      .then(({ data }) => {
+        if (current)
+          setOpenClaims(
+            (data ?? []).filter(
+              (row: OpenClaim) =>
+                row.offer_id === offer.offer_id &&
+                row.display_state === "claimed",
+            ),
+          );
+      });
+    return () => {
+      current = false;
+    };
+  }, [claimUserId, recoverySession, offer.offer_id]);
 
   function signIn() {
     navigate("/login?next=" + encodeURIComponent(offerPath));
@@ -593,6 +621,33 @@ function ClaimPanel({
       className="marketClaimPreview"
       aria-labelledby="market-claim-heading"
     >
+      {openClaims.length > 0 && (
+        <section aria-labelledby="market-open-claims-heading">
+          <h2 id="market-open-claims-heading">You have a code to use</h2>
+          <p>Lost it? Get a new one for the same claim.</p>
+          <ul className="marketUnavailablePets">
+            {openClaims.map((row) => (
+              <li key={row.claim_id}>
+                <p>
+                  {row.pet_name && <strong>{row.pet_name} · </strong>}
+                  {benefitDescription(row.benefit)}
+                  {row.available_until &&
+                    ` · Use by ${new Date(row.available_until).toLocaleDateString()}`}
+                </p>
+                <ReissueCode
+                  claimId={row.claim_id}
+                  offerTitle={
+                    row.pet_name
+                      ? `${offer.title}, ${row.pet_name}`
+                      : offer.title
+                  }
+                  onCode={setClaim}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <h2 id="market-claim-heading">Claim this offer</h2>
       {choices.length > 0 && (
         <fieldset disabled={busy}>
@@ -660,8 +715,12 @@ function ClaimPanel({
           selected &&
           !selected.pet_id && (
             <p>
-              {previewReason(selected) ||
-                "This offer can’t be claimed right now."}
+              {forPet && !choices.length && !selected.limit_reached
+                ? pets.length
+                  ? "None of your pets can claim this offer right now."
+                  : "Add a pet to claim this offer."
+                : previewReason(selected) ||
+                  "This offer can’t be claimed right now."}
             </p>
           )
         )}
@@ -700,7 +759,8 @@ function ClaimPanel({
             previewing ||
             previewFailed ||
             versionChanged ||
-            !selected?.claimable
+            !selected?.claimable ||
+            (forPet && !selected.pet_id)
           }
           onClick={getCode}
         >

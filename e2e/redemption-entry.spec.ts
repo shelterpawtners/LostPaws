@@ -48,9 +48,9 @@ test("short and legacy redemption codes are accepted without exposing manual ent
   });
 
   await page.goto("/redeem");
-  const input = page.getByRole("textbox", { name: "Manual redemption code" });
-  const validate = page.getByRole("button", { name: "Validate code" });
-  const confirm = page.getByRole("button", { name: "Confirm utilization" });
+  const input = page.getByRole("textbox", { name: "Customer’s code" });
+  const validate = page.getByRole("button", { name: "Check code" });
+  const confirm = page.getByRole("button", { name: "Mark as used" });
   for (const code of ["k7qf 9m2x", "a".repeat(64)]) {
     await input.fill(code);
     await expect(confirm).toHaveCount(0);

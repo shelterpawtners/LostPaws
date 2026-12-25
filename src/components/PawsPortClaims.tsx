@@ -6,6 +6,7 @@ import { displayOfferDate } from "../lib/structured-offer";
 import { supabase } from "../lib/supabase";
 import { BusinessIdentity } from "./marketplace/BusinessIdentity";
 import { LoadingState } from "./LoadingState";
+import { ReissueCode } from "./ReissueCode";
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 
 type Claim =
@@ -83,6 +84,9 @@ function ClaimCard({ claim }: { claim: Claim }) {
           Available until{" "}
           {displayOfferDate(claim.available_until, "Date unavailable")}
         </p>
+      )}
+      {claim.display_state === "claimed" && (
+        <ReissueCode claimId={claim.claim_id} offerTitle={claim.offer_title} />
       )}
       <details>
         <summary>As claimed</summary>

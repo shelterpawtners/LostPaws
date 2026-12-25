@@ -1,0 +1,127 @@
+-- RO-09 part 2 (#582): lost codes, what the counter sees, and reversals.
+-- Synthetic, non-demo data only; everything is rolled back.
+-- Personas (seed): Guardian A 10..01, Guardian B 10..02, business owner 10..06,
+-- counter staff (member) 10..07, another business's owner 10..03.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(37);
+
+set local role postgres;
+insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
+  ('2d0b0000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pet_business', 'pet_business', 'RO09b Shop', 'active', false);
+insert into public.organization_memberships(organization_id, user_id, role, status) values
+  ('2d0b0000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'owner', 'active'),
+  ('2d0b0000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000007', 'member', 'active');
+insert into public.organization_market_sides(organization_id, market_side, status, activated_by, status_changed_by) values
+  ('2d0b0000-0000-4000-8000-000000000001', 'people', 'active', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000006');
+update public.profiles set full_name = 'Casey Counter' where id = '10000000-0000-0000-0000-000000000007';
+create temp table t(k text primary key, id uuid, code text);
+grant all on t to authenticated, anon;
+create function pg_temp.act(p_n integer) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-00000000000' || p_n, true) $$;
+create function pg_temp.id(p_k text) returns uuid language sql as $$ select id from t where k = p_k $$;
+create function pg_temp.code(p_k text) returns text language sql as $$ select code from t where k = p_k $$;
+grant execute on all functions in schema pg_temp to authenticated, anon;
+
+set local role authenticated;
+select pg_temp.act(6);
+insert into t(k, id) select 'v1', offer_version_id from public.create_structured_offer('2d0b0000-0000-4000-8000-000000000001', 'people',
+  '{"title":"Family dinner","summary":"S","terms":"Dine in only.","redemption_instructions":"Take it off the bill.","disclosure":"One per table.",
+    "open_ended":true,"scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,"availability_limit":5,
+    "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
+insert into t(k, id) select 'offer', offer_id from public.offer_versions where id = pg_temp.id('v1');
+select public.acknowledge_structured_offer_terms(pg_temp.id('v1'), (select draft_revision from public.offer_versions where id = pg_temp.id('v1')));
+select public.publish_structured_offer(pg_temp.id('v1'), (select draft_revision from public.offer_versions where id = pg_temp.id('v1')));
+
+-- A new code ---------------------------------------------------------------------------------------
+select ok(not has_function_privilege('anon', 'public.reissue_claim_code(uuid)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.business_redemptions(integer)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.validate_redemption_code(text)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.reverse_redemption(uuid,text)', 'EXECUTE'), 'anonymous callers can use none of these');
+select pg_temp.act(1);
+insert into t select 'first', claim_id, redeem_code from public.claim_structured_offer(pg_temp.id('offer'));
+insert into t select 'second', claim_id, redeem_code from public.reissue_claim_code(pg_temp.id('first'));
+select is(pg_temp.id('second'), pg_temp.id('first'), 'the new code belongs to the same claim');
+select isnt(pg_temp.code('second'), pg_temp.code('first'), 'and is a different code');
+select matches(pg_temp.code('second'), '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$', 'in the short format');
+select is((select count(*)::integer from public.offer_claims where offer_id = pg_temp.id('offer')), 1, 'no second claim is made');
+select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.id('offer')), 4, 'the quantity does not change');
+select throws_ok($$select * from public.claim_structured_offer(pg_temp.id('offer'))$$, '23514', 'Per-user claim limit reached', 'the limit still holds');
+select results_eq($$select expires_at, status from public.offer_claims where id = pg_temp.id('first')$$,
+  $$select expires_at, 'claimed'::text from public.offer_claim_details(pg_temp.id('first'))$$, 'the claim keeps its expiry and state');
+select pg_temp.act(2);
+select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('first'))$$, '42501', 'Claim not found', 'another Guardian cannot replace the code');
+select pg_temp.act(6);
+select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('first'))$$, '42501', 'Claim not found', 'nor can the business');
+select throws_ok($$select * from public.reissue_claim_code(gen_random_uuid())$$, '42501', 'Claim not found', 'an unknown claim gets the same answer');
+
+-- The counter --------------------------------------------------------------------------------------
+select pg_temp.act(7);
+select is_empty($$select * from public.validate_redemption_code(pg_temp.code('first'))$$, 'the old code stops working');
+select results_eq($$select claim_id, offer_title, offer_terms, redemption_instructions, offer_disclosure, scope_kind, tier_applied, benefit->>'percent_bps'
+    from public.validate_redemption_code(pg_temp.code('second'))$$,
+  $$select pg_temp.id('first'), 'Family dinner'::text, 'Dine in only.'::text, 'Take it off the bill.'::text, 'One per table.'::text, 'all'::text,
+      'standard'::text, '1000'::text$$, 'the new code shows the staff the terms and benefit as claimed');
+select ok(true
+  and pg_get_function_result('public.validate_redemption_code(text)'::regprocedure) !~* 'guardian|pet_name|pet_id|adoption|email',
+  'the counter read names no Guardian, pet or adoption');
+
+-- The business edits the offer; the counter still sees the claimed words.
+select pg_temp.act(6);
+insert into t(k, id) select 'v2', offer_version_id from public.start_structured_offer_revision(pg_temp.id('offer'));
+select public.save_structured_offer_draft(pg_temp.id('v2'), (select draft_revision from public.offer_versions where id = pg_temp.id('v2')), '{"terms":"Weekdays only."}');
+select public.acknowledge_structured_offer_terms(pg_temp.id('v2'), (select draft_revision from public.offer_versions where id = pg_temp.id('v2')));
+select public.publish_structured_offer(pg_temp.id('v2'), (select draft_revision from public.offer_versions where id = pg_temp.id('v2')));
+select pg_temp.act(7);
+select is((select offer_terms from public.validate_redemption_code(pg_temp.code('second'))), 'Dine in only.', 'a later edit does not change a claim''s terms');
+select pg_temp.act(1);
+insert into t select 'third', claim_id, redeem_code from public.reissue_claim_code(pg_temp.id('first'));
+select is((select version_number from public.offer_claim_details(pg_temp.id('third'))), 1, 'a new code keeps the claimed version');
+select pg_temp.act(7);
+select is((select count(*)::integer from public.validate_redemption_code(pg_temp.code('third'))), 1, 'staff check the newest code');
+insert into t(k, id) select 'redemption', public.confirm_redemption(pg_temp.code('third'));
+select throws_ok($$select public.confirm_redemption(pg_temp.code('third'))$$, 'P0001', 'Code is invalid, expired, or already used', 'a code is used once');
+select pg_temp.act(1);
+select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('first'))$$, '23514', 'This claim is no longer open', 'a used claim gets no new code');
+
+-- Reversal -----------------------------------------------------------------------------------------
+select throws_ok($$select public.reverse_redemption(pg_temp.id('redemption'), 'Changed my mind')$$, '42501', 'Not authorized', 'the Guardian cannot reverse');
+select throws_ok($$select * from public.redemptions where false; select public.reverse_redemption(gen_random_uuid(), 'x')$$, '42501', null, 'an unknown redemption gets the same answer');
+select pg_temp.act(3);
+select throws_ok($$select public.reverse_redemption(pg_temp.id('redemption'), 'Not mine')$$, '42501', 'Not authorized', 'another business cannot reverse');
+select is((select count(*)::integer from public.business_redemptions() where redemption_id = pg_temp.id('redemption')), 0, 'or see it');
+select pg_temp.act(7);
+select throws_ok($$select public.reverse_redemption(pg_temp.id('redemption'), 'Wrong table')$$, '42501', 'Not authorized', 'counter staff cannot reverse');
+select is((select count(*)::integer from public.business_redemptions()), 0, 'and get no list');
+select pg_temp.act(6);
+select throws_ok($$select * from public.business_redemptions(0)$$, '22023', 'Limit must be between 1 and 100', 'the list has a sane limit');
+select throws_ok($$select public.reverse_redemption(pg_temp.id('redemption'), '  ')$$, '22023', 'Give a reason of 3 to 300 characters', 'a reversal needs a reason');
+select results_eq($$select status, business_name, offer_title, tier_applied, confirmed_by_name, reversed_at is null from public.business_redemptions()$$,
+  $$values ('confirmed'::text, 'RO09b Shop'::text, 'Family dinner'::text, 'standard'::text, 'Casey Counter'::text, true)$$, 'the owner sees who marked it used');
+select lives_ok($$select public.reverse_redemption(pg_temp.id('redemption'), ' Wrong table ')$$, 'the owner reverses it');
+select results_eq($$select status, reversal_reason, reversed_at is not null from public.business_redemptions()$$,
+  $$values ('reversed'::text, 'Wrong table'::text, true)$$, 'the list shows the reversal and its reason');
+select throws_ok($$select public.reverse_redemption(pg_temp.id('redemption'), 'Again')$$, 'P0001', 'Only confirmed redemptions can be reversed', 'it is reversed once');
+select is_empty($$select * from public.validate_redemption_code(pg_temp.code('third'))$$, 'the used code stays used');
+select pg_temp.act(1);
+select is((select display_state from public.pawsport_offer_history() where claim_id = pg_temp.id('first')), 'reversed', 'the Guardian sees the reversal');
+
+set local role postgres;
+select results_eq($$select actor_id, context->>'claim_id', context->>'organization_id' from private.audit_events
+    where action = 'redemption.reverse' and target_id = pg_temp.id('redemption')$$,
+  $$select '10000000-0000-0000-0000-000000000006'::uuid, pg_temp.id('first')::text, '2d0b0000-0000-4000-8000-000000000001'::text$$, 'the reversal is audited');
+select is((select count(*)::integer from private.audit_events where action = 'offer_claim.code_reissued' and target_id = pg_temp.id('first')), 2, 'every new code is audited');
+
+-- Expired claims and too many codes ----------------------------------------------------------------
+set local role authenticated;
+select pg_temp.act(2);
+insert into t select 'b', claim_id, redeem_code from public.claim_structured_offer(pg_temp.id('offer'));
+select public.reissue_claim_code(pg_temp.id('b')) from generate_series(1, 5);
+select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('b'))$$, '23514', 'Too many new codes for this claim. Try again tomorrow.', 'at most five new codes a day');
+set local role postgres;
+update public.offer_claims set expires_at = now() - interval '1 minute' where id = pg_temp.id('b');
+set local role authenticated;
+select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('b'))$$, '23514', 'This claim is no longer open', 'an expired claim gets no new code');
+
+select * from finish();
+rollback;

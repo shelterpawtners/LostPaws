@@ -1,0 +1,25 @@
+.reissueCode,
+.reissueCodeAsk {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.reissueCodeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reissueCode p {
+  margin: 0;
+}
+
+.reissueCode code {
+  overflow-wrap: anywhere;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
