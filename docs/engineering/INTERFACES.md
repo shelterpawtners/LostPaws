@@ -158,7 +158,7 @@ Listed only when the version is the offer's current published version, it has st
 - Signed-in Guardians. The offer must be listed by `public_structured_offers` (current published version, started, not ended; offer, business and side active). Otherwise: `23514` `Offer is not claimable`.
 - The tier is chosen by the server (IF-05, below): `certified` when the named pet is certified for this offer, otherwise `standard`. `benefit` has the same keys as `standard_benefit`.
 - `p_pet_id`: a pet you are an active Guardian of, otherwise `42501`. `p_item_id`: optional; it must be covered by the scope (`23514` `This offer does not cover that item`; `23503` if it is not this business's item). A one-item scope names its item automatically.
-- Limits and messages as the legacy claim. `redeem_code` is shown once; businesses redeem with `validate_redemption_code` and `confirm_redemption`.
+- Limits and messages as the legacy claim. `redeem_code` is shown once (a lost one is replaced with `reissue_claim_code`); businesses redeem with `validate_redemption_code` and `confirm_redemption`.
 - Each claim writes its private claim-time evidence row.
 
 ## D5: short redemption code
@@ -187,6 +187,15 @@ Listed only when the version is the offer's current published version, it has st
 | `P0001` `too_many_attempts` | Attempt limit reached                                                 | Show the message; disable entry for a few minutes |
 
 **Breaking for existing callers:** `confirm_redemption` without a prior `validate_redemption_code` by the same user now fails; another business's code now fails with `P0001` (was `42501`). `RedemptionFlow` already validates first.
+
+## RO-09 part 2: lost codes, counter terms, reversals
+
+**RO-09 part 2 (#582):** on `integration`; production only with founder approval. Migration `20261224220000_ro09b_claim_code_recovery`; apply it before deploying the app.
+
+- **`reissue_claim_code(p_claim_id uuid)`** → the same columns as `claim_structured_offer`. The Guardian who made an open, unexpired claim gets a new code and the old one stops working at once. The claim, its limits, benefit, version and expiry do not change. Refusals: `42501` `Claim not found` (also another account's claim), `23514` hint `claim_closed` (used, expired or cancelled), `23514` hint `too_many_codes` (five new codes per claim in 24 hours). Audited as `offer_claim.code_reissued`, without the code.
+- **`validate_redemption_code`** adds `offer_terms, redemption_instructions, offer_disclosure, applicability, scope_kind, scope_group_name, scope_item_names, claimed_item_name`, all from the claimed version. Still no pet, Guardian or adoption data.
+- **`reverse_redemption(p_redemption_id uuid, p_reason text)`** now requires a reason of 3 to 300 characters (`22023`, hint `reason_required`) and names the claim in its audit row. Owner, administrator or publisher only; confirmed redemptions only (hint `not_confirmed`). The code stays used and the claim still counts toward limits; nothing is reopened.
+- **`business_redemptions(p_limit int = 20)`** → `(redemption_id, confirmed_at, status, business_name, offer_title, tier_applied, benefit, confirmed_by_name, reversed_at, reversal_reason)`, newest first, for businesses where the caller may reverse; empty for counter staff. No Guardian or pet is named.
 
 ## D6: every offer states its end
 

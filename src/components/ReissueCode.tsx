@@ -1,5 +1,5 @@
 import "./reissue-code.css";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../design/ui";
 import { supabase } from "../lib/supabase";
 import {
@@ -32,8 +32,18 @@ export function ReissueCode({
   const root = useRef<HTMLDivElement>(null);
 
   // The pressed button unmounts; keep keyboard focus on this control.
-  function focusFirstButton() {
-    window.setTimeout(() => root.current?.querySelector("button")?.focus());
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    const buttons = root.current?.querySelector(
+      asking ? ".reissueCodeAsk" : ".reissueCodeActions",
+    );
+    buttons?.querySelector("button")?.focus();
+  }, [asking]);
+  function ask(open: boolean) {
+    moveFocus.current = true;
+    setAsking(open);
   }
 
   async function reissue() {
@@ -51,13 +61,10 @@ export function ReissueCode({
         setError(reissueClaimError(refusal?.hint));
         return;
       }
-      setAsking(false);
+      ask(false);
       setCopied("");
       if (onCode) onCode(claim);
-      else {
-        setCode(claim.redeem_code);
-        focusFirstButton();
-      }
+      else setCode(claim.redeem_code);
     } catch {
       setError(reissueClaimError());
     } finally {
@@ -117,9 +124,8 @@ export function ReissueCode({
               variant="ghost"
               disabled={busy}
               onClick={() => {
-                setAsking(false);
+                ask(false);
                 setError("");
-                focusFirstButton();
               }}
             >
               Keep my code
@@ -130,14 +136,7 @@ export function ReissueCode({
             type="button"
             variant={code ? "ghost" : "secondary"}
             aria-label={`Get a new code for ${offerTitle}`}
-            onClick={() => {
-              setAsking(true);
-              window.setTimeout(() =>
-                root.current
-                  ?.querySelector<HTMLButtonElement>(".reissueCodeAsk button")
-                  ?.focus(),
-              );
-            }}
+            onClick={() => ask(true)}
           >
             Get a new code
           </Button>

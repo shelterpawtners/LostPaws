@@ -73,6 +73,7 @@
 
 /* What to give, first and largest: read at arm's length at a counter. */
 .redemptionBenefit strong {
+  color: var(--color-ink);
   display: block;
   font-size: var(--text-2xl);
   line-height: var(--text-2xl--line-height);
