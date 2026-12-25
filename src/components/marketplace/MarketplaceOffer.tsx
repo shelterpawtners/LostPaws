@@ -475,6 +475,8 @@ function ClaimPanel({
 
   // Claims already made and not used yet: their code may be lost.
   useEffect(() => {
+    // Never show one account's claims to the next.
+    setOpenClaims([]);
     if (!supabase || !claimUserId || recoverySession) return;
     let current = true;
     void supabase
