@@ -181,9 +181,9 @@ select lives_ok($$insert into public.offer_version_benefits(offer_version_id, or
 select throws_ok($$insert into public.offer_version_benefits(offer_version_id, organization_id, market_side, tier, benefit_kind, reward_quantity, free_item_label, created_by, updated_by)
   values ('44000000-0000-4000-8000-000000000003', '20000000-0000-0000-0000-000000000001', 'pets', 'standard', 'free_item', 1, 'Treat', '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
   '23514', null, 'a certified-only deal has no standard tier');
-select throws_ok($$insert into public.offer_version_benefits(offer_version_id, organization_id, market_side, tier, benefit_kind, percent_bps, created_by, updated_by)
+select lives_ok($$insert into public.offer_version_benefits(offer_version_id, organization_id, market_side, tier, benefit_kind, percent_bps, created_by, updated_by)
   values ('44000000-0000-4000-8000-000000000011', '20000000-0000-0000-0000-000000000001', 'pets', 'certified', 'percent_off', 2000, '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
-  '23514', null, 'certified-only numeric deals stay rejected (B1-OD-04 is open)');
+  'a certified-only percentage (issue 582)');
 select lives_ok($$insert into public.offer_version_benefits(offer_version_id, organization_id, market_side, tier, benefit_kind, buy_quantity, reward_quantity, get_discount_bps, created_by, updated_by)
   values ('44000000-0000-4000-8000-000000000012', '20000000-0000-0000-0000-000000000001', 'pets', 'certified', 'buy_x_get_y', 1, 1, 10000, '10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003')$$,
   'a certified-only buy-one deal');

@@ -5,7 +5,7 @@ import { mediaPublicUrl } from "../../lib/offer-media";
 import type { BookOffer, BookSlots } from "../../lib/sheltercard-book";
 import {
   endLine,
-  everyoneElse,
+  everyoneElseLine,
   guardianReward,
   limitLine,
 } from "./OfferCoupon";
@@ -129,8 +129,8 @@ function FeaturedStory({ offer }: { offer: BookOffer }) {
       </h3>
       {image && <img className="scbLeadImage" src={image} alt="" />}
       <p>
-        <strong>{offer.business_name}</strong> · {offer.title}. Everyone else:{" "}
-        {everyoneElse(offer)}. {endLine(offer)}.{limit ? ` ${limit}.` : ""}{" "}
+        <strong>{offer.business_name}</strong> · {offer.title}.{" "}
+        {everyoneElseLine(offer)}. {endLine(offer)}.{limit ? ` ${limit}.` : ""}{" "}
         ShelterCARD-only offer.
       </p>
       <p>
@@ -160,8 +160,8 @@ function SponsoredBox({ offer }: { offer: BookOffer }) {
         {guardianReward(offer)}: {offer.title}
       </h3>
       <p>
-        <strong>{offer.business_name}</strong> · Everyone else:{" "}
-        {everyoneElse(offer)}. {endLine(offer)}.
+        <strong>{offer.business_name}</strong> · {everyoneElseLine(offer)}.{" "}
+        {endLine(offer)}.
       </p>
       <p className="scbMuted scbSmall">
         {offer.business_name} paid for this spot. Paying does not change the

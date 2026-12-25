@@ -24,7 +24,10 @@ import {
   offerOperationFailure,
   type DraftPreview,
 } from "../lib/structured-offer";
-import { loadManagedOffers, type ManagedOffer } from "../lib/managed-offers";
+import {
+  loadManagedOffersWithTerms,
+  type ManagedOffer,
+} from "../lib/managed-offers";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 import {
   PledgesEndingNotice,
@@ -188,7 +191,7 @@ function BusinessOffers({
     let cancelled = false;
     void Promise.all([
       loadBusinessCatalog(organizationId),
-      loadManagedOffers(organizationId),
+      loadManagedOffersWithTerms(organizationId),
     ]).then(
       ([catalog, offers]) => {
         if (!cancelled) {

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   claimLimitChoice,
   livePreview,
+  makeStructuredDraft,
+  nextRewardForm,
   presetClaimLimits,
   stepProblem,
   suggestMerchantTerms,
@@ -259,5 +261,82 @@ describe("livePreview", () => {
       certified_benefit: { kind: "percent_off", percent_bps: 2000 },
       standard_benefit: { kind: "percent_off", percent_bps: 1000 },
     });
+  });
+});
+
+describe("certified-only discounts (issue 582)", () => {
+  const only = (kind: "percent_off" | "amount_off", certifiedValue: string) =>
+    makeStructuredDraft({
+      form: form({
+        title: "T",
+        summary: "S",
+        terms: "T",
+        redemption: "R",
+        applicability: "online",
+        endChoice: "open",
+        certifiedValue,
+        // A value left over from the smaller-reward choice is never saved.
+        standardValue: "10",
+      }),
+      side: "pets",
+      scopeKind: "all",
+      rewardForm: "certified_only",
+      benefitKind: kind,
+    });
+
+  it("saves a percent or dollar discount with no standard benefit", () => {
+    expect(only("percent_off", "100")).toMatchObject({
+      draft: {
+        reward_form: "certified_only",
+        benefits: {
+          standard: null,
+          certified: { kind: "percent_off", percent_bps: 10000 },
+        },
+      },
+    });
+    expect(only("amount_off", "0.01")).toMatchObject({
+      draft: {
+        benefits: {
+          standard: null,
+          certified: {
+            kind: "amount_off",
+            amount_minor: 1,
+            currency_code: "USD",
+          },
+        },
+      },
+    });
+  });
+
+  it("refuses values the server would refuse", () => {
+    for (const result of [
+      only("percent_off", "0"),
+      only("percent_off", "100.01"),
+      only("percent_off", ""),
+      only("amount_off", "0"),
+    ])
+      expect(result).toEqual({
+        error:
+          "Enter a value above 0 for shelter pet Guardians. Percentages can’t exceed 100%.",
+      });
+  });
+
+  it("keeps a smaller reward as the default and never changes it silently", () => {
+    expect(nextRewardForm("percent_off", "", "")).toBe("greater_value");
+    expect(nextRewardForm("amount_off", "free_item", "certified_only")).toBe(
+      "greater_value",
+    );
+    expect(nextRewardForm("amount_off", "percent_off", "certified_only")).toBe(
+      "certified_only",
+    );
+    expect(nextRewardForm("free_item", "percent_off", "greater_value")).toBe(
+      "",
+    );
+    expect(nextRewardForm("free_item", "percent_off", "certified_only")).toBe(
+      "certified_only",
+    );
+    expect(nextRewardForm("buy_x_get_y", "free_item", "doubled")).toBe(
+      "doubled",
+    );
   });
 });
