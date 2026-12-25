@@ -165,15 +165,17 @@ export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
           </span>
         </p>
       </div>
-      <div
-        className="scPunches"
-        role="img"
-        aria-label={`${punchSummary(model)}. One punch for each redeemed offer.`}
-      >
-        {model.punches.map((state, i) => (
-          <Punch key={i} state={state} />
-        ))}
-      </div>
+      {model.punches.length > 0 && (
+        <div
+          className="scPunches"
+          role="img"
+          aria-label={`${punchSummary(model)}. One punch for each redeemed offer.`}
+        >
+          {model.punches.map((state, i) => (
+            <Punch key={i} state={state} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

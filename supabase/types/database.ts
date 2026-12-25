@@ -6767,6 +6767,18 @@ export type Database = {
           attribution: string;
         }[];
       };
+      public_sheltercard: {
+        Args: { p_ref: string };
+        Returns: {
+          status: string;
+          certificate_code: string | null;
+          shelter_name: string | null;
+          issued_on: string | null;
+          pet_name: string | null;
+          species: string | null;
+          breed: string | null;
+        }[];
+      };
       verify_pawsport_certificate: {
         Args: { p_code: string };
         Returns: {
