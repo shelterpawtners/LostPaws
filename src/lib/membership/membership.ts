@@ -1,5 +1,5 @@
 /**
- * Membership entitlement rules (#582, #607). Synthetic pure logic: nothing
+ * Membership entitlement rules (issue 582, issue 607). Synthetic pure logic: nothing
  * imports it, billing is disabled and it authorizes nothing. Plans are
  * caller-supplied fixtures. Rules and open owner decisions:
  * docs/data/MEMBERSHIP-ENTITLEMENT-CONTRACT.md
