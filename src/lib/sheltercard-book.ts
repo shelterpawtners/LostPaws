@@ -23,6 +23,7 @@ export type BookOffer = {
   image_path?: string | null;
   standard_benefit: unknown;
   certified_benefit: unknown;
+  reward_form?: string | null;
   starts_at?: string | null;
   ends_at: string | null;
   open_ended?: boolean | null;

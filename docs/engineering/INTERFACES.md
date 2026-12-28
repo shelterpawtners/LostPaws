@@ -101,7 +101,7 @@ On `integration` only; not in R1. Migration `20261205190000_db1a_structured_offe
   - `benefit_kind` is `percent_off` (`percent_bps`, 1–10000), `amount_off` (`amount_minor` plus `currency_code`), `free_item` (`reward_quantity` plus a free item id or label) or `buy_x_get_y` (`buy_quantity`, `reward_quantity`, `get_discount_bps`).
   - `reward_form` on the policy:
     - `doubled`: certified free quantity exactly twice the standard, same purchase.
-    - `certified_only`: free-item or buy-one only.
+    - `certified_only`: any benefit kind, with no `standard` row. A percentage or amount off keeps the same bounds (1–10000 basis points, or a positive minor-unit amount with a currency). Percentage and amount since migration `20261224230000_u_a_certified_only_discounts` (issue 582).
     - `greater_value`: same kind and currency, certified strictly greater.
 - **Immutability:** only a draft changes. Publishing freezes the version; a change to a live offer is a new version.
 

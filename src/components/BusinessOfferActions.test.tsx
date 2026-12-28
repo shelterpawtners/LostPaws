@@ -129,4 +129,49 @@ describe("BusinessOfferActions", () => {
     expect(markup).toContain('aria-label="View offer Bath and brush"');
     expect(markup).not.toContain("Duplicate as draft");
   });
+
+  it("says who a certified-only offer is for, its limits and what is left", () => {
+    const markup = renderCard({
+      offer: {
+        ...publishedOffer,
+        remaining_quantity: 12,
+        versions: [
+          {
+            ...publishedOffer.versions[0],
+            reward_form: "certified_only",
+            per_user_limit: 2,
+            per_pet_limit: 1,
+            availability_limit: 20,
+          },
+        ],
+      },
+    });
+
+    expect(markup).toContain("Certified shelter pets only");
+    expect(markup).toContain("Limit per Guardian: 2");
+    expect(markup).toContain("Limit per pet: 1");
+    expect(markup).toContain("12 of 20 left");
+  });
+
+  it("counts a per-pet limit per Guardian on a People offer", () => {
+    const markup = renderCard({
+      offer: {
+        ...publishedOffer,
+        side: "people",
+        versions: [
+          {
+            ...publishedOffer.versions[0],
+            reward_form: "greater_value",
+            per_pet_limit: 1,
+            availability_limit: 20,
+          },
+        ],
+      },
+    });
+
+    expect(markup).not.toContain("shelter pets only");
+    expect(markup).toContain("Limit per Guardian: 1");
+    expect(markup).not.toContain("Limit per pet");
+    expect(markup).toContain("Total limit: 20");
+  });
 });

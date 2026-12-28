@@ -621,6 +621,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** All new and future partner offers, including People businesses, must include a Certified Shelter Pet reward. Standard-plus-certified offers give a greater certified benefit. Free-item and buy-one offers may instead be certified-only, or give everyone the standard deal and certified adopters double. Existing demo offers need no conversion.
 - **Reason:** Reward verified adoption across the shared ecosystem.
 - **Consequence:** Versioned benefit and eligibility contracts, server validation, historical compatibility and acceptance tests require approved architecture and bounded implementation. OD-003 remains separate.
+- **Amendment (owner, 2026-12-24, [#582](https://github.com/shelterpawtners/LostPaws/issues/582)):** Percentage and dollar discounts may also be certified-only, as requested in the Royal Oak MVP sprint brief. This closes B1-OD-04. A smaller reward for everyone else stays the default, and no existing offer changes.
 - **Evidence:** [Owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
 
 ### D-049 — Participation experience and giving display

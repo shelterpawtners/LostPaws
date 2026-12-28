@@ -10,6 +10,7 @@ import {
 } from "../../lib/sheltercard-book";
 import {
   benefitDescription,
+  certifiedOnlyLabel,
   type PublicBenefit,
 } from "../../lib/structured-offer";
 
@@ -32,11 +33,13 @@ export function guardianReward(offer: BookOffer) {
   return benefitDescription(offer.certified_benefit as PublicBenefit | null);
 }
 
-/** The everyone-else reward, or a plain line when there is none. */
-export function everyoneElse(offer: BookOffer) {
-  return offer.standard_benefit
+/** The everyone-else reward, or who the offer is limited to. */
+export function everyoneElseLine(offer: BookOffer) {
+  if (offer.reward_form === "certified_only") return certifiedOnlyLabel;
+  const reward = offer.standard_benefit
     ? benefitDescription(offer.standard_benefit as PublicBenefit)
     : "Not offered";
+  return `Everyone else: ${reward}`;
 }
 
 export function endLine(offer: BookOffer) {
@@ -77,7 +80,7 @@ export function OfferCoupon({
       </p>
       <h3 className="scbCouponReward">{reward}</h3>
       <p className="scbCouponTitle">{offer.title}</p>
-      <p className="scbMuted">Everyone else: {everyoneElse(offer)}</p>
+      <p className="scbMuted">{everyoneElseLine(offer)}</p>
       <p className="scbChips">
         <Badge tone="brand">ShelterCARD-only</Badge>
         {givesBack && <GivesBackBadge />}

@@ -38,7 +38,8 @@ import {
   defaultApplicability,
   defaultClaimLimitChoice,
   defaultCurrency,
-  fixedRewardForm,
+  isDiscount,
+  nextRewardForm,
   livePreview,
   makeStructuredDraft,
   presetClaimLimits,
@@ -643,7 +644,13 @@ export function StructuredOfferForm({
 
   const standardText = String(formValues?.get("standardValue") ?? "");
   const certifiedText = String(formValues?.get("certifiedValue") ?? "");
-  const example = workedExample(kind, standardText, certifiedText);
+  const smallerReward: RewardForm = isDiscount(kind)
+    ? "greater_value"
+    : "doubled";
+  const example =
+    reward === "certified_only"
+      ? undefined
+      : workedExample(kind, standardText, certifiedText);
   const titleSuggestion =
     formValues && suggestOfferTitle(formValues, reward, kind, initialData);
   const termsSuggestions = formValues ? suggestMerchantTerms(formValues) : [];
@@ -832,10 +839,7 @@ export function StructuredOfferForm({
                       checked={kind === option}
                       onChange={() => {
                         setKind(option);
-                        setReward(
-                          fixedRewardForm(option) ||
-                            (reward === "greater_value" ? "" : reward),
-                        );
+                        setReward(nextRewardForm(option, kind, reward));
                         setRewardPick("");
                       }}
                       label={rewardShapes[option].label}
@@ -843,19 +847,23 @@ export function StructuredOfferForm({
                     />
                   ))}
                 </fieldset>
-                {kind && !fixedRewardForm(kind) && (
+                {kind && (
                   <fieldset className="rewardChoices">
                     <legend>What does everyone else get?</legend>
                     <Choice
                       name="rewardForm"
-                      value="doubled"
-                      checked={reward === "doubled"}
+                      value={smallerReward}
+                      checked={reward === smallerReward}
                       onChange={() => {
-                        setReward("doubled");
+                        setReward(smallerReward);
                         setRewardPick("");
                       }}
                       label="A smaller reward"
-                      hint="Shelter pet Guardians get twice as much"
+                      hint={
+                        isDiscount(kind)
+                          ? "Shelter pet Guardians get a bigger discount"
+                          : "Shelter pet Guardians get twice as much"
+                      }
                     />
                     <Choice
                       name="rewardForm"
@@ -889,7 +897,10 @@ export function StructuredOfferForm({
                 {example && <p className="rewardExample">{example}</p>}
                 <p className="rewardHelp">
                   A shelter pet Guardian has a verified adoption from a shelter
-                  or rescue. Their reward must be bigger than everyone else’s.
+                  or rescue.{" "}
+                  {reward === "certified_only"
+                    ? "Only they can claim this reward."
+                    : "Their reward must be bigger than everyone else’s."}
                 </p>
                 <div className="rewardCopyField">
                   <Field

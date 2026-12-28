@@ -81,6 +81,8 @@ async function install(
     refuseListOnce = false,
     endedLegacyRow = false,
     listedOffers,
+    listedRewards,
+    listedRemaining,
     refuseCreateOnce = false,
     createDelay,
   }: {
@@ -96,6 +98,8 @@ async function install(
         scopes: { scope_kind: "all" }[];
       }
     >;
+    listedRewards?: { offer_version_id: string; reward_form: string }[];
+    listedRemaining?: { offer_id: string; remaining_quantity: number }[];
     refuseCreateOnce?: boolean;
     createDelay?: Promise<void>;
   } = {},
@@ -253,7 +257,12 @@ async function install(
           );
           return true;
         case "offer_version_benefit_policies":
-          await json(route, [{ reward_form: draft.reward_form }]);
+          await json(
+            route,
+            listedRewards ?? [
+              { offer_version_id: versionId, reward_form: draft.reward_form },
+            ],
+          );
           return true;
         case "offer_version_benefits":
           await json(
@@ -282,6 +291,11 @@ async function install(
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
     const args = route.request().postDataJSON();
+    if (resource === "public_structured_offers" && listedRemaining) {
+      expect(args).toEqual({ p_organization_id: org.id });
+      await json(route, listedRemaining);
+      return true;
+    }
     if (resource === "public_structured_offers") {
       publicReceiptReads++;
       expect(args).toEqual({ p_organization_id: org.id, p_market_side: null });
@@ -1079,6 +1093,153 @@ for (const width of [390, 768, 1280]) {
     await expect(
       receipt.getByRole("button", { name: "Manage offers" }),
     ).toBeVisible();
+  });
+}
+
+for (const width of [390, 768, 1280]) {
+  for (const { shape, label, value, shown, benefit } of [
+    {
+      shape: "% off",
+      label: "Shelter pet Guardian discount (%)",
+      value: "25",
+      shown: "25% off",
+      benefit: { kind: "percent_off", percent_bps: 2500 },
+    },
+    {
+      shape: "$ off",
+      label: "Shelter pet Guardian discount (USD)",
+      value: "7.5",
+      shown: "$7.50 off",
+      benefit: {
+        kind: "amount_off",
+        amount_minor: 750,
+        currency_code: "USD",
+      },
+    },
+  ]) {
+    test(`offers ${shape} to shelter pets only by keyboard at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 950 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const fixture = await install(page);
+      await startOffer(page);
+      await page.getByRole("radio", { name: shape }).check();
+      const others = page.getByRole("group", {
+        name: "What does everyone else get?",
+      });
+      const smaller = others.getByRole("radio", { name: "A smaller reward" });
+      // A smaller reward stays the default for a discount.
+      await expect(smaller).toBeChecked();
+      await smaller.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(
+        others.getByRole("radio", { name: "No offer" }),
+      ).toBeChecked();
+      await expect(page.getByLabel(/^Everyone else /)).toHaveCount(0);
+      await expect(
+        page.getByText("Only they can claim this reward."),
+      ).toBeVisible();
+      await page.getByLabel(label).fill(value);
+      await nameOffer(page);
+      const audit = await new AxeBuilder({ page })
+        .include(".structuredOfferPage")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(audit.violations).toEqual([]);
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      await continueButton(page).click();
+      await expectStep(page, "When and where", 3);
+      await fillWhen(page);
+      await fillTerms(page);
+      await reviewOffer(page);
+      const preview = page.getByRole("region", { name: "Offer preview" });
+      await expect(
+        preview.getByText("Certified Shelter Pets only", { exact: true }),
+      ).toBeVisible();
+      await expect(preview.getByText(shown, { exact: true })).toBeVisible();
+      await expect(
+        preview.getByRole("region", { name: "Standard benefit" }),
+      ).toContainText("No benefit for this eligibility tier.");
+      expect(fixture.draft()).toMatchObject({
+        reward_form: "certified_only",
+        benefits: { standard: null, certified: benefit },
+      });
+
+      // The saved choice reopens unchanged.
+      await page
+        .getByRole("button", { name: "Back to structured offers" })
+        .click();
+      await page.getByRole("button", { name: /^Edit draft/ }).click();
+      await continueButton(page).click();
+      await expectStep(page, "The reward", 2);
+      await expect(
+        others.getByRole("radio", { name: "No offer" }),
+      ).toBeChecked();
+      await expect(page.getByLabel(label)).toHaveValue(value);
+    });
+  }
+
+  test(`managed list says who an offer is for and what is left at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    await install(page, {
+      listedOffers: [
+        {
+          id: offerId,
+          title: "Shelter bath",
+          status: "active",
+          image_path: null,
+          market_side: "pets",
+          current_version_id: versionId,
+          versions: [
+            {
+              id: versionId,
+              title: "Shelter bath",
+              version_number: 1,
+              status: "published",
+              ends_at: null,
+              per_user_limit: 1,
+              per_pet_limit: null,
+              availability_limit: 20,
+            },
+          ],
+          scopes: [{ scope_kind: "all" }],
+        },
+      ],
+      listedRewards: [
+        { offer_version_id: versionId, reward_form: "certified_only" },
+      ],
+      listedRemaining: [{ offer_id: offerId, remaining_quantity: 12 }],
+    });
+    await page.goto(path);
+    const row = page
+      .getByRole("region", { name: /^Structured offers/ })
+      .getByRole("listitem");
+    for (const fact of [
+      "Pets",
+      "Certified shelter pets only",
+      "Limit per Guardian: 1",
+      "12 of 20 left",
+    ])
+      await expect(row.getByText(fact, { exact: true })).toBeVisible();
+    expect(
+      await row.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+    const audit = await new AxeBuilder({ page })
+      .include(".structuredOfferPanel[aria-labelledby]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(audit.violations).toEqual([]);
   });
 }
 
