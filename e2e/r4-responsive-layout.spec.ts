@@ -241,10 +241,7 @@ for (const width of [390, 1280]) {
         page.getByRole("link", { name: /^Juniper\b.*Open pet profile$/ }),
       ],
       ["/business/catalog", page.getByRole("button", { name: "Add item" })],
-      [
-        "/redeem",
-        page.getByRole("textbox", { name: "Manual redemption code" }),
-      ],
+      ["/redeem", page.getByRole("textbox", { name: "Customer’s code" })],
     ] as const) {
       await page.goto(path);
       await expect(ready).toBeVisible();
@@ -801,11 +798,11 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     await installFixtures(page, [], true);
 
     await page.goto("/redeem");
-    const code = page.getByRole("textbox", { name: "Manual redemption code" });
+    const code = page.getByRole("textbox", { name: "Customer’s code" });
     await code.fill("K7QF-9M2X");
     await code.press("Enter");
     await expect(
-      page.getByRole("button", { name: "Confirm utilization" }),
+      page.getByRole("button", { name: "Mark as used" }),
     ).toBeVisible();
     expect.soft(await layoutIssues(page), "redemption").toEqual([]);
 

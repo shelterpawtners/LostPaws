@@ -272,28 +272,28 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
   }) => {
     await signIn(page, vendorEmail, vendorPassword);
     await page.goto("/redeem");
-    await page.getByLabel("Manual redemption code").fill(redeemCode);
-    await page.getByRole("button", { name: "Validate code" }).click();
+    await page.getByLabel("Customer’s code").fill(redeemCode);
+    await page.getByRole("button", { name: "Check code" }).click();
     await expect(page.getByRole("heading", { name: offerTitle })).toBeVisible();
-    await expect(page.getByText("Valid claim")).toBeVisible();
+    await expect(page.getByText("Valid code")).toBeVisible();
 
     await page
-      .getByText("Optional savings and customer context", { exact: true })
+      .getByText("Add sale details (optional)", { exact: true })
       .click();
-    await page.getByLabel("Reference/list value in minor units").fill("2500");
-    await page.getByLabel("Amount actually paid in minor units").fill("1800");
+    await page.getByLabel("Regular price", { exact: true }).fill("25.00");
+    await page.getByLabel("Amount paid").fill("18");
     await page.getByLabel("Currency code").fill("usd");
-    await page.getByLabel("Reference value type").selectOption("retail_price");
-    await page.getByLabel("Reference source").selectOption("receipt");
-    await page.getByLabel("Evidence/reference note").fill("qa-receipt-ui-001");
+    await page.getByLabel("Type of regular price").selectOption("retail_price");
+    await page.getByLabel("Where the price came from").selectOption("receipt");
+    await page.getByLabel("Receipt or note").fill("qa-receipt-ui-001");
     await page
-      .getByLabel("Partner customer attestation")
+      .getByLabel("Customer", { exact: true })
       .selectOption("new_to_business");
 
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Confirm utilization" }).click();
+    await page.getByRole("button", { name: "Mark as used" }).click();
     const status = page.getByRole("status");
-    await expect(status).toContainText("Utilization confirmed");
+    await expect(status).toContainText("Marked as used");
     await expect(status).toContainText("not a verified savings total");
     const statusText = (await status.textContent()) || "";
     const redemptionId = statusText.match(
@@ -330,8 +330,8 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       partner_customer_attestation: "new_to_business",
     });
 
-    await page.getByLabel("Manual redemption code").fill(redeemCode);
-    await page.getByRole("button", { name: "Validate code" }).click();
+    await page.getByLabel("Customer’s code").fill(redeemCode);
+    await page.getByRole("button", { name: "Check code" }).click();
     await expect(page.getByRole("status")).toContainText(
       "Check the code and try again.",
     );
@@ -353,7 +353,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await signIn(page, vendorEmail, vendorPassword);
     await page.goto("/redeem");
     await page.getByRole("button", { name: "Scan QR with camera" }).click();
-    await expect(page.getByLabel("Manual redemption code")).toBeVisible();
+    await expect(page.getByLabel("Customer’s code")).toBeVisible();
     await expect(page.getByRole("status")).toContainText(
       /Camera scanning|manual code/,
     );

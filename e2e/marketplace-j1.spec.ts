@@ -189,6 +189,8 @@ type Options = {
   delay?: Promise<void>;
   empty?: boolean;
   claimError?: string;
+  openClaim?: boolean;
+  historyDown?: boolean;
   photo?: boolean;
   eventOffer?: boolean;
   claimPet?: string;
@@ -390,6 +392,47 @@ async function install(page: Page, options: Options = {}) {
       };
       const query = new URL(req.url()).searchParams;
       return json(route, query.has("id") ? event : [event]);
+    }
+    if (path.endsWith("/rpc/pawsport_offer_history") && options.historyDown)
+      return json(route, { message: "Synthetic history failure" }, 500);
+    if (path.endsWith("/rpc/pawsport_offer_history"))
+      return json(
+        route,
+        options.openClaim
+          ? [
+              {
+                claim_id: "open-claim",
+                offer_id: petId,
+                display_state: "claimed",
+                pet_name: "Juniper",
+                available_until: "2098-06-30T12:00:00Z",
+                benefit: { kind: "percent_off", percent_bps: 1000 },
+              },
+              {
+                claim_id: "used-claim",
+                offer_id: petId,
+                display_state: "redeemed",
+              },
+              {
+                claim_id: "other-offer",
+                offer_id: peopleId,
+                display_state: "claimed",
+              },
+            ]
+          : [],
+      );
+    if (options.openClaim && path.endsWith("/rpc/reissue_claim_code")) {
+      expect(req.postDataJSON()).toEqual({ p_claim_id: "open-claim" });
+      return json(route, [
+        {
+          claim_id: "open-claim",
+          redeem_code: "K7QF-9M2X",
+          expires_at: "2098-06-30T12:00:00Z",
+          tier_applied: "standard",
+          pet_name: "Juniper",
+          benefit: { kind: "percent_off", percent_bps: 1000 },
+        },
+      ]);
     }
     if (path.endsWith("/rpc/public_partner_directory")) return json(route, []);
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
@@ -833,6 +876,32 @@ test("event links filter structured offers and a converted offer keeps its old U
   );
   await page.getByRole("link", { name: "Browse all current offers" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
+});
+
+test("a Guardian who lost a code replaces it from the offer (issue 582)", async ({
+  page,
+}) => {
+  const backend = { openClaim: true, historyDown: true };
+  const mock = await install(page, backend);
+  await page.goto("/login?next=" + encodeURIComponent("/offers/" + petId));
+  await login(page);
+  const open = page.getByRole("region", { name: "You have a code to use" });
+  // A failed lookup says so and can be retried.
+  const again = page.getByRole("button", { name: "Check again" });
+  await expect(again).toBeVisible();
+  backend.historyDown = false;
+  await again.press("Enter");
+  await expect(open.getByRole("listitem")).toHaveCount(1);
+  await expect(open).toContainText("Juniper · 10% off");
+  await open
+    .getByRole("button", { name: /^Get a new code for/ })
+    .press("Enter");
+  await open.getByRole("button", { name: "Replace my code" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Your private code" }),
+  ).toBeFocused();
+  await expect(page.getByText("K7QF-9M2X", { exact: true })).toBeVisible();
+  expect(mock.claims()).toBe(0);
 });
 
 test("a signed-in Guardian can associate an active pet with the standard claim", async ({

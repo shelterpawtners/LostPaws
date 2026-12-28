@@ -208,10 +208,10 @@ const batches = {
       path: "/redeem",
       ready: async (page) => {
         await expect(
-          page.getByRole("textbox", { name: "Manual redemption code" }),
+          page.getByRole("textbox", { name: "Customer’s code" }),
         ).toBeEditable();
         await expect(
-          page.getByRole("button", { name: "Validate code" }),
+          page.getByRole("button", { name: "Check code" }),
         ).toBeDisabled();
       },
     },
@@ -223,7 +223,7 @@ const batches = {
           page.getByRole("heading", { name: offerTitle }),
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Confirm utilization" }),
+          page.getByRole("button", { name: "Mark as used" }),
         ).toBeEnabled();
       },
     },
@@ -232,18 +232,17 @@ const batches = {
       path: "/redeem",
       ready: async (page) => {
         const code = page.getByRole("textbox", {
-          name: "Manual redemption code",
+          name: "Customer’s code",
         });
         await code.fill("K7QF-9M2X");
         await code.press("Enter");
         const confirm = page.getByRole("button", {
-          name: "Confirm utilization",
+          name: "Mark as used",
         });
-        const optional = page.getByText(
-          "Optional savings and customer context",
-          { exact: true },
-        );
-        const evidence = page.getByLabel("Evidence/reference note");
+        const optional = page.getByText("Add sale details (optional)", {
+          exact: true,
+        });
+        const evidence = page.getByLabel("Receipt or note");
         await expect(confirm).toBeVisible();
         await expect(evidence).toBeHidden();
         expect((await confirm.boundingBox())!.y).toBeLessThan(
