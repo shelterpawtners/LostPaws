@@ -58,6 +58,12 @@ import {
   claimLimitFields,
 } from "../lib/offer-claim-limits";
 import { OfferHoldReasons } from "./OfferHoldNotices";
+import { ShopAddressForm, useShopLocations } from "./ShopAddressForm";
+import {
+  isConfirmedAddress,
+  isInStore,
+  primaryLocation,
+} from "../lib/shop-address";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
@@ -225,6 +231,12 @@ export function StructuredOfferForm({
         preview.issues.every(
           (issue) => issue === "merchant_terms_not_acknowledged",
         )));
+  const [locations, setLocations] = useShopLocations(organizationId);
+  const needsAddress =
+    !!preview &&
+    isInStore(preview.offer.applicability) &&
+    !!locations &&
+    !locations.some(isConfirmedAddress);
   const showGroupChoice = groups.length > 0 || initialScope?.kind === "group";
 
   useEffect(() => {
@@ -1320,6 +1332,30 @@ export function StructuredOfferForm({
           </details>
         )}
 
+        {step === "review" && needsAddress && (
+          <section
+            className="panel structuredOfferPanel"
+            aria-labelledby="offer-address-title"
+          >
+            <h3 id="offer-address-title">Where is your shop?</h3>
+            <p>
+              Guardians see this address on your offers. Add it to publish an
+              in-store offer.
+            </p>
+            <ShopAddressForm
+              organizationId={organizationId}
+              location={primaryLocation(locations)}
+              onSaved={(saved) => {
+                setLocations([
+                  saved,
+                  ...locations.filter(({ id }) => id !== saved.id),
+                ]);
+                setError(undefined);
+              }}
+            />
+          </section>
+        )}
+
         {error && (
           <div className="notice" role="alert" ref={failure} tabIndex={-1}>
             <p>{error.message}</p>
@@ -1357,7 +1393,7 @@ export function StructuredOfferForm({
             <Button
               type="button"
               variant="publish"
-              disabled={!canPublish || !checkedTerms || blocked}
+              disabled={!canPublish || !checkedTerms || blocked || needsAddress}
               onClick={() => void publish()}
             >
               {busy === "publish"

@@ -8,6 +8,15 @@ import {
 } from "../lib/business-catalog";
 import { addBusinessCategory } from "../lib/business-approval";
 import { supabase } from "../lib/supabase";
+import {
+  addressErrors,
+  addressForm,
+  isConfirmedAddress,
+  primaryLocation,
+  saveShopAddress,
+  type AddressErrors,
+} from "../lib/shop-address";
+import { ShopAddressFields, useShopLocations } from "./ShopAddressForm";
 import "./business-approval.css";
 
 const sideText: Record<MarketSide, string> = {
@@ -17,7 +26,7 @@ const sideText: Record<MarketSide, string> = {
 
 type Category = { id: string; label: string };
 
-/** Issue 607: the two answers a first offer needs, asked where it starts. */
+/** Issue 607: the answers a first offer needs, asked where it starts. */
 export function FirstOfferSetup({
   organizationId,
   onReady,
@@ -29,6 +38,10 @@ export function FirstOfferSetup({
   const [saved, setSaved] = useState<string[]>([]);
   const [side, setSide] = useState<MarketSide>();
   const [category, setCategory] = useState("");
+  const [locations, setLocations] = useShopLocations(organizationId);
+  const [address, setAddress] = useState(() => addressForm());
+  const [addressProblems, setAddressProblems] = useState<AddressErrors>({});
+  const [onlineOnly, setOnlineOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -62,6 +75,12 @@ export function FirstOfferSetup({
     };
   }, [organizationId]);
 
+  // The address typed at sign-up is a starting point until the shop saves it.
+  useEffect(() => {
+    if (locations) setAddress(addressForm(primaryLocation(locations)));
+  }, [locations]);
+
+  const askAddress = !!locations && !locations.some(isConfirmedAddress);
   const askCategory = !!categories?.length && saved.length === 0;
 
   async function save() {
@@ -69,10 +88,24 @@ export function FirstOfferSetup({
     if (!side) return setProblem("Choose Pets or People.");
     if (askCategory && !category)
       return setProblem("Choose your business category.");
+    if (askAddress && !onlineOnly) {
+      const found = addressErrors(address);
+      setAddressProblems(found);
+      if (Object.keys(found).length)
+        return setProblem("Check your shop address.");
+    }
     setBusy(true);
     setProblem("");
     try {
-      // The category goes first, so a failure leaves this form open to retry.
+      if (askAddress && !onlineOnly) {
+        const saved = await saveShopAddress(
+          organizationId,
+          address,
+          primaryLocation(locations)?.id,
+        );
+        setLocations([saved]);
+      }
+      // The side goes last, so a failure leaves this form open to retry.
       if (askCategory) await addBusinessCategory(organizationId, category);
       await runCatalogOperation("set_organization_market_side", {
         p_organization_id: organizationId,
@@ -138,6 +171,36 @@ export function FirstOfferSetup({
             ))}
           </select>
         </Field>
+      )}
+      {askAddress && (
+        <fieldset disabled={busy}>
+          <legend>Where is your shop?</legend>
+          <p>
+            Guardians see this address on your offers, so they can find you.
+          </p>
+          {!onlineOnly && (
+            <ShopAddressFields
+              value={address}
+              errors={addressProblems}
+              onChange={(next) => {
+                setAddress(next);
+                setAddressProblems({});
+                setProblem("");
+              }}
+            />
+          )}
+          <label className="firstOfferSide">
+            <input
+              type="checkbox"
+              checked={onlineOnly}
+              onChange={(event) => {
+                setOnlineOnly(event.currentTarget.checked);
+                setProblem("");
+              }}
+            />
+            <span>We only sell online</span>
+          </label>
+        </fieldset>
       )}
       {problem && <p role="alert">{problem}</p>}
       <Button type="submit" disabled={busy}>

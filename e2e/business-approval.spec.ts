@@ -79,6 +79,7 @@ async function installShop(page: Page, shop: Shop = {}) {
           status: "active",
         })),
         organization_categories: [],
+        organization_locations: [],
         partner_categories: path.includes("single")
           ? { id: categoryId }
           : [{ id: categoryId, label: "Pet supplies" }],
@@ -165,6 +166,11 @@ async function installShop(page: Page, shop: Shop = {}) {
           },
         ]);
         return true;
+      case "save_business_address":
+        await json(route, [
+          { location_id: categoryId, confirmed_at: "2026-12-31T12:00:00Z" },
+        ]);
+        return true;
       case "set_organization_market_side":
         sides.push(String(args.p_market_side));
         await json(route, [
@@ -222,6 +228,14 @@ for (const width of [390, 768, 1280]) {
     await expect(setup.getByRole("alert")).toHaveText("Choose Pets or People.");
     await setup.getByRole("radio", { name: /^Pets/ }).check();
     await setup.getByLabel("Business category").selectOption(categoryId);
+    await setup.getByRole("button", { name: "Continue to the offer" }).click();
+    await expect(setup.getByRole("alert")).toHaveText(
+      "Check your shop address.",
+    );
+    await setup.getByLabel("Street address").fill("215 S Main St");
+    await setup.getByLabel("City").fill("Royal Oak");
+    await setup.getByLabel("State").fill("mi");
+    await setup.getByLabel("ZIP code").fill("48067");
     await sound(page, ".firstOfferSetup");
     await shot(page, `first-offer-setup-${width}`);
     await setup.getByRole("button", { name: "Continue to the offer" }).click();
@@ -231,6 +245,14 @@ for (const width of [390, 768, 1280]) {
     expect(
       calls.find(({ name }) => name === "set_organization_market_side")?.args,
     ).toMatchObject({ p_market_side: "pets", p_action: "activate" });
+    expect(
+      calls.find(({ name }) => name === "save_business_address")?.args,
+    ).toMatchObject({
+      p_street_address_1: "215 S Main St",
+      p_city: "Royal Oak",
+      p_state: "MI",
+      p_postal_code: "48067",
+    });
   });
 }
 

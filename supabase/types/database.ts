@@ -3638,6 +3638,7 @@ export type Database = {
       };
       organization_locations: {
         Row: {
+          address_confirmed_at: string | null;
           city: string | null;
           country_code: string;
           created_at: string;
@@ -3659,6 +3660,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          address_confirmed_at?: string | null;
           city?: string | null;
           country_code?: string;
           created_at?: string;
@@ -3680,6 +3682,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          address_confirmed_at?: string | null;
           city?: string | null;
           country_code?: string;
           created_at?: string;
@@ -8146,6 +8149,18 @@ export type Database = {
           version_number: number;
         }[];
       };
+      offer_shop_addresses: {
+        Args: { p_offer_ids: string[] };
+        Returns: {
+          city: string;
+          location_id: string;
+          offer_id: string;
+          postal_code: string;
+          state: string;
+          street_address_1: string;
+          street_address_2: string;
+        }[];
+      };
       organization_access_request_queue: {
         Args: never;
         Returns: {
@@ -9057,6 +9072,21 @@ export type Database = {
         Returns: {
           changed: boolean;
           status: string;
+        }[];
+      };
+      save_business_address: {
+        Args: {
+          p_city: string;
+          p_location_id?: string;
+          p_organization_id: string;
+          p_postal_code: string;
+          p_state: string;
+          p_street_address_1: string;
+          p_street_address_2?: string;
+        };
+        Returns: {
+          confirmed_at: string;
+          location_id: string;
         }[];
       };
       save_directory_listing_page_draft: {

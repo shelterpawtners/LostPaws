@@ -54,8 +54,9 @@ begin
     insert into public.organization_memberships(organization_id, user_id, role, status)
     values (v_org.id, v_owner, 'owner', 'active')
     on conflict (organization_id, user_id) do update set role = 'owner', status = 'active';
-    insert into public.organization_locations(organization_id, location_type, city, state_province, is_primary, created_by, is_demo)
-    values (v_org.id, 'physical', v_org.city, v_org.region, true, v_owner, true);
+    insert into public.organization_locations(organization_id, location_type, street_address_1, city, state_province,
+                                              postal_code, is_primary, created_by, is_demo, address_confirmed_at)
+    values (v_org.id, 'physical', '100 Demo Street', v_org.city, v_org.region, '48201', true, v_owner, true, now());
     if v_org.side is not null then
       perform public.set_organization_market_side(v_org.id, v_org.side, 'activate', 'Demo rebaseline');
     end if;

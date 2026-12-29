@@ -532,6 +532,15 @@ A **program** is an organization of kind `community_program`, run by ShelterPawt
 
 Direct client writes of `community_participant` relationships, program organizations, program memberships, `community_programs` and `community_program_stewardships` are refused. Program administrators read their program's participation rows (pending included) in `organization_relationships` (`initiated_by_side` `source` = request, `target` = invitation; `notes` = the request message). Stewards read their own stewardship rows.
 
+## SA-1: shop addresses
+
+On `integration` (issue 607). Addresses stay in `organization_locations`. `address_confirmed_at` is set when the business confirms that Guardians may see the address; an address typed at sign-up or copied from a listing only prefills the form. Coordinates are cleared when an address changes.
+
+- `save_business_address(p_organization_id, p_street_address_1, p_city, p_state, p_postal_code, p_street_address_2 = null, p_location_id = null)`: owner, administrator or publisher. Returns `(location_id, confirmed_at)`. No `p_location_id` means the primary location, created when missing. `22023` with hint `street`, `city`, `state` or `postal`.
+- `offer_shop_addresses(p_offer_ids uuid[])`: anyone, at most 200 ids. Returns `(offer_id, location_id, street_address_1, street_address_2, city, state, postal_code)`, primary first, for offers that have been live. No rows for a waiting, suspended, demo or moderated business.
+- `public_partner_profile_details`: `locations[]` gains `street` and `street2`, null until confirmed.
+- `publish_structured_offer` and `platform_review_held_offer`: an offer that is not `online` needs a confirmed address, else `23514` hint `shop_address_missing`. Offers already live are not affected.
+
 ## BA-1: business approval, offer screening and platform controls
 
 On `integration` (issue 607, owner direction 2026-12-29). A new business starts as `draft` and becomes `active` when its owner accepts the published business terms. The migration ships draft terms only, so nothing can be accepted on a hosted project until an owner-approved change publishes a version. The local seed publishes `local-test`.

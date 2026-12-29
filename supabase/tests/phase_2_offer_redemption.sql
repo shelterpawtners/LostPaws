@@ -60,6 +60,8 @@ from public.start_structured_offer_revision((select offer_id from t where k='mai
 update t set rev = (select draft_revision from public.save_structured_offer_draft(version_id, rev,
   '{"title":"Grooming welcome v2","terms":"New terms remain traceable.","starts_at":"2099-01-01T00:00:00Z","applicability":"all_organization_locations"}'))
 where k = 'v2';
+-- v2 is an in-store offer, so the shop confirms its address first (SA-1).
+select from public.save_business_address('2d550000-0000-4000-8000-000000000001', '100 Test Street', 'Royal Oak', 'MI', '48067');
 select is((select title from public.offer_versions where id=(select version_id from t where k='main')),'Grooming welcome','published historical version remains unchanged');
 select is((select count(*) from public.offer_versions where offer_id=(select offer_id from t where k='main'))::bigint,2::bigint,'material edit creates a new version');
 select is(pg_temp.publish('v2'),'scheduled','future offer is scheduled');
