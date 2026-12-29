@@ -39,6 +39,19 @@ const emptyReads = new Set(
   ].map((table) => `/rest/v1/${table}`),
 );
 
+/** The address of a shop that has confirmed it; a spec can answer otherwise. */
+export const shopLocation = {
+  id: "50000000-0000-4000-8000-000000000607",
+  location_type: "physical",
+  street_address_1: "215 S Main St",
+  street_address_2: null,
+  city: "Royal Oak",
+  state_province: "MI",
+  postal_code: "48067",
+  is_primary: true,
+  address_confirmed_at: "2026-12-31T12:00:00Z",
+};
+
 /** Requests refused during the current test. */
 export let blocked: string[] = [];
 export function resetBlocked() {
@@ -169,6 +182,9 @@ export async function mockBackend(
     // Offer cards read which profiles are published to link business names.
     if (method === "POST" && path === "/rest/v1/rpc/public_partner_directory")
       return json(route, []);
+    // Offers and claims read where the shop is (issue 607).
+    if (method === "POST" && path === "/rest/v1/rpc/offer_shop_addresses")
+      return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/public_community_programs")
       return json(route, []);
     // Community pages look up their local shelter in the directory.
@@ -181,6 +197,8 @@ export async function mockBackend(
         path === "/rest/v1/rpc/public_directory_listing_page")
     )
       return json(route, []);
+    if (method === "GET" && path === "/rest/v1/organization_locations")
+      return json(route, [shopLocation]);
     if (method === "GET" && emptyReads.has(path)) return json(route, []);
     blocked.push(`${method} ${MOCK_ORIGIN}${path}`);
     return route.abort("blockedbyclient");

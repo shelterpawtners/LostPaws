@@ -30,6 +30,7 @@ import {
 import { BusinessTermsStep } from "./BusinessTermsStep";
 import { FirstOfferSetup } from "./FirstOfferSetup";
 import { OfferHoldNotices } from "./OfferHoldNotices";
+import { LiveOfferAddressPrompt } from "./ShopAddressForm";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 import {
   PledgesEndingNotice,
@@ -361,6 +362,18 @@ function BusinessOffers({
           version={workspace}
           titleOf={(id) => rows.find((offer) => offer.id === id)?.title}
         />
+        {live && canWrite && (
+          <LiveOfferAddressPrompt
+            organizationId={organizationId}
+            liveVersionIds={rows.flatMap((offer) =>
+              offer.versions
+                .filter(({ status }) =>
+                  ["published", "scheduled"].includes(status),
+                )
+                .map(({ id }) => id),
+            )}
+          />
+        )}
         {notice && <p role="status">{notice}</p>}
         {actionError && <p role="alert">{actionError}</p>}
         <PledgesEndingNotice pledges={pledges} />

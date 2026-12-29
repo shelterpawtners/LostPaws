@@ -16,6 +16,8 @@ import { LoadingState } from "../LoadingState";
 import { ReissueCode } from "../ReissueCode";
 import { formatDate } from "./pawsport-record";
 import { BusinessIdentity } from "../marketplace/BusinessIdentity";
+import { ShopAddressList } from "../ShopAddress";
+import { useOfferAddresses } from "../../lib/shop-address";
 import "./claim.css";
 
 type Claim =
@@ -65,6 +67,13 @@ export function ClaimPage() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   const back = `/pets/${petId}/pawsport`;
+  // A code still to use: the Guardian needs to know where.
+  const offerId =
+    load.state === "ready" && load.claim.display_state === "claimed"
+      ? load.claim.offer_id
+      : undefined;
+  const addresses =
+    useOfferAddresses(offerId ? [offerId] : []).get(offerId ?? "") ?? [];
 
   useEffect(() => {
     let current = true;
@@ -173,6 +182,9 @@ export function ClaimPage() {
       <p className="ppClaimNote" role="status">
         {statusNote(claim)}
       </p>
+      {addresses.length > 0 && (
+        <ShopAddressList name={claim.business_name} addresses={addresses} />
+      )}
       {claim.display_state === "claimed" && (
         <div>
           <p>Lost your private code? Get a new one.</p>
