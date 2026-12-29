@@ -19,6 +19,7 @@ export const line = (id: string, over: Partial<CartLine> = {}): CartLine => ({
   discount: { kind: "percent", bps: 1000 },
   qualifies: true,
   obligation: usd(100),
+  pledgeBudget: { budgetId: `budget-${id}`, amount: usd(10_000) },
   ...over,
 });
 

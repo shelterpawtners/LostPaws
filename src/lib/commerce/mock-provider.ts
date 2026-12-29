@@ -1,6 +1,6 @@
 // SYNTHETIC ONLY: an in-memory stand-in for a checkout provider. No live
 // payments, no network, no keys. Events are unsigned fakes built for tests.
-import type { CheckoutConfig } from "./checkout";
+import { CHECKOUT_POLICIES, type CheckoutConfig } from "./checkout";
 import type { Fact, ProviderEvent } from "./ledger";
 import { fail, type Money } from "./money";
 
@@ -8,13 +8,7 @@ export const EXAMPLE_CONFIG: CheckoutConfig = {
   currency: "USD",
   platformFeeMinor: 100,
   minimumObligationMinor: 100,
-  policy: {
-    refundVestingAfterRemittance: "unresolved",
-    nonrecoverableFeeBearer: "unresolved",
-    taxActor: "unresolved",
-    partialRefundProration: "unresolved",
-    sellerCapShortfall: "unresolved",
-  },
+  policy: CHECKOUT_POLICIES,
 };
 
 export type MockScenario =

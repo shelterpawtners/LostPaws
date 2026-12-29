@@ -105,6 +105,17 @@ describe("quote", () => {
         createLedger({ ...EXAMPLE_CONFIG, policy: undefined as never }),
       ),
     ).toBe("policy_missing");
+    expect(
+      code(() =>
+        createLedger({
+          ...EXAMPLE_CONFIG,
+          policy: {
+            ...EXAMPLE_CONFIG.policy,
+            partialRefundProration: "prorate" as never,
+          },
+        }),
+      ),
+    ).toBe("policy_missing");
   });
 });
 
