@@ -81,3 +81,9 @@ insert into public.event_participants(event_id,organization_id,role,created_by) 
  ('40000000-0000-0000-0000-0000000000f1','20000000-0000-0000-0000-000000000002','hosting','10000000-0000-0000-0000-000000000004'),
  ('40000000-0000-0000-0000-0000000000f2','20000000-0000-0000-0000-000000000003','vending','10000000-0000-0000-0000-000000000006')
 on conflict do nothing;
+
+-- LOCAL TEST DATA ONLY. Lets local and CI businesses accept terms and go live.
+-- The seed never runs on a hosted project; real terms need owner approval.
+insert into private.business_terms_versions(version, title, body, status, published_at) values
+ ('local-test','Business terms (local test)','Test text for local development. Not real terms.','published',now())
+on conflict (version) do nothing;

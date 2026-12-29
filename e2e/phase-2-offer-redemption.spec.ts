@@ -10,6 +10,7 @@ import {
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
+import { acceptBusinessTerms } from "./helpers/business-terms";
 
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const offerTitle = `Playwright welcome offer ${runSuffix}`;
@@ -83,6 +84,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     expect(organizationError).toBeNull();
     expect(organizationId).toBeTruthy();
     partnerOrganizationId = organizationId!;
+    await acceptBusinessTerms(partnerDb, partnerOrganizationId);
     const activated = await partnerDb.rpc("set_organization_market_side", {
       p_organization_id: partnerOrganizationId,
       p_market_side: "pets",

@@ -7312,6 +7312,18 @@ export type Database = {
           result: string;
         }[];
       };
+      accept_business_terms: {
+        Args: {
+          p_accepted: boolean;
+          p_organization_id: string;
+          p_terms_version: string;
+        };
+        Returns: {
+          accepted_at: string;
+          accepted_version: string;
+          organization_status: string;
+        }[];
+      };
       accept_guardianship_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -7420,6 +7432,19 @@ export type Database = {
           reversible_through: string;
           status: string;
           tier_applied: string;
+        }[];
+      };
+      business_terms_status: {
+        Args: { p_organization_id: string };
+        Returns: {
+          accepted_at: string;
+          accepted_version: string;
+          can_accept: boolean;
+          organization_status: string;
+          terms_body: string;
+          terms_published: boolean;
+          terms_title: string;
+          terms_version: string;
         }[];
       };
       cancel_store_request: {
@@ -8084,6 +8109,10 @@ export type Database = {
           reversed_count: number;
         }[];
       };
+      offer_business_is_public: {
+        Args: { p_offer_id: string };
+        Returns: boolean;
+      };
       offer_claim_details: {
         Args: { p_claim_id?: string };
         Returns: {
@@ -8128,6 +8157,21 @@ export type Database = {
           request_type: string;
           requester_email: string;
           requester_name: string;
+        }[];
+      };
+      organization_is_public: {
+        Args: { p_organization_id: string };
+        Returns: boolean;
+      };
+      organization_offer_holds: {
+        Args: { p_organization_id: string };
+        Returns: {
+          decision_reason: string;
+          hold_status: string;
+          offer_id: string;
+          offer_version_id: string;
+          reasons: string[];
+          submitted_at: string;
         }[];
       };
       partner_default_recipient: {
@@ -8304,6 +8348,101 @@ export type Database = {
           adoption_date: string;
           report_card: Json;
           shelter_name: string;
+        }[];
+      };
+      platform_adoption_review_names: {
+        Args: { p_review_ids: string[] };
+        Returns: {
+          guardian_name: string;
+          pet_name: string;
+          review_id: string;
+        }[];
+      };
+      platform_deactivate_membership: {
+        Args: {
+          p_organization_id: string;
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: {
+          status: string;
+          user_id: string;
+        }[];
+      };
+      platform_held_offers: {
+        Args: never;
+        Returns: {
+          business_name: string;
+          certified_benefit: Json;
+          destination_url: string;
+          details: string;
+          disclosure: string;
+          event_title: string;
+          hold_id: string;
+          image_path: string;
+          offer_id: string;
+          offer_version_id: string;
+          organization_id: string;
+          reasons: string[];
+          redemption_instructions: string;
+          scope_names: string[];
+          standard_benefit: Json;
+          submitted_at: string;
+          summary: string;
+          terms: string;
+          title: string;
+        }[];
+      };
+      platform_organization_members: {
+        Args: { p_organization_id: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          full_name: string;
+          role: string;
+          status: string;
+          user_id: string;
+        }[];
+      };
+      platform_organizations: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+          p_status?: string;
+        };
+        Returns: {
+          created_at: string;
+          is_business: boolean;
+          live_offers: number;
+          organization_id: string;
+          organization_kind: string;
+          owner_email: string;
+          owner_name: string;
+          public_email: string;
+          public_name: string;
+          public_phone: string;
+          status: string;
+          terms_accepted_at: string;
+          terms_version: string;
+          total_count: number;
+          verified_at: string;
+          website_url: string;
+        }[];
+      };
+      platform_review_held_offer: {
+        Args: { p_decision: string; p_hold_id: string; p_reason: string };
+        Returns: {
+          hold_status: string;
+          offer_id: string;
+          version_status: string;
+        }[];
+      };
+      platform_set_organization_status: {
+        Args: { p_action: string; p_organization_id: string; p_reason: string };
+        Returns: {
+          organization_id: string;
+          status: string;
         }[];
       };
       preview_adoption_activation: {
