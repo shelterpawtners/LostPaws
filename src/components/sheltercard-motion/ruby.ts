@@ -22,9 +22,9 @@ import { SAMPLE_OFFERS, type FolioOffer } from "./demo";
 export const RUBY_NAME = "Ruby";
 
 /** Ruby's card photo (background removed, cropped to her head and bandana). */
-export const RUBY_PHOTO = "/images/ruby/ruby-card.webp";
+export const RUBY_PHOTO = `${import.meta.env.BASE_URL}images/ruby/ruby-card.webp`;
 /** A small cut-out of Ruby for headings. */
-export const RUBY_AVATAR = "/images/ruby/ruby-avatar.webp";
+export const RUBY_AVATAR = `${import.meta.env.BASE_URL}images/ruby/ruby-avatar.webp`;
 
 /**
  * Where Ruby came from (owner, 2026-12-17): a family on its way to the Detroit
