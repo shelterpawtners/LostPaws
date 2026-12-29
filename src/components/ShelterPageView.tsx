@@ -14,10 +14,10 @@ import { Button } from "../design/ui";
 import {
   daysWaiting,
   imagePaths,
+  loadImages,
   objectSections,
   optionLabel,
   readableBrand,
-  signImages,
   type Entry,
   type PageContent,
 } from "../lib/shelter-page";
@@ -114,7 +114,7 @@ export function ShelterPageView({
 
   useEffect(() => {
     let current = true;
-    void signImages(paths ? paths.split("|") : [])
+    void loadImages(paths ? paths.split("|") : [])
       .then((urls) => {
         if (current) setImages(urls);
       })

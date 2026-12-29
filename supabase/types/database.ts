@@ -6578,6 +6578,7 @@ export type Database = {
         Returns: {
           draft: Json;
           draft_updated_at: string;
+          held_at: string;
           published: Json;
           published_at: string;
         }[];
@@ -6900,8 +6901,16 @@ export type Database = {
         };
         Returns: string;
       };
+      release_directory_listing_page_hold: {
+        Args: { p_listing_id: string };
+        Returns: undefined;
+      };
       save_directory_listing_page_draft: {
-        Args: { p_content: Json; p_listing_id: string };
+        Args: {
+          p_content: Json;
+          p_expected?: string;
+          p_listing_id: string;
+        };
         Returns: string;
       };
       shelter_page_media_is_public: {

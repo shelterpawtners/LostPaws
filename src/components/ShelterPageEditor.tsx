@@ -6,12 +6,12 @@ import {
   imagePaths,
   listSections,
   loadDraft,
+  loadImages,
   objectSections,
   parseContent,
   publishPage,
-  removeImages,
+  removeUnusedImages,
   saveDraft,
-  signImages,
   uploadImage,
   withdrawPage,
   type Entry,
@@ -140,7 +140,8 @@ export function ShelterPageEditor({
   const [content, setContent] = useState<PageContent>();
   const [live, setLive] = useState<string | null>(null);
   const [images, setImages] = useState<Images>({});
-  const [uploaded, setUploaded] = useState<string[]>([]);
+  const [stamp, setStamp] = useState<string | null>(null);
+  const [held, setHeld] = useState(false);
   const [preview, setPreview] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -150,11 +151,13 @@ export function ShelterPageEditor({
     let current = true;
     void loadDraft(id)
       .then(async (draft) => {
-        const urls = await signImages(imagePaths(draft.content));
+        const urls = await loadImages(imagePaths(draft.content));
         if (!current) return;
         setContent(draft.content);
         setLive(draft.publishedAt);
         setImages(urls);
+        setStamp(draft.stamp);
+        setHeld(draft.held);
       })
       .catch(() => {
         if (current)
@@ -170,8 +173,9 @@ export function ShelterPageEditor({
       <p role="status">{message ? message.text : "Loading your draft…"}</p>
     );
 
-  const change = (next: PageContent) => {
-    setContent(next);
+  // Takes a function so an edit made during an upload is not lost.
+  const change = (next: (current: PageContent) => PageContent) => {
+    setContent((current) => next(current ?? {}));
     setConfirmed(false);
     setMessage(undefined);
   };
@@ -196,25 +200,23 @@ export function ShelterPageEditor({
   const upload = (file: File, apply: (path: string) => void) =>
     void run(async () => {
       const path = await uploadImage(id, file);
-      const urls = await signImages([path]);
+      const urls = await loadImages([path]);
       setImages((current) => ({ ...current, ...urls }));
-      setUploaded((current) => [...current, path]);
       apply(path);
-      setConfirmed(false);
       return "Image added to your draft. Save or publish to keep it.";
     });
 
+  const save = async () => {
+    const next = await saveDraft(id, content, stamp);
+    setStamp(next);
+    return next;
+  };
+
   const publish = () =>
     void run(async () => {
-      const stamp = await saveDraft(id, content);
-      await publishPage(id, stamp);
+      await publishPage(id, await save());
       // Files taken off the page are deleted, not kept.
-      const kept = new Set(imagePaths(content));
-      await removeImages(
-        [...new Set([...uploaded, ...Object.keys(images)])].filter(
-          (path) => !kept.has(path),
-        ),
-      ).catch(() => {});
+      await removeUnusedImages(id, content).catch(() => {});
       setLive(new Date().toISOString());
       setConfirmed(false);
       return "Published. Your page is live.";
@@ -229,6 +231,12 @@ export function ShelterPageEditor({
           ? "Your page is live. Changes stay private until you publish again."
           : "Private draft. Nothing is public until you approve it."}
       </p>
+      {held && (
+        <Notice tone="warning">
+          ShelterPawtners has taken this page down. Contact us before publishing
+          again.
+        </Notice>
+      )}
       <p>
         <Link to={returnPath}>Back to the public page</Link>
       </p>
@@ -246,14 +254,14 @@ export function ShelterPageEditor({
             <div className="shelterEditor__fields">
               {section.fields.map((spec) => {
                 const set = (value: string | number | undefined) =>
-                  change({
-                    ...content,
+                  change((current) => ({
+                    ...current,
                     [section.key]: withValue(
-                      content[section.key] ?? {},
+                      current[section.key] ?? {},
                       spec.key,
                       value,
                     ),
-                  });
+                  }));
                 return (
                   <Control
                     key={spec.key}
@@ -273,7 +281,7 @@ export function ShelterPageEditor({
         {listSections.map((section) => {
           const items = content[section.key] ?? [];
           const setItems = (next: Entry[]) =>
-            change({ ...content, [section.key]: next });
+            change((current) => ({ ...current, [section.key]: next }));
           return (
             <fieldset key={section.key}>
               <legend>{section.heading}</legend>
@@ -287,13 +295,15 @@ export function ShelterPageEditor({
                   <div className="shelterEditor__fields">
                     {section.fields.map((spec) => {
                       const set = (value: string | number | undefined) =>
-                        setItems(
-                          items.map((old, at) =>
-                            at === index
-                              ? withValue(old, spec.key, value)
-                              : old,
+                        change((current) => ({
+                          ...current,
+                          [section.key]: (current[section.key] ?? []).map(
+                            (old, at) =>
+                              at === index
+                                ? withValue(old, spec.key, value)
+                                : old,
                           ),
-                        );
+                        }));
                       return (
                         <Control
                           key={spec.key}
@@ -335,7 +345,7 @@ export function ShelterPageEditor({
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await saveDraft(id, content);
+                await save();
                 return "Draft saved. It is not public.";
               })
             }
@@ -374,7 +384,11 @@ export function ShelterPageEditor({
           </span>
         </label>
         <div className="shelterEditor__actions">
-          <Button type="submit" variant="publish" disabled={!confirmed || busy}>
+          <Button
+            type="submit"
+            variant="publish"
+            disabled={!confirmed || busy || held}
+          >
             Approve and publish
           </Button>
           {live && (

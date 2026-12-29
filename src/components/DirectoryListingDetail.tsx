@@ -176,7 +176,7 @@ function ListingContent({ listing }: { listing: Listing }) {
   );
   const manage = manages && (
     <div className="dirListingActions">
-      <Button to={`${path}&review=1`}>Edit your shelter page</Button>
+      {kind && <Button to={`${path}&review=1`}>Edit your shelter page</Button>}
       <Button
         to={`/business?${new URLSearchParams({ organization: listing.organization_id })}`}
         variant="secondary"
@@ -186,7 +186,7 @@ function ListingContent({ listing }: { listing: Listing }) {
     </div>
   );
 
-  if (claimed && reviewing && manages)
+  if (claimed && reviewing && manages && kind)
     return (
       <section className="section shell dirPage">
         {back}

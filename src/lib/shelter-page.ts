@@ -272,20 +272,27 @@ function client() {
   return supabase;
 }
 
-/** Signed links for the images a viewer may see. A file the viewer may not
- * read is simply left out. */
-export async function signImages(
+const asDataUrl = (file: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+/** Fetches the images a viewer may see. Every fetch is checked again, so there
+ * is no lasting link to pass around; a data address is one the site's content
+ * policy already allows. A file the viewer may not read is left out. */
+export async function loadImages(
   paths: string[],
 ): Promise<Record<string, string>> {
-  if (paths.length === 0) return {};
-  const { data } = await client()
-    .storage.from(mediaBucket)
-    .createSignedUrls([...new Set(paths)], 3600);
-  return Object.fromEntries(
-    (data ?? []).flatMap((file) =>
-      file.signedUrl && file.path ? [[file.path, file.signedUrl]] : [],
-    ),
+  const found = await Promise.all(
+    [...new Set(paths)].map(async (path) => {
+      const { data } = await client().storage.from(mediaBucket).download(path);
+      return data ? [[path, await asDataUrl(data)]] : [];
+    }),
   );
+  return Object.fromEntries(found.flat());
 }
 
 export async function loadPublicPage(listingId: string) {
@@ -308,14 +315,25 @@ export async function loadDraft(listingId: string) {
   return {
     content: parseContent(row?.draft),
     publishedAt: row?.published_at ?? null,
+    stamp: row?.draft_updated_at ?? null,
+    held: Boolean(row?.held_at),
   };
 }
 
-/** Saves and returns the draft's stamp, which publishing must repeat. */
-export async function saveDraft(listingId: string, content: PageContent) {
+/** Saves over the draft stamped `expected` and returns the new stamp, which
+ * publishing must repeat. */
+export async function saveDraft(
+  listingId: string,
+  content: PageContent,
+  expected: string | null,
+) {
   const { data, error } = await client().rpc(
     "save_directory_listing_page_draft",
-    { p_listing_id: listingId, p_content: tidy(content) as Json },
+    {
+      p_listing_id: listingId,
+      p_content: tidy(content) as Json,
+      p_expected: expected ?? undefined,
+    },
   );
   if (error) throw error;
   return data;
@@ -355,6 +373,17 @@ export async function uploadImage(listingId: string, file: File) {
   return path;
 }
 
-export async function removeImages(paths: string[]) {
-  if (paths.length) await client().storage.from(mediaBucket).remove(paths);
+/** Deletes every file of this page that the content no longer uses, including
+ * ones left over from earlier visits. */
+export async function removeUnusedImages(
+  listingId: string,
+  content: PageContent,
+) {
+  const bucket = client().storage.from(mediaBucket);
+  const kept = new Set(imagePaths(content));
+  const { data } = await bucket.list(listingId, { limit: 200 });
+  const unused = (data ?? [])
+    .map((file) => `${listingId}/${file.name}`)
+    .filter((path) => !kept.has(path));
+  if (unused.length) await bucket.remove(unused);
 }

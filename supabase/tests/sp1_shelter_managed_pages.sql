@@ -4,7 +4,7 @@
 -- 10..02 another signed-in person.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(27);
 
 select ok(not has_table_privilege('anon', 'public.directory_listing_pages', 'select'), 'anon cannot read the table');
 select ok(not has_table_privilege('authenticated', 'public.directory_listing_pages', 'update'), 'clients cannot write the table');
@@ -82,6 +82,44 @@ select lives_ok($$select public.withdraw_directory_listing_page((select v from t
 set local role anon;
 select is((select count(*) from public.public_directory_listing_page((select v from t_ids where k = 'l'))), 0::bigint,
   'a withdrawn page is gone');
+
+-- Refusals found in review.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select throws_ok($$select public.save_directory_listing_page_draft((select v from t_ids where k = 'l'), '{}')$$,
+  '40001', null, 'a save cannot overwrite a newer draft');
+select throws_ok($$select public.save_directory_listing_page_draft((select v from t_ids where k = 'l'), '{"needs":["towels"]}')$$,
+  '22023', null, 'list items must be objects');
+select throws_ok($$select public.save_directory_listing_page_draft((select v from t_ids where k = 'l'), '{"links":{"other":"https://x.example"}}')$$,
+  '22023', null, 'only the known links');
+
+select public.publish_directory_listing_page((select v from t_ids where k = 'l'), (select v from t_at where k = 'd'), true);
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+select public.withdraw_directory_listing_page((select v from t_ids where k = 'l'));
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select throws_ok($$select public.publish_directory_listing_page((select v from t_ids where k = 'l'), (select v from t_at where k = 'd'), true)$$,
+  '42501', null, 'a takedown holds');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+select public.release_directory_listing_page_hold((select v from t_ids where k = 'l'));
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select public.publish_directory_listing_page((select v from t_ids where k = 'l'), (select v from t_at where k = 'd'), true);
+
+reset role;
+select throws_ok($$delete from public.directory_listing_page_approvals$$, null, 'Record is append-only', 'approvals cannot be erased');
+update public.organizations set status = 'suspended' where id = (select v from t_ids where k = 'o');
+set local role anon;
+select is((select count(*) from public.public_directory_listing_page((select v from t_ids where k = 'l'))), 0::bigint,
+  'a suspended organization has no public page');
+set local role authenticated;
+select throws_ok($$select public.publish_directory_listing_page((select v from t_ids where k = 'l'), (select v from t_at where k = 'd'), true)$$,
+  '42501', null, 'a suspended organization cannot publish');
+reset role;
+update public.organizations set status = 'draft' where id = (select v from t_ids where k = 'o');
+update public.organization_directory_listings set listing_status = 'suppressed' where id = (select v from t_ids where k = 'l');
+update public.organization_directory_listings set listing_status = 'claimed' where id = (select v from t_ids where k = 'l');
+set local role anon;
+select is((select count(*) from public.public_directory_listing_page((select v from t_ids where k = 'l'))), 0::bigint,
+  'a restored listing needs a new approval');
 
 select * from finish();
 rollback;
