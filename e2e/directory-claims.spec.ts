@@ -1039,7 +1039,9 @@ test("a signed-out shelter claims with a work email link", async ({
     .getByLabel("Your role at the organization")
     .fill("Shelter director");
   await detail.getByLabel("Work email").fill("sam.rivera@gmail.com");
-  await detail.getByRole("button", { name: "Email me a claim link" }).click();
+  await detail
+    .getByRole("button", { name: "Email me a claim link and code" })
+    .click();
   await expect(detail.getByRole("alert")).toContainText(
     "That email doesn’t match this listing.",
   );
@@ -1048,10 +1050,12 @@ test("a signed-out shelter claims with a work email link", async ({
   await detail
     .getByLabel("Work email")
     .fill("Director@Shelter.example.invalid");
-  await detail.getByRole("button", { name: "Email me a claim link" }).click();
+  await detail
+    .getByRole("button", { name: "Email me a claim link and code" })
+    .click();
   await expect(
     detail.getByText(
-      "Check director@shelter.example.invalid for a link from ShelterPawtners. Open it within 30 minutes",
+      "Check director@shelter.example.invalid for an email from ShelterPawtners. Open its link, or enter its code below, within 30 minutes.",
     ),
   ).toBeFocused();
   expect(checked).toEqual([
@@ -1072,6 +1076,164 @@ test("a signed-out shelter claims with a work email link", async ({
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({
     path: info.outputPath("claim-link-sent.png"),
+    fullPage: true,
+  });
+  expect(blocked).toEqual([]);
+});
+
+test("a signed-out shelter finishes the claim with the emailed code", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const verified: Record<string, unknown>[] = [];
+  let sends = 0;
+  let finished = 0;
+  await mockBackend(
+    page,
+    async (route, routePath, method) => {
+      switch (routePath) {
+        case "/rest/v1/rpc/public_directory_listing":
+          await json(route, [shelter]);
+          return true;
+        case "/rest/v1/rpc/claim_email_eligibility":
+          await json(route, "eligible");
+          return true;
+        case "/auth/v1/otp":
+          sends++;
+          await json(route, {});
+          return true;
+        case "/auth/v1/verify": {
+          expect(method).toBe("POST");
+          const body = route.request().postDataJSON();
+          verified.push(body);
+          if (body.token !== "246810") {
+            await json(
+              route,
+              {
+                code: 403,
+                error_code: "otp_expired",
+                msg: "Token has expired or is invalid",
+              },
+              403,
+            );
+            return true;
+          }
+          await json(route, {
+            access_token: "mock-access-token",
+            refresh_token: "mock-refresh-token",
+            token_type: "bearer",
+            expires_in: 3600,
+            expires_at: Math.floor(Date.now() / 1000) + 3600,
+            user: {
+              id: userId,
+              aud: "authenticated",
+              role: "authenticated",
+              email: "director@shelter.example.invalid",
+              app_metadata: {},
+              user_metadata: {},
+              created_at: "2026-01-01T00:00:00Z",
+            },
+          });
+          return true;
+        }
+        case "/rest/v1/organization_access_requests":
+          await json(route, []);
+          return true;
+        case "/rest/v1/rpc/claim_listing_with_verified_email":
+          finished++;
+          expect(route.request().postDataJSON()).toEqual({
+            p_listing_id: listingId,
+            p_role_title: "Shelter director",
+          });
+          await json(route, [
+            {
+              request_id: requestId,
+              request_status: "pending",
+              verification_state: "verified",
+              changed: true,
+            },
+          ]);
+          return true;
+        case "/rest/v1/rpc/claim_verification_status":
+          await json(route, []);
+          return true;
+        default:
+          return false;
+      }
+    },
+    { mockPasswordSignIn: true },
+  );
+  await page.goto(`${detailPath}&claim=${listingId}`);
+  const detail = page.locator(".dirListingDetail");
+  await detail.getByLabel("Your name").fill("Sam Rivera");
+  await detail
+    .getByLabel("Your role at the organization")
+    .fill("Shelter director");
+  await detail
+    .getByLabel("Work email")
+    .fill("director@shelter.example.invalid");
+  await detail
+    .getByRole("button", { name: "Email me a claim link and code" })
+    .click();
+  const code = detail.getByLabel("Claim code");
+  await expect(code).toBeVisible();
+  await expect(code).toHaveAttribute("autocomplete", "one-time-code");
+  await expect(code).toHaveAttribute("inputmode", "numeric");
+
+  // The waiting screen survives a reload, as when the email app reopens the tab.
+  await page.reload();
+  await expect(detail.getByLabel("Claim code")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("claim-code-waiting.png"),
+    fullPage: true,
+  });
+
+  await detail.getByRole("button", { name: "Send a new email" }).click();
+  await expect(detail.getByText("A new email is on its way.")).toBeVisible();
+  expect(sends).toBe(2);
+
+  await detail.getByLabel("Claim code").fill("12345");
+  await detail.getByRole("button", { name: "Confirm code" }).click();
+  await expect(detail.getByRole("alert")).toContainText(
+    "Enter the code from the email, numbers only.",
+  );
+  expect(verified).toEqual([]);
+
+  await detail.getByLabel("Claim code").fill("111 111");
+  await detail.getByRole("button", { name: "Confirm code" }).click();
+  await expect(detail.getByRole("alert")).toContainText(
+    "That code didn’t work.",
+  );
+
+  await detail.getByLabel("Claim code").fill("246 810");
+  await detail.getByLabel("Claim code").press("Enter");
+  await expect(
+    detail.getByText(
+      "Email verified. Your claim is waiting for our team’s review.",
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`${detailPath}&claim=${listingId}`);
+  expect(verified.map((body) => body.token)).toEqual(["111111", "246810"]);
+  expect(verified[1]).toMatchObject({
+    email: "director@shelter.example.invalid",
+    type: "email",
+  });
+  expect(finished).toBe(1);
+  await expect(
+    detail.getByRole("button", { name: "Withdraw claim" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      Object.keys(window.sessionStorage).filter((key) =>
+        key.startsWith("claim-email:"),
+      ),
+    ),
+  ).toEqual([]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("claim-code-finished.png"),
     fullPage: true,
   });
   expect(blocked).toEqual([]);
