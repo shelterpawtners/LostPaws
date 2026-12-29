@@ -2,6 +2,12 @@
 
 One entry per research batch. Newest first.
 
+## 2026-12-29 · B3 Wayne, Oakland, Macomb contacts · issue #513
+
+- Opened each organization's own site or its city or county page (robots rules respected); web search used for discovery only. Per-row source and date are in `organizations.csv`.
+- Rows: 33 updated, 2 added (Almost Home, SAFARI). Batch of 35 in `batches/mi-2026-12-b3.csv`; adopt and help notes beside it; doubtful records and gaps in `batches/mi-2026-12-b3-review.md`.
+- Nothing loaded into any database.
+
 ## 2026-12-10 · D3 Michigan events, fundraisers and news · issue #513
 
 - **Blocker:** this session's network policy refused every organization host (michiganhumane.org, metrodetroitanimals.org, friendsofdacc.org, humanesocietyofmacomb.org, hshv.org, runsignup.com, bissellpetfoundation.org and others), both by direct fetch and through the fetch tool. No first-party page was opened in D3.
