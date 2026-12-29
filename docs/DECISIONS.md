@@ -682,6 +682,15 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Open before build:** The founder described refilling as payment sent to ShelterPawtners. Holding prepaid pledge money for shelters raises the custody, money-transmission and charitable-solicitation questions in the Royal Oak launch decision record, so the refill payment path needs counsel and CPA review first. The Guardian button's form (a message the Guardian sends, or a notice the platform sends, and how often) is a design detail still to settle.
 - **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policy. The mock checkout in `src/lib/commerce/` still requires `sellerCapShortfall: "unresolved"` and needs its own packet. No payment, refill, collection or public copy is authorized by this entry.
 
+### D-056 — Checkout money: fees, partial refunds, refunds after a pledge is paid, and tax
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the remaining checkout policies parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355) (`nonrecoverableFeeBearer`, `partialRefundProration`, `refundVestingAfterRemittance`, `taxActor`). Not implemented.
+- **Decision (lost card fees):** The Pawtner pays card fees that are not returned when a sale is refunded or a dispute is lost, as it would at its own register.
+- **Decision (partial refunds):** When only part of a sale is refunded, the $1 pledge and the $1 platform fee stay whole. Only a full refund cancels them. This matches D-055: no partial pledges.
+- **Decision (refund after the pledge is paid):** If a sale is fully refunded after its pledge has already been paid to the shelter, the shelter keeps it and the Pawtner bears that pledge. A shelter is never asked to return a pledge.
+- **Decision (tax):** Each Pawtner collects and files its own sales tax as the seller, and checkout is designed so the Pawtner stays the seller. A CPA must confirm this before any checkout is built, because the Michigan Treasury guidance cited in the Royal Oak launch decision record shows that taking the payment can change who must collect tax.
+- **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policies. The mock checkout in `src/lib/commerce/` still requires each policy as `"unresolved"` and needs its own packet. The receipt and tax treatment of a kept pledge, and the tax role, need CPA review first. No payment, collection or public copy is authorized by this entry.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.
