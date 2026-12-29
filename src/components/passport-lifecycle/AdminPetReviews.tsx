@@ -25,7 +25,14 @@ import {
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
-export function AdminPetReviews({ userId }: { userId: string }) {
+export function AdminPetReviews({
+  userId,
+  children,
+}: {
+  userId: string;
+  /** Shown to administrators above the review queues. */
+  children?: ReactNode;
+}) {
   const authorize = useCallback(
     () => hasPlatformReviewAccess(userId),
     [userId],
@@ -59,6 +66,7 @@ export function AdminPetReviews({ userId }: { userId: string }) {
         <p>Only platform administrators can access these review queues.</p>
       ) : (
         <>
+          {children}
           <ReviewQueue
             id="death-review-queue"
             title="Pending death reports"

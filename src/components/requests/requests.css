@@ -160,3 +160,27 @@
     align-items: end;
   }
 }
+
+/* Issue 607: one line of waiting counts at the top of Administration. */
+.waitingCounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+}
+
+.waitingCounts ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waitingCounts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}

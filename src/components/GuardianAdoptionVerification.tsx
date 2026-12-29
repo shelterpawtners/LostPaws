@@ -2,6 +2,7 @@ import { Button, Field } from "../design/ui";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { BadgeCheck, Clock3, Send } from "lucide-react";
+import { Link } from "react-router-dom";
 import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
 import { ShelterPicker } from "./ShelterPicker";
@@ -87,7 +88,7 @@ export const shelterRepliedLabel = "Shelter replied, we're checking it";
 const statusLabels: Record<string, string> = {
   draft: "Draft",
   submitted: "Submitted",
-  delivery_pending: "Preparing outreach",
+  delivery_pending: "Submitted",
   sent: "Sent to shelter",
   viewed: "Viewed by shelter",
   more_information_requested: "More information requested",
@@ -204,7 +205,7 @@ export function GuardianAdoptionVerification({
       return;
     }
     setStatus(
-      "Verification submitted. Shelter outreach will use the secure responder link.",
+      "Request received. We’ll contact your shelter and update you here.",
     );
     await load();
   }
@@ -223,8 +224,18 @@ export function GuardianAdoptionVerification({
       <span className="eyebrow">Adoption verification</span>
       <h2 id="adoption-verification-heading">Shelter-confirmed adoption</h2>
       <p>
-        Ask the shelter or rescue to confirm the adoption through a private,
-        expiring link. The responder does not need a ShelterPawtners account.
+        Ask the shelter or rescue to confirm the adoption. We’ll contact your
+        shelter and update you here.
+        {canEdit && verification?.status !== "confirmed" && !certified && (
+          <>
+            {" "}
+            You can also{" "}
+            <Link to="#passport-evidence">
+              upload your adoption papers
+            </Link>{" "}
+            instead.
+          </>
+        )}
       </p>
 
       {loading ? (
@@ -253,8 +264,8 @@ export function GuardianAdoptionVerification({
           <div>
             <b>{statusLabels[verification.status] || verification.status}</b>
             <p>
-              {verification.shelter_name}. We keep the raw responder link out of
-              your pet profile and send it only through the outreach service.
+              {verification.shelter_name}. We’ll contact your shelter and update
+              you here.
             </p>
             {verification.token_expires_at ? (
               <p>

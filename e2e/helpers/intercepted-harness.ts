@@ -145,6 +145,8 @@ export async function mockBackend(
         "platform_organizations",
         "platform_held_offers",
         "platform_adoption_review_names",
+        "platform_adoption_confirmations",
+        "claim_review_queue",
       ].some((name) => path === `/rest/v1/rpc/${name}`)
     )
       return json(route, []);
