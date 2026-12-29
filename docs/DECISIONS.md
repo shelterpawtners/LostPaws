@@ -674,6 +674,14 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** The founder clarified that the paid Guardian membership was never the model; ShelterCARD eligibility, not an account fee, separates Guardians.
 - **Consequence:** `docs/data/MEMBERSHIP-ENTITLEMENT-CONTRACT.md` records the change; the rules code in `src/lib/membership/` still models the paid plan and needs its own packet to match. No billing, sponsorship checkout, price display or public copy is authorized by this entry.
 
+### D-055 — When a Pawtner's pledge budget runs out, the offer pauses
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the `sellerCapShortfall` policy parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Not implemented.
+- **Decision:** Every offer carries a pledge to a shelter. The Pawtner gets a warning when 80% of the offer's monthly pledge budget is used. When the remaining budget cannot cover a full pledge, the offer shows a red flag that it is out of pledge budget and that donations to shelters are on hold, and the offer stops until the Pawtner adds a new pledge budget. No partial pledge is ever taken. Guardians get a button to ask the Pawtner to refill the budget so the offer can come back.
+- **Reason:** Each offer should keep showing that it has a pledge and a donation; when funds run out, that is called out and the offer stops rather than selling without the pledge.
+- **Open before build:** The founder described refilling as payment sent to ShelterPawtners. Holding prepaid pledge money for shelters raises the custody, money-transmission and charitable-solicitation questions in the Royal Oak launch decision record, so the refill payment path needs counsel and CPA review first. The Guardian button's form (a message the Guardian sends, or a notice the platform sends, and how often) is a design detail still to settle.
+- **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policy. The mock checkout in `src/lib/commerce/` still requires `sellerCapShortfall: "unresolved"` and needs its own packet. No payment, refill, collection or public copy is authorized by this entry.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.

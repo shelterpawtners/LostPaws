@@ -79,12 +79,19 @@ match); recipient confirmed (shelter or match); chargeback opened; chargeback cl
 
 The config requires each of these to be passed in as `unresolved`; there is no default.
 
-| Decision                        | Until decided                                      |
-| ------------------------------- | -------------------------------------------------- |
-| Refund vesting after remittance | Flag for review; move nothing                      |
-| Who bears nonrecoverable fees   | Flag lost chargebacks and late refunds             |
-| Who is the tax actor            | Store the supplied snapshot only                   |
-| Partial-refund proration        | Flag the line; move nothing                        |
-| Seller (Pawtner) cap shortfall  | No seller cap is modeled; obligations accrue fully |
+| Decision                        | Until decided                                  |
+| ------------------------------- | ---------------------------------------------- |
+| Refund vesting after remittance | Flag for review; move nothing                  |
+| Who bears nonrecoverable fees   | Flag lost chargebacks and late refunds         |
+| Who is the tax actor            | Store the supplied snapshot only               |
+| Partial-refund proration        | Flag the line; move nothing                    |
+| Seller (Pawtner) cap shortfall  | Decided 2026-12-29, see below; not yet modeled |
 
 Tax refunds and disputes over an open chargeback are also not modeled.
+
+## Owner decision 2026-12-29: pledge budget shortfall ([D-055](../DECISIONS.md#d-055--when-a-pawtners-pledge-budget-runs-out-the-offer-pauses))
+
+- Warn the Pawtner at 80% of the offer's monthly pledge budget.
+- When the remaining budget cannot cover a full pledge, flag the offer in red as out of pledge budget with donations on hold, and stop the offer until the Pawtner adds a new budget. Never take a partial pledge.
+- Guardians can ask the Pawtner to refill the budget so the offer can resume.
+- Open before build: the refill payment path (counsel and CPA review, because ShelterPawtners would hold pledge money) and the form of the Guardian request.
