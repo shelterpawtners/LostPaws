@@ -1,6 +1,7 @@
 import { Badge, Button, Card } from "../design/ui";
 import type { BadgeTone } from "../design/ui/Badge";
-import { useId, useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { marketSideNames, type MarketSide } from "../lib/business-catalog";
 import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
@@ -112,6 +113,16 @@ export function BusinessOfferActions({
   const [image, setImage] = useState(offer.image_path ?? "");
   const [logo, setLogo] = useState<string | null>(null);
 
+  const detailsId = useId();
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 640px)");
+    const sync = () => setExpanded(wide.matches);
+    sync();
+    wide.addEventListener("change", sync);
+    return () => wide.removeEventListener("change", sync);
+  }, []);
+
   async function loadLogo() {
     if (!supabase) return;
     const { data } = await supabase
@@ -176,6 +187,26 @@ export function BusinessOfferActions({
     !draft &&
     (offer.status === "active" || offer.status === "suspended") &&
     canUseSide;
+  const hasEditor = (draft && !ended) || canRevise;
+  const hasDetails =
+    published ||
+    (canWrite && !ended) ||
+    (!ended && pledge) ||
+    terms?.reward_form === "certified_only" ||
+    limits.per_guardian_limit != null ||
+    limits.per_pet_limit != null ||
+    total != null;
+  const viewButton = published && (
+    <Button
+      type="button"
+      variant={hasEditor ? "ghost" : "secondary"}
+      disabled={busy}
+      aria-label={"View offer " + current.title}
+      onClick={() => open("view", current.id, side)}
+    >
+      View offer
+    </Button>
+  );
   return (
     <Card as="li" className="structuredOfferPanel managedOfferCard">
       <div className="managedOfferHeader">
@@ -186,24 +217,9 @@ export function BusinessOfferActions({
       </div>
       <div className="managedOfferFacts">
         <span>{marketSideNames[side]}</span>
-        {live && <span>Live version {live.version_number}</span>}
-        {terms?.reward_form === "certified_only" && (
-          <span>{certifiedOnlyLabel}</span>
-        )}
-        {limits.per_guardian_limit != null && (
-          <span>Limit per Guardian: {limits.per_guardian_limit}</span>
-        )}
-        {limits.per_pet_limit != null && (
-          <span>Limit per pet: {limits.per_pet_limit}</span>
-        )}
-        {total != null && <span>Total limit: {total}</span>}
-        {remaining && <span>{remaining}</span>}
         {endText && <span>{endText}</span>}
-        {draft && published && !ended && (
-          <Badge tone="warning">Unpublished changes</Badge>
-        )}
+        {remaining && <span>{remaining}</span>}
       </div>
-      {pledge && !ended && <OfferPledge pledge={pledge} />}
       <div className="managedOfferButtons">
         {draft && !ended && (
           <Button
@@ -229,97 +245,128 @@ export function BusinessOfferActions({
             Edit offer
           </Button>
         )}
-        {published && (
+        {!hasEditor && viewButton}
+        {hasDetails && (
           <Button
             type="button"
             variant="ghost"
-            disabled={busy}
-            aria-label={"View offer " + current.title}
-            onClick={() => open("view", current.id, side)}
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            aria-label={"Details for " + title}
+            onClick={() => setExpanded(!expanded)}
           >
-            View offer
+            Details
+            {expanded ? (
+              <ChevronUp aria-hidden="true" />
+            ) : (
+              <ChevronDown aria-hidden="true" />
+            )}
           </Button>
-        )}
-        {canWrite && canUseSide && (draft || current) && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              const version = draft ?? current;
-              if (version) open("duplicate", version.id, side);
-            }}
-          >
-            Duplicate as draft
-          </Button>
-        )}
-        {canWrite && statusAction === "pause" && (
-          <ConfirmOfferAction
-            action="pause"
-            title={title}
-            busy={busy}
-            onConfirm={() => changeStatus("pause")}
-          />
-        )}
-        {canWrite && statusAction === "resume" && (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy || !canUseSide}
-            onClick={() => changeStatus("resume")}
-          >
-            Resume offer
-          </Button>
-        )}
-        {canWrite && !ended && (
-          <ConfirmOfferAction
-            action="end"
-            title={title}
-            busy={busy}
-            onConfirm={() => changeStatus("end")}
-          />
         )}
       </div>
-      <div className="managedOfferMore">
-        {published && <OfferHistory offerId={offer.id} />}
-        {canWrite && !ended && (
-          <details
-            onToggle={(event) => {
-              if (event.currentTarget.open) void loadLogo();
-            }}
-          >
-            <summary>Cover photo for {title}</summary>
-            <figure className="managedOfferPreview">
-              <OfferMedia
-                name={businessName}
-                logoPath={logo}
-                photoPath={image}
-                side={side}
-              />
-              <figcaption>
-                How {businessName} appears at the top of this offer
-              </figcaption>
-            </figure>
-            <label>
-              Cover photo
-              <MediaUpload
-                ownerId={organizationId}
-                recordId={offer.id}
-                value={image}
-                onChange={setImage}
-                onPersist={async (path) => {
-                  if (!supabase) return "Connection unavailable.";
-                  const result = await supabase.rpc(
-                    "set_partner_offer_image_path",
-                    { p_offer_id: offer.id, p_image_path: path },
-                  );
-                  return result.error?.message ?? null;
+      {hasDetails && (
+        <div id={detailsId} className="managedOfferDetails" hidden={!expanded}>
+          <div className="managedOfferFacts">
+            {live && <span>Live version {live.version_number}</span>}
+            {terms?.reward_form === "certified_only" && (
+              <span>{certifiedOnlyLabel}</span>
+            )}
+            {limits.per_guardian_limit != null && (
+              <span>Limit per Guardian: {limits.per_guardian_limit}</span>
+            )}
+            {limits.per_pet_limit != null && (
+              <span>Limit per pet: {limits.per_pet_limit}</span>
+            )}
+            {total != null && <span>Total limit: {total}</span>}
+            {draft && published && !ended && (
+              <Badge tone="warning">Unpublished changes</Badge>
+            )}
+          </div>
+          {pledge && !ended && <OfferPledge pledge={pledge} />}
+          <div className="managedOfferButtons">
+            {hasEditor && viewButton}
+            {canWrite && canUseSide && (draft || current) && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  const version = draft ?? current;
+                  if (version) open("duplicate", version.id, side);
                 }}
+              >
+                Duplicate as draft
+              </Button>
+            )}
+            {canWrite && statusAction === "pause" && (
+              <ConfirmOfferAction
+                action="pause"
+                title={title}
+                busy={busy}
+                onConfirm={() => changeStatus("pause")}
               />
-            </label>
-          </details>
-        )}
-      </div>
+            )}
+            {canWrite && statusAction === "resume" && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy || !canUseSide}
+                onClick={() => changeStatus("resume")}
+              >
+                Resume offer
+              </Button>
+            )}
+            {canWrite && !ended && (
+              <ConfirmOfferAction
+                action="end"
+                title={title}
+                busy={busy}
+                onConfirm={() => changeStatus("end")}
+              />
+            )}
+          </div>
+          <div className="managedOfferMore">
+            {published && <OfferHistory offerId={offer.id} />}
+            {canWrite && !ended && (
+              <details
+                onToggle={(event) => {
+                  if (event.currentTarget.open) void loadLogo();
+                }}
+              >
+                <summary>Cover photo for {title}</summary>
+                <figure className="managedOfferPreview">
+                  <OfferMedia
+                    name={businessName}
+                    logoPath={logo}
+                    photoPath={image}
+                    side={side}
+                  />
+                  <figcaption>
+                    How {businessName} appears at the top of this offer
+                  </figcaption>
+                </figure>
+                <label>
+                  Cover photo
+                  <MediaUpload
+                    ownerId={organizationId}
+                    recordId={offer.id}
+                    value={image}
+                    onChange={setImage}
+                    onPersist={async (path) => {
+                      if (!supabase) return "Connection unavailable.";
+                      const result = await supabase.rpc(
+                        "set_partner_offer_image_path",
+                        { p_offer_id: offer.id, p_image_path: path },
+                      );
+                      return result.error?.message ?? null;
+                    }}
+                  />
+                </label>
+              </details>
+            )}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

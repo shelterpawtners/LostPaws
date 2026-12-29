@@ -44,6 +44,18 @@ function renderCard(
 }
 
 describe("BusinessOfferActions", () => {
+  it("keeps a single main action before the disclosure for each live offer", () => {
+    const [main, details] = renderCard().split("aria-expanded=");
+    expect(main).toContain(">Edit offer</button>");
+    expect(main).toContain("No expiration");
+    expect(main).not.toContain("Live version");
+    expect(details).toContain("Live version 1");
+    expect(details).toContain('aria-label="View offer Bath and brush"');
+    expect(details).toContain("Duplicate as draft");
+    const [readOnly] = renderCard({ canWrite: false }).split("aria-expanded=");
+    expect(readOnly).toContain('aria-label="View offer Bath and brush"');
+  });
+
   it("provides separate, initially closed confirmation dialogs for pause and end", () => {
     const markup = renderCard();
 
