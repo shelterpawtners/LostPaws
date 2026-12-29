@@ -432,6 +432,8 @@
   -webkit-line-clamp: 2;
 }
 .marketListing .marketListingAction {
+  /* Keep the right edge clear of the floating Back to top control. */
+  align-self: flex-start;
   margin-top: auto;
 }
 .marketBenefitTiers {

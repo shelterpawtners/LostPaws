@@ -1368,6 +1368,19 @@ for (const width of [390, 768, 1280]) {
     expect(new Set(firstRow.map((tile) => tile.height)).size).toBe(1);
     for (const tile of tiles) expect(tile.ratio).toBeCloseTo(2);
     await shot("browse");
+    if (width === 390) {
+      const action = cards.nth(1).getByRole("link", { name: /^View offer/ });
+      await action.scrollIntoViewIfNeeded();
+      const back = page.getByRole("button", { name: "Back to top" });
+      await expect(back).toBeVisible();
+      const target = await back.boundingBox();
+      await action.evaluate((link, y) => {
+        window.scrollBy(0, link.getBoundingClientRect().top - y);
+      }, target!.y);
+      const box = await action.boundingBox();
+      expect(box!.y).toBeCloseTo(target!.y, 0);
+      expect(box!.x + box!.width).toBeLessThan(target!.x);
+    }
     for (const [name, id] of [
       ["detail-photo", petId],
       ["detail-logo", peopleId],
