@@ -52,10 +52,10 @@ const statement = [
     accrued_minor: 1200,
     carried_in_minor: 0,
     statement_minor: 1200,
-    settlement_status: "rolled_to_quarter_end",
-    due_on: "2027-01-10",
+    settlement_status: "due",
+    due_on: "2026-12-10",
     paid_minor: 0,
-    outstanding_minor: 0,
+    outstanding_minor: 1200,
     currency_code: "USD",
   },
 ];
@@ -167,7 +167,7 @@ for (const width of [390, 1280]) {
     ).toContainText("Due");
     await expect(
       table.getByRole("row", { name: /Washington Ave Cafe/ }),
-    ).toContainText("Rolls to quarter end (under $25)");
+    ).toContainText("Due2026-12-10$12");
     await report.getByLabel("Statement month").focus();
     const download = page.waitForEvent("download");
     await report.getByRole("button", { name: "Download CSV" }).click();
