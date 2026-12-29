@@ -15,6 +15,13 @@ describe("sign-in return path", () => {
     );
     expect(signInReturnPath("/adopted", "#code=nope")).toBe("/dashboard");
   });
+  it("returns a Guardian to their pet's ShelterCARD page only", () => {
+    const card = "/pets/10000000-0000-4000-8000-000000000610/card";
+    expect(signInReturnPath(card)).toBe(card);
+    expect(signInReturnPath(`${card}?next=//evil.example`)).toBe("/dashboard");
+    expect(signInReturnPath("/pets/../admin/card")).toBe("/dashboard");
+  });
+
   it("accepts the internal offer detail", () => {
     expect(signInReturnPath("/offers/fixture-123")).toBe("/offers/fixture-123");
     expect(signInReturnPath("/offers/structured/fixture-123")).toBe(

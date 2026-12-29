@@ -4,7 +4,10 @@
  * (pet name, "Adopted from", lockup, CARD line, ten house punches) and the back
  * (photo, badge, details, QR, shelter strip). Pure: no React, no network.
  */
-import type { PetRecord } from "../components/pawsport/pawsport-record";
+import {
+  formatDate,
+  type PetRecord,
+} from "../components/pawsport/pawsport-record";
 
 export const PUNCHES_PER_CARD = 10;
 /** Every fifth punch on a card is a milestone (D10): drawn in violet. */
@@ -50,10 +53,10 @@ export function shelterInitials(name?: string) {
 }
 
 /**
- * Where the QR on the back points. D6 names the ShelterCARD pet page as the
- * target; its public layer (P1b) is not built yet, so until it ships the QR
- * opens the public adoption check for the printed SC code, which anyone at a
- * counter can open without signing in.
+ * Where the QR on the back points: the public ShelterCARD pet page (D6), opened
+ * by the printed SC code. The code, not the pet's id, because a code belongs to
+ * one adoption: after a pet is rehomed, an old card must show "withdrawn", and
+ * a pet address would show the new adoption instead.
  */
 export function cardQrUrl(origin: string, code: string, base = "/") {
   const path = `${base.replace(/\/$/, "")}/verify/${encodeURIComponent(code)}`;
@@ -101,6 +104,16 @@ export type ShelterCardModel = {
   edition?: CardEdition;
 };
 
+/** "Dog, weimaraner mix". */
+function petLine(species?: string | null, breed?: string | null) {
+  const kind = species
+    ? species.charAt(0).toUpperCase() + species.slice(1)
+    : undefined;
+  return kind && breed
+    ? `${kind}, ${breed.charAt(0).toLowerCase()}${breed.slice(1)}`
+    : (kind ?? breed ?? undefined);
+}
+
 export function toShelterCard(
   record: PetRecord,
   extra: {
@@ -119,15 +132,11 @@ export function toShelterCard(
         : "pending";
   const species = record.identity.species;
   const breed = record.identity.breed;
-  const petLine =
-    species && breed
-      ? `${species}, ${breed.charAt(0).toLowerCase()}${breed.slice(1)}`
-      : (species ?? breed);
   const redeemed = record.offerTally.redeemed;
   return {
     status,
     petName: record.identity.name,
-    petLine,
+    petLine: petLine(species, breed),
     shelter: cert?.shelter,
     shelterInitials: shelterInitials(cert?.shelter),
     shelterLogoSrc: extra.shelterLogoSrc,
@@ -139,6 +148,48 @@ export function toShelterCard(
     filled: filledPunches(redeemed),
     card: cardNumber(redeemed),
     punches: punchTrack(redeemed),
+  };
+}
+
+/** The one row `public_sheltercard` returns (issue 610 P1b). */
+export type PublicCardRow = {
+  status: string;
+  certificate_code: string | null;
+  shelter_name: string | null;
+  issued_on: string | null;
+  pet_name: string | null;
+  species: string | null;
+  breed: string | null;
+};
+
+export type PublicCard =
+  | { status: "unknown" }
+  | { status: "certified" | "withdrawn"; model: ShelterCardModel };
+
+/**
+ * The public layer's card. Anything that isn't a clear "certified" or
+ * "withdrawn" reads as unknown, so a surprise never looks like a pass. No
+ * Guardian, no photo, and no punches: offer activity is the Guardian's own.
+ */
+export function toPublicCard(row: PublicCardRow | undefined): PublicCard {
+  const status = row?.status;
+  if (!row || (status !== "certified" && status !== "withdrawn"))
+    return { status: "unknown" };
+  return {
+    status,
+    model: {
+      status,
+      petName: row.pet_name?.trim() || "",
+      petLine: petLine(row.species, row.breed),
+      shelter: row.shelter_name ?? undefined,
+      shelterInitials: shelterInitials(row.shelter_name ?? undefined),
+      confirmed: formatDate(row.issued_on),
+      code: row.certificate_code ?? undefined,
+      redeemed: 0,
+      filled: 0,
+      card: 1,
+      punches: [],
+    },
   };
 }
 

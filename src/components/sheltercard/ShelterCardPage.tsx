@@ -1,8 +1,10 @@
 /**
- * /pets/:petId/card (issues 610 P1 and 699 S1): the pet's ShelterCARD. Built from
- * `pawsport_view` (D2 keeps the database names), the pet photo and the signed-in
- * Guardian's full name (D8). Only a certified adoption shows the card; pending
- * and withdrawn adoptions get a plain notice. Lazy-loaded (src/main.tsx).
+ * /pets/:petId/card (issue 610 P1 and P1b): the pet's ShelterCARD page, in two
+ * layers. A pet's own Guardians get the full card from `pawsport_view` (D2 keeps
+ * the database names) with the photo, their name (D8) and punches. Everyone
+ * else, signed in or not, gets the public layer (PublicShelterCard.tsx). Only a
+ * certified adoption shows the card; pending and withdrawn adoptions get a plain
+ * notice. Lazy-loaded (src/main.tsx).
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -16,11 +18,13 @@ import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
 import { NewPunch, useNewPunch } from "../sheltercard-motion/NewPunch";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
+import { CardOffers } from "./CardOffers";
+import { PublicShelterCard } from "./PublicShelterCard";
 import { ShelterCard } from "./ShelterCard";
 
 type Load =
   | { state: "loading" }
-  | { state: "missing" }
+  | { state: "public" }
   | { state: "error" }
   | { state: "ready"; record: PetRecord };
 
@@ -66,19 +70,23 @@ export function PetShelterCardPage() {
       setLoad({ state: "error" });
       return;
     }
-    void supabase
-      .rpc("pawsport_view", { p_pet_id: petId })
-      .then(({ data, error }) => {
-        if (!current) return;
-        if (error)
-          setLoad({
-            state:
-              error.code === "42501" || error.code === "22P02"
-                ? "missing"
-                : "error",
-          });
-        else setLoad({ state: "ready", record: toPetRecord(petId, data) });
+    const client = supabase;
+    void (async () => {
+      const { data: auth } = await client.auth.getSession();
+      if (!current) return;
+      if (!auth.session) return setLoad({ state: "public" });
+      const { data, error } = await client.rpc("pawsport_view", {
+        p_pet_id: petId,
       });
+      if (!current) return;
+      if (!error)
+        return setLoad({ state: "ready", record: toPetRecord(petId, data) });
+      // Not this pet's Guardian (or not a pet): the public layer answers.
+      const denied = error.code === "42501" || error.code === "22P02";
+      setLoad({ state: denied ? "public" : "error" });
+    })().catch(() => {
+      if (current) setLoad({ state: "error" });
+    });
     return () => {
       current = false;
     };
@@ -114,28 +122,17 @@ export function PetShelterCardPage() {
 
   if (load.state === "loading")
     return <LoadingState>Opening the ShelterCARD…</LoadingState>;
+  if (load.state === "public")
+    return <PublicShelterCard cardRef={petId} petId={petId} />;
   if (!record || !model)
     return (
       <section className="section shell narrow">
-        <h1>
-          {load.state === "missing"
-            ? "This ShelterCARD isn’t available"
-            : "The ShelterCARD didn’t load"}
-        </h1>
+        <h1>The ShelterCARD didn’t load</h1>
+        <p>Check your connection and try again.</p>
         <p>
-          {load.state === "missing"
-            ? "Only a pet’s current Guardians can open its ShelterCARD. Check that you’re signed in to the right account."
-            : "Check your connection and try again."}
-        </p>
-        <p>
-          {load.state === "error" && (
-            <Button
-              variant="secondary"
-              onClick={() => setAttempt((a) => a + 1)}
-            >
-              Try again
-            </Button>
-          )}{" "}
+          <Button variant="secondary" onClick={() => setAttempt((a) => a + 1)}>
+            Try again
+          </Button>{" "}
           <Link to="/dashboard">Back to your pets</Link>
         </p>
       </section>
@@ -204,6 +201,27 @@ export function PetShelterCardPage() {
           Open {name}’s ShelterCARD Book
         </Button>
       </section>
+      <CardOffers
+        title={`Offers for ${name}`}
+        species={record.identity.species}
+        book={{
+          to: `/pets/${petId}/book#offers`,
+          label: `See every offer in ${name}’s book`,
+        }}
+      />
+      {model.code && (
+        <section className="scPage__scan" aria-labelledby="sc-scan-title">
+          <h2 id="sc-scan-title">What people see when they scan</h2>
+          <p>
+            The adoption check, {name}’s name and breed, and current offers.
+            Never your name, your contact details, {name}’s photo or health
+            records.
+          </p>
+          <Link to={`/verify/${encodeURIComponent(model.code)}`}>
+            Open the page a scan shows
+          </Link>
+        </section>
+      )}
     </div>
   );
 }

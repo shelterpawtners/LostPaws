@@ -115,9 +115,20 @@ Migration `20261211180000_p1c_pawsport_number_verify_limit_health`.
 - **Verify attempt limit.** `verify_pawsport_certificate` records each wrong code under a digest of the caller (user id, else the first `X-Forwarded-For` address; the raw address is not stored). After 10 wrong codes by one caller in 15 minutes, or 1000 across all callers in an hour: `P0001` `Too many incorrect codes. Wait a few minutes and try again.` (hint `too_many_attempts`). The function is now volatile, so call it with POST (the `supabase.rpc` default).
 - **Production gate.** Decision 3 clears the restored health tables for Guardian-entered records only. A retention and export rule is required before the P6 release.
 
+## Public pet page (#610 P1b)
+
+Migration `20261223120000_p1b_public_sheltercard`. `public_sheltercard(p_ref text)` (anonymous allowed) → one row `(status, certificate_code, shelter_name, issued_on, pet_name, species, breed)`.
+
+- **`p_ref`** is the printed SC code or a pet id. `status` is `certified`, `withdrawn` or `unknown`. A wrong ref, a demo card and a pet with no verified adoption all return the same `unknown` row, and all count toward the P1c attempt limit.
+- **Pet fields** come back only on a card that stands, for a living pet whose record is active. Never returned: the Guardian, a photo path, location, identifiers, health, offer activity.
+- **Where it renders:** `/verify/:code` (what the QR opens) and `/pets/:petId/card` for anyone who isn't the pet's Guardian (`src/components/sheltercard/PublicShelterCard.tsx`). Guardians get the full card from `pawsport_view`.
+- **The QR carries the code, not the pet id.** A code belongs to one adoption, so after rehoming an old card shows "withdrawn"; a pet address would show the newer adoption.
+- **Release order:** apply the migration before the app. `verify_pawsport_certificate` stays for the version already live; drop it in the P10b rename.
+- **Before `main`:** the privacy notice change (D13, packet P9) should ship with this page.
+
 ## P2/P3: where it renders
 
-The PawsPort book renders at `/pets/:petId/pawsport` (lazy route, entry point on the pet profile) from `pawsport_view` only. Components: `src/components/pawsport/`. The certificate QR is drawn in the browser from `/verify/:code` (`src/lib/qr-code.ts`). That public page (`VerifyPage.tsx`, no sign-in) shows only the four `verify_pawsport_certificate` fields. Beside the QR, the certificate page prints a readable **QR No.**: `SH` + the pet's first two letters + the PawsPort number digits (owner decision, #558 comment 7631319748). It is a label only and cannot look anything up; offer stamps link to `/pets/:petId/offers/:claimCode` (P4) and event stamps to `/events/:eventId`.
+The PawsPort book renders at `/pets/:petId/pawsport` (lazy route, entry point on the pet profile) from `pawsport_view` only. Components: `src/components/pawsport/`. The certificate QR is drawn in the browser from `/verify/:code` (`src/lib/qr-code.ts`). That public page (no sign-in) is now the ShelterCARD pet page; see [Public pet page](#public-pet-page-610-p1b). Beside the QR, the certificate page prints a readable **QR No.**: `SH` + the pet's first two letters + the PawsPort number digits (owner decision, #558 comment 7631319748). It is a label only and cannot look anything up; offer stamps link to `/pets/:petId/offers/:claimCode` (P4) and event stamps to `/events/:eventId`.
 
 ## Open items and assumptions
 
