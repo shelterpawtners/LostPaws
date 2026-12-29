@@ -4,7 +4,17 @@
 
 Synthetic pure logic in `src/lib/membership/`. It is not wired into the running app, has no database or UI, and billing is disabled. It exports nothing that charges. Plan records are test fixtures supplied by the caller. This document authorizes nothing: no billing, price, plan offer or release. Prices are deliberately not recorded here.
 
-## Approved rules
+## Owner decision 2026-12-29 (supersedes the paid-plan rules below)
+
+Recorded from the founder's own words in chat on 2026-12-29 ([D-054](../DECISIONS.md#d-054--every-account-is-free-shelter-pet-benefits-follow-the-pet)). Planning direction only; the code in `src/lib/membership/` has not been changed to match and still models the earlier paid plan.
+
+- **Every account is free today.** Guardians are always free with no cost. Partners are free for now and pay only a transaction fee and a donation pledge. Vets and shelters are free. An account becomes paid only if a monthly or annual fee to register as a partner and make offers is turned on, which the founder expects perhaps in year 2 or 3.
+- **No Guardian membership charge.** The 365 free days followed by $19.99 a year or $100 for life (Drive, 2026-12-24) is withdrawn. There is no annual, lifetime, renewal or Guardian refund term to build.
+- **Benefits follow the pet.** What changes is standard pet versus shelter pet: a verified shelter pet unlocks the deeper, exclusive ShelterCARD discounts.
+- **When the last verified shelter pet leaves:** the Guardian keeps shelter-pet benefits for **90 days after a rehoming** and **12 months after the pet's death**, then has standard-pet benefits. The account stays free throughout.
+- **Still open:** whether a co-Guardian of a verified shelter pet also gets shelter-pet benefits, and whether the 90-day or 12-month window starts on the day of the rehoming or death or on the day it is recorded.
+
+## Earlier rules (paid-plan parts superseded 2026-12-29)
 
 - One membership per Guardian login covers all linked pets. An extra pet costs nothing more.
 - Membership is waived while at least one active, verified shelter pet is linked to the account.
@@ -43,7 +53,9 @@ First matching row wins.
 
 `revoked` and `expired` are read as "was verified once". `pending` and `none` are not.
 
-## Unresolved owner decisions
+## Unresolved owner decisions (most are moot after 2026-12-29)
+
+After the 2026-12-29 decision, the free-period, paid-term, renewal and refund rows no longer apply. The last-verified-pet row is decided (90 days after a rehoming, 12 months after a death). The co-guardian row is still open.
 
 The code does not decide these. Each option below is a **recommendation only, not approved**.
 
