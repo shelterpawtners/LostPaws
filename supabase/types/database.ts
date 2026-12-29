@@ -817,6 +817,100 @@ export type Database = {
           },
         ];
       };
+      directory_listing_page_approvals: {
+        Row: {
+          approved_at: string;
+          approved_by: string;
+          content: Json;
+          id: string;
+          listing_id: string;
+          statement: string;
+        };
+        Insert: {
+          approved_at?: string;
+          approved_by: string;
+          content: Json;
+          id?: string;
+          listing_id: string;
+          statement: string;
+        };
+        Update: {
+          approved_at?: string;
+          approved_by?: string;
+          content?: Json;
+          id?: string;
+          listing_id?: string;
+          statement?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "directory_listing_page_approvals_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "directory_listing_page_approvals_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "organization_directory_listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      directory_listing_pages: {
+        Row: {
+          draft: Json;
+          draft_updated_at: string;
+          draft_updated_by: string;
+          listing_id: string;
+          published: Json | null;
+          published_at: string | null;
+          published_by: string | null;
+        };
+        Insert: {
+          draft?: Json;
+          draft_updated_at?: string;
+          draft_updated_by: string;
+          listing_id: string;
+          published?: Json | null;
+          published_at?: string | null;
+          published_by?: string | null;
+        };
+        Update: {
+          draft?: Json;
+          draft_updated_at?: string;
+          draft_updated_by?: string;
+          listing_id?: string;
+          published?: Json | null;
+          published_at?: string | null;
+          published_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "directory_listing_pages_draft_updated_by_fkey";
+            columns: ["draft_updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "directory_listing_pages_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: true;
+            referencedRelation: "organization_directory_listings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "directory_listing_pages_published_by_fkey";
+            columns: ["published_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       directory_listing_profile_items: {
         Row: {
           checked_at: string;
@@ -6479,6 +6573,16 @@ export type Database = {
         Args: { p_listing_id: string };
         Returns: boolean;
       };
+      directory_listing_page_draft: {
+        Args: { p_listing_id: string };
+        Returns: {
+          draft: Json;
+          draft_updated_at: string;
+          held_at: string;
+          published: Json;
+          published_at: string;
+        }[];
+      };
       end_community_program_stewardship: {
         Args: { p_reason?: string; p_stewardship_id: string };
         Returns: {
@@ -6781,6 +6885,37 @@ export type Database = {
           pet_name: string | null;
           attribution: string;
         }[];
+      };
+      public_directory_listing_page: {
+        Args: { p_listing_id: string };
+        Returns: {
+          content: Json;
+          published_at: string;
+        }[];
+      };
+      publish_directory_listing_page: {
+        Args: {
+          p_confirmed: boolean;
+          p_draft_updated_at: string;
+          p_listing_id: string;
+        };
+        Returns: string;
+      };
+      release_directory_listing_page_hold: {
+        Args: { p_listing_id: string };
+        Returns: undefined;
+      };
+      save_directory_listing_page_draft: {
+        Args: {
+          p_content: Json;
+          p_expected?: string;
+          p_listing_id: string;
+        };
+        Returns: string;
+      };
+      shelter_page_media_is_public: {
+        Args: { p_name: string };
+        Returns: boolean;
       };
       verify_pawsport_certificate: {
         Args: { p_code: string };
@@ -7571,6 +7706,10 @@ export type Database = {
           changed: boolean;
           status: string;
         }[];
+      };
+      withdraw_directory_listing_page: {
+        Args: { p_listing_id: string };
+        Returns: undefined;
       };
       withdraw_organization_claim: {
         Args: { p_request_id: string };
