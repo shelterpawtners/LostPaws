@@ -1,0 +1,791 @@
+/* The Guardian's home (issue 746). Existing tokens only. */
+.saverHero {
+  background: var(--color-success-strong);
+  color: var(--color-ink-inverse);
+}
+
+.saverHeroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(5 * var(--spacing));
+  padding-block: calc(5 * var(--spacing)) calc(7 * var(--spacing));
+}
+
+.saverHero h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  overflow-wrap: anywhere;
+}
+
+.saverHero h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.saverRole {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 calc(3 * var(--spacing));
+  margin: calc(1 * var(--spacing)) 0 0;
+  font-weight: 700;
+}
+
+.saverRole a {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(11 * var(--spacing));
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.saverCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(1 * var(--spacing)) calc(2.5 * var(--spacing));
+  margin: calc(4 * var(--spacing)) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 700;
+}
+
+.saverCount b {
+  font-size: var(--text-5xl);
+  line-height: var(--text-5xl--line-height);
+}
+
+.saverSplit {
+  display: flex;
+  gap: calc(1 * var(--spacing));
+  max-width: 36rem;
+  margin-top: calc(4 * var(--spacing));
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  color: var(--color-pill-text);
+  text-decoration: none;
+}
+
+.saverSplit span {
+  display: flex;
+  flex-basis: 6rem;
+  justify-content: space-between;
+  padding: calc(3.5 * var(--spacing)) calc(4 * var(--spacing));
+  font-weight: 700;
+}
+
+.saverHome [data-for="pet"] {
+  --saver-fill: var(--color-brand-fill);
+  --saver-tint: var(--color-action-bg);
+  --saver-text: var(--color-action-strong);
+}
+
+.saverHome [data-for="you"] {
+  --saver-fill: var(--color-teal-on-dark);
+  --saver-tint: var(--color-success-bg);
+  --saver-text: var(--color-success-strong);
+}
+
+.saverSplit span,
+.saverBar i {
+  background: var(--saver-fill);
+}
+
+/* The person's photo */
+.saverPhoto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: calc(3 * var(--spacing));
+  min-height: 14rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+}
+
+.saverPhoto[data-empty="true"] {
+  min-height: 9rem;
+}
+
+.saverPhoto > svg {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.saverPhoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.saverPhoto .guardianAvatarUpload {
+  min-height: calc(11 * var(--spacing));
+  padding-inline: calc(4 * var(--spacing));
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.saverPhoto[data-empty="false"] .guardianAvatarUpload {
+  position: absolute;
+  inset-block-start: calc(3 * var(--spacing));
+  inset-inline-start: calc(3 * var(--spacing));
+}
+
+.saverPhoto .guardianAvatarUpload:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -5px;
+  border-radius: var(--radius-pill);
+}
+
+.saverPhotoStatus {
+  margin: 0;
+  font-weight: 700;
+}
+
+.saverPhotoStatus:empty {
+  position: absolute;
+}
+
+/* Small header on every tab but Overview */
+.saverHero[data-compact="true"] .saverHeroGrid {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(3.5 * var(--spacing));
+  padding-block: calc(4 * var(--spacing));
+}
+
+.saverHero[data-compact="true"] h1 {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.saverHero[data-compact="true"] .saverRole {
+  margin: 0;
+}
+
+.saverHero[data-compact="true"] .saverPhoto {
+  order: -1;
+  width: 3.25rem;
+  height: 3.25rem;
+  min-height: 0;
+  border-radius: var(--radius-pill);
+}
+
+.saverHero[data-compact="true"] .saverPhoto > svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* My pets */
+.saverMyPets {
+  display: grid;
+  gap: calc(3 * var(--spacing));
+}
+
+.saverMyPets .loadingState {
+  justify-content: flex-start;
+  color: inherit;
+}
+
+.saverMyPets ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: calc(3 * var(--spacing));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saverPetTile {
+  display: flex;
+  align-items: center;
+  gap: calc(3.5 * var(--spacing));
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 5.25rem;
+  padding: calc(2.5 * var(--spacing));
+  padding-inline-end: calc(4 * var(--spacing));
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.saverPetTile > span:not(.saverPetPhoto) {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saverPetTile b {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+
+.saverPetTile > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.saverPetTile > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--color-action-strong);
+}
+
+.saverPetTile[data-add="true"] {
+  padding-inline-start: calc(5 * var(--spacing));
+  background: transparent;
+  color: inherit;
+}
+
+.saverPetTile:hover b,
+.saverRowTitle:hover,
+.saverMore:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.saverPetPhoto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+}
+
+.saverPetPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.saverPetPhoto svg {
+  width: 50%;
+  height: 50%;
+}
+
+/* Tabs. Bare `nav` rules turn the site menu into a dropdown, so undo them. */
+.saverHome .saverTabs {
+  position: static;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.saverTabs .shell {
+  display: flex;
+  justify-content: space-between;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.saverTabs a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(1 * var(--spacing));
+  min-height: calc(13 * var(--spacing));
+  padding-inline: calc(1 * var(--spacing));
+  border-block-end: 3px solid transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.saverTabs a:hover {
+  color: var(--color-ink);
+}
+
+.saverTabs a[aria-current="page"] {
+  border-color: var(--color-action);
+  color: var(--color-ink);
+}
+
+.saverTabs a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.saverTabCount {
+  padding-inline: calc(1.5 * var(--spacing));
+  border-radius: var(--radius-pill);
+  background: var(--color-action-bg);
+  color: var(--color-action-strong);
+}
+
+/* Panel */
+.saverPanel {
+  display: grid;
+  gap: calc(12 * var(--spacing));
+  padding-block: calc(8 * var(--spacing)) calc(16 * var(--spacing));
+}
+
+.saverPanel > * {
+  min-width: 0;
+}
+
+.saverStatus {
+  margin: 0;
+}
+
+.saverStatus:empty {
+  position: absolute;
+}
+
+.saverHead {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 calc(1 * var(--spacing));
+  margin-block-end: calc(3 * var(--spacing));
+}
+
+.saverHead h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+}
+
+.saverHead h2:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.saverHead .fieldHelpPanel {
+  margin: 0;
+}
+
+.saverHead .fieldHelp {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-ink-muted);
+}
+
+.saverHead .fieldHelpPanel p {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  width: min(20rem, 100%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  border-radius: var(--radius-md);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+  box-shadow: var(--shadow-md);
+}
+
+.saverMore {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  min-height: calc(11 * var(--spacing));
+  color: var(--color-action-hover);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.saverHead .saverMore {
+  margin-inline-start: auto;
+}
+
+.saverMore svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.saverMeta {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+p.saverMeta {
+  margin: calc(4 * var(--spacing)) 0 0;
+}
+
+.saverEmpty {
+  margin: 0;
+  padding: calc(5 * var(--spacing));
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+}
+
+.saverEmpty > p {
+  margin: 0 0 calc(4 * var(--spacing));
+}
+
+/* Offer rows */
+.saverRows {
+  margin: 0;
+  padding: 0;
+  border-block-end: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.saverRow {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(3 * var(--spacing)) calc(4 * var(--spacing));
+  padding-block: calc(3.5 * var(--spacing));
+  border-block-start: 1px solid var(--color-border);
+}
+
+.saverRow .spBizTile {
+  width: 3rem;
+  height: 3rem;
+}
+
+.saverRowText {
+  display: grid;
+}
+
+.saverRowTitle {
+  padding-block: calc(0.5 * var(--spacing));
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.saverSoon {
+  color: var(--color-danger-strong);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 700;
+}
+
+.saverFor {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1 * var(--spacing));
+  max-width: 7rem;
+  padding: calc(1 * var(--spacing)) calc(2.5 * var(--spacing));
+  border-radius: var(--radius-pill);
+  background: var(--saver-tint);
+  color: var(--saver-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.saverFor svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.saverRowAction {
+  grid-column: 2 / -1;
+}
+
+/* Filter chips */
+.saverChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--spacing));
+  margin-block-end: calc(4 * var(--spacing));
+}
+
+.saverChip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  min-height: calc(11 * var(--spacing));
+  padding-inline: calc(4 * var(--spacing));
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.saverChip:hover {
+  border-color: var(--color-ink);
+}
+
+.saverChip[aria-pressed="true"],
+.saverChip[aria-current="true"] {
+  border-color: var(--color-success-strong);
+  background: var(--color-success-strong);
+  color: var(--color-ink-inverse);
+}
+
+.saverChip svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Marketplace link */
+.saverBand {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--spacing));
+  margin-block-start: calc(6 * var(--spacing));
+  padding: calc(5 * var(--spacing));
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+  text-decoration: none;
+}
+
+.saverBand:hover {
+  background: var(--color-surface-inverse-raised);
+}
+
+.saverBand span {
+  display: grid;
+}
+
+.saverBand b {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.saverBand svg {
+  flex: none;
+}
+
+.saverBand svg:last-child {
+  margin-inline-start: auto;
+}
+
+/* Pets */
+.saverPet {
+  display: grid;
+  gap: calc(5 * var(--spacing));
+}
+
+.saverPet .saverPetPhoto {
+  width: 100%;
+  height: auto;
+  max-height: 24rem;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+}
+
+.saverPet .saverPetPhoto svg {
+  width: 6rem;
+  height: 6rem;
+}
+
+.saverPet h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  overflow-wrap: anywhere;
+}
+
+.saverPetKind {
+  margin: calc(1 * var(--spacing)) 0 0;
+  text-transform: capitalize;
+}
+
+.saverVerified {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--spacing));
+  margin: calc(2 * var(--spacing)) 0 0;
+  color: var(--color-success-strong);
+  font-weight: 700;
+}
+
+.saverActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(3 * var(--spacing));
+}
+
+.saverPet .saverActions {
+  margin-block-start: calc(5 * var(--spacing));
+}
+
+/* Used by month: counts, never amounts */
+.saverBars {
+  display: grid;
+  gap: calc(3 * var(--spacing));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saverBars li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: calc(3 * var(--spacing));
+  font-weight: 700;
+}
+
+.saverBars li > b {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.saverBar {
+  display: flex;
+  gap: 3px;
+  height: 2.5rem;
+}
+
+.saverBar i {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-pill-text);
+  font-style: normal;
+}
+
+/* Account Preferences and Other */
+.saverCards {
+  display: grid;
+  gap: calc(5 * var(--spacing));
+}
+
+.saverStack {
+  display: grid;
+  align-content: start;
+  gap: calc(5 * var(--spacing));
+  min-width: 0;
+}
+
+.saverHome .saverCards h3 {
+  margin: 0 0 calc(3 * var(--spacing));
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+}
+
+.saverHome .dashboardRoleNav {
+  margin: 0;
+}
+
+.saverLines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saverLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(4 * var(--spacing));
+  min-height: calc(14 * var(--spacing));
+  padding-block: calc(2 * var(--spacing));
+  border-block-start: 1px solid var(--color-border);
+}
+
+.saverLine > div {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saverLine .saverMore {
+  flex: none;
+}
+
+@media (max-width: 639px) {
+  .saverHero:not([data-compact="true"]) .saverPhoto {
+    order: -1;
+  }
+
+  .saverTabLong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 640px) {
+  .saverHero:not([data-compact="true"]) .saverHeroGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 24rem);
+    column-gap: calc(10 * var(--spacing));
+  }
+
+  .saverHero:not([data-compact="true"]) .saverPhoto {
+    min-height: 19rem;
+  }
+
+  .saverPhotoStatus,
+  .saverMyPets {
+    grid-column: 1 / -1;
+  }
+
+  .saverTabs .shell {
+    justify-content: flex-start;
+    gap: calc(3 * var(--spacing));
+  }
+
+  .saverTabs a {
+    padding-inline: calc(1.5 * var(--spacing));
+    font-size: var(--text-base);
+  }
+
+  .saverFor {
+    max-width: 14rem;
+  }
+
+  .saverPet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: calc(10 * var(--spacing));
+  }
+}
+
+@media (min-width: 900px) {
+  .saverCards {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .saverRow:has(> .saverRowAction) {
+    grid-template-columns: 3rem minmax(0, 1fr) auto minmax(0, 20rem);
+  }
+
+  .saverRowAction {
+    grid-column: auto;
+    justify-self: end;
+  }
+}

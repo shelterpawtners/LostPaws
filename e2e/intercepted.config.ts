@@ -37,6 +37,7 @@ export default defineConfig({
     "royal-oak-locals.spec.ts",
     "community-template.spec.ts",
     "dashboard-focus-sweep.spec.ts",
+    "saver-home.spec.ts",
     "pawsport-book.spec.ts",
     "shelter-onboarding.spec.ts",
     "persona-demo-tour.spec.ts",

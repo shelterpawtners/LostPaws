@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { saverTab } from "../lib/saver-home";
 
 const guardianLinks = [
   { label: "My pets", to: "/dashboard#guardian-pets", icon: PawPrint },
@@ -36,11 +37,11 @@ export function MobileRoleNavigation({
 }: {
   role: NonNullable<ReturnType<typeof mobileNavigationRole>>;
 }) {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const guardian = role === "guardian";
   const current =
-    pathname === "/dashboard" && hash === "#guardian-pets"
-      ? pathname + hash
+    pathname === "/dashboard" && saverTab(search, hash) === "pets"
+      ? "/dashboard#guardian-pets"
       : pathname;
 
   return (

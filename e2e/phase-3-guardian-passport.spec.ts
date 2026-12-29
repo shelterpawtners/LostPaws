@@ -33,6 +33,7 @@ test.describe.serial("Phase 3 Guardian pet profile foundation", () => {
     page,
   }) => {
     await signIn(page, guardianA.email, guardianA.password);
+    await page.goto("/dashboard?tab=account");
 
     const profilePanel = page
       .getByRole("heading", { name: "Your Guardian details" })
