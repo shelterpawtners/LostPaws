@@ -29,12 +29,12 @@ Hello Petfinder team,
 
 I'm [name], [title] of [registered business name], the company behind ShelterPawtners. We are building free public pages that help Michigan communities support their local shelters and rescues: what each one needs, where to drop off items, how to foster, and which pets are waiting.
 
-We would like to show a shelter's adoptable pets on its page, with every pet linking back to its Petfinder listing. We understand the public API was retired in December 2025 and that your terms do not allow copying listings from the site, so we are asking permission first.
+We would like to show a shelter's adoptable pets on its page, with every pet linking back to its Petfinder listing. Your API terms limit use to non-commercial purposes and our company is a business, and your site terms do not allow copying listings, so we are asking permission first.
 
 Could you tell us:
 
 1. Is there a partner or data-sharing program we can apply to?
-2. If not, may we embed your pet list widget for a shelter that asks us to?
+2. If not, may we embed your pet list widget for a shelter that asks us to, given that our site also sells and promotes products and services?
 3. What consent, attribution, refresh and removal rules would apply?
 
 [Page link] shows what we have in mind. I would welcome a short call.

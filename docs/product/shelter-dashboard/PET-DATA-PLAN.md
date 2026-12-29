@@ -22,7 +22,7 @@ About 4 of 14 can be read automatically. Royal Oak, the pilot city, is not one o
 
 | Step               | What happens                                                                                                                                                                                                   | Covers             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| 1. Weekly read     | Own-page lists only: count by species, names, photo addresses, profile links                                                                                                                                   | The readable sites |
+| 1. Weekly read     | Own-page lists only: count by species, names, date first seen, profile links; photos only with permission                                                                                                      | The readable sites |
 | 2. Ask the shelter | A one-page email or visit: "May we show your pets? Send your software's key, an export, or use a 2-minute weekly form." The shelter owns this information and can give it to us directly. Start with Royal Oak | Everyone else      |
 | 3. Link out        | "See adoptable pets" button to their Petfinder or Adopt-a-Pet page, no count                                                                                                                                   | Until they answer  |
 
@@ -33,7 +33,7 @@ Asking is the fastest route to the pilot city: it needs a yes from one organizat
 ## Long term (after launch)
 
 1. Claimed shelters connect their software with their own key (Shelterluv first; [its API](https://help.shelterluv.com/hc/en-us/articles/26162896434843-Shelterluv-API-Overview) has scoped keys). Refresh daily.
-2. RescueGroups.org feed for organizations that publish there, once its reuse terms are checked.
+2. RescueGroups.org feed: its terms permit display with conditions, so apply for a key now (see [permissions](PERMISSIONS-AND-SOURCES.md)).
 3. Petfinder and Adopt-a-Pet partner access ([#745](https://github.com/shelterpawtners/LostPaws/issues/745)).
 4. The claimed dashboard becomes the source: fosters, space, needs and news that no listing site has.
 
@@ -55,7 +55,7 @@ flowchart LR
 | Scheduler    | Supabase Cron calling an Edge Function                                                                  |
 | Safety       | Obey robots.txt; skip on a fetch error; hold for review if a count hits zero or moves by more than half |
 | Expiry       | Hide the number after 14 days without a good read                                                       |
-| Photos       | Store the address and credit, not the file, until legal review                                          |
+| Photos       | Only with permission or a licensed feed (see PERMISSIONS-AND-SOURCES.md)                                |
 | Environments | Build and prove on dev. Production migration and first load need owner approval                         |
 
 ## Notice for unclaimed pages and the site disclaimer

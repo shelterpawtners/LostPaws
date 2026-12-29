@@ -468,7 +468,7 @@
         display: grid;
         gap: 0.2rem;
       }
-      .pet h3 {
+      .pet h4 {
         font-size: 1.25rem;
       }
       .need {
@@ -592,6 +592,13 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
+      }
+      .pet h4 {
+        margin: 0;
+        font-size: 1.125rem;
+      }
+      .group {
+        margin: 1rem 0 0.5rem;
       }
     </style>
   </head>
@@ -1175,10 +1182,10 @@
             ["Jan", "30", "Kitten foster class", "10 AM, free, sign up first"],
           ],
           pets: [
+            ["Waffles", "Cat · 1 year", "3 days here", "", "cat"],
+            ["Pearl", "Dog · 4 years", "5 days here", "pearl", "dog"],
             ["Biscuit", "Dog · 9 years", "94 days here", "biscuit", "dog"],
-            ["Pearl", "Dog · 4 years", "31 days here", "pearl", "dog"],
             ["Juno", "Dog · 7 years", "58 days here", "juno", "dog"],
-            ["Waffles", "Cat · 1 year", "12 days here", "", "cat"],
           ],
           needs: [
             [
@@ -1266,10 +1273,10 @@
             ["Jan", "09", "Meet and greet", "1 to 3 PM at Sample Pet Supply"],
           ],
           pets: [
-            ["Juno", "Dog · 7 years", "In foster 40 days", "juno", "dog"],
-            ["Scout", "Dog · 3 years", "In foster 18 days", "scout", "dog"],
+            ["Miso", "Cat · 5 years", "In foster 2 days", "", "cat"],
+            ["Scout", "Dog · 3 years", "In foster 6 days", "scout", "dog"],
             ["Biscuit", "Dog · 9 years", "In foster 66 days", "biscuit", "dog"],
-            ["Miso", "Cat · 5 years", "In foster 23 days", "", "cat"],
+            ["Juno", "Dog · 7 years", "In foster 40 days", "juno", "dog"],
           ],
           needs: [
             [
@@ -1300,10 +1307,22 @@
           cover: "cedar",
           counts: ["13", "9 dogs, 4 cats"],
           pets: [
-            ["Scout", "Dog · 3 years", "", "scout", "dog"],
-            ["Pearl", "Dog · 4 years", "", "pearl", "dog"],
-            ["Juno", "Dog · 7 years", "", "juno", "dog"],
-            ["Clover", "Cat · 2 years", "", "", "cat"],
+            ["Clover", "Cat · 2 years", "First seen this week", "", "cat"],
+            ["Pearl", "Dog · 4 years", "First seen this week", "pearl", "dog"],
+            [
+              "Juno",
+              "Dog · 7 years",
+              "On their list at least 9 weeks",
+              "juno",
+              "dog",
+            ],
+            [
+              "Scout",
+              "Dog · 3 years",
+              "On their list at least 6 weeks",
+              "scout",
+              "dog",
+            ],
           ],
           name: "Cedar Street Animal Haven",
           short: "Cedar Street",
@@ -1365,7 +1384,23 @@
       function petsBlock(o) {
         return `<section class="block" id="pets" aria-labelledby="pets-h">
           <div class="row"><h2 id="pets-h">Meet the pets</h2><a href="${ex}adoptable">All ${o.counts[0]} on their website</a></div>
-          <ul class="pets">${o.pets.map(([n, kind, wait, img, icon]) => `<li class="pet"><div class="pic">${img ? `<img src="img/pet-${img}.webp" alt="Stock photo of a dog, standing in for ${n}" /><span class="stock">Stock</span>` : i(icon)}</div><div><h3>${n}</h3><p>${kind}</p>${wait ? `<p class="meta">${wait}</p>` : ""}<a href="${ex}pet">Ask about ${n}</a></div></li>`).join("")}</ul>
+          ${[
+            [
+              o.claimed ? "New this week" : "New to their list this week",
+              o.pets.slice(0, 2),
+            ],
+            [
+              o.claimed
+                ? "Waiting longest: could use extra love"
+                : "On their list longest",
+              o.pets.slice(2),
+            ],
+          ]
+            .map(
+              ([title, list]) =>
+                `<h3 class="group">${title}</h3><ul class="pets">${list.map(([n, kind, wait, img, icon]) => `<li class="pet"><div class="pic">${img ? `<img src="img/pet-${img}.webp" alt="Stock photo of a dog, standing in for ${n}" /><span class="stock">Stock</span>` : i(icon)}</div><div><h4>${n}</h4><p>${kind}</p>${wait ? `<p class="meta">${wait}</p>` : ""}<a href="${ex}pet">Ask about ${n}</a></div></li>`).join("")}</ul>`,
+            )
+            .join("")}
           <p class="meta">${o.claimed ? "Sample sync from their own pet software, Dec 28, 2026." : "Names and photos from their website. Data refreshed as of Dec 29, 2026."}</p>
         </section>`;
       }
