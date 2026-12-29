@@ -6,7 +6,7 @@
     <title>Shelter dashboard sample</title>
     <meta
       name="claude:search"
-      content="A design sample of a public animal shelter dashboard with fictional organizations. Switch between two branded claimed pages and one unclaimed page to see news, live status, pets, wish list, drop-off and adoption steps."
+      content="A design sample of a public animal shelter dashboard with fictional organizations. Switch between two approved shelter pages, an unclaimed page and the shelter review screen to see news, live status, pets, wish list, drop-off and adoption steps."
     />
     <link
       rel="stylesheet"
@@ -600,6 +600,98 @@
       .group {
         margin: 1rem 0 0.5rem;
       }
+      .status h2 {
+        margin: 0;
+      }
+      button.btn,
+      label.btn {
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        background: #fff;
+      }
+      button.btn.solid {
+        background: var(--brand);
+        color: #fff;
+      }
+      button.btn:disabled {
+        background: #fff;
+        color: #13213b;
+        border-style: dashed;
+        cursor: not-allowed;
+      }
+      .review {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .review li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #d5dae6;
+      }
+      .thumb {
+        width: 6rem;
+        height: 4.5rem;
+        display: grid;
+        place-items: center;
+        color: var(--brand);
+        background: var(--tint);
+        border-radius: 0.5rem;
+        overflow: hidden;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .thumb svg {
+        width: 2.5rem;
+        height: 2.5rem;
+      }
+      .what {
+        flex: 1 1 12rem;
+      }
+      .what h3 {
+        margin: 0;
+      }
+      .removed .thumb {
+        opacity: 0.35;
+      }
+      .removed h3 {
+        text-decoration: line-through;
+      }
+      .choices {
+        display: flex;
+        gap: 0.5rem;
+      }
+      label.btn {
+        position: relative;
+      }
+      .pick {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      label.btn:focus-within {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+      }
+      .agree {
+        display: flex;
+        gap: 0.5rem;
+        align-items: flex-start;
+      }
+      .agree input {
+        width: 1.5rem;
+        height: 1.5rem;
+        flex: none;
+      }
     </style>
   </head>
   <body>
@@ -1120,6 +1212,7 @@
           <button type="button" data-view="maple">City shelter</button>
           <button type="button" data-view="harbor">Foster rescue</button>
           <button type="button" data-view="unclaimed">Unclaimed</button>
+          <button type="button" data-view="review">Shelter review</button>
         </span>
       </div>
     </div>
@@ -1302,79 +1395,48 @@
           facts: ["Serves Sample County", "Dogs and cats", "Seniors welcome"],
         },
         unclaimed: {
-          claimed: false,
-          brand: ["#0b4f6c", "#08394e", "#e5f1f7"],
-          cover: "cedar",
-          counts: ["13", "9 dogs, 4 cats"],
-          pets: [
-            ["Clover", "Cat · 2 years", "First seen this week", "", "cat"],
-            ["Pearl", "Dog · 4 years", "First seen this week", "pearl", "dog"],
-            [
-              "Juno",
-              "Dog · 7 years",
-              "On their list at least 9 weeks",
-              "juno",
-              "dog",
-            ],
-            [
-              "Scout",
-              "Dog · 3 years",
-              "On their list at least 6 weeks",
-              "scout",
-              "dog",
-            ],
-          ],
+          view: "unclaimed",
+          brand: ["#13213b", "#0b1426", "#eef1f7"],
           name: "Cedar Street Animal Haven",
-          short: "Cedar Street",
           type: "Animal shelter",
           city: "Sample City",
+        },
+        review: {
+          view: "review",
+          brand: ["#13213b", "#0b1426", "#eef1f7"],
+          name: "Cedar Street Animal Haven",
           logo: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><path d="M24 4 34 18h-5l9 12h-6l8 10H27v5h-6v-5H8l8-10h-6l9-12h-5Z"/></svg>',
         },
       };
 
       function newsBlock(o) {
-        const posts = o.claimed
-          ? o.news
-              .map(
-                ([ic, h, t, d]) =>
-                  `<li><span class="ico">${i(ic)}</span><div><h3>${h}</h3><p>${t}</p><p class="meta">${d} by ${o.short}</p></div></li>`,
-              )
-              .join("")
-          : `<li><span class="ico">${i("cal")}</span><div><h3>Adoption day, Sat Jan 16</h3><p>11 AM to 3 PM</p><p class="meta">From their website, checked Dec 29, 2026</p></div></li>
-             <li><span class="ico">${i("search")}</span><div class="unverified search"><strong>${i("warn")}Web search find, not confirmed</strong><p>Possible supply drive, Jan 23.</p><p>Source: <a href="${ex}news">sample news page</a>, found Dec 29, 2026, 2:20 PM.</p><p>Assumption: the post refers to this shelter and to 2027.</p></div></li>`;
-        const events = o.claimed
-          ? `<div class="card"><h3>Coming up</h3><ul class="lines">${o.events.map(([m, d, h, t]) => `<li><span class="date">${m}<b>${d}</b></span><div><h3>${h}</h3><p>${t}</p></div></li>`).join("")}</ul></div>`
-          : "";
-        return `<section class="block" id="news" aria-labelledby="news-h"><h2 id="news-h">News and coming up</h2><div class="${events ? "split" : ""}"><div class="card"><ul class="lines">${posts}</ul></div>${events}</div></section>`;
+        const posts = o.news
+          .map(
+            ([ic, h, t, d]) =>
+              `<li><span class="ico">${i(ic)}</span><div><h3>${h}</h3><p>${t}</p><p class="meta">${d} by ${o.short}</p></div></li>`,
+          )
+          .join("");
+        return `<section class="block" id="news" aria-labelledby="news-h"><h2 id="news-h">News and coming up</h2><div class="split"><div class="card"><ul class="lines">${posts}</ul></div><div class="card"><h3>Coming up</h3><ul class="lines">${o.events.map(([m, d, h, t]) => `<li><span class="date">${m}<b>${d}</b></span><div><h3>${h}</h3><p>${t}</p></div></li>`).join("")}</ul></div></div></section>`;
       }
 
       function hero(o) {
-        const actions = o.claimed
-          ? [
-              ["solid", "#needs", "gift", "Donate items"],
-              ["", "#pets", "heart", "Meet the pets"],
-              ["", "#help", "home", "Foster"],
-              ["", "tel:+12485550100", "phone", "248-555-0100"],
-            ]
-          : [
-              ["solid", "#needs", "gift", "Donate items"],
-              ["", "#pets", "heart", "Meet the pets"],
-              ["", "#visit", "pin", "Visit"],
-              ["", "tel:+12485550100", "phone", "248-555-0100"],
-            ];
-        const status = o.claimed
-          ? `<ul>
+        const actions = [
+          ["solid", "#needs", "gift", "Donate items"],
+          ["", "#pets", "heart", "Meet the pets"],
+          ["", "#help", "home", "Foster"],
+          ["", "tel:+12485550100", "phone", "248-555-0100"],
+        ];
+        const status = `<ul>
               <li><span>${i("dog")}Ready to adopt</span><span class="display num">${o.counts[0]}</span><span>${o.counts[1]}</span><a href="#pets">See the pets</a></li>
               <li><span>${i("home")}Foster homes needed</span><span class="display num">${o.counts[2]}</span><span>${o.counts[3]}</span><a href="#help">Offer to foster</a></li>
               <li><span>${i("space")}${o.foster ? "Foster space" : "Space"}</span><span class="state">Dogs ${SPACE[o.space[0]]}</span><span class="state">Cats ${SPACE[o.space[1]]}</span></li>
               <li><span>${i("stray")}${o.foster ? "Owner surrenders" : "New strays"}</span><span class="state">Dogs ${SPACE[o.strays[0]]}</span><span class="state">Cats ${SPACE[o.strays[1]]}</span></li>
-            </ul><p>${i("check")} Updated by ${o.short}, Dec 28, 2026, 4:10 PM</p>`
-          : `<ul class="public"><li><span>${i("dog")}Listed on their website</span><span class="display num">${o.counts[0]}</span><span>${o.counts[1]}</span><span>Data refreshed as of Dec 29, 2026</span><a href="#pets">See the pets</a></li><li><span>${i("space")}Foster needs and space: not shared yet</span><span>Only the shelter can publish these, so we do not estimate them.</span><a href="#claim">Is this your organization? Claim this page</a></li></ul>`;
+            </ul><p>${i("check")} Updated by ${o.short}, Dec 28, 2026, 4:10 PM</p>`;
         return `<div class="hero">
-          ${o.cover ? `<figure class="cover"><img src="img/cover-${o.cover}.webp" alt="" /><figcaption>${o.claimed ? "Stock photo" : "Stock photo · would credit their website"}</figcaption></figure>` : ""}
+          ${o.cover ? `<figure class="cover"><img src="img/cover-${o.cover}.webp" alt="" /><figcaption>Stock photo</figcaption></figure>` : ""}
           <div class="wrap">
             <div class="identity"><span class="logo">${o.logo}</span><div><h1>${o.name}</h1>${o.motto ? `<p class="motto">${o.motto}</p>` : ""}</div></div>
-            <div class="chips"><span class="chip">${i(o.foster ? "home" : "space")}${o.type}</span><span class="chip">${i("pin")}${o.city}, Michigan</span><span class="chip">${i(o.claimed ? "shield" : "globe")}${o.claimed ? "Claimed page" : "Not claimed, not affiliated"}</span></div>
+            <div class="chips"><span class="chip">${i(o.foster ? "home" : "space")}${o.type}</span><span class="chip">${i("pin")}${o.city}, Michigan</span><span class="chip">${i("shield")}Claimed page</span></div>
             <nav class="actions" aria-label="Ways to act">${actions.map(([c, h, ic, t]) => `<a class="btn ${c}" href="${h}">${i(ic)}${t}</a>`).join("")}</nav>
           </div>
           <section class="status" aria-label="Right now"><div class="wrap">${status}</div></section>
@@ -1383,49 +1445,22 @@
 
       function petsBlock(o) {
         return `<section class="block" id="pets" aria-labelledby="pets-h">
-          <div class="row"><h2 id="pets-h">Meet the pets</h2><a href="${ex}adoptable">All ${o.counts[0]} on their website</a></div>
+          <div class="row"><h2 id="pets-h">Meet the pets</h2><a href="${ex}adoptable">All ${o.counts[0]} on their listing page</a></div>
           ${[
-            [
-              o.claimed ? "New this week" : "New to their list this week",
-              o.pets.slice(0, 2),
-            ],
-            [
-              o.claimed
-                ? "Waiting longest: could use extra love"
-                : "On their list longest",
-              o.pets.slice(2),
-            ],
+            ["New this week", o.pets.slice(0, 2)],
+            ["Waiting longest: could use extra love", o.pets.slice(2)],
           ]
             .map(
               ([title, list]) =>
                 `<h3 class="group">${title}</h3><ul class="pets">${list.map(([n, kind, wait, img, icon]) => `<li class="pet"><div class="pic">${img ? `<img src="img/pet-${img}.webp" alt="Stock photo of a dog, standing in for ${n}" /><span class="stock">Stock</span>` : i(icon)}</div><div><h4>${n}</h4><p>${kind}</p>${wait ? `<p class="meta">${wait}</p>` : ""}<a href="${ex}pet">Ask about ${n}</a></div></li>`).join("")}</ul>`,
             )
             .join("")}
-          <p class="meta">${o.claimed ? "Sample sync from their own pet software, Dec 28, 2026." : "Names and photos from their website. Data refreshed as of Dec 29, 2026."}</p>
+          <p class="meta">Shared and approved by ${o.short}, Dec 28, 2026.</p>
         </section>`;
       }
 
       function needsBlock(o) {
-        const needs = o.claimed
-          ? o.needs
-          : [
-              [
-                "milk",
-                "",
-                "",
-                "Kitten formula",
-                "From their website, checked Dec 29, 2026",
-                true,
-              ],
-              [
-                "litter",
-                "",
-                "",
-                "Unscented clumping litter",
-                "From their website, checked Dec 29, 2026",
-                true,
-              ],
-            ];
+        const needs = o.needs;
         const list = needs
           .map(
             ([ic, kind, pri, name, note, buy]) =>
@@ -1435,10 +1470,8 @@
         let drop;
         if (o.foster)
           drop = `<div class="card drop" id="visit"><h2>${i("ban")} No public drop-off</h2><p>Pets live in private foster homes, so there is no building to visit.</p><a class="btn solid" href="${ex}contact">${i("meet")}Arrange a handoff</a><p class="meta">Or buy from the list and it ships to a volunteer.</p></div>`;
-        else if (o.claimed)
-          drop = `<div class="card drop" id="visit"><h2>Drop off here</h2><p><strong>${o.address}</strong></p><a class="btn solid" href="${ex}directions">${i("nav")}Get directions</a><div class="hours">${o.hours.map(([d, h, t]) => `<div class="${t ? "today" : ""}"><span>${d}${t ? " (today)" : ""}</span><span>${h}</span></div>`).join("")}</div><p>${o.dropNote}</p><p class="meta"><strong>Please do not bring:</strong> pillows, opened medication, rawhide.</p></div>`;
         else
-          drop = `<div class="card drop" id="visit"><h2>Drop off here</h2><p><strong>200 Sample Street, Sample City, MI 48000</strong></p><a class="btn solid" href="${ex}directions">${i("nav")}Get directions</a><div class="unverified"><strong>${i("warn")}Hours not confirmed by the shelter</strong><p>Tue to Sat, 12 to 5 PM</p><p>Source: <a href="${ex}county">sample county website</a>, checked Dec 29, 2026, 2:15 PM.</p><p>Assumption: the county's posted hours still apply to drop-offs. Call first.</p></div></div>`;
+          drop = `<div class="card drop" id="visit"><h2>Drop off here</h2><p><strong>${o.address}</strong></p><a class="btn solid" href="${ex}directions">${i("nav")}Get directions</a><div class="hours">${o.hours.map(([d, h, t]) => `<div class="${t ? "today" : ""}"><span>${d}${t ? " (today)" : ""}</span><span>${h}</span></div>`).join("")}</div><p>${o.dropNote}</p><p class="meta"><strong>Please do not bring:</strong> pillows, opened medication, rawhide.</p></div>`;
         return `<section class="block" id="needs" aria-labelledby="needs-h"><h2 id="needs-h">What ${o.short} needs</h2><div class="split"><div class="card"><ul class="lines">${list}</ul><p><a href="${ex}wishlist">Full wish list on their website</a></p></div>${drop}</div></section>`;
       }
 
@@ -1469,12 +1502,11 @@
             "Ask them",
           ],
         ];
-        return `<section class="block" id="help" aria-labelledby="help-h"><h2 id="help-h">Ways to help</h2><div class="split"><div class="card"><ul class="lines">${rows.map(([ic, h, t, a]) => `<li><span class="ico">${i(ic)}</span><div><h3>${h}</h3><p>${t}</p><a href="${ex}help">${a}</a></div></li>`).join("")}</ul>${o.claimed ? "" : '<p class="meta">From their website, checked Dec 29, 2026</p>'}</div>
+        return `<section class="block" id="help" aria-labelledby="help-h"><h2 id="help-h">Ways to help</h2><div class="split"><div class="card"><ul class="lines">${rows.map(([ic, h, t, a]) => `<li><span class="ico">${i(ic)}</span><div><h3>${h}</h3><p>${t}</p><a href="${ex}help">${a}</a></div></li>`).join("")}</ul></div>
           <div class="card"><h3>Found or lost a pet?</h3><p>In ${o.city}, contact animal control:</p><a class="btn" href="tel:+12485550111">${i("phone")}248-555-0111</a><p class="meta">From the sample city website, checked Dec 29, 2026</p></div></div></section>`;
       }
 
       function adoptBlock(o) {
-        if (!o.claimed) return "";
         const steps = o.foster
           ? [
               ["apply", "1. Apply online", "Tell us about your home."],
@@ -1498,20 +1530,109 @@
           <section class="block" aria-labelledby="story-h"><h2 id="story-h">About ${o.short}</h2><div class="card"><p class="display" style="font-size: 1.625rem; font-weight: 600">${o.story}</p><p class="meta">${o.facts.join(" · ")}</p></div></section>`;
       }
 
+      /* Unclaimed: directory facts and links only. Nothing of the shelter's is copied or maintained. */
+      function unclaimedPage(o) {
+        const acts = [
+          ["solid", `${ex}directions`, "nav", "Get directions"],
+          ["", `${ex}adoptable`, "link", "Pets on their site"],
+          ["", ex, "globe", "Their website"],
+          ["", "tel:+12485550100", "phone", "248-555-0100"],
+        ];
+        return `<div class="hero"><div class="wrap">
+            <div class="identity"><span class="logo"><b>CS</b></span><div><h1>${o.name}</h1></div></div>
+            <div class="chips"><span class="chip">${i("space")}${o.type}</span><span class="chip">${i("pin")}${o.city}, Michigan</span><span class="chip">${i("globe")}Not claimed, not affiliated</span></div>
+            <nav class="actions" aria-label="Ways to act">${acts.map(([c, h, ic, t]) => `<a class="btn ${c}" href="${h}">${i(ic)}${t}</a>`).join("")}</nav>
+          </div>
+          <section class="status" aria-label="Right now"><div class="wrap"><h2>Pets, needs and news: not shared yet</h2><p>Only the shelter publishes these here.</p></div></section></div>
+          <div class="wrap">
+            <section class="block" aria-labelledby="visit-h"><div class="split">
+              <div class="card drop"><h2 id="visit-h">Visit or contact</h2><p><strong>200 Sample Street, Sample City, MI 48000</strong></p><p>Call or check their website for hours before you visit or drop off.</p><p class="meta">Address and phone from a public source, checked Dec 29, 2026.</p></div>
+              <div class="card"><h3>Found or lost a pet?</h3><p>In ${o.city}, contact animal control:</p><a class="btn" href="tel:+12485550111">${i("phone")}248-555-0111</a><p class="meta">From the sample city website, checked Dec 29, 2026</p></div>
+            </div></section>
+          </div>
+          <aside class="notice" aria-label="About this page"><h2>Is this your shelter?</h2><p>This page is not affiliated with ${o.name}. Claim it to add your logo, pets, needs and news, or ask us to correct or remove it.</p><div><a class="btn solid" href="#review">${i("shield")}Claim this shelter page</a><a class="btn" href="#correct">Ask us to correct or remove it</a></div></aside>
+          <footer><div class="wrap"><p class="meta">Listed on ShelterPawtners</p></div></footer>`;
+      }
+
+      /* What a verified shelter sees before anything of theirs goes public. */
+      const SUGGEST = [
+        ["Logo", "Suggested from your website", "logo"],
+        ["Cover photo", "Suggested from your website", "img/cover-cedar.webp"],
+        [
+          "Pet: Pearl, dog, 4 years",
+          "Suggested from your website",
+          "img/pet-pearl.webp",
+        ],
+        [
+          "Pet: Juno, dog, 7 years",
+          "Suggested from your website",
+          "img/pet-juno.webp",
+        ],
+        ["Wish list link", "Suggested from your website", "link"],
+      ];
+
+      function reviewPage(o) {
+        return `<div class="hero"><div class="wrap">
+            <div class="identity"><span class="logo"><b>CS</b></span><div><h1>Review your page</h1><p class="motto">${o.name}</p></div></div>
+            <div class="chips"><span class="chip">${i("shield")}Verified shelter staff only</span><span class="chip">${i("ban")}Private draft, not public</span></div>
+          </div>
+          <section class="status" aria-label="Draft status"><div class="wrap"><h2>Nothing is public until you approve it</h2><p>We fetched these from your website because you asked. Keep, replace or remove each one.</p></div></section></div>
+          <div class="wrap">
+            <section class="block" aria-labelledby="items-h"><h2 id="items-h">Your content</h2><div class="card"><ul class="review">${SUGGEST.map(([name, from, src], n) => `<li data-item="${n}"><span class="thumb">${src === "logo" ? o.logo : src === "link" ? i("link") : `<img src="${src}" alt="Stock photo standing in for ${name}" />`}</span><div class="what"><h3>${name}</h3><p class="meta">${from}</p></div><span class="choices"><label class="btn">${i("apply")}Replace<input class="pick" type="file" accept="image/*" aria-label="Replace ${name}" /></label><button type="button" class="btn" aria-pressed="false" data-remove>${i("x")}Remove</button></span></li>`).join("")}</ul></div></section>
+            <section class="block" aria-labelledby="feed-h"><h2 id="feed-h">Automatic pet updates</h2><div class="card"><div class="unverified"><strong>${i("clock")}Not available yet</strong><p>Turns on only after you agree and the data provider has approved us in writing. Until then, add pets here or upload a spreadsheet.</p></div></div></section>
+            <section class="block" aria-labelledby="ok-h"><h2 id="ok-h">Approve and publish</h2><div class="card"><label class="agree"><input type="checkbox" id="agree" />I am authorized to speak for ${o.name}, and we have the right to share every item I keep.</label><p><button type="button" class="btn solid" id="publish" disabled>${i("check")}Approve and publish</button></p><p id="result" role="status"></p></div></section>
+          </div>`;
+      }
+
+      function wireReview() {
+        const agree = document.getElementById("agree");
+        const publish = document.getElementById("publish");
+        agree.addEventListener(
+          "change",
+          () => (publish.disabled = !agree.checked),
+        );
+        publish.addEventListener(
+          "click",
+          () =>
+            (document.getElementById("result").textContent =
+              "Sample only: nothing was published."),
+        );
+        document.querySelectorAll("[data-remove]").forEach((b) =>
+          b.addEventListener("click", () => {
+            const off = b.closest("li").classList.toggle("removed");
+            b.setAttribute("aria-pressed", String(off));
+            b.innerHTML = off ? `${i("check")}Restore` : `${i("x")}Remove`;
+          }),
+        );
+        document.querySelectorAll(".pick").forEach((f) =>
+          f.addEventListener("change", () => {
+            if (!f.files[0]) return;
+            const li = f.closest("li");
+            const img = document.createElement("img");
+            img.src = URL.createObjectURL(f.files[0]);
+            img.alt = "Your replacement";
+            li.querySelector(".thumb").replaceChildren(img);
+            li.querySelector(".meta").textContent = "Uploaded by you";
+          }),
+        );
+      }
+
       function render(key) {
         const o = orgs[key];
         const root = document.documentElement.style;
         ["--brand", "--brand-deep", "--tint"].forEach((v, n) =>
           root.setProperty(v, o.brand[n]),
         );
-        const announce = o.announce
-          ? `<div class="announce"><div class="wrap"><a href="#news">${i("mega")}<span><span class="new">New ${o.announce[0]}</span><strong>${o.announce[1]}</strong></span></a></div></div>`
-          : "";
-        document.getElementById("page").innerHTML = `${announce}${hero(o)}
+        const page = document.getElementById("page");
+        if (o.view === "unclaimed") page.innerHTML = unclaimedPage(o);
+        else if (o.view === "review") {
+          page.innerHTML = reviewPage(o);
+          wireReview();
+        } else
+          page.innerHTML = `<div class="announce"><div class="wrap"><a href="#news">${i("mega")}<span><span class="new">New ${o.announce[0]}</span><strong>${o.announce[1]}</strong></span></a></div></div>${hero(o)}
           <div class="wrap">${newsBlock(o)}${petsBlock(o)}${needsBlock(o)}${helpBlock(o)}${adoptBlock(o)}</div>
-          ${o.claimed ? "" : `<aside class="notice" id="remove" aria-label="About these logos and photos"><p>We only show logos and images pulled from public sources, and use them as shared public information within our rights. They belong to their owners.</p><div><a class="btn" href="#contact">Own this? Ask us to remove it</a><a class="btn solid" href="#claim">Claim this shelter page</a></div></aside>`}
-<footer><div class="wrap"><h3>Follow ${o.short}</h3><ul>${["Facebook", "Instagram", "Their website"].map((t) => `<li><a class="btn" href="${ex}follow">${i("at")}${t}</a></li>`).join("")}</ul>
-          <p class="meta">Sources: <a href="${ex}">organization website</a>, checked Dec 29, 2026 · <a href="${ex}city">city website</a>, checked Dec 29, 2026. <a href="#correct">Something wrong or out of date? Tell us</a></p>
+          <footer><div class="wrap"><h3>Follow ${o.short}</h3><ul>${["Facebook", "Instagram", "Their website"].map((t) => `<li><a class="btn" href="${ex}follow">${i("at")}${t}</a></li>`).join("")}</ul>
+          <p class="meta">Published and updated by ${o.short}. City contact from the sample city website, checked Dec 29, 2026. <a href="#correct">Something wrong or out of date? Tell us</a></p>
           <p class="meta">Listed on ShelterPawtners</p></div></footer>`;
         document
           .querySelectorAll("button[data-view]")
