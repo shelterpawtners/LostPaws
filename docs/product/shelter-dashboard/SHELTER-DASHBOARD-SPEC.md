@@ -17,6 +17,8 @@ Builds on the listing page (`DirectoryListingDetail.tsx`, `DirectoryListingProfi
 | B. Estimate live numbers from public or third-party pages | Looks full at launch                                                                            | Stale or wrong counts and "full" labels could mislead donors and damage a named organization |
 | C. Claimed shelters only get the dashboard                | Simplest to trust                                                                               | Unclaimed pages, which is nearly all of them now, stay a plain contact card                  |
 
+**Pet data:** how counts and photos are collected, the weekly job and the unclaimed-page notice are in [PET-DATA-PLAN.md](PET-DATA-PLAN.md).
+
 ## The page, in order
 
 One template, top to bottom. It reads as the organization's story: what is new, who they are, how they are doing, who is waiting, how to help.
@@ -89,7 +91,7 @@ Expiry periods are proposals to tune after the pilot.
 
 | Metric                                                        | Who supplies it                                                                     | Goes stale when                                  | Then / when unknown                                                                            |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Pets ready to adopt (dogs, cats, other)                       | Shelter or its authorized feed; before a claim, the count listed on its own website | Own-site count 8 days; shelter count 14 days     | Labelled "Listed on their website, checked [date]". Unknown: link to their adoptable-pets page |
+| Pets ready to adopt (dogs, cats, other)                       | Shelter or its authorized feed; before a claim, the count listed on its own website | Own-site count 14 days; shelter count 14 days    | Labelled "Listed on their website, checked [date]". Unknown: link to their adoptable-pets page |
 | Foster homes needed (by kind)                                 | Shelter only                                                                        | 14 days                                          | "Not shared". The general "Become a foster" link stays. Zero shows as "None needed right now"  |
 | Space, per species: Room / Filling up / Full / Over capacity  | Shelter only                                                                        | 7 days                                           | Hidden value, "Not shared recently". Never defaults to Room                                    |
 | New strays, per species: Taking / By appointment / Not taking | Shelter only                                                                        | 7 days                                           | "Call first"                                                                                   |

@@ -579,6 +579,20 @@
           grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
         }
       }
+      .notice {
+        max-width: 70rem;
+        margin: 2rem auto;
+        padding: 1rem;
+        border: 2px solid var(--brand);
+        border-radius: 0.75rem;
+        background: #fff;
+        color: #13213b;
+      }
+      .notice div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
     </style>
   </head>
   <body>
@@ -1336,7 +1350,7 @@
               <li><span>${i("space")}${o.foster ? "Foster space" : "Space"}</span><span class="state">Dogs ${SPACE[o.space[0]]}</span><span class="state">Cats ${SPACE[o.space[1]]}</span></li>
               <li><span>${i("stray")}${o.foster ? "Owner surrenders" : "New strays"}</span><span class="state">Dogs ${SPACE[o.strays[0]]}</span><span class="state">Cats ${SPACE[o.strays[1]]}</span></li>
             </ul><p>${i("check")} Updated by ${o.short}, Dec 28, 2026, 4:10 PM</p>`
-          : `<ul class="public"><li><span>${i("dog")}Listed on their website</span><span class="display num">${o.counts[0]}</span><span>${o.counts[1]} · checked Dec 29, 2026</span><a href="#pets">See the pets</a></li><li><span>${i("space")}Foster needs and space: not shared yet</span><span>Only the shelter can publish these, so we do not estimate them.</span><a href="#claim">Is this your organization? Claim this page</a></li></ul>`;
+          : `<ul class="public"><li><span>${i("dog")}Listed on their website</span><span class="display num">${o.counts[0]}</span><span>${o.counts[1]}</span><span>Data refreshed as of Dec 29, 2026</span><a href="#pets">See the pets</a></li><li><span>${i("space")}Foster needs and space: not shared yet</span><span>Only the shelter can publish these, so we do not estimate them.</span><a href="#claim">Is this your organization? Claim this page</a></li></ul>`;
         return `<div class="hero">
           ${o.cover ? `<figure class="cover"><img src="img/cover-${o.cover}.webp" alt="" /><figcaption>${o.claimed ? "Stock photo" : "Stock photo · would credit their website"}</figcaption></figure>` : ""}
           <div class="wrap">
@@ -1352,7 +1366,7 @@
         return `<section class="block" id="pets" aria-labelledby="pets-h">
           <div class="row"><h2 id="pets-h">Meet the pets</h2><a href="${ex}adoptable">All ${o.counts[0]} on their website</a></div>
           <ul class="pets">${o.pets.map(([n, kind, wait, img, icon]) => `<li class="pet"><div class="pic">${img ? `<img src="img/pet-${img}.webp" alt="Stock photo of a dog, standing in for ${n}" /><span class="stock">Stock</span>` : i(icon)}</div><div><h3>${n}</h3><p>${kind}</p>${wait ? `<p class="meta">${wait}</p>` : ""}<a href="${ex}pet">Ask about ${n}</a></div></li>`).join("")}</ul>
-          <p class="meta">${o.claimed ? "Sample sync from their own pet software, Dec 28, 2026." : 'Names and photos from their website, checked Dec 29, 2026. <a href="#remove">Ask us to remove or correct this</a>'}</p>
+          <p class="meta">${o.claimed ? "Sample sync from their own pet software, Dec 28, 2026." : "Names and photos from their website. Data refreshed as of Dec 29, 2026."}</p>
         </section>`;
       }
 
@@ -1460,7 +1474,8 @@
           : "";
         document.getElementById("page").innerHTML = `${announce}${hero(o)}
           <div class="wrap">${newsBlock(o)}${petsBlock(o)}${needsBlock(o)}${helpBlock(o)}${adoptBlock(o)}</div>
-          <footer><div class="wrap"><h3>Follow ${o.short}</h3><ul>${["Facebook", "Instagram", "Their website"].map((t) => `<li><a class="btn" href="${ex}follow">${i("at")}${t}</a></li>`).join("")}</ul>
+          ${o.claimed ? "" : `<aside class="notice" id="remove" aria-label="About these logos and photos"><p>We only show logos and images pulled from public sources, and use them as shared public information within our rights. They belong to their owners.</p><div><a class="btn" href="#contact">Own this? Ask us to remove it</a><a class="btn solid" href="#claim">Claim this shelter page</a></div></aside>`}
+<footer><div class="wrap"><h3>Follow ${o.short}</h3><ul>${["Facebook", "Instagram", "Their website"].map((t) => `<li><a class="btn" href="${ex}follow">${i("at")}${t}</a></li>`).join("")}</ul>
           <p class="meta">Sources: <a href="${ex}">organization website</a>, checked Dec 29, 2026 · <a href="${ex}city">city website</a>, checked Dec 29, 2026. <a href="#correct">Something wrong or out of date? Tell us</a></p>
           <p class="meta">Listed on ShelterPawtners</p></div></footer>`;
         document
