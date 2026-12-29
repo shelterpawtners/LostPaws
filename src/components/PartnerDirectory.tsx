@@ -246,7 +246,7 @@ function ShelterRescueDirectory() {
     <section className="section shell dirPage">
       <PageHeader
         title="Michigan shelters and rescues"
-        lead="Shelters and rescues listed from public sources. Each page is prepared from information the organization publishes, and the organization can claim it at any time."
+        lead="Shelters and rescues listed from public sources. Each page is prepared from public sources, such as the state shelter list or the organization's own site, and the organization can claim it at any time."
       />
       <DirectoryCategoryNav current="welfare" />
       <AnimalWelfareDirectory />

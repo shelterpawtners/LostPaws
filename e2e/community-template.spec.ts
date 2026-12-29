@@ -195,7 +195,9 @@ for (const width of [390, 1440]) {
       shelter.getByText("Unregistered · Listed from public sources"),
     ).toBeVisible();
     await expect(
-      shelter.getByText(/prepared by ShelterPawtners from information/),
+      shelter.getByText(
+        /prepared by ShelterPawtners from public sources, such as the state shelter list or the organization's own site/,
+      ),
     ).toBeVisible();
     await expect(
       shelter.getByRole("link", { name: "View the shelter listing" }),

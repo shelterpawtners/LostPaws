@@ -207,7 +207,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
     ["submitted", "Submitted"],
     ["draft", "Draft"],
     ["declined", "Unable to verify"],
-    ["confirmed", "Verified"],
+    ["confirmed", "Shelter replied, we're checking it"],
     [null, "Not started"],
   ] as const) {
     test(`Passport summary for a ${status ?? "missing"} request reads ${label}`, async ({
@@ -223,7 +223,11 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
       });
       await expect(summary.locator(".gfAccordionHint")).toHaveText(label);
       await expect(page.locator("#pawsport-cover .sp-badge")).toHaveText(
-        status === "submitted" ? "Pending confirmation" : "Pet profile",
+        status === "confirmed"
+          ? "Shelter replied, we're checking it"
+          : status === "submitted"
+            ? "Pending confirmation"
+            : "Pet profile",
       );
     });
   }

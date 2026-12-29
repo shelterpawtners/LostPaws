@@ -33,6 +33,7 @@ import { PetPhoto } from "./SaverParts";
 import { useGuardianProfile } from "./useGuardianProfile";
 import {
   isCertified,
+  shelterHasReplied,
   useSaverClaims,
   useSaverPets,
   type SaverPet,
@@ -41,6 +42,7 @@ import "./saver-home.css";
 
 function petStatus(pet: SaverPet) {
   if (isCertified(pet)) return "Certified Shelter Pet";
+  if (shelterHasReplied(pet)) return "Shelter replied, we're checking it";
   if (pet.adopted_self_reported) return "Verify adoption";
   const species = pet.species.charAt(0).toUpperCase() + pet.species.slice(1);
   return `${species}${pet.breed ? ` · ${pet.breed}` : ""}`;

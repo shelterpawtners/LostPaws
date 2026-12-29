@@ -81,7 +81,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     ).toBeFocused();
     const detail = page.locator(".dirListingDetail");
     await expect(detail).toContainText(
-      "This page was prepared by ShelterPawtners from information this organization publishes. It is unregistered and ready to be claimed by the organization's admin team or the people who run it.",
+      "This page was prepared by ShelterPawtners from public sources, such as the state shelter list or the organization's own site. It is unregistered and ready to be claimed by the organization's admin team or the people who run it.",
     );
     await expect(detail).toContainText("10 Sample Road");
     await expect(detail).toContainText("December 9, 2026");
