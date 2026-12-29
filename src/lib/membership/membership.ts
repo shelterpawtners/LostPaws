@@ -16,8 +16,14 @@ export type PetVerificationFacts = {
   lifeStatus: "living" | "deceased";
 };
 
-/** Why a verified shelter pet left the account, and on which day it happened. */
-export type Departure = { reason: "rehomed" | "died"; on: IsoDate };
+/**
+ * Why a verified shelter pet stopped counting, and on which day it happened. A
+ * revoked verification is not a departure: it gets no window (D-057).
+ */
+export type Departure = {
+  reason: "rehomed" | "died" | "verification_expired";
+  on: IsoDate;
+};
 
 export type PetFacts = PetVerificationFacts & {
   linkStatus: "active" | "ended";
@@ -34,9 +40,6 @@ export type MembershipInput = {
   pets: readonly PetFacts[];
 };
 
-/** Rules the owner has not decided. The code never guesses them. */
-export type OwnerDecisionCode = "verification_ended";
-
 export type MembershipError =
   "invalid_date" | "future_dated" | "departure_mismatch" | "departure_missing";
 
@@ -52,21 +55,16 @@ export type MembershipOutcome = FreeRights &
     | { status: "shelter"; reason: "verified_shelter_pet"; petIds: string[] }
     | {
         status: "shelter_grace";
-        reason: "rehomed" | "died";
+        reason: Departure["reason"];
         petId: string;
         /** Last day of shelter-pet benefits. */
         graceThrough: IsoDate;
       }
     | { status: "standard" }
-    | {
-        status: "needs_owner_decision";
-        code: OwnerDecisionCode;
-        petIds: string[];
-      }
     | { status: "invalid_input"; error: MembershipError }
   );
 
-/** The rehoming day is day 1 of 90. */
+/** The rehoming or expiry day is day 1 of 90. */
 export const REHOMED_GRACE_DAYS = 90;
 /** Benefits run until the day before the first anniversary of the death. */
 export const DIED_GRACE_MONTHS = 12;
@@ -104,9 +102,9 @@ function anniversary(date: IsoDate, months: number): number {
 /** Last day of shelter-pet benefits after a departure. */
 export function graceThrough(departure: Departure): IsoDate {
   const start = toUtc(departure.on)!;
-  return departure.reason === "rehomed"
-    ? toIso(start + (REHOMED_GRACE_DAYS - 1) * DAY_MS)
-    : toIso(anniversary(departure.on, DIED_GRACE_MONTHS) - DAY_MS);
+  return departure.reason === "died"
+    ? toIso(anniversary(departure.on, DIED_GRACE_MONTHS) - DAY_MS)
+    : toIso(start + (REHOMED_GRACE_DAYS - 1) * DAY_MS);
 }
 
 /** ISO dates compare correctly as strings once validated. */
@@ -117,19 +115,22 @@ function validate(input: MembershipInput): MembershipError | null {
   ];
   if (dates.some((d) => toUtc(d) === null)) return "invalid_date";
   if (dates.some((d) => d > input.asOf)) return "future_dated";
-  // A death is recorded on the pet; a rehoming ends the link.
+  // A death is recorded on the pet, a rehoming ends the link and an expiry
+  // marks the verification expired.
   const mismatch = input.pets.some(
     (p) =>
       (p.departure?.reason === "died" && p.lifeStatus !== "deceased") ||
-      (p.departure?.reason === "rehomed" && p.linkStatus !== "ended"),
+      (p.departure?.reason === "rehomed" && p.linkStatus !== "ended") ||
+      (p.departure?.reason === "verification_expired" &&
+        p.shelterAdoption !== "expired"),
   );
   if (mismatch) return "departure_mismatch";
-  // Without the date of death the window cannot be counted, so ask for it.
+  // Without the date the window cannot be counted, so ask for it.
   const missing = input.pets.some(
     (p) =>
-      p.lifeStatus === "deceased" &&
-      p.shelterAdoption === "verified" &&
-      !p.departure,
+      !p.departure &&
+      ((p.lifeStatus === "deceased" && p.shelterAdoption === "verified") ||
+        (p.linkStatus === "active" && p.shelterAdoption === "expired")),
   );
   return missing ? "departure_missing" : null;
 }
@@ -162,10 +163,17 @@ export function evaluateMembership(input: MembershipInput): MembershipOutcome {
       petIds,
     };
 
-  // A verified pet that was rehomed or died keeps benefits for its window; the
-  // latest-ending window wins.
+  // A verified pet that was rehomed or died, or whose verification expired,
+  // keeps benefits for its window; the latest-ending window wins. A revoked
+  // verification never opens one.
   const windows = pets
-    .filter((p) => p.departure && p.shelterAdoption === "verified")
+    .filter(
+      (p) =>
+        p.departure &&
+        (p.shelterAdoption === "verified" ||
+          (p.shelterAdoption === "expired" &&
+            p.departure.reason === "verification_expired")),
+    )
     .map((p) => ({ pet: p, through: graceThrough(p.departure!) }))
     .filter((w) => asOf <= w.through)
     .sort((a, b) => b.through.localeCompare(a.through));
@@ -179,21 +187,6 @@ export function evaluateMembership(input: MembershipInput): MembershipOutcome {
       graceThrough: through,
     };
   }
-
-  // Verification revoked or expired on a pet still linked: not decided (issue 766).
-  const ended = pets.filter(
-    (p) =>
-      p.linkStatus === "active" &&
-      !p.departure &&
-      (p.shelterAdoption === "revoked" || p.shelterAdoption === "expired"),
-  );
-  if (ended.length > 0)
-    return {
-      ...FREE_RIGHTS,
-      status: "needs_owner_decision",
-      code: "verification_ended",
-      petIds: ended.map((p) => p.petId),
-    };
 
   return { ...FREE_RIGHTS, status: "standard" };
 }

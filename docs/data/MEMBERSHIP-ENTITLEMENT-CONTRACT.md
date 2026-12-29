@@ -19,31 +19,28 @@ Recorded from the founder's own words in chat on 2026-12-29 ([D-054](../DECISION
 
 - Adoption certification and pet-offer eligibility belong to each pet. Payment or another linked pet never certifies a pet.
 - An account has shelter-pet benefits while at least one active, verified, living shelter pet is linked to it, by an own link or a co-Guardian link.
-- After a verified shelter pet is rehomed or dies, the account keeps shelter-pet benefits for a window counted from the event date: 90 days with the rehoming day as day 1, or until the day before the first anniversary of the death (a 29 February death ends on 28 February). When several windows apply, the one that ends last wins.
+- After a verified shelter pet is rehomed or dies, or its verification expires, the account keeps shelter-pet benefits for a window counted from the event date: 90 days with the rehoming or expiry day as day 1, or until the day before the first anniversary of the death (a 29 February death ends on 28 February). When several windows apply, the one that ends last wins.
 - Otherwise the account has standard benefits. Losing shelter-pet benefits never removes free shelter rights or access to history.
 
 ## Interface
 
 - `evaluateMembership({ asOf, pets })` returns the account's benefit tier.
 - `certifyPet(facts)` takes one pet's own verification facts only.
-- `graceThrough(departure)` returns the last day of shelter-pet benefits after a rehoming or death.
+- `graceThrough(departure)` returns the last day of shelter-pet benefits after a rehoming, death or expiry.
 
-A pet's `departure` is `{ reason: "rehomed" | "died", on }`, where `on` is the event date. A rehoming ends the link; a death marks the pet deceased. Dates are `YYYY-MM-DD` calendar days compared in UTC, and the caller supplies `asOf`. Every outcome carries `accountFree: true`, `shelterPathFree: true` and `historyRetained: true`.
+A pet's `departure` is `{ reason: "rehomed" | "died" | "verification_expired", on }`, where `on` is the event date. A rehoming ends the link, a death marks the pet deceased and an expiry marks the verification expired. Dates are `YYYY-MM-DD` calendar days compared in UTC, and the caller supplies `asOf`. Every outcome carries `accountFree: true`, `shelterPathFree: true` and `historyRetained: true`.
 
 ## States
 
 First matching row wins.
 
-| Status                 | When                                                                             | Note                              |
-| ---------------------- | -------------------------------------------------------------------------------- | --------------------------------- |
-| `invalid_input`        | Bad or future date, a departure that contradicts the pet, a death without a date | Typed `error` code                |
-| `shelter`              | At least one pet counts, own or co-Guardian                                      | Lists the pets                    |
-| `shelter_grace`        | A verified pet was rehomed or died and its window has not ended                  | Gives `graceThrough`              |
-| `needs_owner_decision` | A linked pet's verification is `revoked` or `expired`                            | `verification_ended`, not guessed |
-| `standard`             | Anything else                                                                    |                                   |
+| Status          | When                                                                                          | Note                 |
+| --------------- | --------------------------------------------------------------------------------------------- | -------------------- |
+| `invalid_input` | Bad or future date, a departure that contradicts the pet, a death or expiry without a date    | Typed `error` code   |
+| `shelter`       | At least one pet counts, own or co-Guardian                                                   | Lists the pets       |
+| `shelter_grace` | A verified pet was rehomed or died, or its verification expired, and its window has not ended | Gives `graceThrough` |
+| `standard`      | Anything else                                                                                 |                      |
 
-## Unresolved owner decision
+## Revoked or expired verification ([D-057](../DECISIONS.md#d-057--revoked-or-expired-verification-and-a-lost-card-dispute))
 
-| Question                                                                                                   | Code                 | Recommendation                                                                                                                      |
-| ---------------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A linked pet's shelter verification is revoked or expires, with no rehoming or death. Does a window apply? | `verification_ended` | Recommendation only, not approved: no window for a revoked verification (it was never valid); the 90-day window for an expired one. |
+A revoked verification gets no window. An expired verification keeps shelter-pet benefits for 90 days from the expiry date, given as `departure: { reason: "verification_expired", on }`. An expired verification without that date returns `invalid_input: departure_missing`.
