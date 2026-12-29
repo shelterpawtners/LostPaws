@@ -3,16 +3,31 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../../lib/supabase";
 
 export type GuardianDetails = {
-  full_name: string;
+  first_name: string;
+  last_name: string;
   phone: string;
   instagram_handle: string;
+  street_address_1: string;
+  street_address_2: string;
+  city: string;
+  state_province: string;
+  postal_code: string;
 };
 
 const emptyDetails: GuardianDetails = {
-  full_name: "",
+  first_name: "",
+  last_name: "",
   phone: "",
   instagram_handle: "",
+  street_address_1: "",
+  street_address_2: "",
+  city: "",
+  state_province: "",
+  postal_code: "",
 };
+
+const addressColumns =
+  "street_address_1,street_address_2,city,state_province,postal_code,offer_interests";
 
 const avatarTypes: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -25,6 +40,11 @@ export function useGuardianProfile(session: Session | null) {
   // Keyed by user, so a token refresh never reloads a half-typed form.
   const userId = session?.user.id;
   const [details, setDetails] = useState<GuardianDetails>(emptyDetails);
+  /** The name other pages show. The database builds it from the two names. */
+  const [fullName, setFullName] = useState("");
+  const [interests, setInterests] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,23 +59,40 @@ export function useGuardianProfile(session: Session | null) {
     }
     let current = true;
     setLoading(true);
-    void client
-      .from("profiles")
-      .select("full_name,phone,instagram_handle,avatar_path")
-      .eq("id", userId)
-      .single()
-      .then(async ({ data, error }) => {
+    void Promise.all([
+      client
+        .from("profiles")
+        .select(
+          "full_name,first_name,last_name,phone,instagram_handle,avatar_path",
+        )
+        .eq("id", userId)
+        .single(),
+      client
+        .from("guardian_private_details")
+        .select(addressColumns)
+        .eq("guardian_id", userId)
+        .maybeSingle(),
+    ]).then(
+      async ([{ data, error }, { data: address, error: addressError }]) => {
         if (!current) return;
         setLoading(false);
-        if (error || !data) {
-          setStatus(error?.message || "Unable to load your private profile.");
-          return;
-        }
+        // The name and photo still show when only the address fails, but the
+        // form stays closed: saving blanks would erase what is stored.
+        setFailed(!!error || !!addressError || !data);
+        if (!data) return;
+        setFullName(data.full_name || "");
         setDetails({
-          full_name: data.full_name || "",
+          first_name: data.first_name || "",
+          last_name: data.last_name || "",
           phone: data.phone || "",
           instagram_handle: data.instagram_handle || "",
+          street_address_1: address?.street_address_1 || "",
+          street_address_2: address?.street_address_2 || "",
+          city: address?.city || "",
+          state_province: address?.state_province || "",
+          postal_code: address?.postal_code || "",
         });
+        setInterests(address?.offer_interests || []);
         if (!data.avatar_path) {
           setAvatarUrl("");
           return;
@@ -64,36 +101,58 @@ export function useGuardianProfile(session: Session | null) {
           .from("profile-avatars")
           .createSignedUrl(data.avatar_path, 3600);
         if (current) setAvatarUrl(signedError ? "" : signed?.signedUrl || "");
-      });
+      },
+    );
     return () => {
       current = false;
     };
-  }, [userId]);
+  }, [userId, attempt]);
 
   async function save(draft: GuardianDetails) {
     if (!db || !userId || saving) return;
-    const next = {
-      full_name: draft.full_name.trim(),
-      phone: draft.phone.trim(),
-      instagram_handle: draft.instagram_handle.trim(),
-    };
-    if (!next.full_name) {
-      setStatus("Enter your name before saving.");
+    const next = Object.fromEntries(
+      Object.entries(draft).map(([key, value]) => [key, value.trim()]),
+    ) as GuardianDetails;
+    if (!next.first_name || !next.last_name) {
+      setStatus("Enter your first and last name before saving.");
       return;
     }
+    const { first_name, last_name, phone, instagram_handle, ...address } = next;
     setSaving(true);
-    setStatus("Saving your private profile…");
-    const { error } = await db
-      .from("profiles")
-      .update({
-        full_name: next.full_name,
-        phone: next.phone || null,
-        instagram_handle: next.instagram_handle || null,
-      })
-      .eq("id", userId);
+    setStatus("Saving your details…");
+    // Address first: it is the part the database can refuse. Saving again
+    // after a failure repeats both safely.
+    let { error } = await db.rpc("save_guardian_private_details", {
+      p_details: address,
+    });
+    if (!error)
+      ({ error } = await db
+        .from("profiles")
+        .update({
+          first_name,
+          last_name,
+          phone: phone || null,
+          instagram_handle: instagram_handle || null,
+        })
+        .eq("id", userId));
     setSaving(false);
-    if (!error) setDetails(next);
-    setStatus(error ? error.message : "Private profile saved.");
+    if (!error) {
+      setDetails(next);
+      setFullName(`${first_name} ${last_name}`);
+    }
+    setStatus(
+      error ? `Your details didn’t save. ${error.message}` : "Details saved.",
+    );
+  }
+
+  /** Saves the picked offer types. Returns an error message, or "". */
+  async function saveInterests(next: string[]) {
+    if (!db || !userId) return "Sign in to save your choices.";
+    const { error } = await db.rpc("save_guardian_private_details", {
+      p_details: { offer_interests: next },
+    });
+    if (!error) setInterests(next);
+    return error?.message ?? "";
   }
 
   async function uploadAvatar(files: FileList | null) {
@@ -138,9 +197,16 @@ export function useGuardianProfile(session: Session | null) {
 
   const clearStatus = useCallback(() => setStatus(""), []);
 
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+
   return {
     clearStatus,
+    reload,
+    failed,
+    fullName,
     details,
+    interests,
+    saveInterests,
     avatarUrl,
     loading,
     saving,
