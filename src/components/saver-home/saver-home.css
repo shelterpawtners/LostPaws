@@ -312,7 +312,7 @@
   padding-inline: calc(1 * var(--spacing));
   border-block-end: 3px solid transparent;
   color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 700;
   text-decoration: none;
 }

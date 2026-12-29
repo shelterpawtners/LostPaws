@@ -249,12 +249,22 @@ test.describe("Guardian home (#746 G1)", () => {
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, "/dashboard");
-      expect(
-        await home(page)
+      // Fonts differ a little between systems, so ask for spare room, and check
+      // the narrowest common phone too.
+      for (const checked of width === 390 ? [360, 390] : [width]) {
+        await page.setViewportSize({ width: checked, height: 900 });
+        const spare = await home(page)
           .locator(".shell")
-          .evaluate((bar) => bar.scrollWidth <= bar.clientWidth),
-        "every tab fits without scrolling",
-      ).toBe(true);
+          .evaluate(
+            (bar) =>
+              bar.clientWidth -
+              [...bar.children].reduce(
+                (sum, tab) => sum + tab.getBoundingClientRect().width,
+                0,
+              ),
+          );
+        expect(spare, `spare tab room at ${checked}px`).toBeGreaterThan(8);
+      }
       for (const [label, path, heading] of tabs) {
         const link = home(page).getByRole("link", { name: label });
         await link.press("Enter");
