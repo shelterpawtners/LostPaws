@@ -230,7 +230,7 @@ export function GuardianAdoptionVerification({
           <>
             {" "}
             You can also{" "}
-            <Link to="#passport-evidence">
+            <Link to="#passport-evidence" className="gfInlineLink">
               upload your adoption papers
             </Link>{" "}
             instead.

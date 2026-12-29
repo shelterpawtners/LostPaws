@@ -132,6 +132,7 @@ test("an administrator sees who is waiting and records a shelter contact", async
     ),
   ).toBeLessThanOrEqual(0);
   if (shots) {
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${shots}/administration-390.png` });
     await list.screenshot({ path: `${shots}/adoption-list-390.png` });
   }

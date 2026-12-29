@@ -68,7 +68,7 @@ function LifecycleDetails({
   const { data, loading, failed, reload } = useLifecycleRead(read);
   useEffect(() => {
     if (data && showEvidence)
-      document.querySelector<HTMLElement>("#passport-evidence h2")?.focus();
+      document.getElementById("passport-evidence")?.focus();
   }, [data, showEvidence]);
   return (
     <div className="lifecycleStack">

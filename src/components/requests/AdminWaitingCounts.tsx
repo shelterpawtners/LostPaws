@@ -91,8 +91,13 @@ export function AdminWaitingCounts() {
     };
   }, []);
 
+  // Not a <nav>: the site styles that element as the header menu.
   return (
-    <nav className="waitingCounts" aria-label="Waiting on you">
+    <div
+      className="waitingCounts"
+      role="navigation"
+      aria-label="Waiting on you"
+    >
       <b>Waiting:</b>
       <ul>
         {sections.map(({ key, anchor, one, many }) => (
@@ -104,6 +109,6 @@ export function AdminWaitingCounts() {
           </li>
         ))}
       </ul>
-    </nav>
+    </div>
   );
 }

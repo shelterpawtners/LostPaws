@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Field } from "../../design/ui";
+import { formatDate } from "../../lib/passport-lifecycle";
 import { supabase } from "../../lib/supabase";
 import { requestDate } from "./OrganizationAccessRequests";
 import "./requests.css";
@@ -164,7 +165,11 @@ function Confirmation({
         website
       ),
     ],
-    ["Adopted about", row.approximate_adoption_date],
+    [
+      "Adopted about",
+      row.approximate_adoption_date &&
+        formatDate(row.approximate_adoption_date),
+    ],
     ["Asked on", requestDate(row.requested_at)],
     ["Status", statusText[row.request_status] ?? row.request_status],
     [
