@@ -9,10 +9,10 @@ import "./SupportPage.css";
 
 const categoryLabels: Record<string, string> = {
   bug: "Something is broken",
-  account: "Account or sign-in",
-  billing: "Billing or offers",
-  privacy: "Privacy or data",
-  feedback: "Feedback or an idea",
+  account_auth: "Account or sign-in",
+  marketplace_offer: "Billing or offers",
+  privacy_safety: "Privacy or data",
+  suggestion: "Feedback or an idea",
   other: "Something else",
 };
 
@@ -30,28 +30,28 @@ const conversationTopics: Record<
     prompt:
       "Tell us how Guardians arrive at visits today and what would help them come prepared.",
     subject: "Veterinary practice: helping Guardians prepare",
-    category: "feedback",
+    category: "suggestion",
   },
   sponsor: {
     title: "Start a conversation about sponsorship",
     prompt:
       "Tell us which communities you serve and how you would like to support shelter pet Guardians.",
     subject: "Retailer or sponsor: supporting adoption",
-    category: "feedback",
+    category: "suggestion",
   },
   integration: {
     title: "Bring us one workflow",
     prompt:
       "Describe one workflow where adoption records are re-entered today. We start with one, not an integration project.",
     subject: "Technology provider: one workflow",
-    category: "feedback",
+    category: "suggestion",
   },
   network: {
     title: "Tell us where members lose time",
     prompt:
       "Describe where member organizations repeat work after adoption, and which tools they already use.",
     subject: "Animal welfare network: member workflows",
-    category: "feedback",
+    category: "suggestion",
   },
 };
 
