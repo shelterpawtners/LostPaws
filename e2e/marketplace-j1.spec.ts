@@ -1337,8 +1337,16 @@ for (const width of [390, 768, 1280]) {
     const loadImages = async () => {
       for (const image of await page.locator("main img").all())
         await image.scrollIntoViewIfNeeded().catch(() => {});
-      await page.waitForLoadState("networkidle");
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // Failed images leave the DOM when their fallback renders.
+      await page.waitForFunction(() =>
+        Array.from(
+          document.querySelectorAll<HTMLImageElement>("main img"),
+        ).every((image) => image.complete && image.naturalWidth > 0),
+      );
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        window.scrollTo(0, 0);
+      });
     };
 
     await page.goto("/marketplace");
