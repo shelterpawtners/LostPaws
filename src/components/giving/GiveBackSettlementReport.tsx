@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Button, Field } from "../../design/ui";
 import { supabase } from "../../lib/supabase";
+import { downloadCsv, toCsv } from "../../lib/csv";
+import { detroitMonth } from "../../lib/detroit-month";
 import { formatUsdMinor, givingCommitmentsEnabled } from "../../lib/giveback";
+import { MonthlyRedemptionReport } from "./MonthlyRedemptionReport";
 import "./Giving.css";
 
 export type SettlementRow = {
@@ -12,8 +15,7 @@ export type SettlementRow = {
   accrued_minor: number;
   carried_in_minor: number;
   statement_minor: number;
-  settlement_status:
-    "due" | "rolled_to_quarter_end" | "credit_carried_forward" | "nothing_due";
+  settlement_status: "due" | "credit_carried_forward" | "nothing_due";
   due_on: string | null;
   paid_minor: number;
   outstanding_minor: number;
@@ -21,7 +23,6 @@ export type SettlementRow = {
 
 const statusText: Record<SettlementRow["settlement_status"], string> = {
   due: "Due",
-  rolled_to_quarter_end: "Rolls to quarter end (under $25)",
   credit_carried_forward: "Credit carried forward",
   nothing_due: "Nothing due",
 };
@@ -35,8 +36,6 @@ export function csvAmount(minor: number) {
 function money(minor: number) {
   return minor < 0 ? `−${formatUsdMinor(-minor)}` : formatUsdMinor(minor);
 }
-
-const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
 /** One line per Pawtner and recipient, for the Every.org bank transfer. */
 export function settlementCsv(rows: SettlementRow[]) {
@@ -52,23 +51,19 @@ export function settlementCsv(rows: SettlementRow[]) {
     "Paid for this month (USD)",
     "Outstanding (USD)",
   ];
-  const lines = rows.map((row) =>
-    [
-      row.partner_name,
-      [row.recipient_name, row.recipient_designation].filter(Boolean).join(" "),
-      row.statement_month,
-      csvAmount(Number(row.accrued_minor)),
-      csvAmount(Number(row.carried_in_minor)),
-      csvAmount(Number(row.statement_minor)),
-      statusText[row.settlement_status],
-      row.due_on ?? "",
-      csvAmount(Number(row.paid_minor)),
-      csvAmount(Number(row.outstanding_minor)),
-    ]
-      .map(cell)
-      .join(","),
-  );
-  return [header.map(cell).join(","), ...lines].join("\r\n") + "\r\n";
+  const lines = rows.map((row) => [
+    row.partner_name,
+    [row.recipient_name, row.recipient_designation].filter(Boolean).join(" "),
+    row.statement_month,
+    csvAmount(Number(row.accrued_minor)),
+    csvAmount(Number(row.carried_in_minor)),
+    csvAmount(Number(row.statement_minor)),
+    statusText[row.settlement_status],
+    row.due_on ?? "",
+    csvAmount(Number(row.paid_minor)),
+    csvAmount(Number(row.outstanding_minor)),
+  ]);
+  return toCsv([header, ...lines]);
 }
 
 export function SettlementTable({ rows }: { rows: SettlementRow[] }) {
@@ -122,31 +117,18 @@ export function SettlementTable({ rows }: { rows: SettlementRow[] }) {
   );
 }
 
-function lastMonth() {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Detroit",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date());
-  const [year, month] = today.split("-").map(Number);
-  return month === 1
-    ? `${year - 1}-12`
-    : `${year}-${String(month - 1).padStart(2, "0")}`;
-}
-
 /**
  * Admin, read-only (2A, 1A): who owes what to Every.org for a month. Pawtners
  * pay Every.org themselves; there is no payment integration and ShelterPawtners
  * never holds money.
  */
-export function GiveBackSettlementReport() {
-  const [month, setMonth] = useState(lastMonth);
+function SettlementReport() {
+  const [month, setMonth] = useState(() => detroitMonth(1));
   const [rows, setRows] = useState<SettlementRow[]>();
   const [problem, setProblem] = useState("");
 
   useEffect(() => {
-    if (!givingCommitmentsEnabled || !supabase || !/^\d{4}-\d{2}$/.test(month))
-      return;
+    if (!supabase || !/^\d{4}-\d{2}$/.test(month)) return;
     let current = true;
     setRows(undefined);
     setProblem("");
@@ -162,20 +144,6 @@ export function GiveBackSettlementReport() {
     };
   }, [month]);
 
-  if (!givingCommitmentsEnabled) return null;
-
-  function download() {
-    if (!rows) return;
-    const url = URL.createObjectURL(
-      new Blob([settlementCsv(rows)], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `give-back-statement-${month}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <section
       className="panel giveBackReport"
@@ -183,9 +151,8 @@ export function GiveBackSettlementReport() {
     >
       <h2 id="give-back-report">Give-back settlement</h2>
       <p>
-        Statements of $25 or more are due by the 10th of the next month. Smaller
-        amounts roll to the quarter end. Pawtners pay Every.org by bank
-        transfer.
+        Every statement is due on the 10th of the next month. A credit carries
+        forward. Pawtners pay Every.org by bank transfer.
       </p>
       <Field label="Statement month">
         <input
@@ -200,12 +167,32 @@ export function GiveBackSettlementReport() {
         <>
           <SettlementTable rows={rows} />
           {rows.length > 0 && (
-            <Button type="button" variant="secondary" onClick={download}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                downloadCsv(
+                  `give-back-statement-${month}.csv`,
+                  settlementCsv(rows),
+                )
+              }
+            >
               Download CSV
             </Button>
           )}
         </>
       )}
     </section>
+  );
+}
+
+/** The administrator's month-end reports. Redemption counts work with the
+ * give-back flag off; the settlement needs it on. */
+export function GiveBackSettlementReport() {
+  return (
+    <>
+      <MonthlyRedemptionReport allShops />
+      {givingCommitmentsEnabled && <SettlementReport />}
+    </>
   );
 }

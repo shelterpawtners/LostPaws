@@ -28,6 +28,8 @@ export function structuredClaimError(message: string, hint?: string) {
     return "Choose the pet you want to use this offer for.";
   if (hint === "pet_ineligible")
     return "That pet can’t be used for this offer. Choose another linked pet.";
+  if (hint === "pledge_budget")
+    return "This offer is paused: its shelter pledge budget for the month is used up.";
   if (hint === "certified_only")
     return "Choose an eligible pet with a verified shelter adoption.";
   if (/per-pet claim limit/i.test(message))

@@ -180,6 +180,24 @@ for (const width of widths) {
                   },
                 ],
         };
+      if (name === "monthly_redemption_report") {
+        expect(body.p_all_shops).toBe(false);
+        return {
+          rows: [
+            {
+              organization_id: redemptionId,
+              business_name: "Synthetic Diner",
+              month: body.p_month,
+              confirmed_count: 30,
+              reversed_count: state === "reversed" ? 2 : 1,
+              correction_count: 0,
+              net_count: state === "reversed" ? 28 : 29,
+              closes_on: "2027-01-05",
+              is_closed: false,
+            },
+          ],
+        };
+      }
       return undefined;
     });
     await page.goto("/redeem");
@@ -231,9 +249,28 @@ for (const width of widths) {
     await expectFits(page, ".redemptionPage");
     await reason.fill(" Wrong table ");
     await reason.press("Enter");
-    await expect(recent.getByRole("heading")).toBeFocused();
+    await expect(
+      recent.getByRole("heading", { name: "Recent redemptions" }),
+    ).toBeFocused();
     await expect(recent).toContainText("Redemption reversed.");
     await expect(recent).toContainText(": Wrong table");
+    // The month's count follows the reversal: 30 used, 2 reversed, 28 count.
+    const report = page.getByRole("region", {
+      name: "Monthly redemptions",
+      exact: true,
+    });
+    await expect(
+      report.getByRole("row", { name: "Synthetic Diner 30 2 0 28" }),
+    ).toBeVisible();
+    await expect(report).toContainText(
+      "Shops can reverse through Jan 5, 2027.",
+    );
+    const download = page.waitForEvent("download");
+    await report.getByRole("button", { name: "Download CSV" }).click();
+    expect((await download).suggestedFilename()).toMatch(
+      /^redemptions-\d{4}-\d{2}\.csv$/,
+    );
+    await expectFits(page, ".redemptionPage");
     await expect(recent.getByRole("button", { name: /^Reverse / })).toHaveCount(
       0,
     );
