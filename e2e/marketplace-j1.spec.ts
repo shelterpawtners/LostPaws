@@ -1335,9 +1335,10 @@ for (const width of [390, 768, 1280]) {
       });
     };
     const loadImages = async () => {
-      for (const image of await page.locator("main img").all())
-        await image.scrollIntoViewIfNeeded().catch(() => {});
-      // Failed images leave the DOM when their fallback renders.
+      // Scroll stable frames. Broken images disappear as their fallbacks
+      // render, invalidating any remaining index-based image locators.
+      for (const frame of await page.locator("main .offerMedia").all())
+        await frame.scrollIntoViewIfNeeded();
       await page.waitForFunction(() =>
         Array.from(
           document.querySelectorAll<HTMLImageElement>("main img"),
