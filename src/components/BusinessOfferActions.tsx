@@ -6,6 +6,7 @@ import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
 import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
+import { OfferMedia } from "./marketplace/OfferMedia";
 import { OfferPledge } from "./giving/PartnerPledges";
 import type { PartnerPledge } from "../lib/giveback";
 import { certifiedOnlyLabel } from "../lib/structured-offer";
@@ -83,6 +84,7 @@ function ConfirmOfferAction({
 export function BusinessOfferActions({
   offer,
   organizationId,
+  businessName,
   activeSides,
   canWrite,
   busy,
@@ -95,6 +97,7 @@ export function BusinessOfferActions({
   /** The shelter donation pledge on this offer, when giving is on (issue 583). */
   pledge?: PartnerPledge;
   organizationId: string;
+  businessName: string;
   activeSides: MarketSide[];
   canWrite: boolean;
   busy: boolean;
@@ -107,6 +110,17 @@ export function BusinessOfferActions({
   changeStatus: (action: "pause" | "resume" | "end") => void;
 }) {
   const [image, setImage] = useState(offer.image_path ?? "");
+  const [logo, setLogo] = useState<string | null>(null);
+
+  async function loadLogo() {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from("organizations")
+      .select("logo_path")
+      .eq("id", organizationId)
+      .maybeSingle();
+    setLogo(data?.logo_path ?? null);
+  }
   const current = currentOfferVersion(offer);
   const draft = offer.versions.find((version) => version.status === "draft");
   const side = offer.side;
@@ -269,8 +283,23 @@ export function BusinessOfferActions({
       <div className="managedOfferMore">
         {published && <OfferHistory offerId={offer.id} />}
         {canWrite && !ended && (
-          <details>
+          <details
+            onToggle={(event) => {
+              if (event.currentTarget.open) void loadLogo();
+            }}
+          >
             <summary>Cover photo for {title}</summary>
+            <figure className="managedOfferPreview">
+              <OfferMedia
+                name={businessName}
+                logoPath={logo}
+                photoPath={image}
+                side={side}
+              />
+              <figcaption>
+                How {businessName} appears at the top of this offer
+              </figcaption>
+            </figure>
             <label>
               Cover photo
               <MediaUpload

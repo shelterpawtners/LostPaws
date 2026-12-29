@@ -56,6 +56,7 @@ export function BusinessIdentity({
   detail,
   size = "md",
   as: Heading,
+  showLogo = true,
 }: {
   name: string;
   logoPath?: string | null;
@@ -65,6 +66,8 @@ export function BusinessIdentity({
   size?: "md" | "lg";
   /** Render the name as this heading element (the partner page h1). */
   as?: "h1";
+  /** Off where the offer picture above already carries the logo. */
+  showLogo?: boolean;
 }) {
   const label = organizationId ? (
     <Link className="spBizName" to={`/partners/${organizationId}`}>
@@ -75,7 +78,7 @@ export function BusinessIdentity({
   );
   return (
     <div className={`spBiz spBiz--${size}`}>
-      <BusinessLogo name={name} logoPath={logoPath} />
+      {showLogo && <BusinessLogo name={name} logoPath={logoPath} />}
       <div className="spBizText">
         {Heading ? <Heading className="spBizHeading">{label}</Heading> : label}
         {detail && <span className="spBizDetail">{detail}</span>}

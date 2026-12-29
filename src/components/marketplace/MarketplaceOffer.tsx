@@ -8,7 +8,7 @@ import {
   CalendarDays,
   Tag,
 } from "lucide-react";
-import { isSafeHttpsUrl, mediaPublicUrl } from "../../lib/offer-media";
+import { isSafeHttpsUrl } from "../../lib/offer-media";
 import { marketSideNames } from "../../lib/business-catalog";
 import { benefitDescription } from "../../lib/offer-benefits";
 import {
@@ -28,6 +28,7 @@ import { FormStatus } from "../FormStatus";
 import { ReissueCode } from "../ReissueCode";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
+import { OfferMedia } from "./OfferMedia";
 import { GivesBackBadge, OfferGiveBack } from "../giving/OfferGiveBack";
 import { Button, PoweredBy } from "../../design/ui";
 import { usePublishedPartnerIds } from "../../lib/partner-directory";
@@ -50,23 +51,10 @@ function OfferProvider({
         name={offer.business_name}
         logoPath={offer.business_logo_path}
         organizationId={linked && id && published?.has(id) ? id : undefined}
+        showLogo={false}
       />
     </div>
   );
-}
-
-function OfferPhoto({ path }: { path: string | null }) {
-  const [failed, setFailed] = useState(false);
-  const url = mediaPublicUrl(path);
-  return url && !failed ? (
-    <img
-      className="marketOfferPhoto marketListingPhoto"
-      src={url}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  ) : null;
 }
 
 function StructuredOfferFacts({ offer }: { offer: PublicStructuredOffer }) {
@@ -149,6 +137,12 @@ export function MarketplaceOfferCard({
 }) {
   return (
     <article className="offerCard marketListing marketOfferCard-partner_published">
+      <OfferMedia
+        name={offer.business_name}
+        logoPath={offer.business_logo_path}
+        photoPath={offer.image_path}
+        side={offer.market_side}
+      />
       <div className="marketListingBody">
         <div className="marketChips">
           <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
@@ -165,7 +159,6 @@ export function MarketplaceOfferCard({
         <StructuredOfferFacts offer={offer} />
         <p className="marketOfferTerms">{offer.terms}</p>
       </div>
-      <OfferPhoto key={offer.image_path} path={offer.image_path} />
     </article>
   );
 }
@@ -817,11 +810,18 @@ export function MarketplaceOfferDetail({
       </Link>
       <div className="marketDetailLayout">
         <div className="marketDetailHead">
+          <OfferMedia
+            name={offer.business_name}
+            logoPath={offer.business_logo_path}
+            photoPath={offer.image_path}
+            side={offer.market_side}
+          />
           <BusinessIdentity
             name={offer.business_name}
             logoPath={offer.business_logo_path}
             organizationId={profileId}
             detail="Participating business"
+            showLogo={false}
           />
           <div className="marketChips">
             <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
@@ -829,7 +829,6 @@ export function MarketplaceOfferDetail({
           <h1>{offer.title}</h1>
           {offer.summary !== offer.title && <p>{offer.summary}</p>}
           <StructuredOfferFacts offer={offer} />
-          <OfferPhoto key={offer.image_path} path={offer.image_path} />
           <PoweredBy />
         </div>
         <div className="marketDetailInfo">

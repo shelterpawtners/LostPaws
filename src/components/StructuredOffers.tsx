@@ -327,6 +327,7 @@ function BusinessOffers({
                 key={offer.id}
                 offer={offer}
                 organizationId={organizationId}
+                businessName={businessName}
                 pledge={pledgeForOffer(pledges, offer.id)}
                 activeSides={activeSides}
                 canWrite={canWrite}
