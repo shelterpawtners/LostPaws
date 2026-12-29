@@ -1,6 +1,6 @@
 # Public shelter and rescue dashboard: design and data plan
 
-**Status: proposal for owner approval. Nothing here is built, loaded or published.** Samples (version 3, 2026-12-29): [sample.html](sample.html) with two approved shelter pages, an unclaimed page and the shelter review screen, all fictional with stock photos. Screenshots: [city desktop](sample-maple-desktop.jpg), [city phone](sample-maple-phone.jpg), [rescue desktop](sample-harbor-desktop.jpg), [rescue phone](sample-harbor-phone.jpg), [unclaimed desktop](sample-unclaimed-desktop.jpg), [unclaimed phone](sample-unclaimed-phone.jpg), [review desktop](sample-review-desktop.jpg), [review phone](sample-review-phone.jpg).
+**Status: design approved 2026-12-29 (#513). Phases 1 and 2 are built for `integration`; nothing is in production.** Samples (version 3, 2026-12-29): [sample.html](sample.html) with two approved shelter pages, an unclaimed page and the shelter review screen, all fictional with stock photos. Screenshots: [city desktop](sample-maple-desktop.jpg), [city phone](sample-maple-phone.jpg), [rescue desktop](sample-harbor-desktop.jpg), [rescue phone](sample-harbor-phone.jpg), [unclaimed desktop](sample-unclaimed-desktop.jpg), [unclaimed phone](sample-unclaimed-phone.jpg), [review desktop](sample-review-desktop.jpg), [review phone](sample-review-phone.jpg).
 
 Builds on the listing page (`DirectoryListingDetail.tsx`, `DirectoryListingProfile.tsx`), CL-04 / PD-1 / LP-1 ([contract](../../data/ORGANIZATION-DIRECTORY-CL-04.md)) and issues #513, #586 and #596.
 
@@ -77,17 +77,20 @@ Space and intake are **words chosen by the shelter, not percentages**: capacity 
 - Stock or placeholder photos never appear on a real organization's page.
 - A shelter's "Full" or "Over capacity" is its own statement, shown with its date.
 
-## Data model
+## Data model (as built)
 
-Additive to LP-1, RPC-only access as today.
+Migration `20261229100000_sp1_shelter_managed_pages.sql`.
 
-| Object                                                                          | Purpose                                                                                                                             |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `directory_listing_drafts` (new)                                                | Suggested and uploaded items, state (draft, approved, removed), source address; readable only by that organization's verified staff |
-| `directory_listing_approvals` (new, append-only)                                | Who approved which items, when, and the wording agreed                                                                              |
-| `directory_listing_brand`, `_posts`, `_needs`, `_status_reports`, `_pets` (new) | Published content; only an approval or the claimed organization can write it                                                        |
-| Storage                                                                         | Private bucket for drafts; public bucket holds approved files only                                                                  |
-| Feed switch                                                                     | Per listing and provider: shelter approval record and provider approval record, both required                                       |
+| Object                             | Purpose                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| `directory_listing_pages`          | One row per claimed listing: private draft and published copy, as one page document |
+| `directory_listing_page_approvals` | Append-only: who approved, when, the statement and the exact content                |
+| RPCs                               | Read draft, save, publish, withdraw, public read (drops stale facts)                |
+| `shelter-page-media` bucket        | Private; the public can read a file only while the published page names it          |
+
+One document per page keeps approval all-or-nothing. A feed, or matching needs across shelters, will need its own tables.
+
+Not built: suggest from the shelter website, feeds, spreadsheet upload, local found-pet contact. Unclaimed pages keep the sourced LP-1 sections already live (#543) until the owner decides otherwise.
 
 ## Phasing
 

@@ -8,10 +8,13 @@ import {
   welfareKindLabel,
 } from "../lib/directory-listings";
 import { isHttpUrl } from "../lib/partner-profile";
+import { loadPublicPage, type PageContent } from "../lib/shelter-page";
 import { supabase } from "../lib/supabase";
 import { DirectoryListingClaim } from "./DirectoryListingClaim";
 import { DirectoryListingProfile } from "./DirectoryListingProfile";
 import { NotFoundPage } from "./NotFoundPage";
+import { ShelterPageEditor } from "./ShelterPageEditor";
+import { directionsUrl, ShelterPageView } from "./ShelterPageView";
 import "./directory-listings.css";
 
 type Listing =
@@ -96,7 +99,27 @@ function ListingContent({ listing }: { listing: Listing }) {
     listing.listing_status === "claimed" && listing.is_participating;
   const showClaim = claimOpen && (unclaimed || (pending && Boolean(userId)));
   const title = useRef<HTMLHeadingElement>(null);
+  const [page, setPage] = useState<{
+    content: PageContent;
+    publishedAt: string;
+  } | null>(null);
+  const claimed = listing.listing_status === "claimed";
+  const reviewing = params.get("review") === "1";
   const kind = welfareKindFromCode(listing.organization_type_code);
+
+  useEffect(() => {
+    if (!claimed || reviewing) return;
+    let current = true;
+    // Without a published page the listing shows its directory facts.
+    void loadPublicPage(listing.listing_id)
+      .then((result) => {
+        if (current) setPage(result);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [claimed, reviewing, listing.listing_id]);
 
   useEffect(() => {
     if (!showClaim) title.current?.focus();
@@ -144,11 +167,48 @@ function ListingContent({ listing }: { listing: Listing }) {
     .filter(Boolean)
     .join(", ");
 
+  const manages = Boolean(userId) && managerId === userId;
+  const path = directoryListingPath(listing.listing_id);
+  const back = (
+    <Link className="dirListingNavigation" to="/directory?browse=listings">
+      Back to directory listings
+    </Link>
+  );
+  const manage = manages && (
+    <div className="dirListingActions">
+      <Button to={`${path}&review=1`}>Edit your shelter page</Button>
+      <Button
+        to={`/business?${new URLSearchParams({ organization: listing.organization_id })}`}
+        variant="secondary"
+      >
+        Manage this page
+      </Button>
+    </div>
+  );
+
+  if (claimed && reviewing && manages)
+    return (
+      <section className="section shell dirPage">
+        {back}
+        <ShelterPageEditor listing={listing} returnPath={path} />
+      </section>
+    );
+
+  if (claimed && page)
+    return (
+      <section className="section shell dirPage">
+        {back}
+        {manage}
+        <ShelterPageView listing={listing} {...page} />
+        <p>
+          {listingCopy.removal} <Link to="/support">Contact us</Link>
+        </p>
+      </section>
+    );
+
   return (
     <section className="section shell dirPage dirListingDetail">
-      <Link className="dirListingNavigation" to="/directory?browse=listings">
-        Back to directory listings
-      </Link>
+      {back}
       <h1 ref={title} tabIndex={-1} className="sp-page-header__title">
         {listing.display_name}
       </h1>
@@ -164,6 +224,22 @@ function ListingContent({ listing }: { listing: Listing }) {
         </>
       )}
       {pending && <p>A claim on this page is being reviewed.</p>}
+      <div className="dirListingActions">
+        <Button variant="secondary" href={directionsUrl(listing)}>
+          Get directions
+        </Button>
+        {listing.public_phone && (
+          <Button variant="secondary" href={`tel:${listing.public_phone}`}>
+            Call
+          </Button>
+        )}
+      </div>
+      {unclaimed && (
+        <p>
+          <strong>Pets, needs and news: not shared yet.</strong> Only the
+          organization publishes these here.
+        </p>
+      )}
       <dl>
         {kind && (
           <>
@@ -230,14 +306,7 @@ function ListingContent({ listing }: { listing: Listing }) {
           Is this your organization? Claim this page
         </Button>
       )}
-      {userId && managerId === userId && (
-        <Button
-          to={`/business?${new URLSearchParams({ organization: listing.organization_id })}`}
-          variant="secondary"
-        >
-          Manage this page
-        </Button>
-      )}
+      {manage}
       {showClaim && (
         <DirectoryListingClaim
           key={userId ?? "anonymous"}

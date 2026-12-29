@@ -259,6 +259,7 @@ const harnessRpcs = new Set([
   "public_partner_directory",
   "public_community_programs",
   "public_directory_listing_profile",
+  "public_directory_listing_page",
 ]);
 
 export async function installPersonaDemo(page: Page, persona: PersonaDemo) {
