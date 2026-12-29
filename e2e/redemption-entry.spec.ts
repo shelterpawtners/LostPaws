@@ -68,7 +68,7 @@ test("short and legacy redemption codes are accepted without exposing manual ent
   }
   await input.fill("ab23 cd45");
   await validate.click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator(".redemptionStatus")).toContainText(
     "Too many incorrect codes.",
   );
   await expect(input).toBeDisabled();
@@ -104,7 +104,7 @@ test("a paused business sees the server's reason instead of a generic error", as
     .getByRole("textbox", { name: "Customer’s code" })
     .fill("ab23 cd45");
   await page.getByRole("button", { name: "Check code" }).click();
-  await expect(page.getByRole("status")).toHaveText(message);
+  await expect(page.locator(".redemptionStatus")).toHaveText(message);
   await expect(page.getByRole("button", { name: "Mark as used" })).toHaveCount(
     0,
   );
