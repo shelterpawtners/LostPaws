@@ -41,14 +41,14 @@ test.describe.serial("Phase 3 Guardian pet profile foundation", () => {
     await expect(
       profilePanel.getByRole("heading", { name: "Your Guardian details" }),
     ).toBeVisible();
-    await profilePanel.getByLabel("Full name").fill("Guardian A Phase 3");
+    await profilePanel.getByLabel("First name").fill("Guardian A");
+    await profilePanel.getByLabel("Last name").fill("Phase 3");
+    await profilePanel.getByLabel("ZIP code", { exact: true }).fill("48067");
     await profilePanel.getByLabel("Phone").fill("248-555-0101");
     await profilePanel.getByLabel("Instagram").fill("@guardian_a_qa");
-    await profilePanel
-      .getByRole("button", { name: "Save private profile" })
-      .click();
+    await profilePanel.getByRole("button", { name: "Save my details" }).click();
     await expect(profilePanel.getByRole("status")).toContainText(
-      "Private profile saved",
+      "Details saved",
     );
 
     await profilePanel.getByLabel("Choose profile photo").setInputFiles({
@@ -67,9 +67,15 @@ test.describe.serial("Phase 3 Guardian pet profile foundation", () => {
     const reloadedProfilePanel = page
       .getByRole("heading", { name: "Your Guardian details" })
       .locator("..");
-    await expect(reloadedProfilePanel.getByLabel("Full name")).toHaveValue(
-      "Guardian A Phase 3",
+    await expect(reloadedProfilePanel.getByLabel("First name")).toHaveValue(
+      "Guardian A",
     );
+    await expect(reloadedProfilePanel.getByLabel("Last name")).toHaveValue(
+      "Phase 3",
+    );
+    await expect(
+      reloadedProfilePanel.getByLabel("ZIP code", { exact: true }),
+    ).toHaveValue("48067");
     await expect(reloadedProfilePanel.getByLabel("Phone")).toHaveValue(
       "248-555-0101",
     );

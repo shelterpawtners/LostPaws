@@ -63,7 +63,8 @@ test.describe("Event detail page", () => {
     test.slow();
     const email = `event-attendance-${Date.now()}@example.invalid`;
     await page.goto("/register?type=guardian");
-    await page.getByLabel("Full name").fill("Event Attendance Tester");
+    await page.getByLabel("First name").fill("Event Attendance");
+    await page.getByLabel("Last name").fill("Tester");
     await page.getByLabel("Email address").fill(email);
     await page
       .getByLabel("Password", { exact: true })

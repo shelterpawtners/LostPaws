@@ -111,7 +111,8 @@ test.describe("Guardian pet-centric dashboard", () => {
     test.skip(hostedQa, hostedSignupReason);
     const email = `qa-empty-guardian-${Date.now()}@example.invalid`;
     await page.goto("/register?type=guardian");
-    await page.getByLabel("Full name").fill("Empty Guardian");
+    await page.getByLabel("First name").fill("Empty");
+    await page.getByLabel("Last name").fill("Guardian");
     await page.getByLabel("Email address").fill(email);
     await page
       .getByLabel("Password", { exact: true })

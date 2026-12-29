@@ -118,6 +118,11 @@ type Options = {
   empty?: boolean;
   roles?: string[];
   historyDown?: () => boolean;
+  /** Changes to the stored profile and private details. */
+  profile?: Record<string, unknown>;
+  privateDetails?: Record<string, unknown> | null;
+  privateDown?: () => boolean;
+  saves?: { name: string; body: unknown }[];
 };
 
 async function open(page: Page, path: string, options: Options = {}) {
@@ -135,6 +140,20 @@ async function open(page: Page, path: string, options: Options = {}) {
       else await json(route, empty ? [] : claims);
     } else if (name === "guardian_activity_feed") {
       await json(route, empty ? [] : feed);
+    } else if (
+      name === "save_guardian_private_details" ||
+      (name === "profiles" && method === "PATCH")
+    ) {
+      options.saves?.push({ name, body: route.request().postDataJSON() });
+      await json(route, []);
+    } else if (name === "guardian_private_details") {
+      if (options.privateDown?.())
+        await json(route, { message: "offline" }, 500);
+      else
+        await json(
+          route,
+          options.privateDetails ? [options.privateDetails] : [],
+        );
     } else if (name === "reissue_claim_code") {
       await json(route, [{ claim_id: "x", redeem_code: "NEWCODE1" }]);
     } else if (
@@ -156,9 +175,12 @@ async function open(page: Page, path: string, options: Options = {}) {
     } else if (name === "profiles") {
       await json(route, {
         full_name: "Rachel Tester",
+        first_name: "Rachel",
+        last_name: "Tester",
         phone: null,
         instagram_handle: null,
         avatar_path: empty ? null : "u/avatar.webp",
+        ...options.profile,
       });
     } else if (name === "guardianships") {
       await json(
@@ -406,7 +428,8 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(page.locator(".dealMoment").first()).toBeVisible();
 
     await page.goto("/dashboard?tab=account");
-    await expect(page.getByLabel("Full name")).toHaveValue("Rachel Tester");
+    await expect(page.getByLabel("First name")).toHaveValue("Rachel");
+    await expect(page.getByLabel("Last name")).toHaveValue("Tester");
     await expect(
       page.getByRole("navigation", { name: "Your roles" }),
     ).toBeVisible();
@@ -441,5 +464,117 @@ test.describe("Guardian home (#746 G1)", () => {
     down = false;
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("link", { name: "Nail trim" })).toBeVisible();
+  });
+
+  for (const width of widths) {
+    test(`details and offer choices save by keyboard at ${width}px`, async ({
+      page,
+    }) => {
+      const saves: Options["saves"] = [];
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "/dashboard?tab=account", {
+        saves,
+        privateDetails: {
+          street_address_1: null,
+          street_address_2: null,
+          city: null,
+          state_province: null,
+          postal_code: null,
+          offer_interests: ["restaurants"],
+        },
+      });
+      const zip = page.getByLabel("ZIP code", { exact: true });
+      await zip.focus();
+      await page.keyboard.type("48067");
+      await page.getByText("Address (optional)").focus();
+      await page.keyboard.press("Enter");
+      await page.getByLabel("Street address").fill("123 Example St");
+      await page.getByLabel("City").fill("Royal Oak");
+      await page.getByLabel("State").selectOption("MI");
+      await page.getByRole("button", { name: "Help with ZIP code" }).click();
+      await expect(
+        page.getByText("Local matching is not live yet.", { exact: false }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Save my details" })
+        .press("Enter");
+      await expect(page.getByText("Details saved.")).toBeVisible();
+      expect(saves).toEqual([
+        {
+          name: "save_guardian_private_details",
+          body: {
+            p_details: {
+              street_address_1: "123 Example St",
+              street_address_2: "",
+              city: "Royal Oak",
+              state_province: "MI",
+              postal_code: "48067",
+            },
+          },
+        },
+        {
+          name: "profiles",
+          body: {
+            first_name: "Rachel",
+            last_name: "Tester",
+            phone: null,
+            instagram_handle: null,
+          },
+        },
+      ]);
+
+      const picker = page.getByRole("group", {
+        name: "Offers I want to hear about",
+      });
+      await expect(picker.getByRole("button")).toHaveCount(10);
+      const food = picker.getByRole("button", {
+        name: "Restaurants and cafes",
+      });
+      await expect(food).toHaveAttribute("aria-pressed", "true");
+      await food.press("Space");
+      await picker.getByRole("button", { name: "Car care" }).press("Space");
+      await audit(page);
+      await shoot(page, `${width}-account-filled`);
+      await page
+        .getByRole("button", { name: "Save my choices" })
+        .press("Enter");
+      await expect(page.getByText("Choices saved.")).toBeVisible();
+      expect(saves.at(-1)!.body).toEqual({
+        p_details: { offer_interests: ["car_care"] },
+      });
+    });
+  }
+
+  test("a name saved as one field is suggested, never saved unseen", async ({
+    page,
+  }) => {
+    const saves: Options["saves"] = [];
+    const oneName = { first_name: null, last_name: null };
+    await open(page, "/dashboard?tab=account", { saves, profile: oneName });
+    await expect(
+      page.getByText("We have your name as “Rachel Tester”."),
+    ).toBeVisible();
+    await expect(page.getByLabel("First name")).toHaveValue("Rachel");
+    await expect(page.getByLabel("Last name")).toHaveValue("Tester");
+    expect(saves).toEqual([]);
+    await audit(page);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await shoot(page, "390-account-check-name");
+    await page.getByRole("button", { name: "Save my details" }).click();
+    await expect(page.getByText("Details saved.")).toBeVisible();
+    await expect(page.getByText("We have your name as")).toHaveCount(0);
+  });
+
+  test("details that fail to load cannot be overwritten", async ({ page }) => {
+    let down = true;
+    await open(page, "/dashboard?tab=account", { privateDown: () => down });
+    await expect(page.getByText("Your details didn’t load.")).toBeVisible();
+    await expect(page.getByLabel("ZIP code", { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Save my choices" }),
+    ).toHaveCount(0);
+    down = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByLabel("ZIP code", { exact: true })).toBeVisible();
   });
 });

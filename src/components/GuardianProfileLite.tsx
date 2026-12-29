@@ -129,6 +129,7 @@ export function GuardianProfileLite({ profile }: { profile: GuardianProfile }) {
             </Field>
             <Field
               label="ZIP code"
+              className="gfWide"
               helpToggle={{
                 field: "ZIP code",
                 children:

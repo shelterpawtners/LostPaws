@@ -693,6 +693,10 @@ p.saverMeta {
   line-height: var(--text-xl--line-height);
 }
 
+.saverHome .saverCards .saverHead h3 {
+  margin: 0;
+}
+
 .saverHome .dashboardRoleNav {
   margin: 0;
 }

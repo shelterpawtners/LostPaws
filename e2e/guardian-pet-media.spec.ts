@@ -94,7 +94,8 @@ test("accumulates photos added one at a time on a phone viewport", async ({
   const email = `mobile-photo-audit-${Date.now()}@example.invalid`;
 
   await page.goto("/register?type=guardian");
-  await page.getByLabel("Full name").fill("Mobile Audit Guardian");
+  await page.getByLabel("First name").fill("Mobile Audit");
+  await page.getByLabel("Last name").fill("Guardian");
   await page.getByLabel("Email address").fill(email);
   await page
     .getByLabel("Password", { exact: true })
