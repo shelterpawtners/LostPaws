@@ -192,22 +192,26 @@ function ReasonedActions({
 }
 
 function Group({
+  anchor,
   title,
   help,
   problem,
   status,
   children,
 }: {
+  anchor: string;
   title: string;
   help: string;
   problem: string;
   status?: string;
   children: ReactNode;
 }) {
-  const id = useId();
+  const id = anchor;
   return (
     <section className="requestGroup" aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
+      <h3 id={id} tabIndex={-1}>
+        {title}
+      </h3>
       <p>{help}</p>
       <p role="status" aria-live="polite" className="requestQueueStatus">
         {status}
@@ -245,6 +249,7 @@ function HeldOffers() {
 
   return (
     <Group
+      anchor="admin-held-offers"
       title="Offers held for review"
       help="The automatic check found something in these offers. They are not live until you approve them."
       problem={problem}
@@ -564,6 +569,7 @@ function Organizations() {
 
   return (
     <Group
+      anchor="admin-organizations"
       title="Shelters and businesses"
       help="Shelters and rescues wait for you. A business goes live on its own when its owner accepts the terms."
       problem={problem}
@@ -665,6 +671,7 @@ function SupportRequests() {
   }, []);
   return (
     <Group
+      anchor="admin-support"
       title="Open support requests"
       help="Most urgent first, then oldest. This list is read only."
       problem={problem}

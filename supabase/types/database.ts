@@ -8365,6 +8365,28 @@ export type Database = {
           shelter_name: string;
         }[];
       };
+      platform_adoption_confirmations: {
+        Args: never;
+        Returns: {
+          approximate_adoption_date: string;
+          contact_method: string;
+          contact_note: string;
+          contacted_at: string;
+          evidence_review_pending: boolean;
+          guardian_email: string;
+          guardian_name: string;
+          pet_name: string;
+          reply_review_pending: boolean;
+          request_id: string;
+          request_status: string;
+          requested_at: string;
+          shelter_contact_name: string;
+          shelter_email: string;
+          shelter_name: string;
+          shelter_phone: string;
+          shelter_website: string;
+        }[];
+      };
       platform_adoption_review_names: {
         Args: { p_review_ids: string[] };
         Returns: {
@@ -8444,6 +8466,15 @@ export type Database = {
           verified_at: string;
           website_url: string;
         }[];
+      };
+      platform_record_shelter_contact: {
+        Args: {
+          p_contacted_at: string;
+          p_method: string;
+          p_note?: string;
+          p_request_id: string;
+        };
+        Returns: undefined;
       };
       platform_review_held_offer: {
         Args: { p_decision: string; p_hold_id: string; p_reason: string };
@@ -8682,13 +8713,13 @@ export type Database = {
       public_sheltercard: {
         Args: { p_ref: string };
         Returns: {
+          breed: string;
+          certificate_code: string;
+          issued_on: string;
+          pet_name: string;
+          shelter_name: string;
+          species: string;
           status: string;
-          certificate_code: string | null;
-          shelter_name: string | null;
-          issued_on: string | null;
-          pet_name: string | null;
-          species: string | null;
-          breed: string | null;
         }[];
       };
       public_structured_offers: {

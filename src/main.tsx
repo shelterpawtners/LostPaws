@@ -285,6 +285,16 @@ const OrganizationsAndOffersAdmin = lazyPage(() =>
     (m) => m.OrganizationsAndOffersAdmin,
   ),
 );
+const AdminWaitingCounts = lazyPage(() =>
+  import("./components/requests/AdminWaitingCounts").then(
+    (m) => m.AdminWaitingCounts,
+  ),
+);
+const AdoptionConfirmationsAdmin = lazyPage(() =>
+  import("./components/requests/AdoptionConfirmationsAdmin").then(
+    (m) => m.AdoptionConfirmationsAdmin,
+  ),
+);
 const ClaimReviewAdmin = lazyPage(() =>
   import("./components/requests/ClaimReviewAdmin").then(
     (m) => m.ClaimReviewAdmin,
@@ -2778,7 +2788,10 @@ function AdministrationRoute() {
   return (
     <Page>
       {session && (
-        <AdminPetReviews key={session.user.id} userId={session.user.id} />
+        <AdminPetReviews key={session.user.id} userId={session.user.id}>
+          <AdminWaitingCounts />
+          <AdoptionConfirmationsAdmin />
+        </AdminPetReviews>
       )}
       {platformAdmin && (
         <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />

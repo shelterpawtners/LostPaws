@@ -562,3 +562,8 @@
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+.gfInlineLink {
+  font-weight: 700;
+  text-decoration: underline;
+}
