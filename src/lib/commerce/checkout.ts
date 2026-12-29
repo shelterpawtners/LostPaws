@@ -5,26 +5,42 @@ import { fail, moneyIn, portion, sumMinor, type Money } from "./money";
 export const OBLIGATION_FLOOR_MINOR = 100;
 
 /**
- * Owner decisions that are still open. Every one must be passed in; "unresolved"
- * is the only value until the owner decides, so nothing is assumed by default.
+ * Owner decisions D-055 and D-056 (2026-12-29). The config must state each one
+ * exactly, so a change of policy is a visible code change.
  */
-export type OpenPolicies = {
-  refundVestingAfterRemittance: "unresolved";
-  nonrecoverableFeeBearer: "unresolved";
-  taxActor: "unresolved";
-  partialRefundProration: "unresolved";
-  sellerCapShortfall: "unresolved";
-};
+export const CHECKOUT_POLICIES = {
+  /** A pledge already remitted stays with the shelter; the Pawtner bears it. */
+  refundVestingAfterRemittance: "shelter_keeps_pawtner_bears",
+  /** Card fees not returned on a refund or a lost dispute. */
+  nonrecoverableFeeBearer: "pawtner",
+  /** The Pawtner is the seller; a CPA has not yet confirmed it. */
+  taxActor: "pawtner_seller_cpa_pending",
+  /** A partial refund keeps the pledge and platform fee whole. */
+  partialRefundProration: "pledge_and_fee_whole",
+  /** Warn at 80% of a pledge budget; pause the offer before a short pledge. */
+  sellerCapShortfall: "pause_offer_warn_at_80_percent",
+} as const;
+
+export type CheckoutPolicies = typeof CHECKOUT_POLICIES;
+
+/** Share of a pledge budget at which the Pawtner is warned, in basis points. */
+export const BUDGET_WARNING_BPS = 8_000;
 
 export type CheckoutConfig = {
   currency: string;
   platformFeeMinor: number;
   minimumObligationMinor: number;
-  policy: OpenPolicies;
+  policy: CheckoutPolicies;
 };
 
 export type Discount =
   { kind: "amount"; amount: Money } | { kind: "percent"; bps: number };
+
+/**
+ * The Pawtner's pledge budget for an offer. A new budget (a refill or a new
+ * month) is a new `budgetId`; an id never changes amount.
+ */
+export type PledgeBudget = { budgetId: string; amount: Money };
 
 /** One offer in the cart. Each line completes and is attributed on its own. */
 export type CartLine = {
@@ -37,6 +53,8 @@ export type CartLine = {
   qualifies: boolean;
   /** Fixed Pawtner-funded shelter obligation; required when qualifying. */
   obligation?: Money;
+  /** Required when qualifying (D-055). */
+  pledgeBudget?: PledgeBudget;
 };
 
 /** Supplied by the caller. This module never computes tax. */
@@ -81,14 +99,10 @@ export type Quote = {
 };
 
 export function checkConfig(config: CheckoutConfig): CheckoutConfig {
-  const policies: (keyof OpenPolicies)[] = [
-    "refundVestingAfterRemittance",
-    "nonrecoverableFeeBearer",
-    "taxActor",
-    "partialRefundProration",
-    "sellerCapShortfall",
-  ];
-  if (policies.some((name) => config.policy?.[name] !== "unresolved"))
+  const policies = Object.keys(CHECKOUT_POLICIES) as (keyof CheckoutPolicies)[];
+  if (
+    policies.some((name) => config.policy?.[name] !== CHECKOUT_POLICIES[name])
+  )
     fail("policy_missing");
   moneyIn(config.currency, {
     currency: config.currency,
@@ -128,6 +142,10 @@ export function quoteOrder(
     const obligation = line.obligation ? moneyIn(currency, line.obligation) : 0;
     if (line.qualifies && obligation < config.minimumObligationMinor)
       fail("obligation_below_minimum");
+    if (line.qualifies) {
+      if (!line.pledgeBudget?.budgetId) fail("budget_missing");
+      moneyIn(currency, line.pledgeBudget.amount);
+    }
     return {
       lineId: line.lineId,
       priceMinor,

@@ -1,8 +1,8 @@
 /**
- * Membership entitlement rules (issue 582, issue 607). Synthetic pure logic: nothing
- * imports it, billing is disabled and it authorizes nothing. Plans are
- * caller-supplied fixtures. Rules and open owner decisions:
- * docs/data/MEMBERSHIP-ENTITLEMENT-CONTRACT.md
+ * ShelterCARD benefit rules (D-054; issues 582, 607, 766). Synthetic pure logic:
+ * nothing imports it and it authorizes nothing. Every account is free; the only
+ * question is whether the account gets shelter-pet benefits or standard ones.
+ * Rules: docs/data/MEMBERSHIP-ENTITLEMENT-CONTRACT.md
  */
 
 /** A calendar date, YYYY-MM-DD. */
@@ -16,87 +16,64 @@ export type PetVerificationFacts = {
   lifeStatus: "living" | "deceased";
 };
 
+/** Why a verified shelter pet left the account, and on which day it happened. */
+export type Departure = { reason: "rehomed" | "died"; on: IsoDate };
+
 export type PetFacts = PetVerificationFacts & {
   linkStatus: "active" | "ended";
-  /** `own` is the account's own link; a co-guardian waiver is undecided. */
+  /** Both count while the link is active (D-054). */
   linkKind: "own" | "co_guardian";
+  /** The event date, not the day it was recorded. */
+  departure?: Departure;
 };
 
 export type PetCertification = { petId: string; certified: boolean };
 
-export type AnnualTerm = {
-  startsOn: IsoDate;
-  /** Last covered day. */
-  endsOn: IsoDate;
-};
-export type LifetimePlan = { startsOn: IsoDate };
-export type PlanFixture = { annual?: AnnualTerm; lifetime?: LifetimePlan };
-
 export type MembershipInput = {
   asOf: IsoDate;
-  /** Day 1 of the free period. Which event sets it is undecided. */
-  freePeriodStart: IsoDate;
   pets: readonly PetFacts[];
-  plan: PlanFixture | null;
 };
 
-export type OwnerDecisionCode =
-  | "last_verified_pet_left"
-  | "co_guardian_waiver"
-  | "waiver_effect_on_paid_term"
-  | "renewal_or_lapse_grace"
-  | "refund_terms";
-
-export type OwnerDecision = {
-  status: "needs_owner_decision";
-  code: OwnerDecisionCode;
-};
+/** Rules the owner has not decided. The code never guesses them. */
+export type OwnerDecisionCode = "verification_ended";
 
 export type MembershipError =
-  | "invalid_date"
-  | "future_dated"
-  | "plan_ends_before_start"
-  | "annual_lifetime_overlap";
+  "invalid_date" | "future_dated" | "departure_mismatch" | "departure_missing";
 
 /** Present on every outcome: no result can take these away. */
-type FreeRights = { shelterPathFree: true; historyRetained: true };
+type FreeRights = {
+  accountFree: true;
+  shelterPathFree: true;
+  historyRetained: true;
+};
 
 export type MembershipOutcome = FreeRights &
   (
+    | { status: "shelter"; reason: "verified_shelter_pet"; petIds: string[] }
     | {
-        status: "waived";
-        reason: "verified_shelter_pet";
-        waivingPetIds: string[];
-        freeThrough: IsoDate;
-        openDecision?: OwnerDecision;
+        status: "shelter_grace";
+        reason: "rehomed" | "died";
+        petId: string;
+        /** Last day of shelter-pet benefits. */
+        graceThrough: IsoDate;
       }
-    | { status: "free_period"; reason: "free_days"; freeThrough: IsoDate }
+    | { status: "standard" }
     | {
-        status: "active_annual";
-        reason: "annual_term";
-        startsOn: IsoDate;
-        endsOn: IsoDate;
+        status: "needs_owner_decision";
+        code: OwnerDecisionCode;
+        petIds: string[];
       }
-    | { status: "active_lifetime"; reason: "lifetime"; startsOn: IsoDate }
-    | {
-        status: "choice_required";
-        reason: "free_period_ended";
-        freeThrough: IsoDate;
-      }
-    | {
-        status: "choice_required";
-        reason: "annual_term_ended";
-        freeThrough: IsoDate;
-        annualEndedOn: IsoDate;
-        openDecision: OwnerDecision;
-      }
-    | (OwnerDecision & { freeThrough: IsoDate })
     | { status: "invalid_input"; error: MembershipError }
   );
 
-const FREE_DAYS = 365;
+/** The rehoming day is day 1 of 90. */
+export const REHOMED_GRACE_DAYS = 90;
+/** Benefits run until the day before the first anniversary of the death. */
+export const DIED_GRACE_MONTHS = 12;
+
 const DAY_MS = 86_400_000;
 const FREE_RIGHTS: FreeRights = {
+  accountFree: true,
   shelterPathFree: true,
   historyRetained: true,
 };
@@ -113,23 +90,48 @@ function toIso(ms: number): IsoDate {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+/**
+ * The anniversary `months` later. A day the target month lacks (29 February in
+ * a common year) rolls to the first day of the next month.
+ */
+function anniversary(date: IsoDate, months: number): number {
+  const [y, m, d] = date.split("-").map(Number);
+  const target = Date.UTC(y, m - 1 + months, 1);
+  const days = new Date(Date.UTC(y, m + months, 0)).getUTCDate();
+  return d <= days ? target + (d - 1) * DAY_MS : target + days * DAY_MS;
+}
+
+/** Last day of shelter-pet benefits after a departure. */
+export function graceThrough(departure: Departure): IsoDate {
+  const start = toUtc(departure.on)!;
+  return departure.reason === "rehomed"
+    ? toIso(start + (REHOMED_GRACE_DAYS - 1) * DAY_MS)
+    : toIso(anniversary(departure.on, DIED_GRACE_MONTHS) - DAY_MS);
+}
+
 /** ISO dates compare correctly as strings once validated. */
 function validate(input: MembershipInput): MembershipError | null {
-  const { asOf, freePeriodStart } = input;
-  const { annual, lifetime } = input.plan ?? {};
-  const starts = [
-    freePeriodStart,
-    ...(annual ? [annual.startsOn] : []),
-    ...(lifetime ? [lifetime.startsOn] : []),
+  const dates = [
+    input.asOf,
+    ...input.pets.flatMap((p) => (p.departure ? [p.departure.on] : [])),
   ];
-  const dates = [asOf, ...starts, ...(annual ? [annual.endsOn] : [])];
   if (dates.some((d) => toUtc(d) === null)) return "invalid_date";
-  if (annual && annual.endsOn < annual.startsOn)
-    return "plan_ends_before_start";
-  if (starts.some((d) => d > asOf)) return "future_dated";
-  if (annual && lifetime && annual.endsOn >= lifetime.startsOn)
-    return "annual_lifetime_overlap";
-  return null;
+  if (dates.some((d) => d > input.asOf)) return "future_dated";
+  // A death is recorded on the pet; a rehoming ends the link.
+  const mismatch = input.pets.some(
+    (p) =>
+      (p.departure?.reason === "died" && p.lifeStatus !== "deceased") ||
+      (p.departure?.reason === "rehomed" && p.linkStatus !== "ended"),
+  );
+  if (mismatch) return "departure_mismatch";
+  // Without the date of death the window cannot be counted, so ask for it.
+  const missing = input.pets.some(
+    (p) =>
+      p.lifeStatus === "deceased" &&
+      p.shelterAdoption === "verified" &&
+      !p.departure,
+  );
+  return missing ? "departure_missing" : null;
 }
 
 /** Current certification of one pet. Payment and links cannot reach this. */
@@ -143,92 +145,55 @@ export function certifyPet(facts: PetVerificationFacts): PetCertification {
   };
 }
 
-const waives = (pet: PetFacts) =>
+const qualifies = (pet: PetFacts) =>
   pet.linkStatus === "active" && certifyPet(pet).certified;
-
-/** Verified now or before: `revoked` and `expired` were once verified. */
-const onceVerified = (pet: PetFacts) =>
-  ["verified", "revoked", "expired"].includes(pet.shelterAdoption);
 
 export function evaluateMembership(input: MembershipInput): MembershipOutcome {
   const error = validate(input);
   if (error) return { ...FREE_RIGHTS, status: "invalid_input", error };
-
   const { asOf, pets } = input;
-  const { annual, lifetime } = input.plan ?? {};
-  const freeThrough = toIso(
-    toUtc(input.freePeriodStart)! + (FREE_DAYS - 1) * DAY_MS,
-  );
-  const annualCurrent = annual && asOf <= annual.endsOn ? annual : undefined;
 
-  const own = pets.filter((p) => p.linkKind === "own");
-  const waivingPetIds = own.filter(waives).map((p) => p.petId);
-  if (waivingPetIds.length > 0)
+  const petIds = pets.filter(qualifies).map((p) => p.petId);
+  if (petIds.length > 0)
     return {
       ...FREE_RIGHTS,
-      status: "waived",
+      status: "shelter",
       reason: "verified_shelter_pet",
-      waivingPetIds,
-      freeThrough,
-      ...(annualCurrent && {
-        openDecision: decision("waiver_effect_on_paid_term"),
-      }),
+      petIds,
     };
 
-  if (lifetime)
+  // A verified pet that was rehomed or died keeps benefits for its window; the
+  // latest-ending window wins.
+  const windows = pets
+    .filter((p) => p.departure && p.shelterAdoption === "verified")
+    .map((p) => ({ pet: p, through: graceThrough(p.departure!) }))
+    .filter((w) => asOf <= w.through)
+    .sort((a, b) => b.through.localeCompare(a.through));
+  if (windows.length > 0) {
+    const { pet, through } = windows[0];
     return {
       ...FREE_RIGHTS,
-      status: "active_lifetime",
-      reason: "lifetime",
-      startsOn: lifetime.startsOn,
+      status: "shelter_grace",
+      reason: pet.departure!.reason,
+      petId: pet.petId,
+      graceThrough: through,
     };
-  if (annualCurrent)
+  }
+
+  // Verification revoked or expired on a pet still linked: not decided (issue 766).
+  const ended = pets.filter(
+    (p) =>
+      p.linkStatus === "active" &&
+      !p.departure &&
+      (p.shelterAdoption === "revoked" || p.shelterAdoption === "expired"),
+  );
+  if (ended.length > 0)
     return {
       ...FREE_RIGHTS,
-      status: "active_annual",
-      reason: "annual_term",
-      startsOn: annualCurrent.startsOn,
-      endsOn: annualCurrent.endsOn,
-    };
-  if (asOf <= freeThrough)
-    return {
-      ...FREE_RIGHTS,
-      status: "free_period",
-      reason: "free_days",
-      freeThrough,
+      status: "needs_owner_decision",
+      code: "verification_ended",
+      petIds: ended.map((p) => p.petId),
     };
 
-  // Free days are over and no plan is active.
-  if (own.some(onceVerified))
-    return {
-      ...FREE_RIGHTS,
-      ...decision("last_verified_pet_left"),
-      freeThrough,
-    };
-  if (pets.some((p) => p.linkKind === "co_guardian" && onceVerified(p)))
-    return { ...FREE_RIGHTS, ...decision("co_guardian_waiver"), freeThrough };
-  if (annual)
-    return {
-      ...FREE_RIGHTS,
-      status: "choice_required",
-      reason: "annual_term_ended",
-      freeThrough,
-      annualEndedOn: annual.endsOn,
-      openDecision: decision("renewal_or_lapse_grace"),
-    };
-  return {
-    ...FREE_RIGHTS,
-    status: "choice_required",
-    reason: "free_period_ended",
-    freeThrough,
-  };
-}
-
-function decision(code: OwnerDecisionCode): OwnerDecision {
-  return { status: "needs_owner_decision", code };
-}
-
-/** No refund rule exists yet. */
-export function refundOutcome(): OwnerDecision & FreeRights {
-  return { ...FREE_RIGHTS, ...decision("refund_terms") };
+  return { ...FREE_RIGHTS, status: "standard" };
 }

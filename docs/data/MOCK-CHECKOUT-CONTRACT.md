@@ -42,15 +42,16 @@ a one-for-one match campaign with 250 remaining.
 
 The log is append-only. State is computed from it; corrections are new entries.
 
-| Log entry        | Meaning                                                 |
-| ---------------- | ------------------------------------------------------- |
-| `order_opened`   | Cart, quote and campaign snapshot                       |
-| `fact`           | An accepted event (list below)                          |
-| `duplicate_fact` | The same fact under another event id; no effect         |
-| `held`           | Arrived before its cause; retried automatically         |
-| `rejected`       | Refused, with a reason code                             |
-| `accrual`        | A fee, shelter obligation or match became owed          |
-| `reversal`       | An accrual cancelled by a full refund before remittance |
+| Log entry        | Meaning                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `order_opened`   | Cart, quote and campaign snapshot                        |
+| `fact`           | An accepted event (list below)                           |
+| `duplicate_fact` | The same fact under another event id; no effect          |
+| `held`           | Arrived before its cause; retried automatically          |
+| `rejected`       | Refused, with a reason code                              |
+| `accrual`        | A fee, shelter obligation or match became owed           |
+| `reversal`       | An accrual cancelled by a full refund before remittance  |
+| `kept`           | A remitted amount that stays after a full refund (D-056) |
 
 Facts: payment captured, failed or voided; line fulfilled; line refunded; remitted (fee, shelter or
 match); recipient confirmed (shelter or match); chargeback opened; chargeback closed won or lost.
@@ -61,10 +62,20 @@ match); recipient confirmed (shelter or match); chargeback opened; chargeback cl
   business key with different content is rejected.
 - Held reasons: awaiting payment, accrual, remittance or chargeback.
 - A failed or voided payment is final for that order; a new attempt needs a new order key.
-- Full line refund before anything on the line is remitted: fee, obligation and match are reversed.
-- After any remittance on the line, or on a partial refund: the refund is recorded, the line shows
-  `needs_policy_decision` and no numbers move.
-- A lost chargeback flags the order. Won or lost, it moves no numbers.
+- Full line refund: each fee, obligation or match not yet remitted is reversed. Each one already
+  remitted stays with its recipient, marked `keptAfterRefund` and borne by its payer (D-056). A
+  shelter is never asked to return a pledge.
+- Partial refund: the refund is recorded and the pledge and fee stay whole (D-056).
+- A lost chargeback flags the order with `needs_policy_decision`, because the pledge on a lost
+  dispute is not decided. Won or lost, it moves no numbers. Card fees not returned are owed by the
+  Pawtner (`cardFeesOwedBy`).
+- Tax: the Pawtner is the seller and tax actor; the order view says `cpaConfirmed: false`. Only the
+  supplied snapshot is stored.
+- Pledge budgets (D-055): every qualifying line names a `pledgeBudget` (`budgetId` and amount). A
+  budget id never changes amount; a refill or a new month is a new id. Opening an order reserves its
+  pledges. `pledgeBudgetView` warns at 80% reserved and shows `paused` with donations on hold once
+  the rest cannot cover a full pledge. Opening an order that would exceed the budget is refused, so
+  no partial pledge is created. A failed or voided payment, or a reversal, releases its reservation.
 
 ## Interpretations to confirm
 
@@ -74,18 +85,22 @@ match); recipient confirmed (shelter or match); chargeback opened; chargeback cl
 - "Full" refund means the discounted line price, excluding tax.
 - Remittance and confirmation must equal the accrued amount; instalments are not modeled.
 - A remittance reported for a reversed obligation is rejected and kept in the log.
+- After a full refund, a platform fee or sponsor match that was already remitted also stays put,
+  like the pledge. D-056 decides this for the pledge only.
+- A pledge is reserved against its budget when the order opens, not when the line completes, so a
+  paid order can never find its budget gone.
 
-## Unresolved owner decisions
+## Owner policies
 
-The config requires each of these to be passed in as `unresolved`; there is no default.
+The config must state each policy exactly as `CHECKOUT_POLICIES` in `checkout.ts` defines it.
 
-| Decision                        | Until decided                                  |
-| ------------------------------- | ---------------------------------------------- |
-| Refund vesting after remittance | Decided 2026-12-29 (D-056); not yet modeled    |
-| Who bears nonrecoverable fees   | Decided 2026-12-29 (D-056); not yet modeled    |
-| Who is the tax actor            | Decided 2026-12-29 (D-056), CPA to confirm     |
-| Partial-refund proration        | Decided 2026-12-29 (D-056); not yet modeled    |
-| Seller (Pawtner) cap shortfall  | Decided 2026-12-29, see below; not yet modeled |
+| Decision                        | Status                                     |
+| ------------------------------- | ------------------------------------------ |
+| Refund vesting after remittance | Decided 2026-12-29 (D-056); modeled        |
+| Who bears nonrecoverable fees   | Decided 2026-12-29 (D-056); modeled        |
+| Who is the tax actor            | Decided 2026-12-29 (D-056); CPA to confirm |
+| Partial-refund proration        | Decided 2026-12-29 (D-056); modeled        |
+| Seller (Pawtner) cap shortfall  | Decided 2026-12-29 (D-055); modeled        |
 
 Tax refunds and disputes over an open chargeback are also not modeled.
 
