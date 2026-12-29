@@ -699,6 +699,20 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision (lost dispute):** When a Pawtner loses a card dispute on a sale, the pledge and the platform fee are handled as for a full refund (D-056): whatever is not yet remitted is cancelled, and a pledge already paid stays with the shelter and is borne by the Pawtner.
 - **Consequence:** `src/lib/membership/` and `src/lib/commerce/` follow this. A dispute lost for less than the whole order is handled as a partial refund, so the pledge and fee stay whole; that reading is noted in `docs/data/MOCK-CHECKOUT-CONTRACT.md`. No payment, collection or public copy is authorized by this entry.
 
+### D-058 — Businesses go live by accepting the terms; only flagged offers wait
+
+- **Status:** Direction owner-decided 2026-12-29 on [#607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-8194432666); the readings marked _Assumed_ are Claude's, logged on [#355](https://github.com/shelterpawtners/LostPaws/issues/355), and the owner may correct them. Built on `integration`.
+- **Decision (approval):** A new business goes live when one of its owners accepts the current published business terms. No founder step is needed. Shelters and rescues still wait for the founder.
+- **Decision (terms):** Terms are versioned, and each acceptance records who accepted, when and which version. Only a clearly marked draft ships, and a draft cannot be accepted, so no business is approved automatically in production until the owner approves real terms ([#750](https://github.com/shelterpawtners/LostPaws/issues/750) OWN-09) and that version is published.
+- **Decision (offers):** Every offer is checked against written rules when it is published. No outside AI service is used.
+- **Assumed (flagged offers):** Only an offer the check flags waits for the founder. The rest go live at once.
+- **Assumed (limits):** A reward over 75% off or over $500 is flagged.
+- **Assumed (suspension):** When a business is suspended, codes already claimed stop working at the counter until it is reinstated.
+- **Assumed (linked accounts):** A business waits for the founder after acceptance when one of its owners, its creator or the person accepting is linked to another suspended or rejected organization.
+- **Assumed (exceptions):** The founder may approve a waiting business that has not accepted the terms, with a reason. The record shows whether terms were accepted.
+- **Assumed (existing businesses):** Businesses already live stay live and are not asked to accept.
+- **Consequence:** `/administration` gains an "Organizations and offers" section for waiting shelters, held offers, suspension, staff removal and open support requests. Every founder action needs a reason and is recorded. The client contract is BA-1 in `docs/engineering/INTERFACES.md`. This entry approves no legal text.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.

@@ -35,6 +35,7 @@ const emptyReads = new Set(
     "profiles",
     "shelter_confirmation_reviews",
     "store_requests",
+    "support_tickets",
   ].map((table) => `/rest/v1/${table}`),
 );
 
@@ -133,6 +134,18 @@ export async function mockBackend(
       method === "POST" &&
       (path === "/rest/v1/rpc/organization_access_request_queue" ||
         path === "/rest/v1/rpc/claim_review_queue")
+    )
+      return json(route, []);
+    // Business terms, held offers and the platform lists (issue 607).
+    if (
+      method === "POST" &&
+      [
+        "business_terms_status",
+        "organization_offer_holds",
+        "platform_organizations",
+        "platform_held_offers",
+        "platform_adoption_review_names",
+      ].some((name) => path === `/rest/v1/rpc/${name}`)
     )
       return json(route, []);
     // The counter page lists recent redemptions for those who may reverse them.

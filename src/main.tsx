@@ -114,6 +114,8 @@ import "./components/u1-shell.css";
 import "./desktop-layout.css";
 import { AccountSectionNav } from "./components/AccountSectionNav";
 import { PawtnerChecklist } from "./components/PawtnerChecklist";
+import { BusinessTermsStep } from "./components/BusinessTermsStep";
+import { addBusinessCategory } from "./lib/business-approval";
 import { OrganizationAccessRequests } from "./components/requests/OrganizationAccessRequests";
 import {
   invitationPath,
@@ -276,6 +278,11 @@ const GuardianshipInvitation = lazyPage(() =>
 const AdminPetReviews = lazyPage(() =>
   import("./components/passport-lifecycle/AdminPetReviews").then(
     (m) => m.AdminPetReviews,
+  ),
+);
+const OrganizationsAndOffersAdmin = lazyPage(() =>
+  import("./components/requests/OrganizationsAndOffersAdmin").then(
+    (m) => m.OrganizationsAndOffersAdmin,
   ),
 );
 const ClaimReviewAdmin = lazyPage(() =>
@@ -1157,6 +1164,11 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
   const [reviewedMatches, setReviewedMatches] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [createdOrgId, setCreatedOrgId] = useState("");
+  // Undefined for organizations without business terms.
+  const [businessStatus, setBusinessStatus] = useState<string | undefined>(
+    "checking",
+  );
+  const waiting = !!businessStatus && businessStatus !== "active";
   const choice = choices.find((item) => item.kind === kind)!;
   const chosenType = findPartnerType(
     new URLSearchParams(useLocation().search).get("partner") ??
@@ -1351,12 +1363,9 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       .eq("code", partnerType.category)
       .maybeSingle();
     if (!category) return;
-    await db.from("organization_categories").insert({
-      organization_id: organizationId,
-      category_id: category.id,
-      is_primary: true,
-      assigned_by: session.user.id,
-    });
+    await addBusinessCategory(organizationId, category.id).catch(
+      () => undefined,
+    );
   }
   async function createOrganization() {
     if (!db || !session || submitting) return;
@@ -1412,6 +1421,7 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
             Your saved onboarding is already linked to an organization. Continue
             to your business profile instead of creating a duplicate entry.
           </p>
+          <BusinessTermsStep organizationId={resolvedOrganizationId} />
           <button className="btn" onClick={() => navigate("/business")}>
             Continue to business profile
           </button>
@@ -1427,14 +1437,28 @@ function PartnerOrganizationOnboarding({ kind }: { kind: PartnerKind }) {
       <Page>
         <section className="section shell narrow partnerOnboardingDone">
           <span className="eyebrow">{partnerType.label} setup</span>
-          <h1>Your organization is ready.</h1>
+          <h1>
+            {waiting
+              ? "Your organization is saved."
+              : "Your organization is ready."}
+          </h1>
           <p className="lead">
-            {partnerType.offersFirst
-              ? "Make your first offer now, or finish your profile later."
-              : "Finish your profile so people can find you."}
+            {waiting
+              ? "One step is left before it goes live."
+              : partnerType.offersFirst
+                ? "Make your first offer now, or finish your profile later."
+                : "Finish your profile so people can find you."}
           </p>
+          <BusinessTermsStep
+            organizationId={createdOrgId}
+            onStatus={setBusinessStatus}
+          />
           <div className="actions">
-            {partnerType.offersFirst ? (
+            {waiting ? (
+              <Link className="textButton" to="/business">
+                Finish your profile while you wait
+              </Link>
+            ) : partnerType.offersFirst ? (
               <>
                 <Link className="btn full" to={offersHref}>
                   Make your first offer
@@ -2755,6 +2779,9 @@ function AdministrationRoute() {
     <Page>
       {session && (
         <AdminPetReviews key={session.user.id} userId={session.user.id} />
+      )}
+      {platformAdmin && (
+        <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
       )}
       {platformAdmin && <ClaimReviewAdmin key={`claims-${session.user.id}`} />}
       {platformAdmin && (

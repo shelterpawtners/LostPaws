@@ -57,6 +57,7 @@ import {
   appliedClaimLimits,
   claimLimitFields,
 } from "../lib/offer-claim-limits";
+import { OfferHoldReasons } from "./OfferHoldNotices";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
@@ -595,7 +596,13 @@ export function StructuredOfferForm({
         p_offer_version_id: versionId,
         p_expected_revision: ack.draft_revision,
       });
-      await saveGiveBack(response.offer_id, giveBack, giveBackDefault);
+      // A held draft is not live, so no pledge starts with it.
+      if (response.version_status !== "held")
+        await saveGiveBack(response.offer_id, giveBack, giveBackDefault);
+      else if (giveBack)
+        setGiveBackNote(
+          "Your give-back was not saved, because the offer isn’t live. Add it from Manage offers once it is approved.",
+        );
       setPublished(response);
     } catch (failed) {
       const refusal = offerOperationFailure(failed);
@@ -616,11 +623,25 @@ export function StructuredOfferForm({
         aria-labelledby="publish-result-title"
       >
         <h2 id="publish-result-title" ref={responseTitle} tabIndex={-1}>
-          {published.version_status === "scheduled"
-            ? "Offer scheduled"
-            : "Offer published"}
+          {published.version_status === "held"
+            ? "Offer sent for review"
+            : published.version_status === "scheduled"
+              ? "Offer scheduled"
+              : "Offer published"}
         </h2>
         <p>{preview?.offer.title}</p>
+        {published.version_status === "held" && (
+          <>
+            <p>
+              It is not live yet. We check some offers before Guardians see
+              them. You don’t need to do anything.
+            </p>
+            <OfferHoldReasons
+              organizationId={organizationId}
+              offerVersionId={published.offer_version_id}
+            />
+          </>
+        )}
         {giveBackNote && <p role="status">{giveBackNote}</p>}
         {published.version_status === "scheduled" &&
           preview?.offer.starts_at && (

@@ -17,6 +17,7 @@ import {
   partnerDayNames,
   partnerSocialPlatforms,
 } from "../lib/partner-profile";
+import { BusinessTermsStep } from "./BusinessTermsStep";
 import { YourOffers } from "./YourOffers";
 import "./partner-onboarding.css";
 import "./shelter-profile.css";
@@ -734,6 +735,9 @@ function PartnerProfileForm({
             Manage market sides and catalog
           </Link>
         </p>
+      )}
+      {ready && !isShelterProfile && (
+        <BusinessTermsStep key={id} organizationId={id} />
       )}
       {ready && !isShelterProfile && <YourOffers organizationId={id} />}
       <div className="panel">

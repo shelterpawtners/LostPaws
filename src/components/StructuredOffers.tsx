@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button, EmptyState, Field, PageHeader } from "../design/ui";
 import {
-  businessCatalogPath,
   catalogPermissions,
   loadBusinessCatalog,
   loadCatalogOrganizations,
@@ -28,6 +27,9 @@ import {
   loadManagedOffersWithTerms,
   type ManagedOffer,
 } from "../lib/managed-offers";
+import { BusinessTermsStep } from "./BusinessTermsStep";
+import { FirstOfferSetup } from "./FirstOfferSetup";
+import { OfferHoldNotices } from "./OfferHoldNotices";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 import {
   PledgesEndingNotice,
@@ -70,9 +72,10 @@ export function StructuredOffers({ userId }: { userId: string }) {
   }, [attempt, userId]);
 
   const org = account?.orgs.find(({ id }) => id === orgId);
-  const canWrite =
-    org?.status === "active" &&
-    catalogPermissions(org.role, !!account?.isPlatformAdmin).canEditCatalog;
+  const live = org?.status === "active";
+  const permissions =
+    org && catalogPermissions(org.role, !!account?.isPlatformAdmin);
+  const canWrite = live && !!permissions?.canEditCatalog;
 
   return (
     <section
@@ -132,11 +135,28 @@ export function StructuredOffers({ userId }: { userId: string }) {
               ))}
             </select>
           </Field>
+          {!live && (
+            <BusinessTermsStep
+              key={`terms-${org.id}`}
+              organizationId={org.id}
+              onStatus={(status) => {
+                if (status !== "active") return;
+                setAccount({
+                  ...account,
+                  orgs: account.orgs.map((item) =>
+                    item.id === org.id ? { ...item, status: "active" } : item,
+                  ),
+                });
+              }}
+            />
+          )}
           <BusinessOffers
             key={org.id}
             organizationId={org.id}
             businessName={org.public_name}
+            live={live}
             canWrite={canWrite}
+            canActivateSide={live && !!permissions?.canActivateSide}
             onEditorChange={setEditorOpen}
           />
         </>
@@ -156,12 +176,16 @@ type EditorSelection =
 function BusinessOffers({
   organizationId,
   businessName,
+  live,
   canWrite,
+  canActivateSide,
   onEditorChange,
 }: {
   organizationId: string;
   businessName: string;
+  live: boolean;
   canWrite: boolean;
+  canActivateSide: boolean;
   onEditorChange: (open: boolean) => void;
 }) {
   const [workspace, setWorkspace] = useState<{
@@ -180,6 +204,7 @@ function BusinessOffers({
   const [actionBusy, setActionBusy] = useState(false);
   const pendingAction = useRef(false);
   const pledges = usePartnerPledges(organizationId, attempt);
+  const startAfterLoad = useRef(false);
 
   function refresh() {
     setWorkspace(undefined);
@@ -197,6 +222,11 @@ function BusinessOffers({
         if (!cancelled) {
           setWorkspace({ catalog, offers });
           setLoadFailed(false);
+          if (startAfterLoad.current) {
+            startAfterLoad.current = false;
+            setSelection({ kind: "new" });
+            onEditorChange(true);
+          }
         }
       },
       () => {
@@ -308,15 +338,29 @@ function BusinessOffers({
             </Button>
           )}
         </div>
-        {canWrite && !activeSides.length && (
-          <p>
-            <Link className="structuredOfferLink" to={businessCatalogPath}>
-              Activate a market side in the business catalog
-            </Link>{" "}
-            to start a structured offer.
-          </p>
-        )}
-        {!canWrite && <p>Your role can preview saved offers.</p>}
+        {canWrite &&
+          !activeSides.length &&
+          (canActivateSide ? (
+            <FirstOfferSetup
+              organizationId={organizationId}
+              onReady={() => {
+                // The builder opens as soon as the new side has loaded.
+                startAfterLoad.current = true;
+                refresh();
+              }}
+            />
+          ) : (
+            <p>
+              Ask an owner or administrator to choose Pets or People for this
+              business. Then you can start an offer.
+            </p>
+          ))}
+        {live && !canWrite && <p>Your role can preview saved offers.</p>}
+        <OfferHoldNotices
+          organizationId={organizationId}
+          version={workspace}
+          titleOf={(id) => rows.find((offer) => offer.id === id)?.title}
+        />
         {notice && <p role="status">{notice}</p>}
         {actionError && <p role="alert">{actionError}</p>}
         <PledgesEndingNotice pledges={pledges} />
@@ -366,7 +410,7 @@ function BusinessOffers({
               />
             ))}
           </ul>
-        ) : (
+        ) : canActivateSide && !activeSides.length ? null : (
           <EmptyState title="No structured offers yet." headingLevel={3} />
         )}
         {loadFailed && (

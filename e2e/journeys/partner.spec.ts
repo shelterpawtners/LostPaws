@@ -90,6 +90,12 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
     await page.getByLabel("Public business name").fill(businessName);
     await page.getByRole("button", { name: "Create my business" }).click();
     await expect(
+      page.getByRole("heading", { name: "Your organization is saved." }),
+    ).toBeVisible();
+    // Issue 607: accepting the terms makes the business live.
+    await page.getByRole("checkbox", { name: /I have read these/ }).check();
+    await page.getByRole("button", { name: "Accept and go live" }).click();
+    await expect(
       page.getByRole("heading", { name: "Your organization is ready." }),
     ).toBeVisible();
     await page.getByRole("link", { name: "Finish your profile later" }).click();
