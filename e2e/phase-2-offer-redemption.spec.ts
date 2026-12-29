@@ -349,26 +349,26 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     ).toBeVisible();
   });
 
-  test("camera-unavailable path keeps manual entry available", async ({
-    page,
-  }) => {
+  test("manual code entry is available on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, vendorEmail, vendorPassword);
     await page.goto("/redeem");
-    await page.getByRole("button", { name: "Scan QR with camera" }).click();
+    await expect(
+      page.getByRole("button", { name: "Scan QR with camera" }),
+    ).toHaveCount(0);
     await expect(page.getByLabel("Customer’s code")).toBeVisible();
-    await expect(page.getByRole("status")).toContainText(
-      /Camera scanning|manual code/,
-    );
+    await expect(
+      page.getByRole("button", { name: "Check code" }),
+    ).toBeVisible();
     const layout = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
     }));
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
-    const scanHeight = await page
-      .getByRole("button", { name: "Scan QR with camera" })
+    const checkHeight = await page
+      .getByRole("button", { name: "Check code" })
       .evaluate((button) => button.getBoundingClientRect().height);
-    expect(scanHeight).toBeGreaterThanOrEqual(44);
+    expect(checkHeight).toBeGreaterThanOrEqual(44);
   });
 
   test("scheduling and ending a structured offer never lists it early", async ({

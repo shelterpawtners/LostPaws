@@ -31,22 +31,14 @@ export function RedemptionFlow() {
     validatedCode = useRef(""),
     [status, setStatus] = useState(""),
     [punched, setPunched] = useState(0),
-    [scanning, setScanning] = useState(false),
     [regularPrice, setRegularPrice] = useState(""),
     [amountPaid, setAmountPaid] = useState(""),
     [currencyCode, setCurrencyCode] = useState("USD"),
     [referenceKind, setReferenceKind] = useState(""),
     [referenceSource, setReferenceSource] = useState(""),
     [evidenceReference, setEvidenceReference] = useState(""),
-    [customerAttestation, setCustomerAttestation] = useState("unknown"),
-    video = useRef<HTMLVideoElement>(null),
-    stream = useRef<MediaStream | null>(null);
+    [customerAttestation, setCustomerAttestation] = useState("unknown");
   const statusLine = useRef<HTMLParagraphElement>(null);
-  function stopCamera() {
-    stream.current?.getTracks().forEach((track) => track.stop());
-    stream.current = null;
-    setScanning(false);
-  }
   function clearValidation() {
     validatedCode.current = "";
     setClaim(null);
@@ -99,7 +91,6 @@ export function RedemptionFlow() {
       setCode(params.code);
       void validate(params.code);
     }
-    return stopCamera;
   }, [params.code]);
 
   useEffect(() => {
@@ -176,51 +167,6 @@ export function RedemptionFlow() {
       inFlight.current = false;
     }
   }
-  async function scan() {
-    if (!navigator.mediaDevices || !("BarcodeDetector" in window))
-      return setStatus(
-        "Camera scanning is unavailable here. Enter the code below instead.",
-      );
-    try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      setScanning(true);
-      setStatus("Point the camera at the ShelterPawtners redemption QR.");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      if (!video.current) return;
-      video.current.srcObject = stream.current;
-      await video.current.play();
-      const Detector = (window as any).BarcodeDetector;
-      const detector = new Detector({ formats: ["qr_code"] });
-      const deadline = Date.now() + 30_000;
-      while (Date.now() < deadline && stream.current) {
-        const [result] = await detector.detect(video.current);
-        if (result?.rawValue) {
-          let value = result.rawValue as string;
-          try {
-            value =
-              new URL(value).pathname.split("/").filter(Boolean).at(-1) ||
-              value;
-          } catch {
-            // A raw opaque code is also a supported QR payload.
-          }
-          setCode(value);
-          stopCamera();
-          await validate(value);
-          return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 250));
-      }
-      stopCamera();
-      setStatus("No code was detected. Enter the code below instead.");
-    } catch {
-      stopCamera();
-      setStatus(
-        "Camera permission was unavailable. Enter the code below instead.",
-      );
-    }
-  }
   return (
     <section className="section shell formPage redemptionPage">
       <PageHeader
@@ -228,27 +174,6 @@ export function RedemptionFlow() {
         lead="Check the code, give the offer, then mark it used."
       />
       <div className="panel redemptionWorkspace">
-        <Button
-          variant="secondary"
-          onClick={scan}
-          disabled={scanning || busy || rateLimited}
-        >
-          Scan QR with camera
-        </Button>
-        {scanning && (
-          <div>
-            <video
-              ref={video}
-              className="qrPreview"
-              muted
-              playsInline
-              aria-label="QR camera preview"
-            />
-            <Button variant="ghost" onClick={stopCamera}>
-              Stop camera
-            </Button>
-          </div>
-        )}
         <form
           className="redemptionCodeForm"
           onSubmit={(event) => {
