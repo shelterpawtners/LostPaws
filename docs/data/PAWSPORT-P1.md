@@ -117,7 +117,7 @@ Migration `20261211180000_p1c_pawsport_number_verify_limit_health`.
 
 ## Public pet page (#610 P1b)
 
-Migration `20261223120000_p1b_public_sheltercard`. `public_sheltercard(p_ref text)` (anonymous allowed) → one row `(status, certificate_code, shelter_name, issued_on, pet_name, species, breed)`.
+Migration `20261229180000_p1b_public_sheltercard`. `public_sheltercard(p_ref text)` (anonymous allowed) → one row `(status, certificate_code, shelter_name, issued_on, pet_name, species, breed)`.
 
 - **`p_ref`** is the printed SC code or a pet id. `status` is `certified`, `withdrawn` or `unknown`. A wrong ref, a demo card and a pet with no verified adoption all return the same `unknown` row, and all count toward the P1c attempt limit.
 - **Pet fields** come back only on a card that stands, for a living pet whose record is active. Never returned: the Guardian, a photo path, location, identifiers, health, offer activity.
