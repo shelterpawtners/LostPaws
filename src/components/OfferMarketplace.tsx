@@ -29,6 +29,7 @@ import {
   useGivingBackOfferIds,
 } from "./giving/OfferGiveBack";
 import { givingFirst } from "../lib/giveback";
+import { isInStore, shopPlace, useOfferAddresses } from "../lib/shop-address";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
@@ -155,6 +156,14 @@ export function OfferMarketplace({
   }
   const givingIds = useGivingBackOfferIds(
     useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
+  );
+  // The offer page and a business's own profile show the full address instead.
+  const addresses = useOfferAddresses(
+    listing
+      ? (offers ?? [])
+          .filter((offer) => isInStore(offer.applicability))
+          .map((offer) => offer.offer_id)
+      : [],
   );
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -429,6 +438,7 @@ export function OfferMarketplace({
                     key={offer.offer_id}
                     offer={offer}
                     givesBack={givingIds.has(offer.offer_id)}
+                    place={shopPlace(addresses.get(offer.offer_id))}
                   />
                 ))}
               </div>

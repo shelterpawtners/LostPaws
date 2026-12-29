@@ -12,7 +12,8 @@ import {
 import { readClaimLimits } from "./offer-claim-limits";
 import type { MarketSide } from "./business-catalog";
 
-export const defaultApplicability = "online";
+/** Most shops redeem at the counter; online-only is a choice they make. */
+export const defaultApplicability = "all_organization_locations";
 export const defaultCurrency = "USD";
 export type OfferKind = StructuredBenefit["kind"];
 export const rewardKinds: Record<RewardForm, readonly OfferKind[]> = {

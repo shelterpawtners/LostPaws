@@ -1,0 +1,82 @@
+/* Issue 607: shop addresses, for the business and for Guardians. */
+.shopAddressFields,
+.shopAddressForm,
+.shopAddressEditor {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.shopAddressFields input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--text-base);
+}
+
+.shopAddressRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.shopAddressActions,
+.shopAddressSaved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.shopAddressSaved {
+  justify-content: space-between;
+}
+
+.shopAddressSaved p {
+  flex: 1 1 14rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.shopAddressHidden {
+  display: block;
+  font-weight: 600;
+}
+
+.shopAddressActions .sp-btn,
+.shopAddressSaved .sp-btn {
+  min-height: 44px;
+}
+
+.shopAddressEditor > [role="status"]:empty {
+  display: none;
+}
+
+.shopAddressList {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shopAddressList address {
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.shopAddressDirections {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.shopAddressDirections svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}

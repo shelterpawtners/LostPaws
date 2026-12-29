@@ -251,11 +251,13 @@ export function offerOperationFailure(error: unknown) {
           "message" in problem &&
           typeof problem.message === "string"
             ? problem.message
-            : "message" in problem &&
-                problem.message ===
-                  "A demo event cannot be linked to a live offer"
-              ? "Choose a published event available to this offer, or clear the event."
-              : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
+            : "hint" in problem && problem.hint === "shop_address_missing"
+              ? "Add your shop address, then publish. Guardians need it to find you."
+              : "message" in problem &&
+                  problem.message ===
+                    "A demo event cannot be linked to a live offer"
+                ? "Choose a published event available to this offer, or clear the event."
+                : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
         issues,
       };
     default:

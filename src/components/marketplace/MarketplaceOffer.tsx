@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   CalendarDays,
+  MapPin,
   Tag,
 } from "lucide-react";
 import { isSafeHttpsUrl } from "../../lib/offer-media";
@@ -27,6 +28,12 @@ import { supabase } from "../../lib/supabase";
 import { OfferClaimLimits } from "../OfferClaimLimits";
 import { FormStatus } from "../FormStatus";
 import { ReissueCode } from "../ReissueCode";
+import { ShopAddressList } from "../ShopAddress";
+import {
+  isInStore,
+  useOfferAddresses,
+  type PublicShopAddress,
+} from "../../lib/shop-address";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
 import { OfferMedia } from "./OfferMedia";
@@ -130,11 +137,14 @@ export function MarketplaceOfferCard({
   offer,
   linkProvider = true,
   givesBack = false,
+  place,
 }: {
   offer: PublicStructuredOffer;
   linkProvider?: boolean;
   /** The offer has an active shelter donation pledge (issue 583). */
   givesBack?: boolean;
+  /** The shop's city, for an in-store offer. */
+  place?: string;
 }) {
   const path = publicStructuredOfferPath(offer.offer_id);
   const locations = Object.entries(applicabilityNames)
@@ -161,8 +171,17 @@ export function MarketplaceOfferCard({
         </div>
         <StructuredBenefits offer={offer} />
         <StructuredOfferFacts offer={offer} />
-        {locations.length > 0 && (
-          <p className="marketSecondary">{locations.join(" · ")}</p>
+        {place && isInStore(offer.applicability) ? (
+          <p className="marketFacts">
+            <span>
+              <MapPin aria-hidden="true" />
+              {place}
+            </span>
+          </p>
+        ) : (
+          locations.length > 0 && (
+            <p className="marketSecondary">{locations.join(" · ")}</p>
+          )
         )}
         {offer.summary !== offer.title && (
           <p className="marketListingSummary">{offer.summary}</p>
@@ -180,7 +199,15 @@ export function MarketplaceOfferCard({
   );
 }
 
-function CodeDisplay({ claim }: { claim: StructuredClaim }) {
+function CodeDisplay({
+  claim,
+  businessName,
+  addresses,
+}: {
+  claim: StructuredClaim;
+  businessName: string;
+  addresses: PublicShopAddress[];
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const code = useRef<HTMLElement>(null);
   const [message, setMessage] = useState("");
@@ -264,6 +291,12 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
       </div>
       {claim.expires_at && (
         <p>Expires {new Date(claim.expires_at).toLocaleString()}.</p>
+      )}
+      {addresses.length > 0 && (
+        <>
+          <h3>Use it at {businessName}</h3>
+          <ShopAddressList name={businessName} addresses={addresses} />
+        </>
       )}
       <FormStatus message={message} />
     </section>
@@ -390,10 +423,12 @@ function ClaimPanel({
   claimUserId,
   authLoading,
   recoverySession,
+  addresses,
   refreshOffer,
   onAllClaimed,
 }: ClaimSession & {
   offer: PublicStructuredOffer;
+  addresses: PublicShopAddress[];
   refreshOffer: () => void;
   onAllClaimed: () => void;
 }) {
@@ -602,7 +637,14 @@ function ClaimPanel({
   }
 
   const soldOut = offer.remaining_quantity === 0;
-  if (claim) return <CodeDisplay claim={claim} />;
+  if (claim)
+    return (
+      <CodeDisplay
+        claim={claim}
+        businessName={offer.business_name}
+        addresses={addresses}
+      />
+    );
   if (!claimUserId || recoverySession)
     return (
       <StickyAction>
@@ -813,6 +855,10 @@ export function MarketplaceOfferDetail({
   const onAllClaimed = useCallback(() => setAllClaimed(true), []);
   const offer = allClaimed ? { ...loaded, remaining_quantity: 0 } : loaded;
   const destination = offer.destination_url?.trim();
+  const inStore = isInStore(offer.applicability);
+  const addresses =
+    useOfferAddresses(inStore ? [offer.offer_id] : []).get(offer.offer_id) ??
+    [];
   // The business name links only to a published profile (Directory Phase A).
   const published = usePublishedPartnerIds();
   const profileId =
@@ -848,6 +894,14 @@ export function MarketplaceOfferDetail({
           <h1>{offer.title}</h1>
           {offer.summary !== offer.title && <p>{offer.summary}</p>}
           <StructuredOfferFacts offer={offer} />
+          {addresses.length > 0 && (
+            <section aria-label="Where to use it">
+              <ShopAddressList
+                name={offer.business_name}
+                addresses={addresses}
+              />
+            </section>
+          )}
           <PoweredBy />
         </div>
         <div className="marketDetailInfo">
@@ -871,7 +925,12 @@ export function MarketplaceOfferDetail({
             {!!offer.applicability.length && (
               <p>
                 {offer.applicability
-                  .map((value) => value.replaceAll("_", " "))
+                  .map(
+                    (value) =>
+                      applicabilityNames[
+                        value as keyof typeof applicabilityNames
+                      ] ?? value.replaceAll("_", " "),
+                  )
                   .join(" · ")}
               </p>
             )}
@@ -900,6 +959,7 @@ export function MarketplaceOfferDetail({
           )}
           <ClaimPanel
             offer={offer}
+            addresses={addresses}
             refreshOffer={refreshOffer}
             onAllClaimed={onAllClaimed}
             {...session}
