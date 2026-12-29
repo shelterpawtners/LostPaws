@@ -68,3 +68,5 @@ Thank you,
 ## Permission records
 
 One record per organization and source: who said yes, their role, date, exactly what is covered, how it arrived, conditions, review date, and withdrawal date. Keep the records and the original messages in private storage: this repository is public. The database holds only the permission type, date, scope and record reference, and a page shows nothing outside that scope.
+
+Wider research, 2026-12-29, with recommended changes to this document: [PET-DATA-RESEARCH.md](PET-DATA-RESEARCH.md). It recommends replacing the drafted notice wording; the owner has not decided.
