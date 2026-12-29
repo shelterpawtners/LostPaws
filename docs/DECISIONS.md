@@ -677,7 +677,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-055 — When a Pawtner's pledge budget runs out, the offer pauses
 
-- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the `sellerCapShortfall` policy parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Not implemented.
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the `sellerCapShortfall` policy parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). The in-store part is built on `integration` (GB-4, #607) with pledges switched off; the refill and the Guardian button are not.
 - **Decision:** Every offer carries a pledge to a shelter. The Pawtner gets a warning when 80% of the offer's monthly pledge budget is used. When the remaining budget cannot cover a full pledge, the offer shows a red flag that it is out of pledge budget and that donations to shelters are on hold, and the offer stops until the Pawtner adds a new pledge budget. No partial pledge is ever taken. Guardians get a button to ask the Pawtner to refill the budget so the offer can come back.
 - **Reason:** Each offer should keep showing that it has a pledge and a donation; when funds run out, that is called out and the offer stops rather than selling without the pledge.
 - **Open before build:** The founder described refilling as payment sent to ShelterPawtners. Holding prepaid pledge money for shelters raises the custody, money-transmission and charitable-solicitation questions in the Royal Oak launch decision record, so the refill payment path needs counsel and CPA review first. The Guardian button's form (a message the Guardian sends, or a notice the platform sends, and how often) is a design detail still to settle.
@@ -685,7 +685,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-056 — Checkout money: fees, partial refunds, refunds after a pledge is paid, and tax
 
-- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the remaining checkout policies parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355) (`nonrecoverableFeeBearer`, `partialRefundProration`, `refundVestingAfterRemittance`, `taxActor`). Not implemented.
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the remaining checkout policies parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355) (`nonrecoverableFeeBearer`, `partialRefundProration`, `refundVestingAfterRemittance`, `taxActor`). The paid-pledge rule is built on `integration` for in-store pledges (GB-4, #607), switched off; the rest is not.
 - **Decision (lost card fees):** The Pawtner pays card fees that are not returned when a sale is refunded or a dispute is lost, as it would at its own register.
 - **Decision (partial refunds):** When only part of a sale is refunded, the $1 pledge and the $1 platform fee stay whole. Only a full refund cancels them. This matches D-055: no partial pledges.
 - **Decision (refund after the pledge is paid):** If a sale is fully refunded after its pledge has already been paid to the shelter, the shelter keeps it and the Pawtner bears that pledge. A shelter is never asked to return a pledge.

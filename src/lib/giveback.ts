@@ -288,15 +288,16 @@ export function pledgeImpactLine({
   recipientName: string;
 }) {
   const uncapped = amountMinor * rewardsPerMonth;
+  // D-055: only full pledges count, so the cap rounds down to whole pledges.
   const capped =
     monthlyCapMinor !== null && uncapped > monthlyCapMinor
-      ? monthlyCapMinor
+      ? Math.floor(monthlyCapMinor / amountMinor) * amountMinor
       : uncapped;
   const rewards =
     rewardsPerMonth === 1 ? "1 reward" : `${rewardsPerMonth} rewards`;
   const total = formatUsdMinor(capped);
   return capped < uncapped
-    ? `At ${rewards} a month, about ${total} a month pledged to ${recipientName}. Your monthly cap stops it there.`
+    ? `At ${rewards} a month, about ${total} a month pledged to ${recipientName}. At your monthly cap, the offer pauses.`
     : `At ${rewards} a month, about ${total} a month pledged to ${recipientName}.`;
 }
 
@@ -421,7 +422,18 @@ export type PartnerPledge = {
   ends_on: string;
   days_left: number;
   recipient_name: string;
+  used_minor: number;
+  held_minor: number;
+  remaining_minor: number;
+  /** warning: 80% used or held. paused: no room for one more full pledge. */
+  budget_state: "open" | "warning" | "paused";
 };
+
+/** "This month: $20 used, $10 held for claimed codes, $30 of $60 left." */
+export function pledgeBudgetLine(pledge: PartnerPledge) {
+  const usd = (minor: number) => formatUsdMinor(Number(minor));
+  return `This month: ${usd(pledge.used_minor)} used, ${usd(pledge.held_minor)} held for claimed codes, ${usd(pledge.remaining_minor)} of ${usd(pledge.monthly_cap_minor)} left.`;
+}
 
 /** "Jun 15, 2027". */
 export function pledgeDay(day: string) {
