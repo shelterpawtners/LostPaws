@@ -8345,12 +8345,16 @@ export type Database = {
           certified_benefit: Json;
           destination_url: string;
           details: string;
+          disclosure: string;
+          event_title: string;
           hold_id: string;
+          image_path: string;
           offer_id: string;
           offer_version_id: string;
           organization_id: string;
           reasons: string[];
           redemption_instructions: string;
+          scope_names: string[];
           standard_benefit: Json;
           submitted_at: string;
           summary: string;

@@ -4,7 +4,7 @@
 -- platform admin 10..05.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(69);
 
 create temp table t(k text primary key, v uuid, n integer, s text);
 grant all on t to authenticated, anon;
@@ -115,6 +115,22 @@ select is(pg_temp.flag('{"title":"Grain-free treats for $5 off"}'), 'published',
 select is(pg_temp.flag('{"benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":9500}}}'),
   'held', 'an implausible value is held');
 
+select is(pg_temp.flag(jsonb_build_object('summary', 'whis' || chr(8206) || 'key ' || chr(847) || 'night')), 'held', 'hidden characters do not split a word');
+insert into t(k, v) values ('event', 'ba100000-0000-4000-8000-0000000000e1');
+reset role;
+insert into public.events(id, created_by, organization_id, title, summary, audience, category, status, published_at, starts_at)
+  values (pg_temp.id('event'), '10000000-0000-0000-0000-000000000001', pg_temp.id('shop'), 'Free vodka night', 'An event', 'both', 'community', 'active', now(), now() + interval '9 days');
+insert into public.event_participants(event_id, organization_id, role, created_by)
+  values (pg_temp.id('event'), pg_temp.id('shop'), 'vending', '10000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select is(pg_temp.flag(jsonb_build_object('event_id', pg_temp.id('event'))), 'held', 'the linked event title is screened');
+select lives_ok(format('update public.events set title = %L where id = %L', 'Adoption day', pg_temp.id('event')), 'an event title can change');
+select is(pg_temp.flag(jsonb_build_object('event_id', pg_temp.id('event'))), 'published', 'a plain event title is fine');
+select throws_ok(format('update public.events set title = %L where id = %L', 'Free vodka night', pg_temp.id('event')), '23514', null,
+  'and is checked again when it changes under a live offer');
+select is(pg_temp.flag('{"benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":9500}}}'),
+  'held', 'the probe is held again');
+
 select pg_temp.draft('held', pg_temp.id('shop'), '{"summary":"Gives back to pets"}');
 select is(pg_temp.publish('held'), 'held', 'the flagged offer is held');
 select is(pg_temp.publish('held'), 'held', 'publishing again changes nothing');
@@ -133,6 +149,22 @@ select is((select hold_status from public.platform_review_held_offer(pg_temp.id(
 select pg_temp.be('01');
 select throws_ok($$select pg_temp.publish('probe')$$, '23514', null, 'a rejected draft must change before it is published again');
 
+-- A revision held while the live offer is paused -------------------------------
+insert into t(k, v) select 'revision', offer_version_id from public.start_structured_offer_revision(
+  (select offer_id from public.offer_versions where id = pg_temp.id('clean')));
+update t set n = (select draft_revision from public.offer_versions where id = pg_temp.id('revision')) where k = 'revision';
+update t set n = (select d.draft_revision from public.save_structured_offer_draft(pg_temp.id('revision'), t.n,
+  '{"title":"Bath day","summary":"Text us first","terms":"One per visit","details":"Call 248-555-0100","open_ended":true,"redemption_instructions":"Show the code","scope":{"kind":"all"},"reward_form":"greater_value","benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}') d) where k = 'revision';
+update t set n = (select a.draft_revision from public.acknowledge_structured_offer_terms(pg_temp.id('revision'), t.n) a) where k = 'revision';
+select is(pg_temp.publish('revision'), 'held', 'a flagged revision is held and the live version stays');
+select lives_ok(format('select * from public.set_structured_offer_status(%L, %L)', (select offer_id from public.offer_versions where id = pg_temp.id('clean')), 'pause'), 'the business pauses its offer');
+select pg_temp.be('05');
+insert into t(k, v) select 'hold3', hold_id from public.platform_held_offers() where offer_version_id = pg_temp.id('revision');
+select throws_ok(format('select * from public.platform_review_held_offer(%L, %L, %L)', pg_temp.id('hold3'), 'approve', 'Looks fine'), '23514', null,
+  'approval does not restart an offer the business paused');
+select pg_temp.be('01');
+do $$ begin perform public.set_structured_offer_status((select offer_id from public.offer_versions where id = pg_temp.id('clean')), 'resume'); end $$;
+
 -- A claimed code while the business is suspended ------------------------------
 insert into t(k, s) select 'code', redeem_code from public.claim_structured_offer(
   (select offer_id from public.offer_versions where id = pg_temp.id('clean')), '30000000-0000-0000-0000-000000000001');
@@ -145,15 +177,24 @@ select throws_like($$select public.confirm_redemption((select s from t where k =
 select pg_temp.be('02');
 select is((select count(*)::int from public.offer_versions v where v.id = pg_temp.id('clean'))
   + (select count(*)::int from public.public_partner_profile(pg_temp.id('shop'))), 0, 'a suspended business is not public');
+set local role anon;
+select is((select count(*)::int from public.event_participants where event_id = pg_temp.id('event')), 0, 'its event links are not public');
+set local role authenticated;
 select pg_temp.be('01');
 insert into t(k, v) values ('second', 'ba100000-0000-4000-8000-000000000009');
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status)
   values (pg_temp.id('second'), '10000000-0000-0000-0000-000000000001', 'pet_business', 'pet_business', 'BA1 Second Shop', 'draft');
 insert into public.organization_memberships(organization_id, user_id, role) values (pg_temp.id('second'), '10000000-0000-0000-0000-000000000001', 'owner');
+reset role;
+insert into public.organization_memberships(organization_id, user_id, role, status) values (pg_temp.id('second'), '10000000-0000-0000-0000-000000000003', 'owner', 'active');
+set local role authenticated;
+select pg_temp.be('03');
 select is((select organization_status from public.accept_business_terms(pg_temp.id('second'), 'ba1-test', true)), 'submitted',
-  'an owner of a suspended business waits for the platform');
+  'a business with an owner whose other business is suspended waits for the platform');
 select pg_temp.be('05');
 select is((select status from public.platform_set_organization_status(pg_temp.id('shop'), 'reinstate', 'Resolved')), 'active', 'the platform can reinstate');
+select is((select status from public.platform_set_organization_status(pg_temp.id('second'), 'reject', 'Not a business')), 'rejected', 'the platform can reject');
+select is((select status from public.platform_set_organization_status(pg_temp.id('second'), 'reinstate', 'It is one')), 'submitted', 'a rejected business goes back to waiting');
 select is((select status from public.platform_set_organization_status(pg_temp.id('second'), 'approve', 'Spoke with the owner')), 'active', 'and approve a waiting business');
 select throws_ok(format('select * from public.platform_deactivate_membership(%L, %L, %L)', pg_temp.id('shop'), '10000000-0000-0000-0000-000000000001', 'Left'),
   '23514', null, 'the only owner cannot be removed');
@@ -161,6 +202,15 @@ reset role;
 insert into public.organization_memberships(organization_id, user_id, role, status) values (pg_temp.id('shop'), '10000000-0000-0000-0000-000000000002', 'member', 'active');
 set local role authenticated;
 select is((select status from public.platform_deactivate_membership(pg_temp.id('shop'), '10000000-0000-0000-0000-000000000002', 'Left')), 'revoked', 'staff can be made inactive');
+reset role;
+insert into public.organization_memberships(organization_id, user_id, role, status) values (pg_temp.id('shop'), '10000000-0000-0000-0000-000000000003', 'administrator', 'active');
+set local role authenticated;
+select pg_temp.be('03');
+select throws_ok(format('update public.organization_memberships set status = %L where organization_id = %L and user_id = %L', 'active', pg_temp.id('shop'), '10000000-0000-0000-0000-000000000002'),
+  '42501', null, 'and only the platform can restore them');
+select throws_ok(format('update public.organization_memberships set role = %L where organization_id = %L and user_id = %L', 'owner', pg_temp.id('shop'), '10000000-0000-0000-0000-000000000003'),
+  '42501', null, 'an administrator cannot become an owner on their own');
+select pg_temp.be('05');
 
 -- Claimed listings ------------------------------------------------------------
 reset role;

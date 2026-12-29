@@ -298,14 +298,18 @@ begin
   v_from := v_org.status::text;
   v_to := v_org.status;
   if v_org.status <> 'active' then
-    -- A person whose other business was suspended or rejected waits for a
-    -- platform decision instead of being approved automatically.
+    -- When the person accepting, the creator or any owner has another business
+    -- that was suspended or rejected, the platform decides instead.
     v_to := case when exists (
-      select 1 from public.organizations o
-      where o.id <> v_org.id and o.status in ('suspended', 'rejected')
-        and (o.created_by = v_uid or exists (
+      select 1
+      from (select v_uid as user_id union select v_org.created_by
+            union select m.user_id from public.organization_memberships m where m.organization_id = v_org.id and m.role = 'owner') who
+      join public.organizations o on o.id <> v_org.id and o.status in ('suspended', 'rejected')
+        and (o.created_by = who.user_id or exists (
           select 1 from public.organization_memberships m where m.organization_id = o.id
-            and m.user_id = v_uid and m.role = 'owner'))
+            and m.user_id = who.user_id and m.role = 'owner'))
+      where not exists (select 1 from public.user_roles a where a.user_id = who.user_id
+                          and a.role_code = 'platform_admin' and a.revoked_at is null)
     ) then 'submitted'::public.record_status else 'active'::public.record_status end;
     update public.organizations o set status = v_to where o.id = v_org.id;
   end if;
@@ -316,6 +320,55 @@ begin
 end $$;
 revoke all on function public.accept_business_terms(uuid, text, boolean) from public, anon;
 grant execute on function public.accept_business_terms(uuid, text, boolean) to authenticated;
+
+-- Owners are added by an owner or the platform, and a membership the platform
+-- made inactive is only restored by the platform.
+create table private.organization_membership_removals (
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  removed_at timestamptz not null default now(),
+  primary key (organization_id, user_id)
+);
+create index organization_membership_removals_user_idx on private.organization_membership_removals(user_id);
+alter table private.organization_membership_removals enable row level security;
+revoke all on private.organization_membership_removals from public, anon, authenticated;
+
+create function private.ba1_guard_membership() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_same boolean := false;
+begin
+  if tg_op = 'UPDATE' then
+    v_same := old.status = 'active' and old.user_id = new.user_id and old.organization_id = new.organization_id;
+  end if;
+  if new.status <> 'active' then
+    return new;
+  end if;
+  if v_uid is null or private.is_platform_admin() then
+    if not v_same then
+      delete from private.organization_membership_removals x
+      where x.organization_id = new.organization_id and x.user_id = new.user_id;
+    end if;
+    return new;
+  end if;
+  if not v_same and exists (select 1 from private.organization_membership_removals x
+                            where x.organization_id = new.organization_id and x.user_id = new.user_id) then
+    raise exception 'Shelter Pawtners made this membership inactive. Contact support to restore it.'
+      using errcode = '42501', hint = 'membership_removed';
+  end if;
+  -- The first membership of a new organization is its owner.
+  if new.role = 'owner' and not (v_same and old.role = 'owner')
+     and exists (select 1 from public.organization_memberships m where m.organization_id = new.organization_id)
+     and not exists (select 1 from public.organization_memberships m where m.organization_id = new.organization_id
+                       and m.user_id = v_uid and m.role = 'owner' and m.status = 'active') then
+    raise exception 'Only an owner can add another owner' using errcode = '42501', hint = 'owner_required';
+  end if;
+  return new;
+end $$;
+revoke all on function private.ba1_guard_membership() from public, anon, authenticated;
+create trigger organization_memberships_guard before insert or update on public.organization_memberships
+  for each row execute function private.ba1_guard_membership();
 
 -------------------------------------------------------------------------------
 -- 3. Public reads show active organizations only
@@ -497,6 +550,19 @@ $function$
 
 ;
 
+alter policy event_participants_public_read on public.event_participants
+  using (public.organization_is_public(organization_id)
+         and exists (select 1 from public.events e where e.id = event_participants.event_id
+                       and (e.status = 'active' and e.published_at is not null and (e.ends_at is null or e.ends_at > now()) and e.is_demo = false)));
+alter policy event_participants_read on public.event_participants
+  using ((public.organization_is_public(organization_id)
+          and exists (select 1 from public.events e where e.id = event_participants.event_id
+                        and (e.status = 'active' and e.published_at is not null and (e.ends_at is null or e.ends_at > now()) and e.is_demo = false)))
+         or exists (select 1 from public.events e where e.id = event_participants.event_id
+                      and ((e.organization_id is not null and private.can_manage_org(e.organization_id, array['owner','administrator','publisher','member']))
+                           or (e.organization_id is null and e.created_by = (select auth.uid()))))
+         or private.can_manage_org(organization_id, array['owner','administrator','publisher','member']));
+
 -------------------------------------------------------------------------------
 -- 4. Offer screening
 -------------------------------------------------------------------------------
@@ -516,7 +582,7 @@ revoke all on private.offer_screening_rules from public, anon, authenticated;
 
 insert into private.offer_screening_rules(code, message, pattern, unless_pattern, headline_only) values
 ('contact_link', 'Remove web links from the offer text. Use the offer link field instead.',
-  'https?:|www\.|\m[a-z0-9-]+\.(com|net|org|shop|store|co|io|us|biz|info|app|link|me|ly)\M', null, false),
+  'https?:|www\.|\m[a-z0-9-]+\.(com|net|org|shop|store|co|io|us|biz|info|app|link|me|ly|dev|pet|pets|vet|dog|online|site|website|xyz|club|live|cloud|page|bio|ai|gg|tv|edu|gov|ca|uk|deals|vip)\M', null, false),
 ('contact_email', 'Remove email addresses from the offer text.', '[^\s@]+@[^\s@]+\.[a-z]{2,}', null, false),
 ('contact_phone', 'Remove phone numbers from the offer text.',
   '(^|[^0-9])(\+?1[\s.-]?)?\(?[0-9]{3}\)?[\s.-]?[0-9]{3}[\s.-]?[0-9]{4}($|[^0-9])', null, false),
@@ -545,6 +611,28 @@ create function private.offer_screening_extra_flags(p_offer_version_id uuid) ret
 language sql stable set search_path = '' as $$ select '{}'::text[] $$;
 revoke all on function private.offer_screening_extra_flags(uuid) from public, anon, authenticated;
 
+-- Lower-case text for matching: look-alike widths and accents are folded, and
+-- characters that do not print are removed so they cannot split a word.
+create function private.ba1_plain_text(p_text text) returns text
+language sql immutable set search_path = '' as $$
+  select lower(regexp_replace(normalize(coalesce(p_text, ''), NFKD),
+    '[' || chr(173) || chr(768) || '-' || chr(879) || chr(1564) || chr(4447) || chr(4448) || chr(6068) || chr(6069)
+        || chr(6155) || '-' || chr(6159) || chr(8203) || '-' || chr(8207) || chr(8234) || '-' || chr(8238)
+        || chr(8288) || '-' || chr(8303) || chr(12644) || chr(65024) || '-' || chr(65039) || chr(65279) || chr(65440)
+        || chr(917504) || '-' || chr(917999) || ']', '', 'g'))
+$$;
+revoke all on function private.ba1_plain_text(text) from public, anon, authenticated;
+
+create function private.ba1_rule_flags(p_headline text, p_all text) returns text[]
+language sql stable set search_path = '' as $$
+  select coalesce(array_agg(r.code || ': ' || r.message order by r.code), '{}')
+  from private.offer_screening_rules r
+  cross join lateral (select case when r.headline_only then p_headline else p_all end as body) t
+  where r.is_active
+    and case when r.unless_pattern is null then t.body else regexp_replace(t.body, r.unless_pattern, ' ', 'g') end ~ r.pattern
+$$;
+revoke all on function private.ba1_rule_flags(text, text) from public, anon, authenticated;
+
 -- Flags as 'code: message'. An empty array means the offer may go live.
 create function private.screen_offer_version(p_offer_version_id uuid) returns text[]
 language plpgsql stable set search_path = '' as $$
@@ -557,20 +645,12 @@ declare
   v_free_or_buy constant text := '(with|when|if|after|minimum|min\.?|must|requires?|on orders?|spend|buy|purchase)';
 begin
   select x.* into p from private.db1a_offer_projection(p_offer_version_id) x;
-  -- NFKC folds look-alike widths; zero-width characters cannot split a word.
-  v_headline := lower(regexp_replace(normalize(concat_ws(E'\n', p.title, p.summary), NFKC),
-                                     '[' || chr(173) || chr(8203) || chr(8204) || chr(8205) || chr(8288) || chr(65279) || ']', '', 'g'));
-  v_conditions := lower(regexp_replace(normalize(concat_ws(E'\n', p.details, p.terms, p.redemption_instructions, p.disclosure), NFKC),
-                                       '[' || chr(173) || chr(8203) || chr(8204) || chr(8205) || chr(8288) || chr(65279) || ']', '', 'g'));
-  v_all := concat_ws(E'\n', v_headline, v_conditions, lower(p.scope_group_name),
-                     lower(array_to_string(p.scope_item_names, E'\n')),
-                     lower(p.standard_benefit->>'free_item_label'), lower(p.certified_benefit->>'free_item_label'));
-
-  select coalesce(array_agg(r.code || ': ' || r.message order by r.code), '{}') into v_flags
-  from private.offer_screening_rules r
-  cross join lateral (select case when r.headline_only then v_headline else v_all end as body) t
-  where r.is_active
-    and case when r.unless_pattern is null then t.body else regexp_replace(t.body, r.unless_pattern, ' ', 'g') end ~ r.pattern;
+  v_headline := private.ba1_plain_text(concat_ws(E'\n', p.title, p.summary));
+  v_conditions := private.ba1_plain_text(concat_ws(E'\n', p.details, p.terms, p.redemption_instructions, p.disclosure));
+  v_all := concat_ws(E'\n', v_headline, v_conditions, private.ba1_plain_text(concat_ws(E'\n', p.scope_group_name,
+                     array_to_string(p.scope_item_names, E'\n'), p.event_title,
+                     p.standard_benefit->>'free_item_label', p.certified_benefit->>'free_item_label')));
+  v_flags := private.ba1_rule_flags(v_headline, v_all);
 
   -- "Free" in the headline while a purchase condition appears only below it.
   if regexp_replace(v_headline, '(gluten|grain|cruelty|fragrance|cage|sugar|dairy|scent|stress|hassle)[ -]free|free[ -](range|roaming)|feel free', ' ', 'g') ~ '\mfree\M'
@@ -590,6 +670,24 @@ begin
   return v_flags || private.offer_screening_extra_flags(p_offer_version_id);
 end $$;
 revoke all on function private.screen_offer_version(uuid) from public, anon, authenticated;
+
+-- A live offer shows the title of its linked event, so a new title is checked too.
+create function private.ba1_guard_event_title() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_text text := private.ba1_plain_text(new.title);
+begin
+  if (select auth.uid()) is not null and not private.is_platform_admin()
+     and exists (select 1 from public.offer_versions v where v.event_id = new.id and v.status in ('published', 'scheduled', 'paused'))
+     and cardinality(private.ba1_rule_flags(v_text, v_text)) > 0 then
+    raise exception 'A live offer links to this event, so this title needs our review. Choose another title or contact support.'
+      using errcode = '23514', hint = 'event_title_review';
+  end if;
+  return new;
+end $$;
+revoke all on function private.ba1_guard_event_title() from public, anon, authenticated;
+create trigger events_title_guard before update of title on public.events
+  for each row when (new.title is distinct from old.title) execute function private.ba1_guard_event_title();
 
 create table private.offer_screening_holds (
   id uuid primary key default gen_random_uuid(),
@@ -815,6 +913,7 @@ grant execute on function public.platform_set_organization_status(uuid, text, te
 create function public.platform_held_offers()
 returns table(hold_id uuid, offer_id uuid, offer_version_id uuid, organization_id uuid, business_name text, title text,
               summary text, details text, terms text, redemption_instructions text, destination_url text,
+              disclosure text, scope_names text[], event_title text, image_path text,
               standard_benefit jsonb, certified_benefit jsonb, reasons text[], submitted_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -822,7 +921,8 @@ begin
   perform private.cl04_require_admin();
   return query
   select h.id, p.offer_id, p.offer_version_id, p.organization_id, p.business_name, p.title, p.summary, p.details, p.terms,
-         p.redemption_instructions, p.destination_url, p.standard_benefit, p.certified_benefit,
+         p.redemption_instructions, p.destination_url,
+         p.disclosure, array_remove(p.scope_group_name || p.scope_item_names, null), p.event_title, p.image_path, p.standard_benefit, p.certified_benefit,
          array(select regexp_replace(f, '^[a-z_]+: ', '') from unnest(h.flags) f), h.submitted_at
   from private.offer_screening_holds h
   join public.offer_versions v on v.id = h.offer_version_id and v.draft_revision = h.draft_revision and v.status = 'draft'
@@ -860,6 +960,10 @@ begin
     raise exception 'This offer is already %', v_hold.status using errcode = '23514', hint = 'already_decided';
   end if;
   if p_decision = 'approve' then
+    if exists (select 1 from public.offers o where o.id = v_version.offer_id and o.status = 'suspended') then
+      raise exception 'The business paused this offer. It can be approved after they resume it.'
+        using errcode = '23514', hint = 'offer_paused';
+    end if;
     perform private.ba1_assert_offer_ready(v_version);
     select l.version_status into v_live from private.ba1_make_offer_live(v_version, v_uid) l;
   end if;
@@ -920,6 +1024,8 @@ begin
   if v_member.status <> 'revoked' then
     update public.organization_memberships m set status = 'revoked'
     where m.organization_id = p_organization_id and m.user_id = p_user_id;
+    insert into private.organization_membership_removals(organization_id, user_id) values (p_organization_id, p_user_id)
+    on conflict (organization_id, user_id) do update set removed_at = now();
     insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
     values (v_uid, 'organization_membership.deactivate', 'organization', p_organization_id, 'revoked',
             jsonb_build_object('user_id', p_user_id, 'role', v_member.role, 'from', v_member.status, 'reason', v_reason));
