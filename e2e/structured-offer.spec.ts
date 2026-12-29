@@ -915,6 +915,21 @@ for (const width of [390, 768, 1280]) {
       await expect(row.locator(".managedOfferStatus")).toBeVisible();
       await expect(row.locator(".managedOfferStatus")).toHaveText(label);
       await expect(row.getByText(audience, { exact: true })).toBeVisible();
+      const details = row.getByRole("button", { name: "Details for " + title });
+      await expect(details).toHaveAttribute(
+        "aria-expanded",
+        String(width >= 640),
+      );
+      if (width < 640) {
+        await expect(row.getByRole("button")).toHaveCount(2);
+        await expect(row.getByRole("button").first()).toHaveText(
+          label === "Draft"
+            ? "Edit draft"
+            : label === "Ended"
+              ? "View offer"
+              : "Edit offer",
+        );
+      }
     }
     await expect(list.getByText(/^(?:draft|participant)$/)).toHaveCount(0);
     expect(
@@ -934,6 +949,26 @@ for (const width of [390, 768, 1280]) {
       .analyze();
     expect(audit.violations).toEqual([]);
     await list.screenshot({ path: info.outputPath(`offer-list-${width}.png`) });
+    if (width === 390) {
+      const details = list.getByRole("button", {
+        name: "Details for Weekend special",
+      });
+      await details.press("Enter");
+      await expect(
+        list.getByRole("button", { name: "Pause offer" }),
+      ).toBeVisible();
+      await expect(
+        list.getByRole("button", { name: "Duplicate as draft" }),
+      ).toHaveCount(1);
+      await list.screenshot({
+        path: info.outputPath("offer-expanded-390.png"),
+      });
+      await details.press("Space");
+      await expect(details).toBeFocused();
+      await expect(
+        list.getByRole("button", { name: "Pause offer" }),
+      ).toBeHidden();
+    }
   });
 
   test(`preview exposes accessible names and keyboard publication at ${width}px`, async ({
@@ -1227,6 +1262,13 @@ for (const width of [390, 768, 1280]) {
     const row = page
       .getByRole("region", { name: /^Structured offers/ })
       .getByRole("listitem");
+    await expect(row.getByText("12 of 20 left")).toBeVisible();
+    if (width < 640) {
+      await expect(row.getByText("Limit per Guardian: 1")).toBeHidden();
+      await row
+        .getByRole("button", { name: "Details for Shelter bath" })
+        .click();
+    }
     for (const fact of [
       "Pets",
       "Certified shelter pets only",

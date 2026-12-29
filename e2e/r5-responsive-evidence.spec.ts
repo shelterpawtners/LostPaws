@@ -171,6 +171,10 @@ const batches = {
           .getByRole("listitem")
           .filter({ has: page.getByRole("heading", { name: managedTitle }) });
         await expect(row.getByText("Live", { exact: true })).toBeVisible();
+        if (page.viewportSize()!.width < 640)
+          await row
+            .getByRole("button", { name: "Details for " + managedTitle })
+            .press("Enter");
         await expect(row.getByText("Live version 2")).toBeVisible();
         const history = row.getByText("Offer change history", { exact: true });
         await history.press("Enter");
@@ -194,6 +198,10 @@ const batches = {
       id: "offer-preview",
       path: "/partner/offers",
       ready: async (page) => {
+        if (page.viewportSize()!.width < 640)
+          await page
+            .getByRole("button", { name: "Details for " + managedTitle })
+            .press("Enter");
         await page
           .getByRole("button", { name: "View offer " + managedTitle })
           .press("Enter");

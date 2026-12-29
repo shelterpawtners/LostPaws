@@ -280,6 +280,10 @@ for (const width of [390, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/partner/offers");
+    if (width === 390)
+      await page
+        .getByRole("button", { name: "Details for Managed offer" })
+        .press("Enter");
     const summary = page.getByText("Cover photo for Managed offer");
     await summary.focus();
     await page.keyboard.press("Enter");
