@@ -17,9 +17,15 @@ export type AccessRequestRow = {
 type Role = "member" | "publisher" | "administrator";
 
 const roleText: Record<Role, string> = {
-  member: "Member (can view)",
+  member: "Staff (can view and redeem codes)",
   publisher: "Publisher (can post offers and events)",
   administrator: "Administrator (can manage the organization)",
+};
+
+/** Every membership role, in the words the screens use. */
+export const organizationRoleText: Record<string, string> = {
+  owner: "Owner",
+  ...roleText,
 };
 
 export function requestDate(value: string) {

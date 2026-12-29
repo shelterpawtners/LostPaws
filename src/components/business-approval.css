@@ -1,0 +1,89 @@
+/* Issue 607: accept the terms, first offer setup and offer review notices. */
+.businessTerms,
+.firstOfferSetup {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.businessTerms h2,
+.businessTerms p,
+.firstOfferSetup h2,
+.firstOfferSetup p {
+  margin: 0;
+}
+
+.businessTerms .sp-btn,
+.firstOfferSetup .sp-btn {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.businessTermsText {
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.businessTermsText:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.businessTerms .businessTermsCheck,
+.firstOfferSetup .firstOfferSide {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.businessTerms .businessTermsCheck input,
+.firstOfferSetup .firstOfferSide input {
+  flex: none;
+  width: 1.375rem;
+  min-width: 0;
+  height: 1.375rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.firstOfferSetup fieldset {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.firstOfferSetup legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.offerHolds {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.offerHolds ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.offerHolds p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
