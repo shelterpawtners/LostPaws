@@ -386,6 +386,7 @@ async function installRoleFixtures(
       [
         "/rest/v1/organization_memberships",
         "/rest/v1/guardianships",
+        "/rest/v1/guardian_private_details",
         "/rest/v1/donation_intents",
         "/rest/v1/events",
         "/rest/v1/rpc/guardian_activity_feed",

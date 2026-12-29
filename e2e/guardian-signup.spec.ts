@@ -138,8 +138,8 @@ test.describe("Guardian sign-up (issue 598)", () => {
     );
     await expect(page.locator("main .sp-btn--primary")).toHaveCount(1);
     // Keyboard: the form is reachable in order and ends at the primary action.
-    await page.getByLabel("Full name").focus();
-    for (const label of ["Email address", "Password"]) {
+    await page.getByLabel("First name").focus();
+    for (const label of ["Last name", "Email address", "Password"]) {
       await page.keyboard.press("Tab");
       if (label === "Password") {
         await expect(

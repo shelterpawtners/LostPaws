@@ -129,7 +129,7 @@ export function ShelterSaverHome({
   const history = useSaverClaims(session);
   const read: ClaimsRead = { ...history, claims: history.data };
   const ready = readyClaims(history.data ?? []).length;
-  const name = profile.details.full_name || fallbackName;
+  const name = profile.fullName || fallbackName;
   const overview = tab === "overview";
 
   // A new tab starts at the top. A link inside the old tab is gone by now, so

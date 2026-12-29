@@ -26,7 +26,10 @@ async function register(
 ) {
   const email = freshEmail(persona.replace("_", "-"));
   await page.goto(`/register?type=${persona}`);
-  await page.getByLabel("Full name").fill(`QA ${persona}`);
+  if (persona === "guardian") {
+    await page.getByLabel("First name").fill("QA");
+    await page.getByLabel("Last name").fill(persona);
+  } else await page.getByLabel("Full name").fill(`QA ${persona}`);
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();

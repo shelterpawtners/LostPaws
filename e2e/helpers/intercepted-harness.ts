@@ -26,6 +26,7 @@ const emptyReads = new Set(
   [
     "adoption_verification_requests",
     "events",
+    "guardian_private_details",
     "offers",
     "organization_partner_profiles",
     "pet_adoption_records",

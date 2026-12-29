@@ -58,7 +58,8 @@ test("Guardian starts a pet profile and gets a pet offer redemption code", async
       page.getByRole("heading", { name: "Create your free account" }),
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath("01-signup.png") });
-    await page.getByLabel("Full name").fill("Guardian Journey");
+    await page.getByLabel("First name").fill("Guardian");
+    await page.getByLabel("Last name").fill("Journey");
     await page
       .getByLabel("Email address")
       .fill(`journey-guardian-${suffix}@example.invalid`);

@@ -20,6 +20,7 @@ import { GuardianActivityTimeline } from "../GuardianActivityTimeline";
 import { GuardianProfileLite } from "../GuardianProfileLite";
 import { LoadingState } from "../LoadingState";
 import { ReissueCode } from "../ReissueCode";
+import { OfferInterests } from "./OfferInterests";
 import {
   FilterChips,
   OfferRow,
@@ -423,6 +424,7 @@ export function AccountPanel({
       <div className="saverCards">
         <GuardianProfileLite profile={profile} />
         <div className="saverStack">
+          <OfferInterests profile={profile} />
           <Card as="section" aria-labelledby="saver-roles-title">
             <h3 id="saver-roles-title">How I take part</h3>
             {roleNav}

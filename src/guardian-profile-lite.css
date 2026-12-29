@@ -74,3 +74,19 @@
     grid-row: auto;
   }
 }
+
+/* Short fields share a row when there is room; .gfWide keeps a full row. */
+@media (min-width: 30rem) {
+  .guardianProfileCard .gfFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .guardianProfileCard .gfWide {
+    grid-column: 1 / -1;
+  }
+}
+
+.guardianProfileCard .gfContact {
+  margin-block: calc(3 * var(--spacing));
+}

@@ -878,12 +878,28 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     }
     rememberPartnerType();
     const fd = new FormData(e.currentTarget);
+    // Guardians enter two names; other roles still enter one.
+    const names =
+      c.kind === "guardian"
+        ? {
+            first_name: String(fd.get("first_name")).trim(),
+            last_name: String(fd.get("last_name")).trim(),
+          }
+        : null;
+    if (names && !(names.first_name && names.last_name))
+      return fail("Enter your first and last name.");
     const { data, error } = await db.auth.signUp({
       email: String(fd.get("email")),
       password: String(fd.get("password")),
       options: {
         emailRedirectTo: `${location.origin}${afterSignup}`,
-        data: { full_name: fd.get("name"), onboarding_type: c.kind },
+        data: {
+          full_name: names
+            ? `${names.first_name} ${names.last_name}`
+            : fd.get("name"),
+          ...names,
+          onboarding_type: c.kind,
+        },
       },
     });
     if (error) return fail(error.message);
@@ -997,9 +1013,37 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             finish your claim.
           </p>
         )}
-        <Field label="Full name">
-          <input name="name" required autoComplete="name" enterKeyHint="next" />
-        </Field>
+        {c.kind === "guardian" ? (
+          <>
+            <Field label="First name">
+              <input
+                name="first_name"
+                required
+                maxLength={80}
+                autoComplete="given-name"
+                enterKeyHint="next"
+              />
+            </Field>
+            <Field label="Last name">
+              <input
+                name="last_name"
+                required
+                maxLength={80}
+                autoComplete="family-name"
+                enterKeyHint="next"
+              />
+            </Field>
+          </>
+        ) : (
+          <Field label="Full name">
+            <input
+              name="name"
+              required
+              autoComplete="name"
+              enterKeyHint="next"
+            />
+          </Field>
+        )}
         <Field label="Email address">
           <input
             name="email"
