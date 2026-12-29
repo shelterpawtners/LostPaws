@@ -343,7 +343,7 @@
 .marketListingGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 12px;
   margin-top: 11px;
 }
@@ -357,6 +357,7 @@
 .marketJ1 .marketListing.offerCard {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
   padding: 0;
   gap: 0;
   min-width: 0;
@@ -367,8 +368,10 @@
   overflow: hidden;
 }
 .marketListingBody {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
   gap: 7px;
   padding: 15px;
 }
@@ -415,6 +418,23 @@
 }
 .marketListingBody {
   overflow-wrap: anywhere;
+}
+.marketListing h3 a span,
+.marketListingSummary,
+.marketListing .marketOfferTerms {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.marketListing h3 a span {
+  -webkit-line-clamp: 2;
+}
+.marketListing .marketListingAction {
+  /* Keep the right edge clear of the floating Back to top control. */
+  align-self: flex-start;
+  margin-top: auto;
 }
 .marketBenefitTiers {
   display: grid;

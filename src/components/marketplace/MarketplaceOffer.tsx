@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { isSafeHttpsUrl } from "../../lib/offer-media";
 import { marketSideNames } from "../../lib/business-catalog";
+import { applicabilityNames } from "../../lib/structured-offer";
 import { benefitDescription } from "../../lib/offer-benefits";
 import {
   publicStructuredOfferPath,
@@ -135,6 +136,10 @@ export function MarketplaceOfferCard({
   /** The offer has an active shelter donation pledge (issue 583). */
   givesBack?: boolean;
 }) {
+  const path = publicStructuredOfferPath(offer.offer_id);
+  const locations = Object.entries(applicabilityNames)
+    .filter(([key]) => offer.applicability?.includes(key))
+    .map(([, label]) => label);
   return (
     <article className="offerCard marketListing marketOfferCard-partner_published">
       <OfferMedia
@@ -144,20 +149,32 @@ export function MarketplaceOfferCard({
         side={offer.market_side}
       />
       <div className="marketListingBody">
+        <h3>
+          <Link to={path}>
+            <span>{offer.title}</span>
+          </Link>
+        </h3>
+        <OfferProvider offer={offer} linked={linkProvider} />
         <div className="marketChips">
           <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
           {givesBack && <GivesBackBadge />}
         </div>
-        <h3>
-          <Link to={publicStructuredOfferPath(offer.offer_id)}>
-            {offer.title} <ArrowRight aria-hidden="true" />
-          </Link>
-        </h3>
-        <OfferProvider offer={offer} linked={linkProvider} />
-        {offer.summary !== offer.title && <p>{offer.summary}</p>}
         <StructuredBenefits offer={offer} />
         <StructuredOfferFacts offer={offer} />
+        {locations.length > 0 && (
+          <p className="marketSecondary">{locations.join(" · ")}</p>
+        )}
+        {offer.summary !== offer.title && (
+          <p className="marketListingSummary">{offer.summary}</p>
+        )}
         <p className="marketOfferTerms">{offer.terms}</p>
+        <Link
+          className="marketButton marketButtonSecondary marketListingAction"
+          to={path}
+          aria-label={`View offer from ${offer.business_name}`}
+        >
+          View offer <ArrowRight aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );
