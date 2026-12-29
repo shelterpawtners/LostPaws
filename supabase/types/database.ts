@@ -8664,6 +8664,18 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: Json;
       };
+      public_sheltercard: {
+        Args: { p_ref: string };
+        Returns: {
+          status: string;
+          certificate_code: string | null;
+          shelter_name: string | null;
+          issued_on: string | null;
+          pet_name: string | null;
+          species: string | null;
+          breed: string | null;
+        }[];
+      };
       public_structured_offers: {
         Args: {
           p_community_id?: string;
