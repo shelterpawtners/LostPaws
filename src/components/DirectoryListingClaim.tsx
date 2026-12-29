@@ -531,7 +531,6 @@ function ClaimByEmailLink({
               required
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9 ]{6,12}"
               maxLength={12}
               spellCheck={false}
             />
