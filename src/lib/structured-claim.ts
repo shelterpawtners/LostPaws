@@ -24,7 +24,11 @@ export type StructuredClaim = {
 };
 
 export function structuredClaimError(message: string, hint?: string) {
-  if (hint === "pet_required" || hint === "certified_only")
+  if (hint === "pet_required")
+    return "Choose the pet you want to use this offer for.";
+  if (hint === "pet_ineligible")
+    return "That pet can’t be used for this offer. Choose another linked pet.";
+  if (hint === "certified_only")
     return "Choose an eligible pet with a verified shelter adoption.";
   if (/per-pet claim limit/i.test(message))
     return "This pet has reached the claim limit for this offer.";
@@ -37,4 +41,12 @@ export function structuredClaimError(message: string, hint?: string) {
   if (/not claimable|ended|expired/i.test(message))
     return "This offer can no longer be claimed. It may have ended.";
   return "We couldn’t get your code. Please try again.";
+}
+
+export function reissueClaimError(hint?: string) {
+  if (hint === "claim_closed")
+    return "This claim is no longer open. It may have been used or expired.";
+  if (hint === "too_many_codes")
+    return "You’ve had several new codes for this claim today. Try again tomorrow, or ask the business for help.";
+  return "We couldn’t get a new code. Your current code may still work. Please try again.";
 }

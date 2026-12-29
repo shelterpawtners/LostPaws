@@ -38,7 +38,8 @@ import {
   defaultApplicability,
   defaultClaimLimitChoice,
   defaultCurrency,
-  fixedRewardForm,
+  isDiscount,
+  nextRewardForm,
   livePreview,
   makeStructuredDraft,
   presetClaimLimits,
@@ -52,7 +53,10 @@ import {
   type ClaimLimitChoice,
   type OfferKind,
 } from "../lib/structured-offer-form";
-import { claimLimitFields } from "../lib/offer-claim-limits";
+import {
+  appliedClaimLimits,
+  claimLimitFields,
+} from "../lib/offer-claim-limits";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
@@ -128,7 +132,13 @@ export function StructuredOfferForm({
   reloadDraft: (versionId: string, side: MarketSide) => void;
   finish: () => void;
 }) {
-  const initialData = initial?.data ?? template?.data;
+  const savedSide = initial?.side ?? template?.side;
+  const savedData = initial?.data ?? template?.data;
+  // A per-pet limit saved on a People offer opens as the account limit it is.
+  const initialData = useMemo(
+    () => savedData && appliedClaimLimits(savedData, savedSide),
+    [savedData, savedSide],
+  );
   const [stepIndex, setStepIndex] = useState(0);
   // A saved or duplicated offer already has values for every step.
   const [reached, setReached] = useState(initialData ? lastStep : 0);
@@ -147,7 +157,7 @@ export function StructuredOfferForm({
     "loading",
   );
   const [side, setSide] = useState<MarketSide | "">(
-    initial?.side ?? template?.side ?? (sides.length === 1 ? sides[0] : ""),
+    savedSide ?? (sides.length === 1 ? sides[0] : ""),
   );
   const [scope, setScope] = useState<StructuredScope["kind"]>(
     initialData?.scope?.kind ?? "all",
@@ -634,7 +644,13 @@ export function StructuredOfferForm({
 
   const standardText = String(formValues?.get("standardValue") ?? "");
   const certifiedText = String(formValues?.get("certifiedValue") ?? "");
-  const example = workedExample(kind, standardText, certifiedText);
+  const smallerReward: RewardForm = isDiscount(kind)
+    ? "greater_value"
+    : "doubled";
+  const example =
+    reward === "certified_only"
+      ? undefined
+      : workedExample(kind, standardText, certifiedText);
   const titleSuggestion =
     formValues && suggestOfferTitle(formValues, reward, kind, initialData);
   const termsSuggestions = formValues ? suggestMerchantTerms(formValues) : [];
@@ -823,10 +839,7 @@ export function StructuredOfferForm({
                       checked={kind === option}
                       onChange={() => {
                         setKind(option);
-                        setReward(
-                          fixedRewardForm(option) ||
-                            (reward === "greater_value" ? "" : reward),
-                        );
+                        setReward(nextRewardForm(option, kind, reward));
                         setRewardPick("");
                       }}
                       label={rewardShapes[option].label}
@@ -834,19 +847,23 @@ export function StructuredOfferForm({
                     />
                   ))}
                 </fieldset>
-                {kind && !fixedRewardForm(kind) && (
+                {kind && (
                   <fieldset className="rewardChoices">
                     <legend>What does everyone else get?</legend>
                     <Choice
                       name="rewardForm"
-                      value="doubled"
-                      checked={reward === "doubled"}
+                      value={smallerReward}
+                      checked={reward === smallerReward}
                       onChange={() => {
-                        setReward("doubled");
+                        setReward(smallerReward);
                         setRewardPick("");
                       }}
                       label="A smaller reward"
-                      hint="Shelter pet Guardians get twice as much"
+                      hint={
+                        isDiscount(kind)
+                          ? "Shelter pet Guardians get a bigger discount"
+                          : "Shelter pet Guardians get twice as much"
+                      }
                     />
                     <Choice
                       name="rewardForm"
@@ -880,7 +897,10 @@ export function StructuredOfferForm({
                 {example && <p className="rewardExample">{example}</p>}
                 <p className="rewardHelp">
                   A shelter pet Guardian has a verified adoption from a shelter
-                  or rescue. Their reward must be bigger than everyone else’s.
+                  or rescue.{" "}
+                  {reward === "certified_only"
+                    ? "Only they can claim this reward."
+                    : "Their reward must be bigger than everyone else’s."}
                 </p>
                 <div className="rewardCopyField">
                   <Field
@@ -1063,8 +1083,8 @@ export function StructuredOfferForm({
                     )
                   )}
                   <p className="rewardHelp">
-                    You can change this later. Claims already made keep the
-                    limit they were made under.
+                    You can change this later. Codes already claimed stay valid,
+                    and every past claim still counts toward a new limit.
                   </p>
                 </fieldset>
                 <div className="rewardCopyField">
@@ -1192,20 +1212,25 @@ export function StructuredOfferForm({
                       hidden={limitChoice !== "custom"}
                       disabled={limitChoice !== "custom"}
                     >
-                      {claimLimitFields.map(({ key, label }) => (
-                        <Field key={key} label={<>{label} (optional)</>}>
-                          <input
-                            name={key}
-                            inputMode="numeric"
-                            defaultValue={
-                              initialData?.[key] ??
-                              (!initialData && key === "per_guardian_limit"
-                                ? 1
-                                : "")
-                            }
-                          />
-                        </Field>
-                      ))}
+                      {claimLimitFields
+                        .filter(
+                          ({ key }) =>
+                            side !== "people" || key !== "per_pet_limit",
+                        )
+                        .map(({ key, label }) => (
+                          <Field key={key} label={<>{label} (optional)</>}>
+                            <input
+                              name={key}
+                              inputMode="numeric"
+                              defaultValue={
+                                initialData?.[key] ??
+                                (!initialData && key === "per_guardian_limit"
+                                  ? 1
+                                  : "")
+                              }
+                            />
+                          </Field>
+                        ))}
                     </fieldset>
                     <Field label="Details (optional)">
                       <textarea

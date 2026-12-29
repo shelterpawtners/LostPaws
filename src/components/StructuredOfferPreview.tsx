@@ -87,7 +87,11 @@ export function StructuredOfferPreview({
           </dd>
         </div>
       </dl>
-      <OfferClaimLimits limits={offer} headingLevel={4} />
+      <OfferClaimLimits
+        limits={offer}
+        side={offer.market_side}
+        headingLevel={4}
+      />
       {offer.terms && (
         <>
           <h4>Merchant terms</h4>

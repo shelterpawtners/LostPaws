@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Card } from "../design/ui";
 import { benefitDescription } from "../lib/offer-benefits";
 import type { PublicStructuredOffer } from "../lib/marketplace-offers";
+import { certifiedOnlyLabel } from "../lib/structured-offer";
 import { supabase } from "../lib/supabase";
 import "./shelter-offer-preview.css";
 
@@ -64,8 +65,10 @@ export function ShelterOfferPreview() {
               </Link>
               <span>{offer.business_name}</span>
               <span>
-                Certified Shelter Pets:{" "}
-                {benefitDescription(offer.certified_benefit) ?? "See offer"}
+                {offer.reward_form === "certified_only"
+                  ? certifiedOnlyLabel
+                  : "Certified Shelter Pets"}
+                : {benefitDescription(offer.certified_benefit) ?? "See offer"}
               </span>
             </li>
           ))}

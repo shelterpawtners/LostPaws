@@ -39,11 +39,8 @@ it("keeps certified, per-pet and inventory claim refusals distinct", () => {
     ),
   ).toMatch(/verified shelter adoption/);
   expect(
-    structuredClaimError(
-      "Choose your adopted pet to claim this offer",
-      "pet_required",
-    ),
-  ).toMatch(/verified shelter adoption/);
+    structuredClaimError("Choose a pet to claim this offer", "pet_required"),
+  ).toMatch(/Choose the pet/);
   expect(structuredClaimError("Per-pet claim limit reached")).toMatch(
     /This pet/,
   );

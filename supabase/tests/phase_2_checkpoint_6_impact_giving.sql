@@ -95,7 +95,7 @@ update cp6_ids set first_offer=pg_temp.publish_offer('21000000-0000-0000-0000-00
 select is((select o.status::text || '/' || v.status from public.offers o join public.offer_versions v on v.id = o.current_version_id
   where o.id = (select first_offer from cp6_ids)), 'active/published', 'first CP6 offer publishes');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
-with c as (select * from public.claim_structured_offer((select first_offer from cp6_ids))) update cp6_ids set first_code=c.redeem_code from c;
+with c as (select * from public.claim_structured_offer((select first_offer from cp6_ids), '30000000-0000-0000-0000-000000000001')) update cp6_ids set first_code=c.redeem_code from c;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 -- D5: the business validates a code before confirming it.
 select count(*) from cp6_ids, public.validate_redemption_code(cp6_ids.first_code);
@@ -116,7 +116,7 @@ update cp6_ids set second_offer=pg_temp.publish_offer('21000000-0000-0000-0000-0
 select is((select o.status::text || '/' || v.status from public.offers o join public.offer_versions v on v.id = o.current_version_id
   where o.id = (select second_offer from cp6_ids)), 'active/published', 'second CP6 offer publishes');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
-with c as (select * from public.claim_structured_offer((select second_offer from cp6_ids))) update cp6_ids set second_code=c.redeem_code from c;
+with c as (select * from public.claim_structured_offer((select second_offer from cp6_ids), '30000000-0000-0000-0000-000000000001')) update cp6_ids set second_code=c.redeem_code from c;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 select count(*) from cp6_ids, public.validate_redemption_code(cp6_ids.second_code);
 update cp6_ids set second_redemption=public.confirm_redemption(
@@ -167,7 +167,7 @@ update cp6_ids set demo_offer=pg_temp.publish_offer('21000000-0000-0000-0000-000
 select is((select o.status::text || '/' || v.status from public.offers o join public.offer_versions v on v.id = o.current_version_id
   where o.id = (select demo_offer from cp6_ids)), 'active/published', 'demo Partner offer publishes for exclusion test');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
-with c as (select * from public.claim_structured_offer((select demo_offer from cp6_ids))) update cp6_ids set demo_code=c.redeem_code from c;
+with c as (select * from public.claim_structured_offer((select demo_offer from cp6_ids), '30000000-0000-0000-0000-000000000002')) update cp6_ids set demo_code=c.redeem_code from c;
 set local role postgres;
 update public.organizations set is_demo = true where id = '21000000-0000-0000-0000-000000000004';
 update public.offer_claims set is_demo = true where offer_id = (select demo_offer from cp6_ids);

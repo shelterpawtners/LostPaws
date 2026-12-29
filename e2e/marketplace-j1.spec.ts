@@ -106,6 +106,53 @@ const productPhoto = readFileSync(
     import.meta.url,
   ),
 );
+const brokenId = "f5fa0000-0000-4000-8000-000000000008";
+
+// Example art only: fictional businesses, and a credited placeholder photo
+// (public/images/placeholder/CREDITS.md).
+const exampleLogo = (width: number, label: string, fill: string) => ({
+  type: "image/svg+xml",
+  body: Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="100" viewBox="0 0 ${width} 100"><rect width="${width}" height="100" rx="16" fill="${fill}"/><text x="${width / 2}" y="62" font-family="sans-serif" font-size="34" font-weight="700" text-anchor="middle" fill="white">${label}</text></svg>`,
+  ),
+});
+const sampleArt: Record<string, { type: string; body: Buffer }> = {
+  "wide-logo.svg": exampleLogo(380, "EXAMPLE WASH", "navy"),
+  "square-logo.svg": exampleLogo(100, "EX", "darkslateblue"),
+  "photo.webp": {
+    type: "image/webp",
+    body: readFileSync(
+      new URL("../public/images/placeholder/petbiz-hero.webp", import.meta.url),
+    ),
+  },
+};
+const mediaCases: Record<string, Partial<PublicStructuredOffer>> = {
+  [petId]: {
+    business_name: "Juniper Wash Co. (sample)",
+    business_logo_path: "synthetic/wide-logo.svg",
+    image_path: "synthetic/photo.webp",
+  },
+  [peopleId]: {
+    business_name: "Sample Festival Gear",
+    business_logo_path: "synthetic/square-logo.svg",
+  },
+  [programId]: {
+    business_name:
+      "Example Neighborhood Pet Supplies and Community Feed Cooperative (sample)",
+    title:
+      "Certified adoption welcome kit with a starter bag, bowl and leash for your newly adopted companion",
+    terms: detailedTerms,
+  },
+  [brokenId]: {
+    business_name: "Sample Broken Media Shop",
+    title: "Offer whose images cannot load",
+    business_logo_path: "synthetic/missing-logo.png",
+    image_path: "synthetic/missing-photo.jpg",
+  },
+};
+const evidence = process.env.EVIDENCE_DIR;
+const evidencePrefix = process.env.EVIDENCE_PREFIX ?? "after";
+
 const intentKey = "sp-pending-offer-sign-in";
 const offerPath = "/offers/structured/" + petId;
 const user = {
@@ -189,7 +236,10 @@ type Options = {
   delay?: Promise<void>;
   empty?: boolean;
   claimError?: string;
+  openClaim?: boolean;
+  historyDown?: boolean;
   photo?: boolean;
+  media?: boolean;
   eventOffer?: boolean;
   claimPet?: string;
   oauth?: "success" | "cancel" | "expired" | "recovery" | "back";
@@ -204,6 +254,7 @@ async function install(page: Page, options: Options = {}) {
   let claims = 0;
   let logins = 0;
   let authorizations = 0;
+  const claimPet = options.claimPet ?? "f5fa0000-0000-4000-8000-000000000041";
   const requests: Record<string, unknown>[] = [];
   const structuredRequests: {
     args: Record<string, unknown>;
@@ -235,16 +286,18 @@ async function install(page: Page, options: Options = {}) {
           { message: "Fixture server unavailable", code: "57014" },
           503,
         );
-      const rows = options.structured
-        ? structuredRows.map(({ offer_id, market_side, ...row }) =>
-            offer(offer_id, {
-              ...row,
-              market_side: market_side === "pets" ? "pets" : "people",
-            }),
-          )
-        : options.empty
-          ? []
-          : publicOffers;
+      const rows = options.media
+        ? [...publicOffers, offer(brokenId)]
+        : options.structured
+          ? structuredRows.map(({ offer_id, market_side, ...row }) =>
+              offer(offer_id, {
+                ...row,
+                market_side: market_side === "pets" ? "pets" : "people",
+              }),
+            )
+          : options.empty
+            ? []
+            : publicOffers;
       return json(
         route,
         rows
@@ -262,6 +315,7 @@ async function install(page: Page, options: Options = {}) {
               (!offerFilter || offerFilter === "eq." + row.offer_id),
           )
           .map((row) => {
+            if (options.media) return { ...row, ...mediaCases[row.offer_id] };
             if (!options.photo) return row;
             if (row.offer_id === petId)
               return { ...row, image_path: imagePath };
@@ -287,30 +341,26 @@ async function install(page: Page, options: Options = {}) {
         {
           pet_id: null,
           offer_version_id: args.p_offer_id,
+          tier: null,
+          reason: "pet_required",
+          benefit: null,
+          claimable: false,
+        },
+        {
+          pet_id: claimPet,
+          offer_version_id: args.p_offer_id,
           tier: "standard",
-          reason: "no_pet",
+          reason: "not_verified",
           benefit: { kind: "percent_off", percent_bps: 2000 },
           claimable: true,
         },
-        ...(options.claimPet
-          ? [
-              {
-                pet_id: options.claimPet,
-                offer_version_id: args.p_offer_id,
-                tier: "standard",
-                reason: "not_verified",
-                benefit: { kind: "percent_off", percent_bps: 2000 },
-                claimable: true,
-              },
-            ]
-          : []),
       ]);
     }
     if (path.endsWith("/rpc/claim_structured_offer")) {
       claims++;
       const expected: ClaimStructuredArgs = {
         p_offer_id: petId,
-        p_pet_id: options.claimPet ?? null,
+        p_pet_id: claimPet,
         p_item_id: null,
         p_expected_offer_version_id: petId,
         p_expected_tier: "standard",
@@ -328,11 +378,11 @@ async function install(page: Page, options: Options = {}) {
         ? json(route, { message: options.claimError }, 400)
         : json(route, [claim]);
     }
-    if (path === "/rest/v1/guardianships" && options.claimPet)
+    if (path === "/rest/v1/guardianships")
       return json(route, [
         {
           relationship: "primary",
-          pets: { id: options.claimPet, name: "Clover" },
+          pets: { id: claimPet, name: "Clover" },
         },
       ]);
     if (path === "/auth/v1/token") {
@@ -394,6 +444,47 @@ async function install(page: Page, options: Options = {}) {
       const query = new URL(req.url()).searchParams;
       return json(route, query.has("id") ? event : [event]);
     }
+    if (path.endsWith("/rpc/pawsport_offer_history") && options.historyDown)
+      return json(route, { message: "Synthetic history failure" }, 500);
+    if (path.endsWith("/rpc/pawsport_offer_history"))
+      return json(
+        route,
+        options.openClaim
+          ? [
+              {
+                claim_id: "open-claim",
+                offer_id: petId,
+                display_state: "claimed",
+                pet_name: "Juniper",
+                available_until: "2098-06-30T12:00:00Z",
+                benefit: { kind: "percent_off", percent_bps: 1000 },
+              },
+              {
+                claim_id: "used-claim",
+                offer_id: petId,
+                display_state: "redeemed",
+              },
+              {
+                claim_id: "other-offer",
+                offer_id: peopleId,
+                display_state: "claimed",
+              },
+            ]
+          : [],
+      );
+    if (options.openClaim && path.endsWith("/rpc/reissue_claim_code")) {
+      expect(req.postDataJSON()).toEqual({ p_claim_id: "open-claim" });
+      return json(route, [
+        {
+          claim_id: "open-claim",
+          redeem_code: "K7QF-9M2X",
+          expires_at: "2098-06-30T12:00:00Z",
+          tier_applied: "standard",
+          pet_name: "Juniper",
+          benefit: { kind: "percent_off", percent_bps: 1000 },
+        },
+      ]);
+    }
     if (path.endsWith("/rpc/public_partner_directory")) return json(route, []);
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
@@ -407,6 +498,10 @@ async function install(page: Page, options: Options = {}) {
           "base64",
         ),
       });
+    const art = sampleArt[path.split("/synthetic/")[1] ?? ""];
+    if (art) return route.fulfill({ contentType: art.type, body: art.body });
+    if (path.includes("/synthetic/missing"))
+      return route.fulfill({ status: 404 });
     if (path.endsWith("/synthetic/sticker.jpg"))
       return route.fulfill({ contentType: "image/jpeg", body: productPhoto });
     blocked.push(req.method() + " " + path);
@@ -690,7 +785,7 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
   await expect(
     page
       .getByRole("region", { name: "Claim this offer" })
-      .getByText("Standard benefit 20% off", { exact: true }),
+      .getByText("Clover · Standard benefit 20% off", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Get my code" }).click();
   await expect(
@@ -836,6 +931,32 @@ test("event links filter structured offers and a converted offer keeps its old U
   );
   await page.getByRole("link", { name: "Browse all current offers" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
+});
+
+test("a Guardian who lost a code replaces it from the offer (issue 582)", async ({
+  page,
+}) => {
+  const backend = { openClaim: true, historyDown: true };
+  const mock = await install(page, backend);
+  await page.goto("/login?next=" + encodeURIComponent("/offers/" + petId));
+  await login(page);
+  const open = page.getByRole("region", { name: "You have a code to use" });
+  // A failed lookup says so and can be retried.
+  const again = page.getByRole("button", { name: "Check again" });
+  await expect(again).toBeVisible();
+  backend.historyDown = false;
+  await again.press("Enter");
+  await expect(open.getByRole("listitem")).toHaveCount(1);
+  await expect(open).toContainText("Juniper · 10% off");
+  await open
+    .getByRole("button", { name: /^Get a new code for/ })
+    .press("Enter");
+  await open.getByRole("button", { name: "Replace my code" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Your private code" }),
+  ).toBeFocused();
+  await expect(page.getByText("K7QF-9M2X", { exact: true })).toBeVisible();
+  expect(mock.claims()).toBe(0);
 });
 
 test("a signed-in Guardian can associate an active pet with the standard claim", async ({
@@ -1197,3 +1318,88 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
   );
 }
 import { readFileSync } from "node:fs";
+
+for (const width of [390, 768, 1280]) {
+  test(`offer logos and photos, with fallbacks, at ${width}px`, async ({
+    page,
+  }, info) => {
+    await install(page, { media: true });
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const shot = async (name: string) => {
+      const file = `${evidencePrefix}-${name}-${width}.png`;
+      await page.screenshot({
+        path: evidence ? `${evidence}/${file}` : info.outputPath(file),
+        fullPage: true,
+        animations: "disabled",
+      });
+    };
+    const loadImages = async () => {
+      for (const image of await page.locator("main img").all())
+        await image.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => window.scrollTo(0, 0));
+    };
+
+    await page.goto("/marketplace");
+    const cards = page.locator(".marketBrowse").getByRole("article");
+    await expect(cards).toHaveCount(4);
+    await loadImages();
+    await shot("browse");
+    for (const [name, id] of [
+      ["detail-photo", petId],
+      ["detail-logo", peopleId],
+      ["detail-long-initials", programId],
+      ["detail-broken", brokenId],
+    ]) {
+      await page.goto("/offers/structured/" + id);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await loadImages();
+      await shot(name);
+      expect(
+        (await new AxeBuilder({ page }).include(".marketDetail").analyze())
+          .violations,
+      ).toEqual([]);
+    }
+
+    await page.goto("/marketplace");
+    await expect(cards).toHaveCount(4);
+    await loadImages();
+    expect(
+      (await new AxeBuilder({ page }).include(".marketBrowse").analyze())
+        .violations,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+
+    const card = (title: string) => cards.filter({ hasText: title });
+    const photo = card(benefit).filter({ hasText: "Juniper" });
+    await expect(
+      photo.getByRole("img", { name: "Offer photo from Juniper Wash Co." }),
+    ).toBeVisible();
+    await expect(photo.locator(".offerLogoPlate img")).toHaveCount(1);
+    // A wide mark keeps its shape instead of shrinking into a square.
+    const plate = await photo.locator(".offerLogoPlate").boundingBox();
+    expect(plate!.width).toBeGreaterThan(plate!.height * 2);
+    await expect(
+      card("$5 off one festival tote").locator(".offerMediaFallback img"),
+    ).toHaveCount(1);
+    await expect(
+      card("Certified adoption welcome kit").locator(".offerLogoPlate"),
+    ).toHaveText("EN");
+    const broken = card("Offer whose images cannot load");
+    await expect(broken.locator(".offerMediaFallback")).toHaveCount(1);
+    await expect(broken.locator("img")).toHaveCount(0);
+    await expect(broken.locator(".offerLogoPlate")).toHaveText("SB");
+
+    const link = card("Offer whose images cannot load").getByRole("link", {
+      name: "Offer whose images cannot load",
+    });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/offers/structured/" + brokenId);
+  });
+}

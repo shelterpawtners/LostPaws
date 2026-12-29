@@ -1,12 +1,19 @@
-import { claimLimitFields, type ClaimLimits } from "../lib/offer-claim-limits";
+import {
+  appliedClaimLimits,
+  claimLimitFields,
+  type ClaimLimits,
+} from "../lib/offer-claim-limits";
 
 export function OfferClaimLimits({
-  limits,
+  limits: published,
+  side,
   headingLevel,
 }: {
   limits: ClaimLimits;
+  side?: string | null;
   headingLevel: 2 | 4;
 }) {
+  const limits = appliedClaimLimits(published, side);
   const configured = claimLimitFields.filter(({ key }) => limits[key] != null);
   if (!configured.length) return null;
   const Heading = headingLevel === 2 ? "h2" : "h4";

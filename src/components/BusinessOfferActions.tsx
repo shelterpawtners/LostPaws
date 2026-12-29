@@ -6,8 +6,11 @@ import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
 import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
+import { OfferMedia } from "./marketplace/OfferMedia";
 import { OfferPledge } from "./giving/PartnerPledges";
 import type { PartnerPledge } from "../lib/giveback";
+import { certifiedOnlyLabel } from "../lib/structured-offer";
+import { appliedClaimLimits, remainingLabel } from "../lib/offer-claim-limits";
 
 const endDate = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
@@ -81,6 +84,7 @@ function ConfirmOfferAction({
 export function BusinessOfferActions({
   offer,
   organizationId,
+  businessName,
   activeSides,
   canWrite,
   busy,
@@ -93,6 +97,7 @@ export function BusinessOfferActions({
   /** The shelter donation pledge on this offer, when giving is on (issue 583). */
   pledge?: PartnerPledge;
   organizationId: string;
+  businessName: string;
   activeSides: MarketSide[];
   canWrite: boolean;
   busy: boolean;
@@ -105,6 +110,17 @@ export function BusinessOfferActions({
   changeStatus: (action: "pause" | "resume" | "end") => void;
 }) {
   const [image, setImage] = useState(offer.image_path ?? "");
+  const [logo, setLogo] = useState<string | null>(null);
+
+  async function loadLogo() {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from("organizations")
+      .select("logo_path")
+      .eq("id", organizationId)
+      .maybeSingle();
+    setLogo(data?.logo_path ?? null);
+  }
   const current = currentOfferVersion(offer);
   const draft = offer.versions.find((version) => version.status === "draft");
   const side = offer.side;
@@ -137,6 +153,23 @@ export function BusinessOfferActions({
     : draft?.ends_at
       ? "Ends " + endDate.format(new Date(draft.ends_at))
       : null;
+  // The live version's terms; a draft's until something is published.
+  const terms = live ?? draft ?? current;
+  const limits = appliedClaimLimits(
+    {
+      per_guardian_limit: terms?.per_user_limit ?? null,
+      per_pet_limit: terms?.per_pet_limit ?? null,
+    },
+    side,
+  );
+  const total = terms?.availability_limit ?? null;
+  const remaining =
+    live && !ended
+      ? remainingLabel({
+          remaining_quantity: offer.remaining_quantity,
+          availability_limit: total,
+        })
+      : undefined;
   const canRevise =
     canWrite &&
     published &&
@@ -154,6 +187,17 @@ export function BusinessOfferActions({
       <div className="managedOfferFacts">
         <span>{marketSideNames[side]}</span>
         {live && <span>Live version {live.version_number}</span>}
+        {terms?.reward_form === "certified_only" && (
+          <span>{certifiedOnlyLabel}</span>
+        )}
+        {limits.per_guardian_limit != null && (
+          <span>Limit per Guardian: {limits.per_guardian_limit}</span>
+        )}
+        {limits.per_pet_limit != null && (
+          <span>Limit per pet: {limits.per_pet_limit}</span>
+        )}
+        {total != null && <span>Total limit: {total}</span>}
+        {remaining && <span>{remaining}</span>}
         {endText && <span>{endText}</span>}
         {draft && published && !ended && (
           <Badge tone="warning">Unpublished changes</Badge>
@@ -239,8 +283,23 @@ export function BusinessOfferActions({
       <div className="managedOfferMore">
         {published && <OfferHistory offerId={offer.id} />}
         {canWrite && !ended && (
-          <details>
+          <details
+            onToggle={(event) => {
+              if (event.currentTarget.open) void loadLogo();
+            }}
+          >
             <summary>Cover photo for {title}</summary>
+            <figure className="managedOfferPreview">
+              <OfferMedia
+                name={businessName}
+                logoPath={logo}
+                photoPath={image}
+                side={side}
+              />
+              <figcaption>
+                How {businessName} appears at the top of this offer
+              </figcaption>
+            </figure>
             <label>
               Cover photo
               <MediaUpload

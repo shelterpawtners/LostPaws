@@ -413,14 +413,6 @@
   align-items: center;
   gap: 4px;
 }
-.marketJ1 .marketListingPhoto {
-  position: static;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 8;
-  display: block;
-  object-fit: cover;
-}
 .marketListingBody {
   overflow-wrap: anywhere;
 }
@@ -506,10 +498,13 @@
 .marketDetailHead {
   padding-top: 10px;
 }
-.marketDetailHead .marketListingPhoto {
+.marketDetailHead .offerMedia {
   border-radius: var(--market-radius);
+  aspect-ratio: 16 / 10;
+  max-height: 22rem;
+}
+.marketDetailHead .marketOfferPhoto {
   object-fit: contain;
-  background: var(--market-tint);
 }
 .marketDetailInfo {
   background: var(--market-paper);
@@ -671,12 +666,10 @@
 /* Sprint polish: offer hierarchy, chips, empty state, hover */
 .marketJ1 .marketListing.offerCard {
   position: relative;
-  border-top: 4px solid var(--market-accent);
 }
 .marketJ1 .marketListing.offerCard:hover,
 .marketJ1 .marketListing.offerCard:focus-within {
   border-color: var(--market-control-line);
-  border-top-color: var(--market-accent);
   box-shadow: var(--shadow-md);
 }
 .marketListingBody {

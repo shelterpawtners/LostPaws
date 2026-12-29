@@ -18,6 +18,7 @@ type NullableFields =
   | "per_guardian_limit"
   | "per_pet_limit"
   | "availability_limit"
+  | "remaining_quantity"
   | "business_logo_path";
 
 export type PublicStructuredOffer = Omit<

@@ -71,9 +71,9 @@ select is((select o.status::text || '/' || v.status from public.offers o join pu
   where o.id = (select second_offer from cp5_ids)), 'active/published', 'second CP5 offer publishes');
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
-with c as (select * from public.claim_structured_offer((select first_offer from cp5_ids)))
+with c as (select * from public.claim_structured_offer((select first_offer from cp5_ids), '30000000-0000-0000-0000-000000000001'))
 update cp5_ids set first_code=c.redeem_code from c;
-with c as (select * from public.claim_structured_offer((select second_offer from cp5_ids)))
+with c as (select * from public.claim_structured_offer((select second_offer from cp5_ids), '30000000-0000-0000-0000-000000000001'))
 update cp5_ids set second_code=c.redeem_code from c;
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);

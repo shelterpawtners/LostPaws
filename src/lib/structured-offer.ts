@@ -10,6 +10,8 @@ export const rewardForms = {
   certified_only: "Certified Shelter Pets only",
 } as const;
 export type RewardForm = keyof typeof rewardForms;
+/** How a certified-only offer is disclosed wherever it shows. */
+export const certifiedOnlyLabel = "Certified shelter pets only";
 export const applicabilityNames = {
   online: "Online",
   all_organization_locations: "All business locations",

@@ -13,6 +13,7 @@ import type { PublicBenefit } from "./structured-offer";
 /** The offer fields the book reads (a subset of `public_structured_offers`). */
 export type BookOffer = {
   offer_id: string;
+  market_side?: string | null;
   organization_id: string;
   business_name: string;
   title: string;
@@ -22,6 +23,7 @@ export type BookOffer = {
   image_path?: string | null;
   standard_benefit: unknown;
   certified_benefit: unknown;
+  reward_form?: string | null;
   starts_at?: string | null;
   ends_at: string | null;
   open_ended?: boolean | null;

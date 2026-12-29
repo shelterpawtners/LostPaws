@@ -1,3 +1,4 @@
+import { appliedClaimLimits } from "../../lib/offer-claim-limits";
 import { Link } from "react-router-dom";
 import { Badge } from "../../design/ui";
 import { GivesBackBadge } from "../giving/OfferGiveBack";
@@ -9,6 +10,7 @@ import {
 } from "../../lib/sheltercard-book";
 import {
   benefitDescription,
+  certifiedOnlyLabel,
   type PublicBenefit,
 } from "../../lib/structured-offer";
 
@@ -31,11 +33,13 @@ export function guardianReward(offer: BookOffer) {
   return benefitDescription(offer.certified_benefit as PublicBenefit | null);
 }
 
-/** The everyone-else reward, or a plain line when there is none. */
-export function everyoneElse(offer: BookOffer) {
-  return offer.standard_benefit
+/** The everyone-else reward, or who the offer is limited to. */
+export function everyoneElseLine(offer: BookOffer) {
+  if (offer.reward_form === "certified_only") return certifiedOnlyLabel;
+  const reward = offer.standard_benefit
     ? benefitDescription(offer.standard_benefit as PublicBenefit)
     : "Not offered";
+  return `Everyone else: ${reward}`;
 }
 
 export function endLine(offer: BookOffer) {
@@ -47,9 +51,10 @@ export function endLine(offer: BookOffer) {
 export function limitLine(offer: BookOffer) {
   const one = (n: number, who: string) =>
     n === 1 ? `One per ${who}` : `Up to ${n} per ${who}`;
-  if (offer.per_pet_limit) return one(offer.per_pet_limit, "pet");
-  if (offer.per_guardian_limit)
-    return one(offer.per_guardian_limit, "Guardian");
+  const limits = appliedClaimLimits(offer, offer.market_side);
+  if (limits.per_pet_limit) return one(limits.per_pet_limit, "pet");
+  if (limits.per_guardian_limit)
+    return one(limits.per_guardian_limit, "Guardian");
   return undefined;
 }
 
@@ -75,7 +80,7 @@ export function OfferCoupon({
       </p>
       <h3 className="scbCouponReward">{reward}</h3>
       <p className="scbCouponTitle">{offer.title}</p>
-      <p className="scbMuted">Everyone else: {everyoneElse(offer)}</p>
+      <p className="scbMuted">{everyoneElseLine(offer)}</p>
       <p className="scbChips">
         <Badge tone="brand">ShelterCARD-only</Badge>
         {givesBack && <GivesBackBadge />}

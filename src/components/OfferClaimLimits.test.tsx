@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { OfferClaimLimits } from "./OfferClaimLimits";
+import { remainingLabel } from "../lib/offer-claim-limits";
 
 it("omits the claim limits section when an offer has no configured limits", () => {
   const markup = renderToStaticMarkup(
@@ -56,4 +57,31 @@ it("shows a one-claim limit for each pet", () => {
   expect(markup).toContain("<li>Claims per pet 1</li>");
   expect(markup).not.toContain("Claims per Guardian");
   expect(markup).not.toContain("Total claims available");
+});
+
+it("shows a per-pet limit on a Human offer as a limit per Guardian", () => {
+  const markup = renderToStaticMarkup(
+    <OfferClaimLimits
+      headingLevel={2}
+      side="people"
+      limits={{
+        per_guardian_limit: 3,
+        per_pet_limit: 1,
+        availability_limit: null,
+      }}
+    />,
+  );
+
+  expect(markup).toContain("<li>Claims per Guardian 1</li>");
+  expect(markup).not.toContain("Claims per pet");
+});
+
+it.each([
+  [{ remaining_quantity: 3, availability_limit: 20 }, "3 of 20 left"],
+  [{ remaining_quantity: 0, availability_limit: 20 }, "All claimed"],
+  [{ remaining_quantity: null, availability_limit: null }, undefined],
+  // A server without the count yet shows nothing rather than a guess.
+  [{ availability_limit: 20 }, undefined],
+])("labels what is left: %j", (offer, label) => {
+  expect(remainingLabel(offer)).toBe(label);
 });

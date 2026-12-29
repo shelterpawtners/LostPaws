@@ -39,9 +39,9 @@ select draft_revision from public.save_structured_offer_draft((select v from t_i
 select public.acknowledge_structured_offer_terms((select v from t_ids where k = 'v2'), (select draft_revision from public.offer_versions where id = (select v from t_ids where k = 'v2')));
 select version_status from public.publish_structured_offer((select v from t_ids where k = 'v2'), (select draft_revision from public.offer_versions where id = (select v from t_ids where k = 'v2')));
 
--- Guardian A claims version 2 without a pet.
+-- Guardian A claims version 2 for the same pet.
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
-insert into t_ids select 'claim2', claim_id from public.claim_structured_offer((select v from t_ids where k = 'offer'));
+insert into t_ids select 'claim2', claim_id from public.claim_structured_offer((select v from t_ids where k = 'offer'), '30000000-0000-0000-0000-000000000001');
 
 -- History (business)
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000007', true);
@@ -94,7 +94,7 @@ select results_eq($$select version_number, offer_title, offer_terms, offer_open_
   'a claim shows the offer exactly as claimed, not as edited later');
 select results_eq($$select version_number, offer_title, offer_ends_at, benefit->>'percent_bps', pet_name
                     from public.offer_claim_details((select v from t_ids where k = 'claim2'))$$,
-  $$values (2, 'Bath and brush day'::text, '2099-06-01T00:00:00Z'::timestamptz, '1500'::text, null::text)$$,
+  $$values (2, 'Bath and brush day'::text, '2099-06-01T00:00:00Z'::timestamptz, '1500'::text, 'Demo Pet A'::text)$$,
   'a later claim shows the version it claimed');
 select results_eq($$select scope_kind, applicability, claimed_item_name from public.offer_claim_details((select v from t_ids where k = 'claim1'))$$,
   $$values ('all'::text, array['online']::text[], null::text)$$, 'the claimed scope is included');
