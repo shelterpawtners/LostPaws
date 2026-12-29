@@ -266,6 +266,18 @@ test.describe("Guardian home (#746 G1)", () => {
           page.getByRole("heading", { level: 2, name: heading }),
         ).toBeVisible();
         await expect(page.locator(".loadingState")).toHaveCount(0);
+        // Bare `nav` and `header` rules must not float anything over the tabs.
+        expect(
+          await page
+            .locator(".saverPanel")
+            .evaluate((panel) =>
+              [...panel.querySelectorAll(".saverChips, .saverHead")].every(
+                (item) =>
+                  item.getBoundingClientRect().top >=
+                  panel.getBoundingClientRect().top,
+              ),
+            ),
+        ).toBe(true);
         await audit(page);
         await shoot(page, `${width}-${label.split(" ")[0]!.toLowerCase()}`);
       }

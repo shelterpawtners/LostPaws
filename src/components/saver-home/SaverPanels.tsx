@@ -245,7 +245,7 @@ export function PetsPanel({
           more={{ label: "Add another pet", to: "/pets/new" }}
         />
         {pets.length > 1 && (
-          <nav className="saverChips" aria-label="Choose a pet">
+          <div role="group" className="saverChips" aria-label="Choose a pet">
             {pets.map((item) => (
               <Link
                 key={item.id}
@@ -257,7 +257,7 @@ export function PetsPanel({
                 {item.name}
               </Link>
             ))}
-          </nav>
+          </div>
         )}
         <div className="saverPet">
           <PetPhoto species={pet.species} url={photos[pet.id]} />
