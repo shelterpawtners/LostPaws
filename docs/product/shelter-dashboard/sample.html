@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shelter dashboard sample</title>
+    <meta
+      name="claude:search"
+      content="A design sample of a public animal shelter dashboard using a fictional organization. Switch between claimed and unclaimed views to see pet counts, foster needs, space, wish list, drop-off and source labels."
+    />
+    <style>
+      :root {
+        --ink: #13213b;
+        --muted: #4a5878;
+        --link: #4647c7;
+        --action: #6830ab;
+        --line: #d9dfea;
+        --page: #f6f7fb;
+        --ok-bg: #e7f6f1;
+        --ok: #075c4a;
+        --warn-bg: #fff4e0;
+        --warn: #6b4100;
+        --bad-bg: #fdeceb;
+        --bad: #8f1a12;
+        --info-bg: #e8f3fa;
+        --info: #134e6b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          400 1rem/1.5 Manrope,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      h1,
+      h2,
+      h3,
+      .big {
+        font-family:
+          Outfit, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+        line-height: 1.2;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+      }
+      h2 {
+        font-size: 1.35rem;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      p,
+      ul,
+      dl {
+        margin: 0;
+      }
+      a {
+        color: var(--link);
+        text-underline-offset: 0.18em;
+      }
+      :focus-visible {
+        outline: 3px solid #1198ab;
+        outline-offset: 2px;
+      }
+      .wrap {
+        max-width: 70rem;
+        margin: auto;
+        padding: 1rem;
+        display: grid;
+        gap: 1rem;
+      }
+      .sample {
+        background: #0b1426;
+        color: #f5f7fc;
+        padding: 0.75rem 1rem;
+        border-radius: 0.625rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .sample button {
+        font: inherit;
+        min-height: 44px;
+        padding: 0.4rem 0.9rem;
+        border-radius: 999px;
+        border: 2px solid #f5f7fc;
+        background: transparent;
+        color: #f5f7fc;
+        cursor: pointer;
+      }
+      .sample button[aria-pressed="true"] {
+        background: #f5f7fc;
+        color: #0b1426;
+        font-weight: 700;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 0.875rem;
+        padding: 1rem;
+        display: grid;
+        gap: 0.75rem;
+        align-content: start;
+        min-width: 0;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      .pill {
+        display: inline-block;
+        justify-self: start;
+        border-radius: 999px;
+        padding: 0.1rem 0.65rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+      }
+      .ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .warn {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .bad {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .info {
+        background: var(--info-bg);
+        color: var(--info);
+      }
+      .unverified {
+        background: var(--warn-bg);
+        color: var(--warn);
+        border: 2px solid var(--warn);
+        border-radius: 0.625rem;
+        padding: 0.75rem;
+        font-size: 0.875rem;
+      }
+      .unverified.search {
+        border-style: dashed;
+      }
+      .unverified a {
+        color: var(--warn);
+      }
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        min-height: 44px;
+        padding: 0.4rem 0.9rem;
+        border-radius: 0.625rem;
+        border: 2px solid var(--action);
+        color: var(--action);
+        background: #fff;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .btn.primary {
+        background: var(--action);
+        color: #fff;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+      .kpis .card {
+        gap: 0.4rem;
+        padding: 0.875rem;
+      }
+      .big {
+        font-size: 2.5rem;
+        font-weight: 700;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.35rem 0.75rem;
+      }
+      .needs {
+        list-style: none;
+        padding: 0;
+      }
+      .needs li {
+        border-top: 1px solid var(--line);
+        padding: 0.75rem 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+      }
+      .cols,
+      .side,
+      .main {
+        display: grid;
+        gap: 1rem;
+        align-content: start;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.25rem 1rem;
+      }
+      dt {
+        font-weight: 700;
+      }
+      dd {
+        margin: 0;
+      }
+      [data-area] {
+        min-width: 0;
+      }
+      a[href^="tel"] {
+        white-space: nowrap;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (min-width: 900px) {
+        .actions {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .kpis {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .cols {
+          grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+          grid-template-areas:
+            "needs drop"
+            "needs found"
+            "help events"
+            "adopt events";
+          align-items: start;
+        }
+        [data-area="needs"] {
+          grid-area: needs;
+        }
+        [data-area="drop"] {
+          grid-area: drop;
+        }
+        [data-area="found"] {
+          grid-area: found;
+        }
+        [data-area="help"] {
+          grid-area: help;
+        }
+        [data-area="adopt"] {
+          grid-area: adopt;
+        }
+        [data-area="events"] {
+          grid-area: events;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="sample">
+        <strong
+          >SAMPLE DATA. Fictional organization, not a real shelter.</strong
+        >
+        <span role="group" aria-label="Sample view">
+          <button type="button" data-view="claimed" aria-pressed="true">
+            Claimed page
+          </button>
+          <button type="button" data-view="unclaimed" aria-pressed="false">
+            Unclaimed page
+          </button>
+        </span>
+      </div>
+
+      <header class="card">
+        <h1>Maple Grove Sample Shelter</h1>
+        <p class="meta">Animal shelter · Sample City, Michigan</p>
+        <p data-only="claimed">
+          <span class="pill ok"
+            >✓ Updated by the shelter · Dec 28, 2026, 4:10 PM</span
+          >
+        </p>
+        <p data-only="unclaimed" hidden>
+          <span class="pill info">Listed from public sources</span> This
+          organization has not joined or claimed this page.
+        </p>
+        <nav class="actions" aria-label="Ways to act">
+          <a class="btn primary" href="#needs">Drop off or donate</a>
+          <a class="btn" href="#adopt">Adopt</a>
+          <a class="btn" href="#help">Foster or volunteer</a>
+          <a class="btn" href="tel:+12485550100">Call 248-555-0100</a>
+        </nav>
+      </header>
+
+      <section aria-labelledby="now" class="main">
+        <h2 id="now">Right now</h2>
+        <div class="kpis" data-only="claimed">
+          <div class="card">
+            <h3>Ready to adopt</h3>
+            <p class="big">23</p>
+            <p>14 dogs · 9 cats</p>
+            <a href="#adopt">See the pets</a>
+          </div>
+          <div class="card">
+            <h3>Foster homes needed</h3>
+            <p class="big">6</p>
+            <p>4 kitten litters · 2 adult dogs</p>
+            <a href="#help">Offer to foster</a>
+          </div>
+          <div class="card">
+            <h3>Space</h3>
+            <div class="row">Dogs <span class="pill bad">● Full</span></div>
+            <div class="row">
+              Cats <span class="pill warn">◐ Filling up</span>
+            </div>
+            <p class="meta">Set by the shelter Dec 28</p>
+          </div>
+          <div class="card">
+            <h3>New strays</h3>
+            <div class="row">
+              Dogs <span class="pill bad">✕ Not taking</span>
+            </div>
+            <div class="row">Cats <span class="pill ok">✓ Taking</span></div>
+            <p class="meta">Call before you come</p>
+          </div>
+        </div>
+        <div class="card" data-only="unclaimed" hidden>
+          <h3>Pet counts, foster needs and space: not shared yet</h3>
+          <p>Only the shelter can publish these, so we do not estimate them.</p>
+          <div class="row">
+            <a href="https://example.org/adopt"
+              >See adoptable pets on their website</a
+            >
+            <a class="btn" href="#claim"
+              >Is this your organization? Claim this page</a
+            >
+          </div>
+        </div>
+      </section>
+
+      <div class="cols">
+        <section
+          data-area="needs"
+          class="card"
+          id="needs"
+          aria-labelledby="needs-h"
+        >
+          <h2 id="needs-h">What they need</h2>
+          <ul class="needs" data-only="claimed">
+            <li>
+              <div>
+                <span class="pill bad">Urgent</span>
+                <strong>Kitten formula</strong>
+              </div>
+              <a class="btn" href="https://example.org/wishlist/formula"
+                >Buy to donate</a
+              >
+              <span class="meta">Buy online or drop off unopened</span>
+            </li>
+            <li>
+              <div>
+                <span class="pill bad">Urgent</span>
+                <strong>Large dog crates</strong>
+              </div>
+              <a class="btn" href="https://example.org/wishlist/crates"
+                >Buy to donate</a
+              >
+              <span class="meta">Clean used crates can be dropped off</span>
+            </li>
+            <li>
+              <div>
+                <span class="pill warn">Needed</span>
+                <strong>Unscented clumping litter</strong>
+              </div>
+              <a class="btn" href="https://example.org/wishlist/litter"
+                >Buy to donate</a
+              >
+              <span class="meta">Buy online or drop off</span>
+            </li>
+            <li>
+              <div>
+                <span class="pill warn">Needed</span>
+                <strong>Bath towels and fleece blankets</strong>
+              </div>
+              <strong>Drop off</strong>
+              <span class="meta">Used is fine, washed</span>
+            </li>
+          </ul>
+          <ul class="needs" data-only="unclaimed" hidden>
+            <li>
+              <div><strong>Kitten formula</strong></div>
+              <a class="btn" href="https://example.org/wishlist/formula"
+                >Buy to donate</a
+              >
+              <span class="meta">From their website, checked Dec 29, 2026</span>
+            </li>
+            <li>
+              <div><strong>Unscented clumping litter</strong></div>
+              <a class="btn" href="https://example.org/wishlist/litter"
+                >Buy to donate</a
+              >
+              <span class="meta">From their website, checked Dec 29, 2026</span>
+            </li>
+          </ul>
+          <p>
+            <strong>Please do not bring:</strong> pillows, opened medication,
+            rawhide.
+          </p>
+          <p>
+            <a href="https://example.org/wishlist"
+              >Full wish list on the shelter's website</a
+            >
+          </p>
+        </section>
+        <section data-area="drop" class="card" aria-labelledby="drop-h">
+          <h2 id="drop-h">Drop off here</h2>
+          <p><strong>100 Sample Road</strong><br />Sample City, MI 48000</p>
+          <a class="btn" href="https://example.org/directions"
+            >Get directions</a
+          >
+          <div data-only="claimed">
+            <dl>
+              <dt>Tue to Fri</dt>
+              <dd>12 to 6 PM</dd>
+              <dt>Sat</dt>
+              <dd>10 AM to 4 PM</dd>
+              <dt>Sun, Mon</dt>
+              <dd>Closed</dd>
+            </dl>
+            <p class="meta">Leave items at the front desk.</p>
+          </div>
+          <div class="unverified" data-only="unclaimed" hidden>
+            <p><strong>⚠ Hours not confirmed by the shelter</strong></p>
+            <p>Tue to Sat, 12 to 5 PM</p>
+            <p>
+              Source:
+              <a href="https://example.org/county">sample county website</a>,
+              checked Dec 29, 2026, 2:15 PM.
+            </p>
+            <p>
+              Assumption: the county's posted hours still apply to drop-offs.
+              Call first.
+            </p>
+          </div>
+        </section>
+        <section data-area="found" class="card" aria-labelledby="found-h">
+          <h2 id="found-h">Found or lost a pet?</h2>
+          <p>
+            In Sample City, contact animal control:
+            <a href="tel:+12485550111">248-555-0111</a>
+          </p>
+          <p class="meta">From the sample city website, checked Dec 29, 2026</p>
+        </section>
+        <section
+          data-area="help"
+          class="card"
+          id="help"
+          aria-labelledby="help-h"
+        >
+          <h2 id="help-h">Ways to help</h2>
+          <dl>
+            <dt>Foster</dt>
+            <dd>
+              <a href="https://example.org/foster">Foster application</a>
+            </dd>
+            <dt>Volunteer</dt>
+            <dd>
+              Dog walking, cat care, transport.
+              <a href="https://example.org/volunteer">Sign up</a>
+            </dd>
+            <dt>Give money</dt>
+            <dd>
+              <a href="https://example.org/donate">Donate on their website</a>
+            </dd>
+            <dt>Businesses</dt>
+            <dd>
+              Host a supply drive.
+              <a href="https://example.org/business">Ask them</a>
+            </dd>
+          </dl>
+          <p class="meta" data-only="unclaimed" hidden>
+            From their website, checked Dec 29, 2026
+          </p>
+        </section>
+        <section
+          data-area="adopt"
+          class="card"
+          id="adopt"
+          aria-labelledby="adopt-h"
+        >
+          <h2 id="adopt-h">Adopt</h2>
+          <dl>
+            <dt>Process</dt>
+            <dd>
+              Apply online, then meet by appointment.
+              <a href="https://example.org/apply">Application</a>
+            </dd>
+            <dt>Fee</dt>
+            <dd>Dogs $150 · Cats $75 (sample)</dd>
+            <dt>Included</dt>
+            <dd>Spay or neuter, first vaccines, microchip</dd>
+          </dl>
+          <p class="meta" data-only="unclaimed" hidden>
+            From their website, checked Dec 29, 2026
+          </p>
+        </section>
+        <section data-area="events" class="card" aria-labelledby="events-h">
+          <h2 id="events-h">Coming up</h2>
+          <p>
+            <strong>Sat, Jan 16, 2027</strong><br />Sample adoption day, 11 AM
+            to 3 PM
+          </p>
+          <div class="unverified search" data-only="unclaimed" hidden>
+            <p><strong>⚠ Web search find, not confirmed</strong></p>
+            <p>Possible supply drive, Jan 23.</p>
+            <p>
+              Source: <a href="https://example.org/news">sample news page</a>,
+              found Dec 29, 2026, 2:20 PM.
+            </p>
+            <p>
+              Assumption: the post refers to this shelter and the 2027 date.
+            </p>
+          </div>
+        </section>
+      </div>
+      <footer class="card">
+        <p>
+          <strong>Where this comes from:</strong>
+          <a href="https://example.org">shelter website</a>, checked Dec 29,
+          2026 · <a href="https://example.org/city">city website</a>, checked
+          Dec 29, 2026
+        </p>
+        <p><a href="#correct">Something wrong or out of date? Tell us</a></p>
+      </footer>
+    </main>
+    <script>
+      const buttons = document.querySelectorAll("button[data-view]");
+      function show(view) {
+        document.querySelectorAll("[data-only]").forEach((el) => {
+          el.hidden = el.dataset.only !== view;
+        });
+        buttons.forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.view === view)),
+        );
+      }
+      buttons.forEach((b) =>
+        b.addEventListener("click", () => show(b.dataset.view)),
+      );
+    </script>
+  </body>
+</html>
