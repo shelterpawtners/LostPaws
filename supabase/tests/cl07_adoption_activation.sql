@@ -13,6 +13,8 @@ insert into public.organizations(id, created_by, organization_type, organization
   ('c7000000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000003', 'rescue', 'rescue', 'CL07 Other Rescue', 'active', false),
   ('c7000000-0000-4000-8000-000000000003', '10000000-0000-0000-0000-000000000004', 'shelter', 'shelter', 'CL07 Suspended Shelter', 'suspended', false),
   ('c7000000-0000-4000-8000-000000000004', '10000000-0000-0000-0000-000000000006', 'pet_business', 'pet_business', 'CL07 Shop', 'active', false);
+-- OT-1: acting as a shelter needs a platform-verified shelter.
+update public.organizations set verified_at = now() where id in ('c7000000-0000-4000-8000-000000000001', 'c7000000-0000-4000-8000-000000000002');
 insert into public.organization_memberships(organization_id, user_id, role, status) values
   ('c7000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'owner', 'active'),
   ('c7000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000007', 'member', 'active'),
