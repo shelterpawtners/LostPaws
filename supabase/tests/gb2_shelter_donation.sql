@@ -6,6 +6,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(26);
 
 set local role postgres;
+-- Pledges are off by default (GB-4); this file tests them switched on.
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP');
 insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status,is_demo) values
  ('2b200000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','pet_business','pet_business','GB2 Main Street Pet Supply','active',false);
 insert into public.organization_memberships(organization_id,user_id,role,status) values

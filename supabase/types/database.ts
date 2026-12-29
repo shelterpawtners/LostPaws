@@ -7340,6 +7340,17 @@ export type Database = {
           draft_revision: number;
         }[];
       };
+      admin_month_redemptions: {
+        Args: { p_month: string; p_organization_id: string };
+        Returns: {
+          confirmed_at: string;
+          offer_title: string;
+          redemption_id: string;
+          reversal_reason: string;
+          reversed_at: string;
+          status: string;
+        }[];
+      };
       adoption_verification_by_token: {
         Args: { p_token: string };
         Returns: {
@@ -7411,12 +7422,14 @@ export type Database = {
         Returns: {
           benefit: Json;
           business_name: string;
+          can_reverse: boolean;
           confirmed_at: string;
           confirmed_by_name: string;
           offer_title: string;
           redemption_id: string;
           reversal_reason: string;
           reversed_at: string;
+          reversible_through: string;
           status: string;
           tier_applied: string;
         }[];
@@ -8082,6 +8095,20 @@ export type Database = {
           record_status: string;
         }[];
       };
+      monthly_redemption_report: {
+        Args: { p_all_shops?: boolean; p_month: string };
+        Returns: {
+          business_name: string;
+          closes_on: string;
+          confirmed_count: number;
+          correction_count: number;
+          is_closed: boolean;
+          month: string;
+          net_count: number;
+          organization_id: string;
+          reversed_count: number;
+        }[];
+      };
       offer_business_is_public: {
         Args: { p_offer_id: string };
         Returns: boolean;
@@ -8161,16 +8188,20 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: {
           amount_minor: number;
+          budget_state: string;
           commitment_id: string;
           days_left: number;
           ends_on: string;
+          held_minor: number;
           monthly_cap_minor: number;
           offer_id: string;
           offer_title: string;
           pledge_percent_bps: number;
           recipient_name: string;
+          remaining_minor: number;
           starts_on: string;
           typical_sale_minor: number;
+          used_minor: number;
         }[];
       };
       partner_giveback_statement: {

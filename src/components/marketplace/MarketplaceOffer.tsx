@@ -319,6 +319,8 @@ const limits: Record<string, string> = {
   availability: "This offer has reached its availability limit.",
   per_guardian: "You have reached your claim limit for this offer.",
   per_pet: "This pet has reached its claim limit for this offer.",
+  pledge_budget:
+    "This offer is paused: its shelter pledge budget for the month is used up.",
 };
 
 function previewReason(row: Preview, pet?: ClaimPet) {
