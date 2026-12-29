@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { expect } from "@playwright/test";
+import { acceptBusinessTerms } from "./business-terms";
 
 export async function publishOfferFixture(
   owner: SupabaseClient,
@@ -37,6 +38,7 @@ export async function publishOfferFixture(
     p_draft_id: saved.data!.id,
   });
   expect(organization.error).toBeNull();
+  await acceptBusinessTerms(owner, organization.data);
   const activation = await owner.rpc("set_organization_market_side", {
     p_organization_id: organization.data,
     p_market_side: "pets",

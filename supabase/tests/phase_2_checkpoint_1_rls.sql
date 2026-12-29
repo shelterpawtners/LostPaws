@@ -116,13 +116,13 @@ select lives_ok(
 );
 select throws_ok(
   $$insert into public.organizations(created_by,organization_type,organization_type_code,public_name,parent_organization_id,status)
-    values('10000000-0000-0000-0000-000000000006','pet_business','pet_business','Unauthorized child','20000000-0000-0000-0000-000000000001','active')$$,
+    values('10000000-0000-0000-0000-000000000006','pet_business','pet_business','Unauthorized child','20000000-0000-0000-0000-000000000001','draft')$$,
   '42501',null,
   'an unrelated user cannot create a child beneath an organization they do not manage'
 );
 select lives_ok(
   $$insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status)
-    values('20000000-0000-0000-0000-000000000009','10000000-0000-0000-0000-000000000006','pet_business','pet_business','Independent Demo Franchise','active')$$,
+    values('20000000-0000-0000-0000-000000000009','10000000-0000-0000-0000-000000000006','pet_business','pet_business','Independent Demo Franchise','draft')$$,
   'an unrelated user can create an independent organization'
 );
 select lives_ok(

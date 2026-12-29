@@ -10,6 +10,7 @@ import {
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
+import { acceptBusinessTerms } from "./helpers/business-terms";
 
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const vendorEmail = `channel-persist-vendor-${runSuffix}@example.invalid`;
@@ -72,6 +73,7 @@ test.describe("Issue #283 marketplace side and event persistence", () => {
     expect(organizationError).toBeNull();
     expect(createdOrganization).toBeTruthy();
     organizationId = createdOrganization!;
+    await acceptBusinessTerms(vendorDb, organizationId);
     const active = await vendorDb.rpc("set_organization_market_side", {
       p_organization_id: organizationId,
       p_market_side: "people",

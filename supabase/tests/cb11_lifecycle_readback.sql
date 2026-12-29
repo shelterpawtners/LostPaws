@@ -191,8 +191,8 @@ select ok(public.public_partner_profile_details('2cb11000-0000-4000-8000-0000000
 set local role postgres;
 update public.organizations set status = 'draft' where id = '2cb11000-0000-4000-8000-000000000002';
 set local role anon;
-select ok(public.public_partner_profile_details('2cb11000-0000-4000-8000-000000000002') is not null,
-  'a draft organization keeps today''s behaviour (open product question on #442)');
+select ok(public.public_partner_profile_details('2cb11000-0000-4000-8000-000000000002') is null,
+  'a draft organization is not public until it is active (BA-1)');
 
 select * from finish();
 rollback;

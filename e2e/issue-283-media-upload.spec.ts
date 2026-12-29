@@ -8,6 +8,7 @@ import {
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
+import { acceptBusinessTerms } from "./helpers/business-terms";
 
 // Uses a freshly signed-up vendor per run (not a shared seeded persona) so
 // this file cannot race phase-2-offer-redemption.spec.ts or
@@ -77,6 +78,7 @@ test.describe.serial("Issue #283 P1-D offer cover photo upload", () => {
       });
     expect(organizationError).toBeNull();
     expect(organizationId).toBeTruthy();
+    await acceptBusinessTerms(vendorDb, organizationId!);
     const { error: activationError } = await vendorDb.rpc(
       "set_organization_market_side",
       {
