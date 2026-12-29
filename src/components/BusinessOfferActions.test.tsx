@@ -31,6 +31,7 @@ function renderCard(
     <BusinessOfferActions
       offer={publishedOffer}
       organizationId="business-1"
+      businessName="Example Grooming"
       activeSides={["pets"]}
       canWrite
       busy={false}

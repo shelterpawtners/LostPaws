@@ -151,6 +151,10 @@ async function install(
             { market_side: "people", status: "active" },
           ]);
           return true;
+        // The cover photo preview reads the business logo (issue 651).
+        case "organizations":
+          await json(route, { logo_path: null });
+          return true;
         case "events":
           await json(route, [{ id: "fixture-event", title: "Adoption fair" }]);
           return true;

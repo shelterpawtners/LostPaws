@@ -139,7 +139,11 @@ test("Offer business names link only to published profiles", async ({
     hasText: "Unpublished Kennel",
   });
   await expect(unpublished.getByRole("link")).toHaveCount(0);
-  await expect(unpublished.locator(".spBizTile")).toHaveText("UK");
+  await expect(
+    page
+      .locator(".offerCard", { hasText: "Unpublished Kennel" })
+      .locator(".spBizTile"),
+  ).toHaveText("UK");
 
   const marketplaceCard = page.locator(".offerCard", {
     has: page.getByRole("link", { name: /Fern Pet Care savings/ }),

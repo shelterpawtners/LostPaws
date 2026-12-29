@@ -249,6 +249,23 @@
   border-top: 1px solid var(--color-border);
 }
 
+.managedOfferPreview {
+  max-width: 24rem;
+  margin: 0.5rem 0;
+}
+.managedOfferPreview .offerMedia {
+  border-radius: var(--radius-lg);
+}
+.managedOfferPreview figcaption {
+  margin-top: 0.25rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+/* The preview above already shows the photo. */
+.managedOfferMore .mediaUploadPreview {
+  display: none;
+}
+
 .managedOfferMore:empty {
   display: none;
 }

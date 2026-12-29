@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   blocked,
@@ -24,6 +25,20 @@ async function install(page: Page) {
   let pageAttempts = 0;
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
+    if (path.startsWith("/storage/")) {
+      await route.fulfill(
+        path.endsWith(".webp")
+          ? {
+              contentType: "image/webp",
+              path: "public/images/placeholder/petbiz-hero.webp",
+            }
+          : {
+              contentType: "image/svg+xml",
+              body: '<svg xmlns="http://www.w3.org/2000/svg" width="380" height="100"><rect width="380" height="100" rx="16" fill="navy"/><text x="190" y="62" font-family="sans-serif" font-size="34" text-anchor="middle" fill="white">EXAMPLE LOGO</text></svg>',
+            },
+      );
+      return true;
+    }
     const name = path.split("/").at(-1) ?? "";
     if (method === "POST") {
       const respond = async (rows: unknown, status = 200) => {
@@ -152,6 +167,7 @@ async function install(page: Page) {
         },
       ],
       organization_memberships: [{ role: "owner", organizations: org }],
+      organizations: [{ logo_path: "synthetic/logo.svg" }],
       organization_market_sides: [{ market_side: "pets", status: "active" }],
       offers: [
         {
@@ -160,6 +176,7 @@ async function install(page: Page) {
           market_side: "pets",
           status: "active",
           current_version_id: versionId,
+          image_path: "synthetic/cover.webp",
           versions: [
             {
               id: versionId,
@@ -256,3 +273,33 @@ test("Business can read version changes and dated activity", async ({
   ).toBeVisible();
   await expect(page.getByText(/Created by Sam/)).toBeVisible();
 });
+
+for (const width of [390, 768, 1280]) {
+  test(`Business previews its logo and cover photo at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/partner/offers");
+    const summary = page.getByText("Cover photo for Managed offer");
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    const preview = page.getByRole("figure");
+    await expect(
+      preview.getByRole("img", {
+        name: "Offer photo from Synthetic business",
+      }),
+    ).toBeVisible();
+    await expect(preview.locator(".offerLogoPlate img")).toBeVisible();
+    await preview.scrollIntoViewIfNeeded();
+    expect(
+      (await new AxeBuilder({ page }).include("figure").analyze()).violations,
+    ).toEqual([]);
+    const file = `after-pawtner-preview-${width}.png`;
+    await page.locator(".managedOfferCard").screenshot({
+      path: process.env.EVIDENCE_DIR
+        ? `${process.env.EVIDENCE_DIR}/${file}`
+        : info.outputPath(file),
+      animations: "disabled",
+    });
+  });
+}
