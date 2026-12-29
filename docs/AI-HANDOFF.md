@@ -6,8 +6,8 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.17 (offer eligibility and limits, lost codes, shelter-only discounts, offer imagery) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.17 released 2026-12-29 (#743, 7bf0fdd) by the owner's chat approval, with three migrations applied and all checks including Persona QA green. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.17.md.
+CURRENT_PHASE: R5.18 (Guardian home and details, shelter pages, Marketplace tiles, shelter trust, privacy update) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.18 released 2026-12-29 (#759, f629cf6) by the owner's chat approval, with three migrations applied and required checks and Persona QA green. VITE_GIVING_COMMITMENTS_ENABLED stays off. See docs/engineering/releases/R5.18.md.
 NEXT_CHECKPOINT: Owner decides how the Royal Oak pilot starts (#607); founder signed-in phone review of R5.9 to R5.17 later.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
