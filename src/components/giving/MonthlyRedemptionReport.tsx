@@ -61,7 +61,7 @@ export function MonthlyRedemptionTable({
             <th scope="col">Business</th>
             <th scope="col">Used</th>
             <th scope="col">Reversed</th>
-            <th scope="col">Corrections to earlier months</th>
+            <th scope="col">Corrected</th>
             <th scope="col">Net</th>
             {onReview && <th scope="col">Correct</th>}
           </tr>
