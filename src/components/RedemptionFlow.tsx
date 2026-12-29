@@ -69,6 +69,9 @@ export function RedemptionFlow() {
       });
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
+      } else if (error?.hint === "business_not_active") {
+        // The server explains the pause and says not to give the reward.
+        setStatus(error.message);
       } else if (error) {
         setStatus("We could not check the code. Please try again.");
       } else if (!data?.[0]) {
@@ -143,6 +146,9 @@ export function RedemptionFlow() {
       });
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
+      } else if (error?.hint === "business_not_active") {
+        clearValidation();
+        setStatus(error.message);
       } else if (error?.hint === "code_invalid") {
         clearValidation();
         setStatus("Check the code again before marking it used.");
