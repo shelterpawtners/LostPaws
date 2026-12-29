@@ -12,7 +12,8 @@ Recorded from the founder's own words in chat on 2026-12-29 ([D-054](../DECISION
 - **No Guardian membership charge.** The 365 free days followed by $19.99 a year or $100 for life (Drive, 2026-12-24) is withdrawn. There is no annual, lifetime, renewal or Guardian refund term to build.
 - **Benefits follow the pet.** What changes is standard pet versus shelter pet: a verified shelter pet unlocks the deeper, exclusive ShelterCARD discounts.
 - **When the last verified shelter pet leaves:** the Guardian keeps shelter-pet benefits for **90 days after a rehoming** and **12 months after the pet's death**, then has standard-pet benefits. The account stays free throughout.
-- **Still open:** whether a co-Guardian of a verified shelter pet also gets shelter-pet benefits, and whether the 90-day or 12-month window starts on the day of the rehoming or death or on the day it is recorded.
+- **Co-Guardians (decided 2026-12-29):** a co-Guardian of a verified shelter pet gets its shelter-pet benefits while the co-Guardian link is active. Each offer's own limits still apply.
+- **Window start (decided 2026-12-29):** the 90-day or 12-month window counts from the date of the rehoming or death, not the day it is recorded, so a late update does not extend benefits. Claims made inside the window stay valid.
 
 ## Earlier rules (paid-plan parts superseded 2026-12-29)
 
@@ -55,7 +56,7 @@ First matching row wins.
 
 ## Unresolved owner decisions (most are moot after 2026-12-29)
 
-After the 2026-12-29 decision, the free-period, paid-term, renewal and refund rows no longer apply. The last-verified-pet row is decided (90 days after a rehoming, 12 months after a death). The co-guardian row is still open.
+After the 2026-12-29 decision, the free-period, paid-term, renewal and refund rows no longer apply. The last-verified-pet row is decided (90 days after a rehoming, 12 months after a death, counted from the event date), and so is the co-guardian row (benefits while the link is active).
 
 The code does not decide these. Each option below is a **recommendation only, not approved**.
 
