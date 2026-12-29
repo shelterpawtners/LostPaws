@@ -69,11 +69,11 @@ test.describe("Mobile account layout", () => {
     }) => {
       await page.setViewportSize(viewport);
       await signIn(page, "guardian-a@example.invalid", "Demo-only-Guardian-A!");
-      await page.goto("/dashboard");
+      await page.goto("/dashboard?tab=account");
       await expectNoHorizontalOverflow(page);
       await expectNavAboveContent(
-        page.locator(".dashboardRoleNav"),
-        page.locator(".dashboardMain"),
+        page.getByRole("navigation", { name: "Your home" }),
+        page.locator(".saverPanel"),
       );
       await expectAccountSectionNavKeyboardAccessible(page);
     });

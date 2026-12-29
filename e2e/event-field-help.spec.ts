@@ -174,7 +174,7 @@ test("attendance prompt returns after a failed save and closes after a retry", a
     return true;
   });
 
-  await page.goto("/dashboard");
+  await page.goto("/dashboard?tab=other");
   const attending = page.getByRole("button", { name: "I'm attending" });
   await attending.focus();
   await page.keyboard.press("Enter");

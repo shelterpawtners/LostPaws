@@ -47,6 +47,10 @@ const batches = {
             name: new RegExp(`^${pet.name}\\b.*Open pet profile$`),
           }),
         ).toBeVisible();
+        await page
+          .getByRole("navigation", { name: "Your home" })
+          .getByRole("link", { name: "Account Preferences" })
+          .press("Enter");
         const roles = page.getByRole("navigation", { name: "Your roles" });
         await expect(roles).toBeVisible();
         const addRole = roles.getByText("Add another role", { exact: true });
@@ -54,16 +58,14 @@ const batches = {
         expect((await addRole.boundingBox())!.height).toBeGreaterThanOrEqual(
           44,
         );
-        const intro = page
-          .getByRole("heading", { level: 1, name: /^Welcome,/ })
-          .locator("..");
+        const intro = page.getByRole("heading", { level: 1 }).locator("..");
         const [introBox, rolesBox] = await Promise.all([
           intro.boundingBox(),
           roles.boundingBox(),
         ]);
         expect(
           rolesBox!.y,
-          "Role chooser overlays the welcome content",
+          "Role chooser overlays the header",
         ).toBeGreaterThanOrEqual(introBox!.y + introBox!.height);
         const toggle = roles.locator("button[aria-controls]");
         if (await toggle.isVisible()) {

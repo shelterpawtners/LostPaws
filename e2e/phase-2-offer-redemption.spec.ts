@@ -258,7 +258,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     expect(await page.title()).not.toContain(redeemCode);
     await expect(result.locator("a")).toHaveCount(0);
 
-    await page.goto("/dashboard");
+    await page.goto("/dashboard?tab=savings");
     await expect(page.getByText(redeemCode, { exact: true })).toHaveCount(0);
     const timelineItem = page.locator(".guardianTimelineItem", {
       hasText: offerTitle,
@@ -339,6 +339,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     );
 
     await signIn(page, "guardian-a@example.invalid", "Demo-only-Guardian-A!");
+    await page.goto("/dashboard?tab=savings");
     const timelineItem = page.locator(".guardianTimelineItem", {
       hasText: offerTitle,
     });
