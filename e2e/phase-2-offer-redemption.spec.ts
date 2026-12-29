@@ -239,6 +239,8 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await expect(provider).toHaveAttribute("href", destination);
     await expect(provider).toHaveAttribute("target", "_blank");
 
+    // Other specs add pets to this account, and then the page asks which one.
+    await page.getByRole("radio", { name: "Demo Pet A" }).check();
     await page.getByRole("button", { name: "Get my code" }).click();
     const result = page.getByRole("region", { name: "Your private code" });
     await expect(result).toContainText("This code is shown once.");

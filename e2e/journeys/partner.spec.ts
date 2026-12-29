@@ -113,7 +113,7 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
     await page
       .getByRole("link", { name: "Manage market sides and catalog" })
       .click();
-    const marketSides = page.getByRole("region", { name: "Market sides" });
+    const marketSides = page.getByRole("region", { name: "Who you serve" });
     await marketSides.getByRole("button", { name: "Activate Pets" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Pets is active." }),
