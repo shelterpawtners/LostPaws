@@ -11,6 +11,8 @@ set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
   ('c7b00000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'shelter', 'shelter', 'CL07b Humane Society', 'active', false),
   ('c7b00000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000003', 'rescue', 'rescue', 'CL07b Other Rescue', 'active', false);
+-- OT-1: acting as a shelter needs a platform-verified shelter.
+update public.organizations set verified_at = now() where id in ('c7b00000-0000-4000-8000-000000000001', 'c7b00000-0000-4000-8000-000000000002');
 insert into public.organization_memberships(organization_id, user_id, role, status) values
   ('c7b00000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'owner', 'active'),
   ('c7b00000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000007', 'member', 'active'),
