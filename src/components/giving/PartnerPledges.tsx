@@ -2,10 +2,11 @@
 // offers, and the in-app notice for pledges ending within 30 days. No email
 // is sent here; giveback_reminders_due is the query a later sender will use.
 import { useEffect, useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, CirclePause, TriangleAlert } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import {
   givingCommitmentsEnabled,
+  pledgeBudgetLine,
   pledgeDay,
   pledgeLimits,
   pledgeStatusLine,
@@ -77,6 +78,29 @@ export function OfferPledge({ pledge }: { pledge: PartnerPledge }) {
       <p className="pledgeLine">
         Shelter donation to {pledge.recipient_name}: {pledgeSummary(pledge)}
       </p>
+      <p className="pledgeLine">{pledgeBudgetLine(pledge)}</p>
+      {pledge.budget_state === "paused" && (
+        <p className="pledgeBudget pledgeBudget-paused">
+          <CirclePause aria-hidden="true" />
+          <span>
+            <strong>Offer paused: out of pledge budget.</strong> What is left
+            does not cover another full pledge, so no new codes are given out.
+            Codes already claimed still work and keep their full pledge. The
+            offer opens again when a new month starts or unused codes expire.
+          </span>
+        </p>
+      )}
+      {pledge.budget_state === "warning" && (
+        <p className="pledgeBudget pledgeBudget-warning">
+          <TriangleAlert aria-hidden="true" />
+          <span>
+            <strong>
+              At least 80% of this month’s pledge budget is taken.
+            </strong>{" "}
+            The offer pauses when the rest does not cover a full pledge.
+          </span>
+        </p>
+      )}
       <p className="pledgeLine">{pledgeStatusLine}</p>
     </div>
   );

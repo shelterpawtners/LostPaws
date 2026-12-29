@@ -8144,16 +8144,20 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: {
           amount_minor: number;
+          budget_state: string;
           commitment_id: string;
           days_left: number;
           ends_on: string;
+          held_minor: number;
           monthly_cap_minor: number;
           offer_id: string;
           offer_title: string;
           pledge_percent_bps: number;
           recipient_name: string;
+          remaining_minor: number;
           starts_on: string;
           typical_sale_minor: number;
+          used_minor: number;
         }[];
       };
       partner_giveback_statement: {

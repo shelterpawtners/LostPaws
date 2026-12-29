@@ -15,8 +15,7 @@ export type SettlementRow = {
   accrued_minor: number;
   carried_in_minor: number;
   statement_minor: number;
-  settlement_status:
-    "due" | "rolled_to_quarter_end" | "credit_carried_forward" | "nothing_due";
+  settlement_status: "due" | "credit_carried_forward" | "nothing_due";
   due_on: string | null;
   paid_minor: number;
   outstanding_minor: number;
@@ -24,7 +23,6 @@ export type SettlementRow = {
 
 const statusText: Record<SettlementRow["settlement_status"], string> = {
   due: "Due",
-  rolled_to_quarter_end: "Rolls to quarter end (under $25)",
   credit_carried_forward: "Credit carried forward",
   nothing_due: "Nothing due",
 };
@@ -153,9 +151,8 @@ function SettlementReport() {
     >
       <h2 id="give-back-report">Give-back settlement</h2>
       <p>
-        Statements of $25 or more are due by the 10th of the next month. Smaller
-        amounts roll to the quarter end. Pawtners pay Every.org by bank
-        transfer.
+        Every statement is due on the 10th of the next month. A credit carries
+        forward. Pawtners pay Every.org by bank transfer.
       </p>
       <Field label="Statement month">
         <input

@@ -208,6 +208,16 @@ Listed only when the version is the offer's current published version, it has st
 
 No function here names a Guardian or a pet.
 
+## GB-4: full pledges, held budget and the pledge switch
+
+**GB-4 (#583, #607):** on `integration`, switched off; production only with founder approval. Migration `20261230250000_gb4_full_pledge_rules`; apply it before deploying the app.
+
+- **Switch:** `private.giveback_pledge_switch` is append-only; no row means off and the newest row decides. While off, creating or activating a pledge is refused (`23514`, hint `pledges_off`), nothing is held or accrued, and no offer reads as giving back. Only the database owner can add a row, with a reason that cites the approval. `VITE_GIVING_COMMITMENTS_ENABLED` still controls the screens separately.
+- **D-055:** a claim holds one full pledge until it is used or expires. A new claim is refused (`23514`, hint `pledge_budget`; preview `limit_reached = pledge_budget`) when used plus held leaves less than one full pledge of the monthly budget. A redemption records the full pledge or none. A held code keeps its pledge after the business pauses or ends the pledge, but not after the recipient loses its authorization.
+- **Statements:** any positive statement is due on the 10th of the next month; `rolled_to_quarter_end` is gone. Net credits carry forward.
+- **D-056:** when a refunded redemption's pledge was already paid, the pledge stays (`partner_contribution.kept_after_refund` in the audit log). Payments cover pledges oldest first; "paid" means sent to the giving partner.
+- **`partner_giveback_pledges`** adds `used_minor, held_minor, remaining_minor, budget_state` (`open`, `warning` at 80 percent, `paused`) as its last columns.
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.
@@ -273,7 +283,7 @@ No function here names a Guardian or a pet.
 | `benefit`              | The benefit for `tier` (same keys as `standard_benefit`); null when `tier` is null                |
 | `claimable`            | `tier` is set and no limit is reached                                                             |
 | `reason`               | Why this tier (below)                                                                             |
-| `limit_reached`        | null, `availability`, `per_guardian` or `per_pet`                                                 |
+| `limit_reached`        | null, `availability`, `per_guardian`, `per_pet` or `pledge_budget`                                |
 | `certified_hold_until` | With `transfer_pause`: when the certified tier returns                                            |
 | `transition_through`   | With `compassionate_transition`: the last day of the transition year                              |
 

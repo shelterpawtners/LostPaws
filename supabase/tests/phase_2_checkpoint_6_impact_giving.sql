@@ -11,6 +11,8 @@ grant insert, update, delete on public.organization_partner_profiles, public.org
   to anon, authenticated;
 
 set local role postgres;
+-- Pledges are off by default (GB-4); this file tests them switched on.
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP');
 insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status,is_demo) values
  ('21000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','pet_business','pet_business','CP6 Real Partner','active',false),
  ('21000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000004','shelter','shelter','CP6 Real Shelter','active',false),
