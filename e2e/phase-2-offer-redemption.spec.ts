@@ -296,7 +296,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
 
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Mark as used" }).click();
-    const status = page.getByRole("status");
+    const status = page.locator(".redemptionStatus");
     await expect(status).toContainText("Marked as used");
     await expect(status).toContainText("not a verified savings total");
     const statusText = (await status.textContent()) || "";
@@ -336,7 +336,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
 
     await page.getByLabel("Customer’s code").fill(redeemCode);
     await page.getByRole("button", { name: "Check code" }).click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.locator(".redemptionStatus")).toContainText(
       "Check the code and try again.",
     );
 
