@@ -2,7 +2,7 @@
 -- offers, and shown only while the business is public. Synthetic, rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 
 create temp table t(k text primary key, v uuid, n integer);
 grant all on t to authenticated, anon;
@@ -85,6 +85,7 @@ select pg_temp.draft('later', 'all_organization_locations');
 set local role anon;
 select results_eq($$select street_address_1, city, state, postal_code from public.offer_shop_addresses(array[pg_temp.id('store-offer')])$$,
   $$values ('215 S Main St', 'Royal Oak', 'MI', '48067-1234')$$, 'anyone sees the address of a live offer');
+select is(pg_temp.shown('web'), 0, 'an online-only offer shows no address');
 select is(pg_temp.shown('later'), 0, 'an offer that was never live returns nothing');
 select is(public.public_partner_profile_details(pg_temp.id('shop'))->'locations'->0->>'street', '215 S Main St', 'the public profile shows it');
 select throws_ok($$select * from public.save_business_address(pg_temp.id('shop'), '1', 'a', 'MI', '48067')$$, '42501', null, 'a visitor cannot save');

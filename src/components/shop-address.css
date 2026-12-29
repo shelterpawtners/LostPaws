@@ -8,6 +8,10 @@
   text-align: left;
 }
 
+p + .shopAddressForm {
+  margin-top: 0.75rem;
+}
+
 .shopAddressFields input {
   box-sizing: border-box;
   width: 100%;

@@ -165,6 +165,10 @@ begin
     and o.status = 'active'
     and not o.is_demo
     and private.sa1_is_shop_address(l)
+    -- An online-only offer has no counter to find.
+    and exists (select 1 from public.offer_versions v
+                join public.offer_locations ol on ol.offer_version_id = v.id
+                where v.offer_id = f.id and ol.applicability <> 'online')
     and not exists (select 1 from public.organization_partner_profiles p
                     where p.organization_id = o.id and p.publication_status in ('suspended', 'removed'))
   order by f.id, l.is_primary desc, l.created_at, l.id;
