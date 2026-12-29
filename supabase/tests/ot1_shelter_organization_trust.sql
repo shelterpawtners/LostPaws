@@ -77,6 +77,8 @@ with x as (insert into public.organizations(created_by, organization_type, organ
 insert into t_org select 'unverified', id from x;
 insert into public.organization_memberships(organization_id, user_id, role, status)
   select id, '10000000-0000-0000-0000-000000000004', 'owner', 'active' from t_org where k in ('unverified', 'submitted');
+insert into public.organization_memberships(organization_id, user_id, role, status)
+  select id, '10000000-0000-0000-0000-000000000001', 'owner', 'active' from t_org where k = 'to_reject';
 select ok(not private.cl07_is_shelter_member((select id from t_org where k = 'unverified'), '10000000-0000-0000-0000-000000000004'),
   'an active but unverified shelter cannot record adoptions or issue codes');
 select ok(private.cl07_is_shelter_member((select id from t_org where k = 'submitted'), '10000000-0000-0000-0000-000000000004'),
@@ -85,7 +87,7 @@ select ok(private.cl07_is_shelter_member((select id from t_org where k = 'submit
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select throws_ok(format('update public.organizations set status = %L where id = %L', 'active', (select id from t_org where k = 'to_reject')),
-  '42501', null, 'the creator cannot make a rejected rescue active again');
+  '42501', null, 'its owner cannot make a rejected rescue active again');
 
 select * from finish();
 rollback;
