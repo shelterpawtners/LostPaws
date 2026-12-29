@@ -12,12 +12,29 @@ export type SaverPet = {
   adopted_self_reported: boolean | null;
   record_status?: string;
   pet_adoption_records?: { record_status: string }[];
+  adoption_verification_requests?: { status: string; created_at: string }[];
 };
 
 export const isCertified = (pet: SaverPet) =>
   !!pet.pet_adoption_records?.some(
     ({ record_status }) => record_status === "verified",
   );
+
+export function shelterHasReplied(pet: SaverPet) {
+  if (
+    pet.pet_adoption_records?.some(
+      ({ record_status }) => record_status === "revoked",
+    )
+  )
+    return false;
+  const requests = pet.adoption_verification_requests ?? [];
+  const latest = requests.length
+    ? requests.reduce((current, request) =>
+        request.created_at > current.created_at ? request : current,
+      )
+    : undefined;
+  return latest?.status === "confirmed";
+}
 
 type PetPhoto = {
   pet_id: string;
@@ -43,7 +60,7 @@ export function useSaverPets(session: Session | null) {
       const { data, error: failure } = await client
         .from("guardianships")
         .select(
-          "pets(id,name,species,breed,adopted_self_reported,record_status,pet_adoption_records(record_status))",
+          "pets(id,name,species,breed,adopted_self_reported,record_status,pet_adoption_records(record_status),adoption_verification_requests(status,created_at))",
         )
         .eq("guardian_id", userId)
         .eq("status", "active")

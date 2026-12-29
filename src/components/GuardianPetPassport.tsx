@@ -6,7 +6,10 @@ import type { Session } from "@supabase/supabase-js";
 import { BookOpen, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
-import { GuardianAdoptionVerification } from "./GuardianAdoptionVerification";
+import {
+  GuardianAdoptionVerification,
+  shelterRepliedLabel,
+} from "./GuardianAdoptionVerification";
 import { PetMediaGallery } from "./PetMediaGallery";
 import { PassportLifecycleSections } from "./passport-lifecycle/PassportLifecycleSections";
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
@@ -181,6 +184,10 @@ export function GuardianPetPassport({
   const certificationRemoved =
     !certified &&
     adoptionRecords?.some(({ record_status }) => record_status === "revoked");
+  const shelterReplied =
+    !certified &&
+    !certificationRemoved &&
+    verificationSummary === shelterRepliedLabel;
   const pendingConfirmation =
     adoptionRecords !== undefined &&
     !certificationRemoved &&
@@ -335,9 +342,11 @@ export function GuardianPetPassport({
               <Badge tone={certified ? "brand" : "neutral"}>
                 {certified
                   ? "ShelterCARD active"
-                  : pendingConfirmation
-                    ? "Pending confirmation"
-                    : "Pet profile"}
+                  : shelterReplied
+                    ? shelterRepliedLabel
+                    : pendingConfirmation
+                      ? "Pending confirmation"
+                      : "Pet profile"}
               </Badge>
               <p>
                 {[
@@ -448,9 +457,11 @@ export function GuardianPetPassport({
                   <b>Adoption status:</b>{" "}
                   {certified
                     ? "Certified Shelter Pet"
-                    : pet.adopted_self_reported
-                      ? "Guardian reported adopted"
-                      : "Not reported as adopted"}
+                    : shelterReplied
+                      ? shelterRepliedLabel
+                      : pet.adopted_self_reported
+                        ? "Guardian reported adopted"
+                        : "Not reported as adopted"}
                 </p>
                 {certified && <p>Shelter adoption verified.</p>}
                 {certificationRemoved && (
@@ -712,6 +723,7 @@ export function GuardianPetPassport({
                       petName={pet.name}
                       onSummaryChange={setVerificationSummary}
                       canEdit={canEdit}
+                      certified={certified === true}
                     />
                   </div>
                 </details>
