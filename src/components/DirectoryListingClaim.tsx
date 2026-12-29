@@ -349,6 +349,22 @@ export function DirectoryListingClaim({
   );
 }
 
+/** What the claim screen keeps between reloads while it waits for the email. */
+type SentClaim = { email: string; role: string; name: string };
+const sentClaimKey = (listingId: string) => `claim-email:${listingId}`;
+
+function readSentClaim(listingId: string): SentClaim | null {
+  try {
+    const saved = window.sessionStorage.getItem(sentClaimKey(listingId));
+    const value = saved ? (JSON.parse(saved) as Partial<SentClaim>) : null;
+    return value?.email && value.role && value.name
+      ? { email: value.email, role: value.role, name: value.name }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function ClaimByEmailLink({
   listing,
   organization,
@@ -360,13 +376,50 @@ function ClaimByEmailLink({
   shelterClaim: boolean;
   claimReturn: string;
 }) {
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState("");
+  const [sent, setSent] = useState<SentClaim | null>(() =>
+    readSentClaim(listing.listing_id),
+  );
   const [feedback, setFeedback] = useState("");
+  const [codeFeedback, setCodeFeedback] = useState("");
+  const [resent, setResent] = useState(false);
   const sentStatus = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (sentTo) sentStatus.current?.focus();
-  }, [sentTo]);
+    if (sent) sentStatus.current?.focus();
+  }, [sent]);
+
+  function remember(next: SentClaim | null) {
+    const key = sentClaimKey(listing.listing_id);
+    try {
+      if (next) window.sessionStorage.setItem(key, JSON.stringify(next));
+      else window.sessionStorage.removeItem(key);
+    } catch {
+      // Private browsing can refuse storage; the screen still works without it.
+    }
+    setSent(next);
+  }
+
+  /** One email holds both the sign-in link and its code (CL-08). */
+  async function request(claim: SentClaim) {
+    const client = supabase;
+    if (!client) return "The email could not be sent. Try again.";
+    const { error } = await client.auth.signInWithOtp({
+      email: claim.email,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: `${location.origin}${claimLinkReturnPath(claimReturn, claim.role)}`,
+        data: {
+          full_name: claim.name,
+          onboarding_type: shelterClaim ? "shelter" : "petbiz",
+        },
+      },
+    });
+    if (!error) return "";
+    return error.status === 429
+      ? "Too many emails were sent just now. Try again in a minute."
+      : "The email could not be sent. Try again.";
+  }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -374,16 +427,19 @@ function ClaimByEmailLink({
     if (!client || busy) return;
     const fields = new FormData(event.currentTarget);
     const value = (name: string) => String(fields.get(name) ?? "").trim();
-    const email = value("email").toLowerCase();
-    const role = value("role");
-    if (!value("name") || !role || !email)
+    const claim = {
+      email: value("email").toLowerCase(),
+      role: value("role"),
+      name: value("name"),
+    };
+    if (!claim.name || !claim.role || !claim.email)
       return setFeedback("Enter your name, role and work email.");
     setBusy(true);
     setFeedback("");
     try {
       const { data: eligibility, error } = await client.rpc(
         "claim_email_eligibility",
-        { p_listing_id: listing.listing_id, p_email: email },
+        { p_listing_id: listing.listing_id, p_email: claim.email },
       );
       if (error) throw error;
       if (eligibility === "unavailable")
@@ -392,25 +448,9 @@ function ClaimByEmailLink({
         return setFeedback(
           `That email doesn’t match this listing. Use the email listed on this page, or an address at the ${organization}’s own website.`,
         );
-      const { error: sendError } = await client.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: `${location.origin}${claimLinkReturnPath(claimReturn, role)}`,
-          data: {
-            full_name: value("name"),
-            onboarding_type: shelterClaim ? "shelter" : "petbiz",
-          },
-        },
-      });
-      if (sendError) {
-        return setFeedback(
-          sendError.status === 429
-            ? "Too many emails were sent just now. Try again in a few minutes."
-            : "The email could not be sent. Try again.",
-        );
-      }
-      setSentTo(email);
+      const problem = await request(claim);
+      if (problem) return setFeedback(problem);
+      remember(claim);
     } catch {
       setFeedback("The email could not be sent. Try again.");
     } finally {
@@ -418,20 +458,100 @@ function ClaimByEmailLink({
     }
   }
 
-  if (sentTo)
+  async function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const client = supabase;
+    if (!client || !sent || busy) return;
+    const code = String(new FormData(event.currentTarget).get("code") ?? "")
+      .replace(/\s+/g, "")
+      .trim();
+    if (!/^\d{6,10}$/.test(code))
+      return setCodeFeedback("Enter the code from the email, numbers only.");
+    setBusy(true);
+    setCodeFeedback("");
+    try {
+      const { error } = await client.auth.verifyOtp({
+        email: sent.email,
+        token: code,
+        type: "email",
+      });
+      if (error)
+        return setCodeFeedback(
+          error.status === 429
+            ? "Too many tries just now. Wait a minute, then try again."
+            : "That code didn’t work. It may be mistyped or more than 30 minutes old. Check the newest email, or send a new one.",
+        );
+      const role = sent.role;
+      remember(null);
+      // Signed in now: the listing finishes the claim exactly as the link does.
+      navigate(claimLinkReturnPath(claimReturn, role), { replace: true });
+    } catch {
+      setCodeFeedback("The code could not be checked. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend() {
+    if (!sent || busy) return;
+    setBusy(true);
+    setCodeFeedback("");
+    try {
+      const problem = await request(sent);
+      setCodeFeedback(problem);
+      setResent(!problem);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (sent)
     return (
       <div className="dirClaimForm">
         <p role="status" tabIndex={-1} ref={sentStatus}>
-          Check {sentTo} for a link from ShelterPawtners. Open it within 30
-          minutes, on this device or another, to finish your claim.
+          Check {sent.email} for an email from ShelterPawtners. Open its link,
+          or enter its code below, within 30 minutes.
         </p>
         <p>
-          The link signs you in. Our team reviews every claim before you can
-          manage this page.
+          The link opens on this device or another. If it won’t open, or opens
+          in a browser you don’t use, enter the code here instead. Our team
+          reviews every claim before you can manage this page.
         </p>
-        <Button variant="secondary" onClick={() => setSentTo("")}>
-          Use a different email
-        </Button>
+        <form className="dirClaimCode" onSubmit={confirm}>
+          {codeFeedback && <p role="alert">{codeFeedback}</p>}
+          {resent && !codeFeedback && (
+            <p role="status">A new email is on its way.</p>
+          )}
+          <Field
+            label="Claim code"
+            help="The code in the email, usually 6 digits."
+          >
+            <input
+              name="code"
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]{6,12}"
+              maxLength={12}
+              spellCheck={false}
+            />
+          </Field>
+          <Button type="submit" aria-disabled={busy}>
+            {busy ? "Checking…" : "Confirm code"}
+          </Button>
+        </form>
+        <div className="dirListingActions">
+          <Button
+            variant="secondary"
+            aria-disabled={busy}
+            onClick={() => void resend()}
+          >
+            Send a new email
+          </Button>
+          <Button variant="secondary" onClick={() => remember(null)}>
+            Use a different email
+          </Button>
+        </div>
       </div>
     );
 
@@ -450,7 +570,7 @@ function ClaimByEmailLink({
       </Field>
       <Field
         label="Work email"
-        help={`Use the email listed on this page, or an address at the ${organization}’s own website.`}
+        help={`Use the email listed on this page, or an address at the ${organization}’s own website. We’ll email you a link and a code.`}
       >
         <input
           name="email"
@@ -464,7 +584,7 @@ function ClaimByEmailLink({
         />
       </Field>
       <Button type="submit" aria-disabled={busy}>
-        {busy ? "Sending…" : "Email me a claim link"}
+        {busy ? "Sending…" : "Email me a claim link and code"}
       </Button>
     </form>
   );

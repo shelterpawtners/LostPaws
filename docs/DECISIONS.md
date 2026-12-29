@@ -645,6 +645,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** Shelters were sent to a Guardian account to claim their own page. The owner asked for a claim that needs no account first and uses an emailed unique link.
 - **Trade-off against the 2026-12-08 design:** CL-04B chose a code with no links in the email, so the message could not be mistaken for or copied into a phishing template. A link is easier on a phone but trains people to click sign-in links. Mitigations: the link is Supabase Auth's own sign-in email from the verified sending domain, it only signs in (approval still needs an administrator), and the server accepts it for 30 minutes after it is opened. The hosted email template and link lifetime are owner-gated settings.
 - **Consequence:** Look-alike domains and "very close" matches are not accepted (see [CL-08](data/CLAIM-EMAIL-LINK-CL-08.md)). People without a matching email sign in or register and send proof, as before.
+- **Amended 2026-12-29 (owner, [#549](https://github.com/shelterpawtners/LostPaws/issues/549)):** The same email also carries a 6-digit code. If the link won't open or opens in the wrong browser, the person types the code on the claim screen, which signs them in and finishes the claim through the same server check. Fewer claims should need support. The hosted email templates must include the code before release.
 
 ### D-052 — Pet and Guardian data in marketing (after the MVP)
 

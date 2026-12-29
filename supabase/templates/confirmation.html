@@ -4,6 +4,18 @@
     <h2>Confirm your email address</h2>
     <p>Use the link below to confirm your ShelterPawtners account.</p>
     <p><a href="{{ .ConfirmationURL }}">Confirm email address</a></p>
-    <p>If you did not create this account, you can ignore this email.</p>
+    <p>
+      If you are claiming a listing and the link doesn’t open, enter this code
+      on the claim page instead:
+    </p>
+    <p style="font-size: 24px; letter-spacing: 4px">
+      <strong>{{ .Token }}</strong>
+    </p>
+    <p>The link and the code work once and expire in 30 minutes.</p>
+    <p>
+      ShelterPawtners will never ask you to send this code or link to anyone,
+      including us. If you did not create this account, you can ignore this
+      email.
+    </p>
   </body>
 </html>
