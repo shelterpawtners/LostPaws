@@ -223,6 +223,12 @@ for (const width of [390, 768, 1280]) {
     await expect(notice).toContainText(
       "20% off grooming: your pledge to Royal Oak Civic Foundation ends in 12 days (Jan 5, 2027).",
     );
+    // The pause shows without opening the offer's details.
+    await expect(
+      page
+        .getByRole("region", { name: "Pledge budgets" })
+        .getByText("Offer paused: out of pledge budget."),
+    ).toBeVisible();
     const card = page.locator(".managedOfferCard").first();
     await expect(card).toContainText("Gives back");
     await expect(card).toContainText(

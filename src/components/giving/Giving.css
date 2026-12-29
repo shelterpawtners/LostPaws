@@ -737,3 +737,14 @@ p.givingFirstNotice {
   background: var(--color-danger-bg);
   color: var(--color-danger-strong);
 }
+
+.pledgeAlerts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.pledgeAlerts h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
