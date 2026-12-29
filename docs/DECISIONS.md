@@ -691,6 +691,13 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision (tax):** Each Pawtner collects and files its own sales tax as the seller, and checkout is designed so the Pawtner stays the seller. A CPA must confirm this before any checkout is built, because the Michigan Treasury guidance cited in the Royal Oak launch decision record shows that taking the payment can change who must collect tax.
 - **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policies. The mock checkout in `src/lib/commerce/` still requires each policy as `"unresolved"` and needs its own packet. The receipt and tax treatment of a kept pledge, and the tax role, need CPA review first. No payment, collection or public copy is authorized by this entry.
 
+### D-057 — Revoked or expired verification, and a lost card dispute
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#582](https://github.com/shelterpawtners/LostPaws/issues/582) and [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the two items left PARKED by [#766](https://github.com/shelterpawtners/LostPaws/issues/766). Built on `integration`.
+- **Decision (verification):** When a pet's shelter verification is revoked, shelter-pet benefits end with no grace window, because the verification was never valid. When a verification expires, the account keeps shelter-pet benefits for 90 days from the expiry date, the same window as a rehoming.
+- **Decision (lost dispute):** When a Pawtner loses a card dispute on a sale, the pledge and the platform fee are handled as for a full refund (D-056): whatever is not yet remitted is cancelled, and a pledge already paid stays with the shelter and is borne by the Pawtner.
+- **Consequence:** `src/lib/membership/` and `src/lib/commerce/` follow this. A dispute lost for less than the whole order is handled as a partial refund, so the pledge and fee stay whole; that reading is noted in `docs/data/MOCK-CHECKOUT-CONTRACT.md`. No payment, collection or public copy is authorized by this entry.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.

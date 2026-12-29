@@ -142,19 +142,47 @@ describe("after the last verified shelter pet leaves", () => {
   });
 });
 
-describe("open owner decision", () => {
-  it.each(["revoked", "expired"] as const)(
-    "does not guess when a verification is %s",
-    (shelterAdoption) => {
-      expect(run({ pets: [pet("a", { shelterAdoption })] })).toMatchObject({
-        status: "needs_owner_decision",
-        code: "verification_ended",
-        petIds: ["a"],
-      });
-    },
-  );
+describe("revoked or expired verification (D-057)", () => {
+  it("gives no window for a revoked verification", () => {
+    expect(
+      run({ pets: [pet("a", { shelterAdoption: "revoked" })] }).status,
+    ).toBe("standard");
+  });
 
-  it("is not reached while another verified pet is linked", () => {
+  it("gives 90 days from the expiry date", () => {
+    const pets = [
+      pet("a", {
+        shelterAdoption: "expired",
+        departure: { reason: "verification_expired", on: "2027-03-01" },
+      }),
+    ];
+    expect(run({ asOf: "2027-05-29", pets })).toMatchObject({
+      status: "shelter_grace",
+      reason: "verification_expired",
+      graceThrough: "2027-05-29",
+    });
+    expect(run({ asOf: "2027-05-30", pets }).status).toBe("standard");
+  });
+
+  it("asks for the expiry date rather than guessing", () => {
+    expect(
+      run({ pets: [pet("a", { shelterAdoption: "expired" })] }),
+    ).toMatchObject({ status: "invalid_input", error: "departure_missing" });
+  });
+
+  it("refuses an expiry on a pet that is still verified", () => {
+    const pets = [
+      pet("a", {
+        departure: { reason: "verification_expired", on: "2027-05-01" },
+      }),
+    ];
+    expect(run({ pets })).toMatchObject({
+      status: "invalid_input",
+      error: "departure_mismatch",
+    });
+  });
+
+  it("is outranked by another verified pet", () => {
     const pets = [pet("a", { shelterAdoption: "revoked" }), pet("b")];
     expect(run({ pets }).status).toBe("shelter");
   });

@@ -66,9 +66,10 @@ match); recipient confirmed (shelter or match); chargeback opened; chargeback cl
   remitted stays with its recipient, marked `keptAfterRefund` and borne by its payer (D-056). A
   shelter is never asked to return a pledge.
 - Partial refund: the refund is recorded and the pledge and fee stay whole (D-056).
-- A lost chargeback flags the order with `needs_policy_decision`, because the pledge on a lost
-  dispute is not decided. Won or lost, it moves no numbers. Card fees not returned are owed by the
-  Pawtner (`cardFeesOwedBy`).
+- A dispute the Pawtner loses for the whole order total works like a full refund of every line,
+  with reasons `dispute_lost_before_remittance` and `dispute_lost_after_remittance` (D-057). A
+  dispute lost for less than the total works like a partial refund: nothing moves. A won dispute
+  moves nothing. Card fees not returned are owed by the Pawtner (`cardFeesOwedBy`).
 - Tax: the Pawtner is the seller and tax actor; the order view says `cpaConfirmed: false`. Only the
   supplied snapshot is stored.
 - Pledge budgets (D-055): every qualifying line names a `pledgeBudget` (`budgetId` and amount). A

@@ -274,7 +274,6 @@ describe("refunds and chargebacks", () => {
     expect(totals(ledger).fee.accruedMinor).toBe(300);
     expect(totals(ledger).shelter.accruedMinor).toBe(300);
     expect(view(ledger).lines.a.shelter?.stage).toBe("reversed");
-    expect(view(ledger).status).toBe("clear");
     expect(send(ledger, remitted("a"))).toMatchObject({
       code: "obligation_reversed",
     });
@@ -294,7 +293,6 @@ describe("refunds and chargebacks", () => {
       keptAfterRefund: true,
     });
     expect(view(ledger).lines.a.shelter?.stage).toBe("reversed");
-    expect(view(ledger).status).toBe("clear");
   });
 
   it("leaves a remitted pledge with the shelter after a full refund (D-056)", () => {
@@ -310,13 +308,11 @@ describe("refunds and chargebacks", () => {
     expect(kept[0]).toMatchObject({ kind: "shelter", payerOrgId: "pawtner-a" });
     // The unremitted fee on the same line is cancelled.
     expect(view(after).lines.a.fee?.stage).toBe("reversed");
-    expect(view(after).status).toBe("clear");
   });
 
   it("keeps the pledge and fee whole on a partial refund (D-056)", () => {
     const partial = apply(paid(), refunded("a", 800));
     expect(totals(partial)).toEqual(totals(paid()));
-    expect(view(partial).status).toBe("clear");
     expect(send(partial, refunded("a", 1001))).toMatchObject({
       code: "refund_exceeds_line",
     });
@@ -334,26 +330,54 @@ describe("refunds and chargebacks", () => {
     });
   });
 
-  it.each(["won", "lost"] as const)(
-    "evidences a chargeback %s without moving numbers",
-    (outcome) => {
-      const ledger = apply(
-        paid(),
-        { type: "chargeback_closed", chargebackId: "cb-1", outcome },
-        {
-          type: "chargeback_opened",
-          chargebackId: "cb-1",
-          amount: usd(7200),
-        },
-      );
-      expect(view(ledger).chargebacks).toEqual({ "cb-1": outcome });
-      expect(view(ledger).review).toEqual(
-        outcome === "lost" ? ["chargeback_lost"] : [],
-      );
-      expect(view(ledger).cardFeesOwedBy).toBe("pawtner");
-      expect(totals(ledger)).toEqual(totals(paid()));
+  const dispute = (outcome: "won" | "lost", minor = 7200) => [
+    {
+      type: "chargeback_opened" as const,
+      chargebackId: "cb-1",
+      amount: usd(minor),
     },
-  );
+    { type: "chargeback_closed" as const, chargebackId: "cb-1", outcome },
+  ];
+
+  it("moves no numbers when the business wins a dispute", () => {
+    const ledger = apply(paid(), ...dispute("won"));
+    expect(view(ledger).chargebacks).toEqual({ "cb-1": "won" });
+    expect(totals(ledger)).toEqual(totals(paid()));
+  });
+
+  it("treats a dispute lost on the whole order like a full refund (D-057)", () => {
+    const before = apply(paid(), remitted("a"));
+    const after = apply(before, ...dispute("lost"));
+    expect(view(after).cardFeesOwedBy).toBe("pawtner");
+    // Line a's pledge was remitted, so the shelter keeps it.
+    expect(view(after).lines.a.shelter).toMatchObject({
+      stage: "remitted",
+      keptAfterRefund: true,
+    });
+    // Everything not yet remitted is cancelled.
+    expect(totals(after).fee.accruedMinor).toBe(0);
+    expect(totals(after).shelter.accruedMinor).toBe(100);
+    expect(
+      after.entries
+        .filter((e) => e.type === "reversal" || e.type === "kept")
+        .every((e) => "reason" in e && e.reason.startsWith("dispute_lost")),
+    ).toBe(true);
+  });
+
+  it("treats a dispute lost on part of the order like a partial refund", () => {
+    const ledger = apply(paid(), ...dispute("lost", 1800));
+    expect(totals(ledger)).toEqual(totals(paid()));
+  });
+
+  it("accrues nothing for a line fulfilled after a lost dispute", () => {
+    const ledger = apply(
+      open(),
+      captured(),
+      ...dispute("lost"),
+      ...allFulfilled,
+    );
+    expect(totals(ledger)).toMatchObject(nothing);
+  });
 
   it("states the tax role without computing tax", () => {
     expect(view(paid()).tax).toEqual({ actor: "pawtner", cpaConfirmed: false });
