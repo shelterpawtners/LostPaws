@@ -15,6 +15,11 @@
     var(--color-surface)
   );
 }
+.marketListing > .offerMedia {
+  flex: none;
+  min-height: 0;
+  max-height: none;
+}
 .offerMedia[data-side="people"] {
   --offer-media-side: var(--color-side-people);
 }

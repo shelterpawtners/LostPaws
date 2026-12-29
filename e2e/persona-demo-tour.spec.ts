@@ -149,7 +149,14 @@ test.describe("Persona demo tour (issue 598)", () => {
         if (persona.accountType) {
           if (!page.url().includes("/register?type="))
             await page.goto(`/register?type=${persona.accountType}`);
-          await page.locator('input[name="name"]').fill(persona.displayName);
+          if (persona.accountType === "guardian") {
+            const [first, ...rest] = persona.displayName.split(" ");
+            await page.locator('input[name="first_name"]').fill(first!);
+            await page
+              .locator('input[name="last_name"]')
+              .fill(rest.join(" ") || "Demo");
+          } else
+            await page.locator('input[name="name"]').fill(persona.displayName);
           await page.locator('input[name="email"]').fill(persona.email);
           await page.locator('input[name="password"]').fill(DEMO_PASSWORD);
           await page.locator('form input[type="checkbox"][required]').check();

@@ -104,7 +104,6 @@
     overflow-wrap: anywhere;
   }
 
-  .dashboardWorkspace .guardianPets,
   .dashboardWorkspace .nextCards {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   }

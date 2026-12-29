@@ -64,6 +64,7 @@ test("Guardian Deal Moment survives claim to redemption, supports replace, and r
   expect(claim?.redeem_code).toBeTruthy();
 
   await signIn(page, guardianEmail, guardianPassword);
+  await page.goto("/dashboard?tab=savings");
   const timelineItem = page.locator(".guardianTimelineItem", {
     hasText: offerTitle,
   });

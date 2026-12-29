@@ -47,6 +47,10 @@ const batches = {
             name: new RegExp(`^${pet.name}\\b.*Open pet profile$`),
           }),
         ).toBeVisible();
+        await page
+          .getByRole("navigation", { name: "Your home" })
+          .getByRole("link", { name: "Account Preferences" })
+          .press("Enter");
         const roles = page.getByRole("navigation", { name: "Your roles" });
         await expect(roles).toBeVisible();
         const addRole = roles.getByText("Add another role", { exact: true });
@@ -54,16 +58,14 @@ const batches = {
         expect((await addRole.boundingBox())!.height).toBeGreaterThanOrEqual(
           44,
         );
-        const intro = page
-          .getByRole("heading", { level: 1, name: /^Welcome,/ })
-          .locator("..");
+        const intro = page.getByRole("heading", { level: 1 }).locator("..");
         const [introBox, rolesBox] = await Promise.all([
           intro.boundingBox(),
           roles.boundingBox(),
         ]);
         expect(
           rolesBox!.y,
-          "Role chooser overlays the welcome content",
+          "Role chooser overlays the header",
         ).toBeGreaterThanOrEqual(introBox!.y + introBox!.height);
         const toggle = roles.locator("button[aria-controls]");
         if (await toggle.isVisible()) {
@@ -169,6 +171,10 @@ const batches = {
           .getByRole("listitem")
           .filter({ has: page.getByRole("heading", { name: managedTitle }) });
         await expect(row.getByText("Live", { exact: true })).toBeVisible();
+        if (page.viewportSize()!.width < 640)
+          await row
+            .getByRole("button", { name: "Details for " + managedTitle })
+            .press("Enter");
         await expect(row.getByText("Live version 2")).toBeVisible();
         const history = row.getByText("Offer change history", { exact: true });
         await history.press("Enter");
@@ -192,6 +198,10 @@ const batches = {
       id: "offer-preview",
       path: "/partner/offers",
       ready: async (page) => {
+        if (page.viewportSize()!.width < 640)
+          await page
+            .getByRole("button", { name: "Details for " + managedTitle })
+            .press("Enter");
         await page
           .getByRole("button", { name: "View offer " + managedTitle })
           .press("Enter");

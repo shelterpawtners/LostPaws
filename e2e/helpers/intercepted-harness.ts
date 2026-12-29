@@ -26,6 +26,7 @@ const emptyReads = new Set(
   [
     "adoption_verification_requests",
     "events",
+    "guardian_private_details",
     "offers",
     "organization_partner_profiles",
     "pet_adoption_records",
@@ -160,7 +161,8 @@ export async function mockBackend(
     // A listing page reads its adopt, help and follow sections (LP-1).
     if (
       method === "POST" &&
-      path === "/rest/v1/rpc/public_directory_listing_profile"
+      (path === "/rest/v1/rpc/public_directory_listing_profile" ||
+        path === "/rest/v1/rpc/public_directory_listing_page")
     )
       return json(route, []);
     if (method === "GET" && emptyReads.has(path)) return json(route, []);

@@ -386,9 +386,11 @@ async function installRoleFixtures(
       [
         "/rest/v1/organization_memberships",
         "/rest/v1/guardianships",
+        "/rest/v1/guardian_private_details",
         "/rest/v1/donation_intents",
         "/rest/v1/events",
         "/rest/v1/rpc/guardian_activity_feed",
+        "/rest/v1/rpc/pawsport_offer_history",
         "/rest/v1/rpc/get_guardian_profile",
         "/rest/v1/rpc/public_structured_offers",
         "/rest/v1/rpc/organization_access_request_queue",
@@ -473,6 +475,10 @@ test.describe("U1 intercepted", () => {
       animations: "disabled",
     });
 
+    await page
+      .getByRole("navigation", { name: "Your home" })
+      .getByRole("link", { name: "Account Preferences" })
+      .click();
     const roles = page.getByRole("navigation", { name: "Your roles" });
     await roles
       .getByRole("button", { name: "Pet Guardian", exact: true })
@@ -539,6 +545,10 @@ test.describe("U1 intercepted", () => {
     await expect(
       page.getByRole("navigation", { name: guardianRole }),
     ).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Your home" })
+      .getByRole("link", { name: "Account Preferences" })
+      .click();
     const roles = page.getByRole("navigation", { name: "Your roles" });
     await roles
       .getByRole("button", { name: "Pet Guardian", exact: true })

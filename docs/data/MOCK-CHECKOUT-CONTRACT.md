@@ -79,12 +79,26 @@ match); recipient confirmed (shelter or match); chargeback opened; chargeback cl
 
 The config requires each of these to be passed in as `unresolved`; there is no default.
 
-| Decision                        | Until decided                                      |
-| ------------------------------- | -------------------------------------------------- |
-| Refund vesting after remittance | Flag for review; move nothing                      |
-| Who bears nonrecoverable fees   | Flag lost chargebacks and late refunds             |
-| Who is the tax actor            | Store the supplied snapshot only                   |
-| Partial-refund proration        | Flag the line; move nothing                        |
-| Seller (Pawtner) cap shortfall  | No seller cap is modeled; obligations accrue fully |
+| Decision                        | Until decided                                  |
+| ------------------------------- | ---------------------------------------------- |
+| Refund vesting after remittance | Decided 2026-12-29 (D-056); not yet modeled    |
+| Who bears nonrecoverable fees   | Decided 2026-12-29 (D-056); not yet modeled    |
+| Who is the tax actor            | Decided 2026-12-29 (D-056), CPA to confirm     |
+| Partial-refund proration        | Decided 2026-12-29 (D-056); not yet modeled    |
+| Seller (Pawtner) cap shortfall  | Decided 2026-12-29, see below; not yet modeled |
 
 Tax refunds and disputes over an open chargeback are also not modeled.
+
+## Owner decision 2026-12-29: pledge budget shortfall ([D-055](../DECISIONS.md#d-055--when-a-pawtners-pledge-budget-runs-out-the-offer-pauses))
+
+- Warn the Pawtner at 80% of the offer's monthly pledge budget.
+- When the remaining budget cannot cover a full pledge, flag the offer in red as out of pledge budget with donations on hold, and stop the offer until the Pawtner adds a new budget. Never take a partial pledge.
+- Guardians can ask the Pawtner to refill the budget so the offer can resume.
+- Open before build: the refill payment path (counsel and CPA review, because ShelterPawtners would hold pledge money) and the form of the Guardian request.
+
+## Owner decisions 2026-12-29: refunds, fees and tax ([D-056](../DECISIONS.md#d-056--checkout-money-fees-partial-refunds-refunds-after-a-pledge-is-paid-and-tax))
+
+- Card fees not returned on a refund or a lost dispute: the Pawtner pays.
+- Partial refund: the $1 pledge and the $1 platform fee stay whole; only a full refund cancels them.
+- Full refund after the pledge was paid to the shelter: the shelter keeps it and the Pawtner bears it.
+- Tax: each Pawtner collects and files its own sales tax as the seller; a CPA confirms before any checkout is built.

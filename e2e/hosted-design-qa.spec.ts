@@ -80,7 +80,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.locator(".dashboardHero")).toBeVisible();
+  await expect(page.locator(".dashboardHero, .saverHero")).toBeVisible();
   await waitForFonts(page);
 }
 
@@ -192,7 +192,7 @@ test.describe("Hosted public and branded-surface design QA", () => {
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       await page.goto("/dashboard");
-      await expect(page.locator(".dashboardHero")).toBeVisible();
+      await expect(page.locator(".dashboardHero, .saverHero")).toBeVisible();
       await expect(page.locator(".accountSectionNav")).toBeVisible();
       await waitForFonts(page);
 
@@ -256,7 +256,7 @@ test.describe("Hosted public and branded-surface design QA", () => {
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       await page.goto("/dashboard");
-      await expect(page.locator(".dashboardHero")).toBeVisible();
+      await expect(page.locator(".dashboardHero, .saverHero")).toBeVisible();
       await expect(
         page.getByRole("link", { name: /Manage offers/ }),
         "The dashboard shows Manage offers only when the Partner has an organization. If it is missing, the hosted database lacks the demo seed (a hosted DATA problem): run `supabase db seed --linked` against shelterpawtners-dev (docs/engineering/HOSTED-QA.md).",

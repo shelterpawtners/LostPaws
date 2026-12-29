@@ -1335,17 +1335,52 @@ for (const width of [390, 768, 1280]) {
       });
     };
     const loadImages = async () => {
-      for (const image of await page.locator("main img").all())
-        await image.scrollIntoViewIfNeeded().catch(() => {});
-      await page.waitForLoadState("networkidle");
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // Scroll stable frames. Broken images disappear as their fallbacks
+      // render, invalidating any remaining index-based image locators.
+      for (const frame of await page.locator("main .offerMedia").all())
+        await frame.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() =>
+        Array.from(
+          document.querySelectorAll<HTMLImageElement>("main img"),
+        ).every((image) => image.complete && image.naturalWidth > 0),
+      );
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        window.scrollTo(0, 0);
+      });
     };
 
     await page.goto("/marketplace");
     const cards = page.locator(".marketBrowse").getByRole("article");
     await expect(cards).toHaveCount(4);
     await loadImages();
+    const tiles = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, height } = node.getBoundingClientRect();
+        const media = node
+          .querySelector(".offerMedia")!
+          .getBoundingClientRect();
+        return { top, height, ratio: media.width / media.height };
+      }),
+    );
+    const firstRow = tiles.filter((tile) => tile.top === tiles[0]!.top);
+    if (width === 1280) expect(firstRow.length).toBeGreaterThan(1);
+    expect(new Set(firstRow.map((tile) => tile.height)).size).toBe(1);
+    for (const tile of tiles) expect(tile.ratio).toBeCloseTo(2);
     await shot("browse");
+    if (width === 390) {
+      const action = cards.nth(1).getByRole("link", { name: /^View offer/ });
+      await action.scrollIntoViewIfNeeded();
+      const back = page.getByRole("button", { name: "Back to top" });
+      await expect(back).toBeVisible();
+      const target = await back.boundingBox();
+      await action.evaluate((link, y) => {
+        window.scrollBy(0, link.getBoundingClientRect().top - y);
+      }, target!.y);
+      const box = await action.boundingBox();
+      expect(box!.y).toBeCloseTo(target!.y, 0);
+      expect(box!.x + box!.width).toBeLessThan(target!.x);
+    }
     for (const [name, id] of [
       ["detail-photo", petId],
       ["detail-logo", peopleId],

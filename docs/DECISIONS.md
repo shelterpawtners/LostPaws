@@ -664,6 +664,33 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** One name for the product removes the Passport/PawsPort/Stamp split. Keeping database names avoids RLS and migration-replay risk during the copy change.
 - **Consequence:** `scripts/check-retired-terms.mjs` (`npm run terms:check`, part of `npm run check`) fails when a retired term appears in `src/**` user text beyond the per-file baseline in `scripts/retired-terms-baseline.json`; later copy packets lower the baseline with `npm run terms:update`. Product docs use ShelterCARD and pet profile going forward; older passages that still say Passport mean the pet profile.
 
+### D-054 — Every account is free; shelter-pet benefits follow the pet
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#582](https://github.com/shelterpawtners/LostPaws/issues/582). Supersedes the 2026-12-24 Guardian membership price direction (365 free days, then $19.99 a year or $100 for life) and resolves the `last_verified_pet_left` question parked as CLAUDE-30 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Not implemented.
+- **Decision (accounts):** Every account is free today. Guardians are always free with no cost. Partners are free for now and pay only a transaction fee and a donation pledge. Vets and shelters are free. An account is paid only if a monthly or annual fee to register as a partner and make offers is turned on, perhaps in year 2 or 3 after launch.
+- **Decision (benefits):** Standard pet versus shelter pet makes the difference: a verified shelter pet unlocks the deeper, exclusive ShelterCARD discounts. After the last verified shelter pet is rehomed, the Guardian keeps shelter-pet benefits for 90 days; after the pet's death, for 12 months. The account stays free. The window counts from the date of the rehoming or death, not the day it is recorded, and claims made inside it stay valid.
+- **Decision (co-Guardians):** A co-Guardian of a verified shelter pet gets its shelter-pet benefits while the co-Guardian link is active. Each offer's own limits still apply.
+- **Decision (paid add-ons for partners):** After a partner signs up, guide them to make an offer. Once the offer is live, show them how to put it in front of all local pet Guardians as a Premium sponsor: a $50 fee for 30 days of spotlighting that offer. Non-pet corporate companies can sponsor without any offer and set a budget that matches other donations to shelters per transaction.
+- **Reason:** The founder clarified that the paid Guardian membership was never the model; ShelterCARD eligibility, not an account fee, separates Guardians.
+- **Consequence:** `docs/data/MEMBERSHIP-ENTITLEMENT-CONTRACT.md` records the change; the rules code in `src/lib/membership/` still models the paid plan and needs its own packet to match. No billing, sponsorship checkout, price display or public copy is authorized by this entry.
+
+### D-055 — When a Pawtner's pledge budget runs out, the offer pauses
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the `sellerCapShortfall` policy parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Not implemented.
+- **Decision:** Every offer carries a pledge to a shelter. The Pawtner gets a warning when 80% of the offer's monthly pledge budget is used. When the remaining budget cannot cover a full pledge, the offer shows a red flag that it is out of pledge budget and that donations to shelters are on hold, and the offer stops until the Pawtner adds a new pledge budget. No partial pledge is ever taken. Guardians get a button to ask the Pawtner to refill the budget so the offer can come back.
+- **Reason:** Each offer should keep showing that it has a pledge and a donation; when funds run out, that is called out and the offer stops rather than selling without the pledge.
+- **Open before build:** The founder described refilling as payment sent to ShelterPawtners. Holding prepaid pledge money for shelters raises the custody, money-transmission and charitable-solicitation questions in the Royal Oak launch decision record, so the refill payment path needs counsel and CPA review first. The Guardian button's form (a message the Guardian sends, or a notice the platform sends, and how often) is a design detail still to settle.
+- **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policy. The mock checkout in `src/lib/commerce/` still requires `sellerCapShortfall: "unresolved"` and needs its own packet. No payment, refill, collection or public copy is authorized by this entry.
+
+### D-056 — Checkout money: fees, partial refunds, refunds after a pledge is paid, and tax
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the remaining checkout policies parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355) (`nonrecoverableFeeBearer`, `partialRefundProration`, `refundVestingAfterRemittance`, `taxActor`). Not implemented.
+- **Decision (lost card fees):** The Pawtner pays card fees that are not returned when a sale is refunded or a dispute is lost, as it would at its own register.
+- **Decision (partial refunds):** When only part of a sale is refunded, the $1 pledge and the $1 platform fee stay whole. Only a full refund cancels them. This matches D-055: no partial pledges.
+- **Decision (refund after the pledge is paid):** If a sale is fully refunded after its pledge has already been paid to the shelter, the shelter keeps it and the Pawtner bears that pledge. A shelter is never asked to return a pledge.
+- **Decision (tax):** Each Pawtner collects and files its own sales tax as the seller, and checkout is designed so the Pawtner stays the seller. A CPA must confirm this before any checkout is built, because the Michigan Treasury guidance cited in the Royal Oak launch decision record shows that taking the payment can change who must collect tax.
+- **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policies. The mock checkout in `src/lib/commerce/` still requires each policy as `"unresolved"` and needs its own packet. The receipt and tax treatment of a kept pledge, and the tax role, need CPA review first. No payment, collection or public copy is authorized by this entry.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.

@@ -119,7 +119,6 @@ import {
   invitationPath,
   invitationToken,
 } from "./lib/guardianship-invitation-link";
-import { EventAttendancePrompt } from "./components/events/EventAttendancePrompt";
 import { RouteFocus } from "./components/RouteFocus";
 import { BackToTop } from "./components/BackToTop";
 import { LoadingState } from "./components/LoadingState";
@@ -259,8 +258,10 @@ const HeroVendorProgram = lazyPage(() =>
 const RedemptionFlow = lazyPage(() =>
   import("./components/RedemptionFlow").then((m) => m.RedemptionFlow),
 );
-const GuardianProfileLite = lazyPage(() =>
-  import("./components/GuardianProfileLite").then((m) => m.GuardianProfileLite),
+const ShelterSaverHome = lazyPage(() =>
+  import("./components/saver-home/ShelterSaverHome").then(
+    (m) => m.ShelterSaverHome,
+  ),
 );
 const GuardianPetPassport = lazyPage(() =>
   import("./components/GuardianPetPassport").then((m) => m.GuardianPetPassport),
@@ -877,12 +878,28 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     }
     rememberPartnerType();
     const fd = new FormData(e.currentTarget);
+    // Guardians enter two names; other roles still enter one.
+    const names =
+      c.kind === "guardian"
+        ? {
+            first_name: String(fd.get("first_name")).trim(),
+            last_name: String(fd.get("last_name")).trim(),
+          }
+        : null;
+    if (names && !(names.first_name && names.last_name))
+      return fail("Enter your first and last name.");
     const { data, error } = await db.auth.signUp({
       email: String(fd.get("email")),
       password: String(fd.get("password")),
       options: {
         emailRedirectTo: `${location.origin}${afterSignup}`,
-        data: { full_name: fd.get("name"), onboarding_type: c.kind },
+        data: {
+          full_name: names
+            ? `${names.first_name} ${names.last_name}`
+            : fd.get("name"),
+          ...names,
+          onboarding_type: c.kind,
+        },
       },
     });
     if (error) return fail(error.message);
@@ -996,9 +1013,37 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             finish your claim.
           </p>
         )}
-        <Field label="Full name">
-          <input name="name" required autoComplete="name" enterKeyHint="next" />
-        </Field>
+        {c.kind === "guardian" ? (
+          <>
+            <Field label="First name">
+              <input
+                name="first_name"
+                required
+                maxLength={80}
+                autoComplete="given-name"
+                enterKeyHint="next"
+              />
+            </Field>
+            <Field label="Last name">
+              <input
+                name="last_name"
+                required
+                maxLength={80}
+                autoComplete="family-name"
+                enterKeyHint="next"
+              />
+            </Field>
+          </>
+        ) : (
+          <Field label="Full name">
+            <input
+              name="name"
+              required
+              autoComplete="name"
+              enterKeyHint="next"
+            />
+          </Field>
+        )}
         <Field label="Email address">
           <input
             name="email"
@@ -2239,15 +2284,6 @@ const onboardingRole: Record<Kind, UserRole> = {
   petbiz: "partner_member",
   rave_vendor: "partner_member",
 };
-type GuardianPet = {
-  id: string;
-  name: string;
-  species: string;
-  breed: string | null;
-  adopted_self_reported: boolean | null;
-  record_status?: string;
-  pet_adoption_records?: { record_status: string }[];
-};
 // Reachable signed in or out: signed-out visitors get the email routes and a
 // sign-in prompt rather than a dead end.
 function EventsRoute() {
@@ -2353,8 +2389,6 @@ function Dashboard() {
     selectRole,
     refreshRoles,
   } = useActiveRole();
-  const [pets, setPets] = useState<GuardianPet[]>([]);
-  const [petsLoading, setPetsLoading] = useState(true);
   const [status, setStatus] = useState("");
   const navigate = useNavigate();
   // Right after sign-in, platform administrators go to Administration (W-056).
@@ -2364,32 +2398,19 @@ function Dashboard() {
     if (fromSignIn && roles.includes("platform_admin"))
       navigate("/administration", { replace: true });
   }, [fromSignIn, roles, navigate]);
+  // Switching role swaps the whole page; keep keyboard focus on the control.
+  const switchedRole = useRef(false);
   useEffect(() => {
-    if (!db || !session) return;
-    setPetsLoading(true);
-    db.from("guardianships")
-      .select(
-        "pets(id,name,species,breed,adopted_self_reported,record_status,pet_adoption_records(record_status))",
-      )
-      .eq("guardian_id", session.user.id)
-      .eq("status", "active")
-      .is("ended_at", null)
-      .then(({ data, error }) => {
-        setPetsLoading(false);
-        if (error) return setStatus(error.message);
-        setPets(
-          (data || []).flatMap((row) => {
-            const pet = row.pets as GuardianPet | GuardianPet[] | null;
-            return (Array.isArray(pet) ? pet : pet ? [pet] : []).filter(
-              // Archived and withdrawn records leave the dashboard (issue 252 E3);
-              // the pet page still opens them so a primary can restore.
-              ({ record_status }) =>
-                record_status !== "archived" && record_status !== "withdrawn",
-            );
-          }),
-        );
-      });
-  }, [session]);
+    if (!switchedRole.current) return;
+    switchedRole.current = false;
+    if (document.activeElement && document.activeElement !== document.body)
+      return;
+    const controls = document.querySelectorAll<HTMLElement>(
+      ".dashboardRoleNav button:is([aria-expanded], [aria-current])",
+    );
+    const visible = [...controls].find((control) => control.offsetParent);
+    (visible ?? document.getElementById("main"))?.focus();
+  }, [activeRole]);
   const [hasOrg, setHasOrg] = useState<boolean | null>(null);
   const needsOrganization =
     !!activeRole &&
@@ -2437,6 +2458,59 @@ function Dashboard() {
   const addRoleChoices = choices.filter(
     (c) => !roles.includes(onboardingRole[c.kind]),
   );
+  const roleNav = !rolePending && !roleError && roles.length > 0 && (
+    <div className="dashboardRoleNav">
+      <AccountSectionNav
+        label="Your roles"
+        activeId={activeRole}
+        onSelect={(role) => {
+          switchedRole.current = role !== activeRole;
+          selectRole(role);
+        }}
+        items={roles.map((role) => ({
+          id: role,
+          label: phaseOneRoleLabels[role as UserRole] || role,
+          icon: <UserRound aria-hidden="true" />,
+        }))}
+        footer={
+          addRoleChoices.length > 0 ? (
+            <details className="accountSectionNavAddRole">
+              <summary>Add another role</summary>
+              {addRoleChoices.map((c) => (
+                <button
+                  type="button"
+                  className="accountSectionNavAddRoleOption"
+                  key={c.kind}
+                  onClick={() => addRole(c.kind)}
+                >
+                  {c.title}
+                </button>
+              ))}
+            </details>
+          ) : undefined
+        }
+      />
+    </div>
+  );
+  const message =
+    status ||
+    roleError ||
+    (state?.leftGuardianship === true ? "You left the guardianship." : "");
+  if (activeRole && kind === "guardian")
+    return (
+      <Page>
+        <ShelterSaverHome
+          key={session?.user.id}
+          session={session}
+          fallbackName={name}
+          roleLabel={phaseOneRoleLabels[active]}
+          roleCount={roles.length}
+          roleNav={roleNav}
+          admin={roles.includes("platform_admin")}
+          status={message}
+        />
+      </Page>
+    );
   return (
     <Page>
       <section className="dashboardHero">
@@ -2452,37 +2526,7 @@ function Dashboard() {
         </div>
       </section>
       <section className="section shell dashboardWorkspace">
-        {!rolePending && !roleError && roles.length > 0 && (
-          <div className="dashboardRoleNav">
-            <AccountSectionNav
-              label="Your roles"
-              activeId={activeRole}
-              onSelect={selectRole}
-              items={roles.map((role) => ({
-                id: role,
-                label: phaseOneRoleLabels[role as UserRole] || role,
-                icon: <UserRound aria-hidden="true" />,
-              }))}
-              footer={
-                addRoleChoices.length > 0 ? (
-                  <details className="accountSectionNavAddRole">
-                    <summary>Add another role</summary>
-                    {addRoleChoices.map((c) => (
-                      <button
-                        type="button"
-                        className="accountSectionNavAddRoleOption"
-                        key={c.kind}
-                        onClick={() => addRole(c.kind)}
-                      >
-                        {c.title}
-                      </button>
-                    ))}
-                  </details>
-                ) : undefined
-              }
-            />
-          </div>
-        )}
+        {roleNav}
         <div className="dashboardMain">
           {!activeRole ? (
             rolePending ? (
@@ -2537,77 +2581,13 @@ function Dashboard() {
           ) : (
             <>
               <span className="eyebrow">{phaseOneRoleLabels[active]}</span>
-              <h2
-                id={activeRole === "guardian" ? "guardian-pets" : undefined}
-                tabIndex={activeRole === "guardian" ? -1 : undefined}
-              >
-                {kind === "guardian"
-                  ? petsLoading || pets.length
-                    ? "Your pets"
-                    : "Your pet journey starts here"
-                  : kind === "shelter"
-                    ? "Build your shelter presence"
-                    : kind === "platform_admin"
-                      ? "Platform administration"
-                      : "Manage your organization"}
+              <h2>
+                {kind === "shelter"
+                  ? "Build your shelter presence"
+                  : kind === "platform_admin"
+                    ? "Platform administration"
+                    : "Manage your organization"}
               </h2>
-              {kind === "guardian" && (
-                <p>
-                  Your ShelterCARD is three things in one: your card, your pet’s
-                  profile and a personalized booklet of local offers. The
-                  personalized booklet is coming soon; for now, see{" "}
-                  <Link to="/royal-oak/book">the Royal Oak offer book</Link>.
-                </p>
-              )}
-              {kind === "guardian" && petsLoading && (
-                <LoadingState>Loading your pets…</LoadingState>
-              )}
-              {kind === "guardian" && pets.length > 0 && (
-                <div className="guardianPets" aria-label="Your pets">
-                  {pets.map((pet) => {
-                    const certified = pet.pet_adoption_records?.some(
-                      ({ record_status }) => record_status === "verified",
-                    );
-                    return (
-                      <div className="petCard" key={pet.id}>
-                        <Link className="petTile" to={`/pets/${pet.id}`}>
-                          <span className="petTileVisual" aria-hidden="true">
-                            <PawPrint />
-                          </span>
-                          <div>
-                            <b>{pet.name}</b>
-                            <p>
-                              {pet.species}
-                              {pet.breed ? ` · ${pet.breed}` : ""}
-                            </p>
-                            {certified && (
-                              <p>
-                                <strong>Certified Shelter Pet</strong>
-                              </p>
-                            )}
-                          </div>
-                          <span className="petTileOpen">
-                            Open pet profile <ArrowRight aria-hidden="true" />
-                          </span>
-                        </Link>
-                        {certified && (
-                          <Button
-                            variant="secondary"
-                            block
-                            to={`/pets/${pet.id}/book`}
-                          >
-                            {pet.name}’s ShelterCARD book
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {kind === "guardian" && (
-                <EventAttendancePrompt session={session} />
-              )}
-              {kind === "guardian" && <GuardianProfileLite session={session} />}
               {(kind === "petbiz" || (kind === "shelter" && hasOrg)) &&
                 session && (
                   <OrganizationAccessRequests
@@ -2646,19 +2626,7 @@ function Dashboard() {
                   </Link>
                 )}
                 {kind === "petbiz" ||
-                kind === "platform_admin" ? null : kind === "guardian" ? (
-                  !petsLoading &&
-                  pets.length === 0 && (
-                    <Link className="next primary" to="/pets/new">
-                      <PawPrint />
-                      <div>
-                        <b>Set up your pet and ShelterCARD</b>
-                        <p>Start a private pet profile and adoption story.</p>
-                      </div>
-                      <ArrowRight />
-                    </Link>
-                  )
-                ) : hasOrg ? (
+                kind === "platform_admin" ? null : hasOrg ? (
                   <>
                     {session && <AdoptedOutCard userId={session.user.id} />}
                     <Link className="next" to="/business">
@@ -2700,35 +2668,18 @@ function Dashboard() {
                     <ArrowRight />
                   </Link>
                 ) : null}
-                {kind === "guardian" && pets.length > 0 && (
-                  <Link className="next" to="/pets/new">
-                    <HeartHandshake aria-hidden="true" />
-                    <div>
-                      <b>Add another pet</b>
-                      <p>
-                        Create a separate pet profile for another pet in your
-                        care.
-                      </p>
-                    </div>
-                    <ArrowRight />
-                  </Link>
-                )}
                 <Link className="next" to="/marketplace">
                   <Search />
                   <div>
                     <b>
-                      {kind === "guardian"
-                        ? "Browse ShelterCARD offers"
-                        : kind === "shelter"
-                          ? "See the offers your adopters can use"
-                          : "View the Shelter Saver Marketplace"}
+                      {kind === "shelter"
+                        ? "See the offers your adopters can use"
+                        : "View the Shelter Saver Marketplace"}
                     </b>
                     <p>
-                      {kind === "guardian"
-                        ? "See current offers in the Shelter Saver Marketplace."
-                        : kind === "shelter"
-                          ? "Pawtner offers for shelter pet Guardians once you confirm an adoption."
-                          : "Explore current Pawtner offers."}
+                      {kind === "shelter"
+                        ? "Pawtner offers for shelter pet Guardians once you confirm an adoption."
+                        : "Explore current Pawtner offers."}
                     </p>
                   </div>
                   <ArrowRight />
@@ -2738,11 +2689,7 @@ function Dashboard() {
             </>
           )}
           <p role="status" aria-live="polite" aria-atomic="true">
-            {status ||
-              roleError ||
-              (state?.leftGuardianship === true
-                ? "You left the guardianship."
-                : "")}
+            {message}
           </p>
         </div>
       </section>

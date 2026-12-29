@@ -267,7 +267,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
         // The book page only has to open here; sheltercard-book.spec covers it.
         (name) => (name === "pawsport_view" ? null : []),
       );
-      await page.goto("/dashboard");
+      await page.goto("/dashboard?tab=pets");
       const book = page.getByRole("link", {
         name: "Focus Pet’s ShelterCARD book",
       });
@@ -278,9 +278,9 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       const stops = await tabUntil(page, book);
       await expect(book).toBeFocused();
       expect(stops.at(-1)?.indicator).toBe(true);
-      expect(stops.at(-2)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
+      expect(stops.at(-2)?.name).toBe("Open pet profile");
       const audit = await new AxeBuilder({ page })
-        .include(".guardianPets")
+        .include(".saverPanel")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       expect(audit.violations).toEqual([]);
@@ -289,7 +289,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page.locator(".guardianPets").screenshot({
+      await page.locator(".saverPanel").screenshot({
         path: testInfo.outputPath(`book-link-${width}.png`),
       });
       await page.keyboard.press("Enter");
@@ -321,15 +321,10 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       // before everything.
       const names = stops.map((stop) => stop.name);
       expect(names[0]).toBe("Skip to content");
-      const roleStop = names.findIndex((name) =>
-        /Pet Guardian|Partner administrator/.test(name),
-      );
+      const roleStop = names.indexOf("Switch role");
       expect(roleStop).toBeGreaterThan(0);
       expect(roleStop).toBeLessThan(names.length - 1);
 
-      // The current page and the chosen role are exposed to assistive tech.
-      const roles = page.getByRole("navigation", { name: "Your roles" });
-      await expect(roles.locator("[aria-current]")).toHaveCount(1);
       if (width < 768) {
         await expect(
           page
@@ -343,6 +338,14 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
             .locator("[aria-current=page]"),
         ).toHaveText("My dashboard");
       }
+
+      // The chosen role is exposed to assistive tech where roles live.
+      await page.getByRole("link", { name: "Switch role" }).press("Enter");
+      const roles = page.getByRole("navigation", { name: "Your roles" });
+      await expect(roles.locator("[aria-current]")).toHaveCount(1);
+      await expect(
+        page.getByRole("heading", { name: "Account Preferences" }),
+      ).toBeFocused();
       await page.screenshot({
         path: testInfo.outputPath(`dashboard-focus-${width}.png`),
       });
@@ -356,7 +359,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
         guardianships: [guardianship],
         organization_memberships: [businessMembership],
       });
-      await page.goto("/dashboard");
+      await page.goto("/dashboard?tab=account");
       const roles = page.getByRole("navigation", { name: "Your roles" });
       if (width < 768) {
         await roles.getByRole("button", { expanded: false }).first().click();

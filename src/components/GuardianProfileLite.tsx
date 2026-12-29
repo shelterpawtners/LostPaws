@@ -1,246 +1,217 @@
-import { Button, Card, Field } from "../design/ui";
 import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { Camera, UserRound } from "lucide-react";
-import { supabase as db } from "../lib/supabase";
+import { Button, Card, Field } from "../design/ui";
+import { suggestNames, usStates, zipPattern } from "../lib/guardian-details";
 import { LoadingState } from "./LoadingState";
-import { GuardianActivityTimeline } from "./GuardianActivityTimeline";
-import { GuardianGivingHistory } from "./giving/GuardianGivingHistory";
+import type {
+  GuardianDetails,
+  GuardianProfile,
+} from "./saver-home/useGuardianProfile";
 import "../guardian-profile-lite.css";
 import "./guardian-forms.css";
 
-type ProfileLite = {
-  full_name: string;
-  phone: string;
-  instagram_handle: string;
-  avatar_path: string;
-};
+export function AvatarUpload({
+  profile,
+  label,
+}: {
+  profile: GuardianProfile;
+  label: string;
+}) {
+  return (
+    <label className="guardianAvatarUpload">
+      <Camera aria-hidden="true" />
+      <span>{profile.uploadingAvatar ? "Uploading…" : label}</span>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={profile.uploadingAvatar}
+        onChange={(event) => void profile.uploadAvatar(event.target.files)}
+      />
+    </label>
+  );
+}
 
-const emptyProfile: ProfileLite = {
-  full_name: "",
-  phone: "",
-  instagram_handle: "",
-  avatar_path: "",
-};
+/** The Guardian's own photo, name, ZIP, contact details and address. */
+export function GuardianProfileLite({ profile }: { profile: GuardianProfile }) {
+  const { details, fullName, avatarUrl, loading, failed, saving, status } =
+    profile;
+  // Saved as one name before the two fields existed: suggest, then let the
+  // person check it. Nothing is stored until they save.
+  const unconfirmed = !!fullName && !details.first_name && !details.last_name;
+  const [draft, setDraft] = useState<GuardianDetails>(details);
+  // `details` only changes when it loads or saves, so typing is never lost.
+  useEffect(
+    () =>
+      setDraft(
+        unconfirmed ? { ...details, ...suggestNames(fullName) } : details,
+      ),
+    [details, fullName, unconfirmed],
+  );
+  const set =
+    (key: keyof GuardianDetails) =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setDraft((current) => ({ ...current, [key]: event.target.value }));
 
-const avatarTypes: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-export function GuardianProfileLite({ session }: { session: Session | null }) {
-  const [profile, setProfile] = useState<ProfileLite>(emptyProfile);
-  const [avatarUrl, setAvatarUrl] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [status, setStatus] = useState("");
-
-  useEffect(() => {
-    const client = db;
-    if (!client || !session) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    void client
-      .from("profiles")
-      .select("full_name,phone,instagram_handle,avatar_path")
-      .eq("id", session.user.id)
-      .single()
-      .then(async ({ data, error }) => {
-        setLoading(false);
-        if (error || !data) {
-          setStatus(error?.message || "Unable to load your private profile.");
-          return;
-        }
-        const nextProfile = {
-          full_name: data.full_name || "",
-          phone: data.phone || "",
-          instagram_handle: data.instagram_handle || "",
-          avatar_path: data.avatar_path || "",
-        };
-        setProfile(nextProfile);
-        if (!nextProfile.avatar_path) {
-          setAvatarUrl("");
-          return;
-        }
-        const { data: signed, error: signedError } = await client.storage
-          .from("profile-avatars")
-          .createSignedUrl(nextProfile.avatar_path, 3600);
-        setAvatarUrl(signedError ? "" : signed?.signedUrl || "");
-      });
-  }, [session]);
-
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!db || !session || saving) return;
-    if (!profile.full_name.trim()) {
-      setStatus("Enter your name before saving.");
-      return;
-    }
-    setSaving(true);
-    setStatus("Saving your private profile…");
-    const { error } = await db
-      .from("profiles")
-      .update({
-        full_name: profile.full_name.trim(),
-        phone: profile.phone.trim() || null,
-        instagram_handle: profile.instagram_handle.trim() || null,
-      })
-      .eq("id", session.user.id);
-    setSaving(false);
-    setStatus(error ? error.message : "Private profile saved.");
-  }
-
-  async function uploadAvatar(files: FileList | null) {
-    if (!db || !session || !files?.length || uploadingAvatar) return;
-    const file = files[0];
-    const extension = avatarTypes[file.type];
-    if (!extension || file.size > 5 * 1024 * 1024) {
-      setStatus("Use a JPEG, PNG, or WebP profile photo up to 5 MB.");
-      return;
-    }
-    setUploadingAvatar(true);
-    setStatus("Updating your profile photo…");
-    const path = `${session.user.id}/avatar.${extension}`;
-    const { error: uploadError } = await db.storage
-      .from("profile-avatars")
-      .upload(path, file, { cacheControl: "3600", upsert: true });
-    if (uploadError) {
-      setUploadingAvatar(false);
-      setStatus(uploadError.message);
-      return;
-    }
-    const { error: profileError } = await db
-      .from("profiles")
-      .update({ avatar_path: path })
-      .eq("id", session.user.id);
-    if (profileError) {
-      setUploadingAvatar(false);
-      setStatus(profileError.message);
-      return;
-    }
-    const { data: signed, error: signedError } = await db.storage
-      .from("profile-avatars")
-      .createSignedUrl(path, 3600);
-    setUploadingAvatar(false);
-    setProfile((current) => ({ ...current, avatar_path: path }));
-    setAvatarUrl(signedError ? "" : signed?.signedUrl || "");
-    setStatus(
-      signedError
-        ? "Profile photo saved. Refresh if the preview does not appear yet."
-        : "Profile photo updated.",
-    );
-  }
+  const hasAddress = !!(
+    details.street_address_1 ||
+    details.city ||
+    details.state_province
+  );
 
   return (
-    <>
-      <Card
-        as="section"
-        className="guardianProfileCard"
-        aria-labelledby="guardian-profile-heading"
-      >
-        <span className="eyebrow">Private profile</span>
-        <h3 id="guardian-profile-heading">Your Guardian details</h3>
-        <p>
-          These account details help support your ShelterPawtners experience.
-          They are not published on your pet profile or Marketplace profile.
-        </p>
-        {loading ? (
-          <LoadingState>Loading your profile…</LoadingState>
-        ) : (
-          <form className="detail" onSubmit={save}>
-            <div className="guardianProfileIdentity">
-              <div className="guardianProfileAvatar">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={`${profile.full_name || "Guardian"} profile`}
-                  />
-                ) : (
-                  <UserRound aria-hidden="true" />
-                )}
-              </div>
-              <label className="guardianAvatarUpload">
-                <Camera aria-hidden="true" />
-                <span>
-                  {uploadingAvatar ? "Uploading…" : "Choose profile photo"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={uploadingAvatar}
-                  onChange={(event) => void uploadAvatar(event.target.files)}
+    <Card
+      as="section"
+      className="guardianProfileCard"
+      aria-labelledby="guardian-profile-heading"
+    >
+      <h3 id="guardian-profile-heading">Your Guardian details</h3>
+      <p>Private to your account. Never shown on a pet or business page.</p>
+      {loading ? (
+        <LoadingState>Loading your profile…</LoadingState>
+      ) : failed ? (
+        <>
+          <p role="status">Your details didn’t load.</p>
+          <Button variant="secondary" onClick={profile.reload}>
+            Try again
+          </Button>
+        </>
+      ) : (
+        <form
+          className="detail"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void profile.save(draft);
+          }}
+        >
+          <div className="guardianProfileIdentity">
+            <div className="guardianProfileAvatar">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={`${fullName || "Guardian"} profile`}
                 />
-              </label>
-              <small>
-                JPEG, PNG, or WebP up to 5 MB. Private to your account.
-              </small>
+              ) : (
+                <UserRound aria-hidden="true" />
+              )}
             </div>
+            <AvatarUpload profile={profile} label="Choose profile photo" />
+            <small>JPEG, PNG, or WebP up to 5 MB.</small>
+          </div>
+          <div className="gfFields">
+            {unconfirmed && (
+              <p className="gfHint gfWide" id="guardian-name-check">
+                We have your name as “{fullName}”.{" "}
+                {draft.first_name
+                  ? "Check both name fields, then save."
+                  : "Enter your first and last name, then save."}
+              </p>
+            )}
+            <Field label="First name">
+              <input
+                value={draft.first_name}
+                onChange={set("first_name")}
+                autoComplete="given-name"
+                aria-describedby={
+                  unconfirmed ? "guardian-name-check" : undefined
+                }
+                maxLength={80}
+                required
+              />
+            </Field>
+            <Field label="Last name">
+              <input
+                value={draft.last_name}
+                onChange={set("last_name")}
+                autoComplete="family-name"
+                maxLength={80}
+                required
+              />
+            </Field>
+            <Field
+              label="ZIP code"
+              className="gfWide"
+              helpToggle={{
+                field: "ZIP code",
+                children:
+                  "We save it now. Local matching is not live yet. No business or shelter can see it.",
+              }}
+              help="To match local offers."
+            >
+              <input
+                value={draft.postal_code}
+                onChange={set("postal_code")}
+                autoComplete="postal-code"
+                inputMode="numeric"
+                pattern={zipPattern}
+                title="5-digit ZIP code"
+                maxLength={10}
+              />
+            </Field>
+            <Field label="Phone (optional)">
+              <input
+                type="tel"
+                value={draft.phone}
+                onChange={set("phone")}
+                autoComplete="tel"
+              />
+            </Field>
+            <Field label="Instagram (optional)">
+              <input
+                value={draft.instagram_handle}
+                onChange={set("instagram_handle")}
+                placeholder="@username"
+              />
+            </Field>
+          </div>
+          <details className="gfContact" open={hasAddress || undefined}>
+            <summary>Address (optional)</summary>
             <div className="gfFields">
-              <Field label="Full name">
+              <Field label="Street address" className="gfWide">
                 <input
-                  value={profile.full_name}
-                  onChange={(event) =>
-                    setProfile((current) => ({
-                      ...current,
-                      full_name: event.target.value,
-                    }))
-                  }
-                  autoComplete="name"
-                  required
+                  value={draft.street_address_1}
+                  onChange={set("street_address_1")}
+                  autoComplete="address-line1"
+                  maxLength={200}
                 />
               </Field>
-              <Field label="Phone">
+              <Field label="Apartment or unit" className="gfWide">
                 <input
-                  type="tel"
-                  value={profile.phone}
-                  onChange={(event) =>
-                    setProfile((current) => ({
-                      ...current,
-                      phone: event.target.value,
-                    }))
-                  }
-                  autoComplete="tel"
+                  value={draft.street_address_2}
+                  onChange={set("street_address_2")}
+                  autoComplete="address-line2"
+                  maxLength={200}
                 />
               </Field>
-              <Field label="Instagram">
+              <Field label="City">
                 <input
-                  value={profile.instagram_handle}
-                  onChange={(event) =>
-                    setProfile((current) => ({
-                      ...current,
-                      instagram_handle: event.target.value,
-                    }))
-                  }
-                  placeholder="@username"
+                  value={draft.city}
+                  onChange={set("city")}
+                  autoComplete="address-level2"
+                  maxLength={120}
                 />
+              </Field>
+              <Field label="State">
+                <select
+                  value={draft.state_province}
+                  onChange={set("state_province")}
+                  autoComplete="address-level1"
+                >
+                  <option value="">Choose</option>
+                  {usStates.map((state) => (
+                    <option key={state}>{state}</option>
+                  ))}
+                </select>
               </Field>
             </div>
-            <Button variant="save" type="submit" block disabled={saving}>
-              {saving ? "Saving…" : "Save private profile"}
-            </Button>
-            <p role="status" aria-live="polite" aria-atomic="true">
-              {status}
-            </p>
-          </form>
-        )}
-      </Card>
-      <Card as="section" className="guardianProfileCard">
-        <span className="eyebrow">Support</span>
-        <h3>Need help with something?</h3>
-        <p>
-          Report a problem, ask a question, or send an idea. Your requests are
-          tracked with a reference code.
-        </p>
-        <Button variant="secondary" to="/support">
-          Go to Help &amp; support
-        </Button>
-      </Card>
-      <GuardianGivingHistory session={session} />
-      <GuardianActivityTimeline session={session} />
-    </>
+          </details>
+          <Button variant="save" type="submit" block disabled={saving}>
+            {saving ? "Saving…" : "Save my details"}
+          </Button>
+          <p role="status" aria-live="polite" aria-atomic="true">
+            {status}
+          </p>
+        </form>
+      )}
+    </Card>
   );
 }

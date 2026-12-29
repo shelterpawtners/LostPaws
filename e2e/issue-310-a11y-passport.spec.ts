@@ -246,7 +246,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
   test("picking a role on a phone keeps keyboard focus", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockReads(page, { user_roles: [{ role_code: "guardian" }] });
-    await page.goto("/dashboard");
+    await page.goto("/dashboard?tab=account");
     const nav = page.getByRole("navigation", { name: "Your roles" });
     const toggle = nav.locator(".accountSectionNavToggle");
     await toggle.focus();

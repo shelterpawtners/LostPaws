@@ -58,11 +58,14 @@ describe("MarketplaceOfferCard", () => {
     );
     expect(markup).toContain("Applies to Bath and brush");
     expect(markup).toContain("No expiration");
+    expect(markup).toContain("All business locations");
+    expect(markup).toContain("View offer");
     expect(markup).toContain("Appointment required.");
   });
 
   it("shows only the Certified benefit for an exclusive offer", () => {
     const markup = renderCard({
+      applicability: ["online"],
       reward_form: "certified_only",
       standard_benefit: null,
     });
@@ -71,6 +74,8 @@ describe("MarketplaceOfferCard", () => {
       "<dt>Certified shelter pets only</dt><dd>20% off</dd>",
     );
     expect(markup).not.toContain("Standard benefit");
+    expect(markup).toContain("Online");
+    expect(markup).not.toContain("All business locations");
     expect(markup).not.toContain("Value unavailable");
   });
 
