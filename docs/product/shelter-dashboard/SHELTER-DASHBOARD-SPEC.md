@@ -8,8 +8,8 @@ Builds on the listing page (`DirectoryListingDetail.tsx`, `DirectoryListingProfi
 
 **One fixed layout for every organization, fed by two lanes of data.**
 
-- **Public lane:** practical facts anyone can check (address, hours, wish-list link, how to help, events). Shown on unclaimed pages with a source and date.
-- **Shelter lane:** anything that changes daily or could hurt a named organization if wrong (pet counts, fosters needed, space, stray intake, urgency). Only a claimed, verified organization can publish it. It expires.
+- **Public lane:** facts anyone can check (address, hours, wish-list link, how to help, events), plus, by owner decision 2026-12-29, the organization's logo, photos and the pet count on its own website. Shown on unclaimed pages with a source and date.
+- **Shelter lane:** fosters needed, space, stray intake, urgency and announcements. Only a claimed, verified organization can publish these. They expire. Once claimed, its pet counts replace the public one.
 
 | Option                                                    | For                                                                                             | Against                                                                                      |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -38,32 +38,37 @@ One template, top to bottom. It reads as the organization's story: what is new, 
 
 Only these values change per organization; layout, type, icons and status colours stay fixed, so pages stay recognizably one site.
 
-| Value                          | Claimed page                                                              | Unclaimed page            |
-| ------------------------------ | ------------------------------------------------------------------------- | ------------------------- |
-| Logo                           | Uploaded by the shelter                                                   | Initials                  |
-| Brand colour, deep shade, tint | Chosen by the shelter; the system darkens it until white text reaches 7:1 | Site navy                 |
-| Cover photo and pet photos     | Uploaded or synced with the shelter's permission                          | None                      |
-| Own line and story             | Written by the shelter                                                    | None                      |
-| Announcements                  | Written by the shelter                                                    | Public-source events only |
+| Value                          | Claimed page                                                 | Unclaimed page                                                   |
+| ------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Logo                           | Uploaded by the shelter                                      | From its own website, credited                                   |
+| Brand colour, deep shade, tint | Chosen by the shelter; darkened until white text reaches 7:1 | Taken from its website, same contrast rule; site navy if unclear |
+| Cover photo and pet photos     | Uploaded or synced with permission                           | From its own website, credited and linked                        |
+| Own line and story             | Written by the shelter                                       | None                                                             |
+| Announcements                  | Written by the shelter                                       | Public-source events only                                        |
 
-**Why unclaimed pages stay plain:** logos and photos belong to the organization or photographer. Using them without permission risks a takedown or complaint and makes the page look like an official or joined partner. A written yes (an email is enough, filed with the listing) may unlock the kit before a claim. The branded look is also a strong reason to claim.
+**Owner decision 2026-12-29:** show logos and photos on unclaimed pages as soon as possible, without waiting for a claim. The recommendation had been to wait for permission: logos and photos belong to the organization or photographer. Safeguards that keep the decision:
+
+- Only from the organization's own website, never from Petfinder or Adopt-a-Pet, including their widgets on that website.
+- Every page says "Not claimed, not affiliated", credits the source and offers "Ask us to remove or correct this". Removal is same day.
+- No photos of identifiable children or of people's homes.
+- Using others' images is on the legal review list.
 
 ## Pet listings: what can be integrated
 
 Checked by web search and page reads on 2026-12-29. Terms can change; confirm before building.
 
-| Route                                              | Finding                                                                                                                                                                                            | Verdict                               |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Petfinder API                                      | [Decommissioned after 2025-12-02](https://help.petfinder.com/s/article/Petfinder-Site-Upgrade-and-Maintenance-December-2025) (search result excerpt); Petfinder offers its own list widget instead | Not available                         |
-| Weekly scrape of Adopt-a-Pet                       | [Terms](https://www.adoptapet.com/terms-of-service) forbid any robot or manual process to copy or summarize the site, and framing it                                                               | **Do not** without written permission |
-| Weekly scrape of Petfinder                         | [Terms](https://www.petfinder.com/terms-of-service/) forbid incorporating reproductions into another website; user-content areas also forbid robots                                                | **Do not** without written permission |
-| Shelter's software, with their own key             | [Shelterluv has an API](https://help.shelterluv.com/hc/en-us/articles/26162896434843-Shelterluv-API-Overview) with scoped keys and publishable animals. Other vendors not checked                  | **Best route** for claimed shelters   |
-| RescueGroups.org public API                        | [API exists](https://api.rescuegroups.org/v5/public/docs) for adoptable pets; reuse terms **not checked**; covers only organizations that publish there                                            | Check terms, then pilot               |
-| Weekly read of the shelter's **own** website       | Facts only (name, species, age, link). Each site's terms and robots rules need checking                                                                                                            | Possible; decision 7                  |
-| Shelter uploads a list or CSV in the weekly update | No third party                                                                                                                                                                                     | Always works                          |
-| Plain link to their Petfinder or Adopt-a-Pet page  | Allowed by Petfinder's linking policy for links to their site                                                                                                                                      | Use now, including unclaimed pages    |
+| Route                                              | Finding                                                                                                                                                                                            | Verdict                                          |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Petfinder API                                      | [Decommissioned after 2025-12-02](https://help.petfinder.com/s/article/Petfinder-Site-Upgrade-and-Maintenance-December-2025) (search result excerpt); Petfinder offers its own list widget instead | Not available                                    |
+| Weekly scrape of Adopt-a-Pet                       | [Terms](https://www.adoptapet.com/terms-of-service) forbid any robot or manual process to copy or summarize the site, and framing it                                                               | **Do not** without written permission            |
+| Weekly scrape of Petfinder                         | [Terms](https://www.petfinder.com/terms-of-service/) forbid incorporating reproductions into another website; user-content areas also forbid robots                                                | **Do not** without written permission            |
+| Shelter's software, with their own key             | [Shelterluv has an API](https://help.shelterluv.com/hc/en-us/articles/26162896434843-Shelterluv-API-Overview) with scoped keys and publishable animals. Other vendors not checked                  | **Best route** for claimed shelters              |
+| RescueGroups.org public API                        | [API exists](https://api.rescuegroups.org/v5/public/docs) for adoptable pets; reuse terms **not checked**; covers only organizations that publish there                                            | Check terms, then pilot                          |
+| Weekly read of the shelter's **own** website       | Count, names, species, photos, link. Each site's terms and robots rules need checking; skip a site that forbids it                                                                                 | **Yes, as soon as possible** (owner, 2026-12-29) |
+| Shelter uploads a list or CSV in the weekly update | No third party                                                                                                                                                                                     | Always works                                     |
+| Plain link to their Petfinder or Adopt-a-Pet page  | Allowed by Petfinder's linking policy for links to their site                                                                                                                                      | Use now, including unclaimed pages               |
 
-**Recommendation:** link out now; connect claimed shelters through their own software key or an upload; ask Petfinder and Adopt-a-Pet in writing about partner access (the message is owner-sent). Keys stay on the server. Refresh daily where an authorized feed allows, weekly otherwise, and hide the pet list after 14 days without a refresh.
+**Plan:** link out now; read each shelter's own website weekly for the count and photos; connect claimed shelters through their own software key or an upload. Keys stay on the server. A list embedded from Petfinder or Adopt-a-Pet is not copied: link to it instead, so some shelters will show no count. Partner access requests are drafted and in the backlog ([outreach draft](INTEGRATION-PARTNER-OUTREACH.md), [#745](https://github.com/shelterpawtners/LostPaws/issues/745)), to send after MVP, legal review and business registration.
 
 ## Trust labels
 
@@ -82,19 +87,19 @@ Colour always comes with words. Each fact carries its own label, not each page.
 
 Expiry periods are proposals to tune after the pilot.
 
-| Metric                                                        | Who supplies it                                           | Goes stale when                                  | Then / when unknown                                                                           |
-| ------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Pets ready to adopt (dogs, cats, other)                       | Shelter only, typed or from its authorized feed           | 14 days                                          | "Not shared recently" and a link to their own adoptable-pets page                             |
-| Foster homes needed (by kind)                                 | Shelter only                                              | 14 days                                          | "Not shared". The general "Become a foster" link stays. Zero shows as "None needed right now" |
-| Space, per species: Room / Filling up / Full / Over capacity  | Shelter only                                              | 7 days                                           | Hidden value, "Not shared recently". Never defaults to Room                                   |
-| New strays, per species: Taking / By appointment / Not taking | Shelter only                                              | 7 days                                           | "Call first"                                                                                  |
-| Wish-list items                                               | Own site (no priority) or shelter (Urgent / Needed)       | Urgent 14 days, other 90                         | Urgency drops first; then the item hides. Keep the org's wish-list link                       |
-| Drop-off address and hours                                    | Own site or shelter; city or county page with amber label | Recheck 90 days; amber after 180; hide after 365 | "Call before you bring anything"                                                              |
-| Items not accepted                                            | Own site or shelter                                       | 180 days                                         | Hidden                                                                                        |
-| Found or lost pet contact                                     | City or county page (the authoritative source here)       | 180 days                                         | County contact                                                                                |
-| Adoption fee, process, requirements                           | Own site or shelter                                       | 180 days                                         | "Ask the shelter"                                                                             |
-| Events                                                        | Existing events (`directory_listing_id`)                  | After the date                                   | Section hidden                                                                                |
-| Last update (freshness)                                       | System                                                    | n/a                                              | "Never updated by the shelter"                                                                |
+| Metric                                                        | Who supplies it                                                                     | Goes stale when                                  | Then / when unknown                                                                            |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Pets ready to adopt (dogs, cats, other)                       | Shelter or its authorized feed; before a claim, the count listed on its own website | Own-site count 8 days; shelter count 14 days     | Labelled "Listed on their website, checked [date]". Unknown: link to their adoptable-pets page |
+| Foster homes needed (by kind)                                 | Shelter only                                                                        | 14 days                                          | "Not shared". The general "Become a foster" link stays. Zero shows as "None needed right now"  |
+| Space, per species: Room / Filling up / Full / Over capacity  | Shelter only                                                                        | 7 days                                           | Hidden value, "Not shared recently". Never defaults to Room                                    |
+| New strays, per species: Taking / By appointment / Not taking | Shelter only                                                                        | 7 days                                           | "Call first"                                                                                   |
+| Wish-list items                                               | Own site (no priority) or shelter (Urgent / Needed)                                 | Urgent 14 days, other 90                         | Urgency drops first; then the item hides. Keep the org's wish-list link                        |
+| Drop-off address and hours                                    | Own site or shelter; city or county page with amber label                           | Recheck 90 days; amber after 180; hide after 365 | "Call before you bring anything"                                                               |
+| Items not accepted                                            | Own site or shelter                                                                 | 180 days                                         | Hidden                                                                                         |
+| Found or lost pet contact                                     | City or county page (the authoritative source here)                                 | 180 days                                         | County contact                                                                                 |
+| Adoption fee, process, requirements                           | Own site or shelter                                                                 | 180 days                                         | "Ask the shelter"                                                                              |
+| Events                                                        | Existing events (`directory_listing_id`)                                            | After the date                                   | Section hidden                                                                                 |
+| Last update (freshness)                                       | System                                                                              | n/a                                              | "Never updated by the shelter"                                                                 |
 
 Space and intake are **words chosen by the shelter, not percentages**: capacity is defined differently by each organization and changes with staffing and medical holds.
 
@@ -138,7 +143,7 @@ This changes the current LP-1 rule that only the organization's own pages may be
 | Phase                    | Ships                                                                                                                                                     | Database                  | Gate                                                                 |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
 | **1. Layout**            | New page order, identity block with initials, actions, drop off card, "not shared yet" panel, claim button, link to their adoptable pets, existing events | None                      | Owner approves this design                                           |
-| **2. Sources and needs** | Trust labels, needs list with icons, visit and found-pet facts; Royal Oak research batch first                                                            | Migration, pgTAP          | Batch approval; production load owner-gated                          |
+| **2. Sources and needs** | Trust labels, needs list, visit and found-pet facts; **own-website pet counts, logos and photos**, Royal Oak area first                                   | Migration, storage, pgTAP | Batch approval; production load owner-gated                          |
 | **3. Claimed shelters**  | Brand kit, announcements, weekly status form (fits #586)                                                                                                  | Migration, storage, pgTAP | Claim flow live (#596); reminder emails are a separate send approval |
 | **4. Pets**              | One pilot shelter's feed or upload, pet cards                                                                                                             | Migration, scheduled job  | Shelter's written permission; terms checked                          |
 | **5. Network**           | "I have towels, who needs them?" across nearby shelters; annual figures if approved                                                                       | Later design              | Phase 3 data in use                                                  |
@@ -147,17 +152,17 @@ Phase 1 is front end only and will look like the unclaimed sample. Ask two or th
 
 ## Owner decisions
 
-| #   | Question                                                                                                       | Recommendation                                                                                                                |
-| --- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Do live counts, fosters needed, space and stray intake come **only** from the claimed shelter?                 | **Yes**                                                                                                                       |
-| 2   | May donation and buy links come from anywhere but the organization's own pages?                                | **No**, even with the amber label                                                                                             |
-| 3   | May web search finds be published at all?                                                                      | Yes for low-risk facts (hours, events), after a second review, 30-day expiry                                                  |
-| 4   | Show state annual figures, including euthanasia, on named shelters?                                            | **Not at launch.** Without context (medical, owner-requested) they read as a ranking                                          |
-| 5   | When the shelter hasn't shared live data: one panel, or hide the section?                                      | **One panel** with the claim button                                                                                           |
-| 6   | Build phase 1 now, ahead of claimed shelters?                                                                  | **Yes**                                                                                                                       |
-| 7   | Show a weekly "listed on their website" pet count or list taken from the shelter's own site before they claim? | **Ask first.** If approved: facts and links only, amber label, 8-day expiry, never for space or strays. It changes decision 1 |
-| 8   | Logos, colours and photos only after a claim or written permission?                                            | **Yes**                                                                                                                       |
-| 9   | Ask Petfinder and Adopt-a-Pet about partner access?                                                            | **Yes**, you send it; I can draft                                                                                             |
+| #   | Question                                                                                   | Recommendation                                    | Status                                                                |
+| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------- |
+| 1   | Do live counts, fosters needed, space and stray intake come only from the claimed shelter? | Yes                                               | Open for fosters, space and intake; counts changed by decision 7      |
+| 2   | May donation and buy links come from anywhere but the organization's own pages?            | No                                                | Open                                                                  |
+| 3   | May web search finds be published at all?                                                  | Low-risk facts only, second review, 30-day expiry | Open                                                                  |
+| 4   | Show state annual figures, including euthanasia, on named shelters?                        | Not at launch                                     | Open                                                                  |
+| 5   | Unclaimed page with no live data: one panel, or hide the section?                          | One panel with the claim button                   | Open                                                                  |
+| 6   | Build phase 1 now?                                                                         | Yes                                               | Open                                                                  |
+| 7   | Show the pet count from a shelter's own website before it claims?                          | Ask first                                         | **Decided 2026-12-29: yes, as soon as possible**                      |
+| 8   | Logos and photos only after a claim or written permission?                                 | Yes                                               | **Decided 2026-12-29: no, show them as soon as possible**             |
+| 9   | Ask Petfinder and Adopt-a-Pet for partner access?                                          | Yes                                               | **Decided 2026-12-29: yes, after MVP, legal review and registration** |
 
 ## Design review of version 1 (2026-12-29)
 
