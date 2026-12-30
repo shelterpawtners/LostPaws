@@ -8365,6 +8365,15 @@ export type Database = {
           shelter_name: string;
         }[];
       };
+      platform_add_partner_note: {
+        Args: {
+          p_body: string;
+          p_kind: string;
+          p_occurred_on?: string;
+          p_organization_id: string;
+        };
+        Returns: string;
+      };
       platform_adoption_confirmations: {
         Args: never;
         Returns: {
@@ -8467,6 +8476,53 @@ export type Database = {
           website_url: string;
         }[];
       };
+      platform_partner_history: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_organization_id: string;
+        };
+        Returns: {
+          action: string;
+          actor_name: string;
+          created_at: string;
+          details: Json;
+          event_id: number;
+          outcome: string;
+          total_count: number;
+        }[];
+      };
+      platform_partner_notes: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_organization_id: string;
+        };
+        Returns: {
+          author_name: string;
+          body: string;
+          created_at: string;
+          kind: string;
+          note_id: string;
+          occurred_on: string;
+          total_count: number;
+        }[];
+      };
+      platform_partner_tracking: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_organization_ids?: string[];
+        };
+        Returns: {
+          last_contact_kind: string;
+          last_contact_on: string;
+          next_follow_up_on: string;
+          organization_id: string;
+          stage: string;
+          total_count: number;
+        }[];
+      };
       platform_record_shelter_contact: {
         Args: {
           p_contacted_at: string;
@@ -8489,6 +8545,19 @@ export type Database = {
         Returns: {
           organization_id: string;
           status: string;
+        }[];
+      };
+      platform_set_partner_tracking: {
+        Args: {
+          p_next_follow_up_on?: string;
+          p_organization_id: string;
+          p_stage: string;
+        };
+        Returns: {
+          next_follow_up_on: string;
+          organization_id: string;
+          stage: string;
+          updated_at: string;
         }[];
       };
       preview_adoption_activation: {
