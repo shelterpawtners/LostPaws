@@ -134,7 +134,11 @@ const batches = {
             .toBeGreaterThan(0);
           await expect(logo).toHaveCSS("object-fit", "contain");
         }
-        await page.getByRole("button", { name: "Get my code" }).press("Enter");
+        // press() does not wait for a disabled button, so a key sent while
+        // eligibility is still loading would be lost.
+        const getCode = page.getByRole("button", { name: "Get my code" });
+        await expect(getCode).toBeEnabled();
+        await getCode.press("Enter");
         await expect(
           page.getByRole("heading", { name: "Your private code" }),
         ).toBeFocused();
