@@ -10,7 +10,7 @@ import { isInStore } from "./shop-address";
 export const marketSortLabels = {
   ending: "Ending first",
   newest: "Newest",
-  value: "Biggest reward, as set by the business",
+  value: "Value, as set by the business",
   title: "Title A–Z",
   titleDesc: "Title Z–A",
   provider: "Provider A–Z",
