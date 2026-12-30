@@ -27,6 +27,9 @@ export function OfferClaimLimits({
           </li>
         ))}
       </ul>
+      {limits.availability_limit != null && (
+        <p>The total counts offers used. A claim does not reserve one.</p>
+      )}
     </section>
   );
 }

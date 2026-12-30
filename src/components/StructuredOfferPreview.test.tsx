@@ -59,9 +59,9 @@ describe("StructuredOfferPreview", () => {
     expect(markup).not.toContain("General eligibility");
     expect(markup).toContain("<dd>Bath and brush</dd>");
     expect(markup).toContain("<dd>No expiration</dd>");
-    expect(markup).toContain("<li>Claims per pet 1</li>");
-    expect(markup).not.toContain("Claims per Guardian");
-    expect(markup).not.toContain("Total claims available");
+    expect(markup).toContain("<li>Uses per pet 1</li>");
+    expect(markup).not.toContain("Uses per Guardian");
+    expect(markup).not.toContain("Total uses available");
   });
 
   it("leaves merchant acknowledgement to the publish control", () => {

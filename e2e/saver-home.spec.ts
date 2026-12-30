@@ -154,7 +154,7 @@ async function open(page: Page, path: string, options: Options = {}) {
           route,
           options.privateDetails ? [options.privateDetails] : [],
         );
-    } else if (name === "reissue_claim_code") {
+    } else if (name === "guardian_claim_code") {
       await json(route, [{ claim_id: "x", redeem_code: "NEWCODE1" }]);
     } else if (
       method === "POST" &&
@@ -369,7 +369,7 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(page.locator(".saverHome")).not.toContainText(/coming/i);
   });
 
-  test("offers filter by state and a lost code can be replaced", async ({
+  test("offers filter by state and a code can be shown again", async ({
     page,
   }) => {
     await open(page, "/dashboard?tab=offers");
@@ -380,10 +380,11 @@ test.describe("Guardian home (#746 G1)", () => {
     );
     await expect(page.getByText("Ends Jan 1, 2027, 3 days left")).toBeVisible();
     await page
-      .getByRole("button", { name: "Get a new code for Nail trim" })
+      .getByRole("button", { name: "Show my code for Nail trim" })
       .click();
-    await page.getByRole("button", { name: "Replace my code" }).click();
     await expect(page.getByText("NEWCODE1")).toBeVisible();
+    await page.getByRole("button", { name: "Hide code" }).click();
+    await expect(page.getByText("NEWCODE1")).toHaveCount(0);
     for (const [name, title] of [
       ["Ending this week (1)", "Nail trim"],
       ["Used (4)", "Haircut"],

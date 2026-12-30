@@ -69,7 +69,8 @@ export function RecentRedemptions({ refreshKey }: { refreshKey: number }) {
       </h2>
       <p>
         Reverse a redemption only for a mistake or a full refund. After a
-        partial refund it stays used.
+        partial refund it stays used. You can reverse a redemption for 30 days.
+        After that month is billed, it becomes a credit on your next statement.
       </p>
       <FormStatus message={message} />
       <ul>

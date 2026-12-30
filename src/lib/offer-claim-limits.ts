@@ -1,9 +1,9 @@
 export const claimLimitFields = [
-  { key: "per_guardian_limit", label: "Claims per Guardian", max: 100_000 },
-  { key: "per_pet_limit", label: "Claims per pet", max: 100_000 },
+  { key: "per_guardian_limit", label: "Uses per Guardian", max: 100_000 },
+  { key: "per_pet_limit", label: "Uses per pet", max: 100_000 },
   {
     key: "availability_limit",
-    label: "Total claims available",
+    label: "Total uses available",
     max: 1_000_000_000,
   },
 ] as const;
@@ -38,7 +38,7 @@ export function remainingLabel(offer: {
   if (left == null || offer.availability_limit == null) return undefined;
   return left > 0
     ? `${left.toLocaleString("en-US")} of ${offer.availability_limit.toLocaleString("en-US")} left`
-    : "All claimed";
+    : "All used";
 }
 
 export function readClaimLimits(form: FormData): ClaimLimits {

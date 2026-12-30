@@ -15,7 +15,8 @@ export type SettlementRow = {
   accrued_minor: number;
   carried_in_minor: number;
   statement_minor: number;
-  settlement_status: "due" | "credit_carried_forward" | "nothing_due";
+  settlement_status:
+    "due" | "credit_carried_forward" | "nothing_due" | "waiting_for_shelter";
   due_on: string | null;
   paid_minor: number;
   outstanding_minor: number;
@@ -25,6 +26,7 @@ const statusText: Record<SettlementRow["settlement_status"], string> = {
   due: "Due",
   credit_carried_forward: "Credit carried forward",
   nothing_due: "Nothing due",
+  waiting_for_shelter: "Waiting for the shelter to be able to receive it",
 };
 
 /** Signed cents for the CSV, e.g. -1000 -> "-10.00". Integer arithmetic only. */

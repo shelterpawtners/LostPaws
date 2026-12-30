@@ -265,7 +265,7 @@ for (const width of [390, 768, 1280]) {
     await page.getByLabel("Shelter or rescue").selectOption(rocf.id);
     await expect(page.getByLabel("Monthly cap")).toHaveValue("60");
     await expect(page.locator(".sdImpact")).toHaveText(
-      "At 20 rewards a month, about $60 a month pledged to Royal Oak Civic Foundation.",
+      "At 20 rewards a month, about $60 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to Royal Oak Civic Foundation when a card has none.",
     );
     await page.getByLabel("Starts").fill("2026-12-01");
     await page.getByLabel("Ends").fill("2027-05-31");
@@ -408,7 +408,7 @@ test("the account default shelter is pre-selected and confirmed per reward; anot
     })
     .check();
   const where = page.getByRole("group", {
-    name: "Which shelter receives this reward’s donation?",
+    name: "Backup shelter for a pet whose card has none",
   });
   await expect(
     where.getByRole("radio", {

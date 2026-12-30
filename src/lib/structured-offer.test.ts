@@ -200,7 +200,7 @@ describe("structured offer form", () => {
           "percent_off",
         ),
       ).toMatchObject({
-        error: expect.stringContaining("Claims per pet must be a whole number"),
+        error: expect.stringContaining("Uses per pet must be a whole number"),
       });
     },
   );

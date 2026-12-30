@@ -36,9 +36,10 @@ it.each([2, 4] as const)(
     expect(markup).toContain(
       `<h${headingLevel}>Claim limits</h${headingLevel}>`,
     );
-    expect(markup).toContain("<li>Claims per Guardian 2</li>");
-    expect(markup).toContain("<li>Total claims available 8</li>");
-    expect(markup).not.toContain("Claims per pet");
+    expect(markup).toContain("<li>Uses per Guardian 2</li>");
+    expect(markup).toContain("<li>Total uses available 8</li>");
+    expect(markup).toContain("A claim does not reserve one.");
+    expect(markup).not.toContain("Uses per pet");
   },
 );
 
@@ -54,9 +55,9 @@ it("shows a one-claim limit for each pet", () => {
     />,
   );
 
-  expect(markup).toContain("<li>Claims per pet 1</li>");
-  expect(markup).not.toContain("Claims per Guardian");
-  expect(markup).not.toContain("Total claims available");
+  expect(markup).toContain("<li>Uses per pet 1</li>");
+  expect(markup).not.toContain("Uses per Guardian");
+  expect(markup).not.toContain("Total uses available");
 });
 
 it("shows a per-pet limit on a Human offer as a limit per Guardian", () => {
@@ -72,13 +73,13 @@ it("shows a per-pet limit on a Human offer as a limit per Guardian", () => {
     />,
   );
 
-  expect(markup).toContain("<li>Claims per Guardian 1</li>");
-  expect(markup).not.toContain("Claims per pet");
+  expect(markup).toContain("<li>Uses per Guardian 1</li>");
+  expect(markup).not.toContain("Uses per pet");
 });
 
 it.each([
   [{ remaining_quantity: 3, availability_limit: 20 }, "3 of 20 left"],
-  [{ remaining_quantity: 0, availability_limit: 20 }, "All claimed"],
+  [{ remaining_quantity: 0, availability_limit: 20 }, "All used"],
   [{ remaining_quantity: null, availability_limit: null }, undefined],
   // A server without the count yet shows nothing rather than a guess.
   [{ availability_limit: 20 }, undefined],

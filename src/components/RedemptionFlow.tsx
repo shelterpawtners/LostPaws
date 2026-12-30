@@ -6,11 +6,19 @@ import { benefitDescription } from "../lib/offer-benefits";
 import type { Database } from "../../supabase/types/database";
 import { parseMoneyMinor } from "../lib/currency";
 import { supabase as db } from "../lib/supabase";
+import { ClaimedOffers } from "./ClaimedOffers";
 import { RecentRedemptions } from "./RecentRedemptions";
 import { HOUSE, PunchBurst, PunchTool } from "./sheltercard-motion/PunchMoment";
 
 type ValidatedClaim =
   Database["public"]["Functions"]["validate_redemption_code"]["Returns"][number];
+
+/** Refusals whose message is written for the counter. Show it as it is. */
+const counterRefusals = [
+  "business_not_active",
+  "availability",
+  "pledge_budget",
+];
 
 function appliesTo(claim: ValidatedClaim) {
   return (
@@ -69,14 +77,13 @@ export function RedemptionFlow() {
       });
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
-      } else if (error?.hint === "business_not_active") {
-        // The server explains the pause and says not to give the reward.
-        setStatus(error.message);
+      } else if (counterRefusals.includes(error?.hint ?? "")) {
+        setStatus(error!.message);
       } else if (error) {
         setStatus("We could not check the code. Please try again.");
       } else if (!data?.[0]) {
         setStatus(
-          "Check the code and try again. It may be used, expired, replaced by a newer code, or for another business.",
+          "Check the code and try again. It may be used, expired, or for another business. Ask the customer to open their code again.",
         );
       } else {
         validatedCode.current = value.trim();
@@ -146,9 +153,9 @@ export function RedemptionFlow() {
       });
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
-      } else if (error?.hint === "business_not_active") {
+      } else if (counterRefusals.includes(error?.hint ?? "")) {
         clearValidation();
-        setStatus(error.message);
+        setStatus(error!.message);
       } else if (error?.hint === "code_invalid") {
         clearValidation();
         setStatus("Check the code again before marking it used.");
@@ -389,6 +396,7 @@ export function RedemptionFlow() {
         )}
       </div>
       <RecentRedemptions refreshKey={punched} />
+      <ClaimedOffers refreshKey={punched} />
     </section>
   );
 }

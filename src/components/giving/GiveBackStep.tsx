@@ -22,6 +22,7 @@ import {
   pledgeLimits,
   pledgeStatusLine,
   pledgeTiles,
+  smallestPledge,
   suggestedPledgeBps,
   type ShelterDonationInput,
 } from "../../lib/giveback";
@@ -291,11 +292,23 @@ export function GiveBackFields({
             rescue each time a Guardian uses this reward. You set it up once.
             Nobody enters sale amounts at the counter.
           </p>
+          <p>
+            The gift is recommended for the shelter on the pet’s ShelterCARD, or
+            for your chosen recipient when the card has none. The smallest
+            pledge is $1 for each reward.
+          </p>
         </div>
       </div>
       {body()}
     </section>
   );
+}
+
+function perReward(minor: number) {
+  const each = `${formatUsdCents(minor)} per reward`;
+  return minor < giveBackLimits.minAmountMinor
+    ? `${each}, under the $1 minimum`
+    : each;
 }
 
 function DonationFields({
@@ -343,9 +356,11 @@ function DonationFields({
       : null;
   const tileAmount = (tileBps: number | null) =>
     typicalMinor !== null && tileBps !== null
-      ? `${formatUsdCents(pledgeAmountMinor(typicalMinor, tileBps))} per reward`
+      ? perReward(pledgeAmountMinor(typicalMinor, tileBps))
       : "of a typical sale";
   const customBps = parsePercentBps(state.customPercent);
+  const belowMinimum =
+    amount !== null && amount < giveBackLimits.minAmountMinor;
   const touched =
     state.typicalSale.trim() !== "" &&
     (state.recipientId !== "" || state.capTouched);
@@ -494,14 +509,17 @@ function DonationFields({
       </div>
 
       <p className="sdImpact" aria-live="polite">
-        {amount !== null && amount >= 1 && estimate !== null
-          ? pledgeImpactLine({
-              rewardsPerMonth: estimate,
-              amountMinor: amount,
-              monthlyCapMinor: cap !== null && cap > 0 ? cap : null,
-              recipientName: recipient?.public_name ?? "the shelter or rescue",
-            })
-          : "Enter a typical sale to see what you’d pledge each month."}
+        {belowMinimum
+          ? `${smallestPledge} Choose a bigger percentage.`
+          : amount !== null && estimate !== null
+            ? pledgeImpactLine({
+                rewardsPerMonth: estimate,
+                amountMinor: amount,
+                monthlyCapMinor: cap !== null && cap > 0 ? cap : null,
+                recipientName:
+                  recipient?.public_name ?? "your chosen recipient",
+              })
+            : "Enter a typical sale to see what you’d pledge each month."}
       </p>
 
       {!parsed.ok && touched && (
@@ -550,9 +568,11 @@ export function RecipientChoice({
   const picker = (
     <Field
       label={
-        defaultRecipient ? "Choose the shelter or rescue" : "Shelter or rescue"
+        defaultRecipient
+          ? "Choose the backup shelter or rescue"
+          : "Backup shelter or rescue"
       }
-      help="Only shelters and rescues that have agreed in writing are listed."
+      help="Used when a pet’s card has no shelter. Only shelters and rescues that have agreed in writing are listed."
     >
       <select
         name="giveRecipient"
@@ -598,7 +618,7 @@ export function RecipientChoice({
 
   return (
     <fieldset className="sdRecipient">
-      <legend>Which shelter receives this reward’s donation?</legend>
+      <legend>Backup shelter for a pet whose card has none</legend>
       <label className="sdChoice">
         <input
           type="radio"
@@ -615,7 +635,7 @@ export function RecipientChoice({
         />
         <span>
           <strong>Your default: {recipientLabel(defaultRecipient)}</strong>
-          <small>Confirm to send this reward’s donation there.</small>
+          <small>Confirm to use it for this reward.</small>
         </span>
       </label>
       <label className="sdChoice">

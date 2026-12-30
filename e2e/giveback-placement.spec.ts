@@ -78,8 +78,7 @@ const pledge = {
   ends_on: "2027-01-05",
   days_left: 12,
   recipient_name: "Royal Oak Civic Foundation",
-  used_minor: 5100,
-  held_minor: 900,
+  used_minor: 6000,
   remaining_minor: 0,
   budget_state: "paused",
 };
@@ -221,7 +220,7 @@ for (const width of [390, 768, 1280]) {
       name: "A shelter donation pledge ends soon",
     });
     await expect(notice).toContainText(
-      "20% off grooming: your pledge to Royal Oak Civic Foundation ends in 12 days (Jan 5, 2027).",
+      "20% off grooming: your pledge with Royal Oak Civic Foundation as backup ends in 12 days (Jan 5, 2027).",
     );
     // The pause shows without opening the offer's details.
     await expect(
@@ -232,14 +231,12 @@ for (const width of [390, 768, 1280]) {
     const card = page.locator(".managedOfferCard").first();
     await expect(card).toContainText("Gives back");
     await expect(card).toContainText(
-      "Shelter donation to Royal Oak Civic Foundation: 5% of a $60 sale: $3.00 for each reward used, up to $60 a month, until Jan 5, 2027.",
+      "Shelter donation, backup Royal Oak Civic Foundation: 5% of a $60 sale: $3.00 for each reward used, up to $60 a month, until Jan 5, 2027.",
     );
     await expect(card).toContainText(
       "Pledged. Collection starts when the rescue confirms.",
     );
-    await expect(card).toContainText(
-      "This month: $51 used, $9 held for claimed codes, $0 of $60 left.",
-    );
+    await expect(card).toContainText("This month: $60 used, $0 of $60 left.");
     await expect(card).toContainText("Offer paused: out of pledge budget.");
     await expect(page.locator("main")).not.toContainText(/donated|tax/i);
     expect(

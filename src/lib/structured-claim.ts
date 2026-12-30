@@ -36,8 +36,8 @@ export function structuredClaimError(message: string, hint?: string) {
     return "This pet has reached the claim limit for this offer.";
   if (/claim limit/i.test(message))
     return "You’ve reached the claim limit for this offer.";
-  if (/inventory/i.test(message))
-    return "This offer has reached its availability limit.";
+  if (hint === "availability" || /inventory/i.test(message))
+    return "Every one of these offers has been used.";
   if (/guardianship/i.test(message))
     return "That pet is no longer available to claim with.";
   if (/not claimable|ended|expired/i.test(message))
@@ -45,10 +45,14 @@ export function structuredClaimError(message: string, hint?: string) {
   return "We couldn’t get your code. Please try again.";
 }
 
+export function showClaimCodeError(code?: string) {
+  if (code === "42501")
+    return "This claim is on another account, so its code can’t be shown here.";
+  return "We couldn’t show your code. Please try again.";
+}
+
 export function reissueClaimError(hint?: string) {
   if (hint === "claim_closed")
     return "This claim is no longer open. It may have been used or expired.";
-  if (hint === "too_many_codes")
-    return "You’ve had several new codes for this claim today. Try again tomorrow, or ask the business for help.";
-  return "We couldn’t get a new code. Your current code may still work. Please try again.";
+  return "We couldn’t get a new code. Your old code may still work. Please try again.";
 }

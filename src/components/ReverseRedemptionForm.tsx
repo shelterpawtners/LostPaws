@@ -38,7 +38,7 @@ export function ReverseRedemptionForm({
       if (!refusal || refusal.hint === "not_confirmed") onDone();
       else if (refusal.hint === "reversal_closed")
         setError(
-          "The time to reverse this redemption has passed. Contact ShelterPawtners for a correction.",
+          "The 30 days to reverse this redemption have passed. Contact ShelterPawtners for a correction.",
         );
       else setError("We couldn’t reverse this redemption. Please try again.");
     } catch {
@@ -61,7 +61,8 @@ export function ReverseRedemptionForm({
     >
       <p>
         Only for a mistake or a full refund. The record stays, marked as
-        reversed with your name and reason. The customer’s code stays used.
+        reversed with your name and reason. The customer’s code stays used. If
+        the month is already billed, it becomes a credit on your next statement.
       </p>
       <Field
         label="Reason"
