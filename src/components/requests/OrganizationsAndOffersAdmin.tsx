@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Badge, Button, Field, type BadgeTone } from "../../design/ui";
 import { supabase } from "../../lib/supabase";
 import {
@@ -15,6 +15,7 @@ import {
   organizationRoleText,
   requestDate,
 } from "./OrganizationAccessRequests";
+import { ReasonedActions, type Choice } from "../workspace";
 import "./requests.css";
 
 type SupportTicket = {
@@ -30,35 +31,35 @@ type SupportTicket = {
 type Filter = "waiting" | "active" | "suspended" | "rejected";
 
 const pageSize = 50;
-const filterText: Record<Filter, string> = {
+export const filterText: Record<Filter, string> = {
   waiting: "Waiting for approval",
   active: "Live",
   suspended: "Suspended",
   rejected: "Not approved",
 };
-const statusTone: Record<Filter, BadgeTone> = {
+export const statusTone: Record<Filter, BadgeTone> = {
   waiting: "warning",
   active: "success",
   suspended: "danger",
   rejected: "neutral",
 };
-const kindText: Record<string, string> = {
+export const kindText: Record<string, string> = {
   pet_business: "Pet business",
   rave_vendor: "Local business",
   shelter: "Shelter",
   rescue: "Rescue",
 };
-const words = (code: string) => {
+export const words = (code: string) => {
   const text = code.replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
-const actionsFor: Record<Filter, OrganizationAction[]> = {
+export const actionsFor: Record<Filter, OrganizationAction[]> = {
   waiting: ["approve", "reject"],
   active: ["suspend"],
   suspended: ["reinstate"],
   rejected: ["reinstate"],
 };
-const filterOf = (status: string): Filter =>
+export const filterOf = (status: string): Filter =>
   status === "active" || status === "suspended" || status === "rejected"
     ? status
     : "waiting";
@@ -75,119 +76,6 @@ function Facts({ items }: { items: [string, ReactNode][] }) {
           </div>
         ))}
     </dl>
-  );
-}
-
-type Choice = {
-  id: string;
-  label: string;
-  /** Heading of the reason step, naming the action and its target. */
-  title: string;
-  effect?: string;
-  variant: "save" | "cancel" | "secondary";
-  run: (reason: string) => PromiseLike<{ error: { message: string } | null }>;
-  done: string;
-};
-
-/** Buttons that ask for a reason before anything changes. */
-function ReasonedActions({
-  subject,
-  choices,
-  onDone,
-}: {
-  subject: string;
-  choices: Choice[];
-  onDone: (message: string) => void;
-}) {
-  const [picked, setPicked] = useState<Choice>();
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const titleId = useId();
-
-  if (!picked)
-    return (
-      <div className="requestActions">
-        {choices.map((choice) => (
-          <Button
-            key={choice.id}
-            type="button"
-            size="sm"
-            variant={choice.variant}
-            aria-label={`${choice.label}: ${subject}`}
-            onClick={() => {
-              setPicked(choice);
-              setReason("");
-              setProblem("");
-            }}
-          >
-            {choice.label}
-          </Button>
-        ))}
-      </div>
-    );
-
-  async function save(choice: Choice) {
-    if (busy) return;
-    const text = reason.trim();
-    if (text.length < 3) return setProblem("Give a short reason.");
-    setBusy(true);
-    setProblem("");
-    const { error } = await choice.run(text);
-    setBusy(false);
-    if (error) setProblem(error.message || "That could not be saved.");
-    else {
-      setPicked(undefined);
-      onDone(choice.done);
-    }
-  }
-
-  return (
-    <form
-      className="requestReason"
-      aria-labelledby={titleId}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save(picked);
-      }}
-    >
-      <p id={titleId}>
-        <b>{picked.title}</b>
-      </p>
-      {picked.effect && <p>{picked.effect}</p>}
-      <Field label="Reason" help="Kept in the record." error={problem}>
-        <textarea
-          rows={2}
-          maxLength={500}
-          autoFocus
-          value={reason}
-          onChange={(event) => {
-            setReason(event.currentTarget.value);
-            setProblem("");
-          }}
-        />
-      </Field>
-      <div className="requestActions">
-        <Button
-          type="submit"
-          size="sm"
-          variant={picked.variant}
-          disabled={busy}
-        >
-          {busy ? "Saving…" : picked.label}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => setPicked(undefined)}
-        >
-          Go back
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -335,7 +223,11 @@ function HeldOffers({ onChange }: { onChange: () => void }) {
   );
 }
 
-function Staff({ organization }: { organization: PlatformOrganization }) {
+export function Staff({
+  organization,
+}: {
+  organization: PlatformOrganization;
+}) {
   const [rows, setRows] = useState<PlatformMember[]>();
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState("");
@@ -412,14 +304,8 @@ function Staff({ organization }: { organization: PlatformOrganization }) {
   );
 }
 
-function OrganizationItem({
-  row,
-  onDone,
-}: {
-  row: PlatformOrganization;
-  onDone: (message: string) => void;
-}) {
-  const [people, setPeople] = useState(false);
+/** Approve, decline, suspend or reinstate, as the database allows now. */
+export function organizationChoices(row: PlatformOrganization): Choice[] {
   const state = filterOf(row.status);
   const name = row.public_name;
   const change = (action: OrganizationAction) => (reason: string) =>
@@ -475,6 +361,19 @@ function OrganizationItem({
           : `${name} is live again.`,
     },
   };
+  return actionsFor[state].map((id) => ({ ...all[id], id, run: change(id) }));
+}
+
+function OrganizationItem({
+  row,
+  onDone,
+}: {
+  row: PlatformOrganization;
+  onDone: (message: string) => void;
+}) {
+  const [people, setPeople] = useState(false);
+  const state = filterOf(row.status);
+  const name = row.public_name;
 
   return (
     <li className="requestItem">
@@ -516,11 +415,7 @@ function OrganizationItem({
       />
       <ReasonedActions
         subject={name}
-        choices={actionsFor[state].map((id) => ({
-          ...all[id],
-          id,
-          run: change(id),
-        }))}
+        choices={organizationChoices(row)}
         onDone={onDone}
       />
       <details

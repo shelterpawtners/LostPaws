@@ -1,0 +1,348 @@
+// Issue 607, packet K: the CRM workspace kit on /administration (Partners) and
+// /shelter/adoptions. Intercepted backend, synthetic data only.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import {
+  blocked,
+  blockEverythingElse,
+  json,
+  mockBackend,
+  requireInterceptedConfig,
+  resetBlocked,
+  userId,
+} from "./helpers/intercepted-harness";
+
+const orgId = "16000000-0000-4000-8000-000000000607";
+const shelterId = "16000000-0000-4000-8000-000000000608";
+const shots = process.env.CRM_SHOTS;
+
+const partner = (id: string, extra: Record<string, unknown>) => ({
+  organization_id: id,
+  public_name: "Synthetic Royal Oak Rescue",
+  organization_kind: "rescue",
+  is_business: false,
+  status: "draft",
+  verified_at: null,
+  public_email: "rescue@example.invalid",
+  public_phone: null,
+  website_url: null,
+  owner_name: "Synthetic Owner",
+  owner_email: "owner@example.invalid",
+  terms_version: null,
+  terms_accepted_at: null,
+  live_offers: 0,
+  created_at: "2026-12-27T12:00:00Z",
+  total_count: 2,
+  ...extra,
+});
+const shop = partner(orgId, {
+  public_name: "Main Street Pet Supply",
+  organization_kind: "pet_business",
+  is_business: true,
+  status: "active",
+  terms_version: "2027-01",
+  terms_accepted_at: "2026-12-28T12:00:00Z",
+  live_offers: 3,
+  created_at: "2026-12-29T12:00:00Z",
+});
+
+const pet = (
+  id: string,
+  name: string,
+  extra: Record<string, unknown> = {},
+) => ({
+  activation_id: id,
+  status: "invited",
+  source_adoption_id: `A-${name}`,
+  adopter_name: "Pat Adopter",
+  adopter_email: "pat@example.invalid",
+  pet_name: name,
+  species: "dog",
+  breed: "Terrier mix",
+  sex: "female",
+  microchip_number: null,
+  adoption_date: "2026-12-15",
+  report_card: { personality: "Loves fetch" },
+  signup_code: "ABCDE23456",
+  expires_at: "2099-01-14T12:00:00Z",
+  can_issue_code: true,
+  can_edit: true,
+  can_withdraw: true,
+  ...extra,
+});
+
+type Calls = { name: string; args: Record<string, unknown> }[];
+
+async function install(page: Page): Promise<Calls> {
+  const calls: Calls = [];
+  let rescueStatus = "draft";
+  await blockEverythingElse(page);
+  await mockBackend(page, async (route, path, method) => {
+    const name = path.split("/").at(-1) ?? "";
+    if (method === "GET") {
+      if (name === "user_roles") {
+        await json(route, [{ role_code: "platform_admin", user_id: userId }]);
+        return true;
+      }
+      if (name === "organization_memberships") {
+        await json(route, [
+          {
+            organization_id: shelterId,
+            organizations: {
+              public_name: "Synthetic Royal Oak Shelter",
+              organization_type_code: "shelter",
+              status: "active",
+            },
+          },
+        ]);
+        return true;
+      }
+      if (
+        name === "pet_death_records" ||
+        name === "adoption_evidence_reviews" ||
+        name === "contribution_ledger"
+      ) {
+        await json(route, []);
+        return true;
+      }
+      return false;
+    }
+    if (method !== "POST" || !path.includes("/rpc/")) return false;
+    const args = route.request().postDataJSON() ?? {};
+    calls.push({ name, args });
+    switch (name) {
+      case "platform_organizations":
+        await json(route, [shop, partner(shelterId, { status: rescueStatus })]);
+        return true;
+      case "platform_set_organization_status":
+        rescueStatus = "active";
+        await json(route, [{ organization_id: shelterId, status: "active" }]);
+        return true;
+      case "platform_organization_members":
+        await json(route, []);
+        return true;
+      case "list_adopted_out_pets":
+        await json(route, [
+          pet("50000000-0000-4000-8000-000000000001", "Pepper"),
+          pet("50000000-0000-4000-8000-000000000002", "Biscuit", {
+            status: "accepted",
+            signup_code: null,
+            can_issue_code: false,
+            can_withdraw: false,
+            adoption_date: "2026-12-20",
+          }),
+        ]);
+        return true;
+    }
+    return false;
+  });
+  return calls;
+}
+
+async function sound(page: Page) {
+  const audit = await new AxeBuilder({ page })
+    .include(".workspace")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    audit.violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+    ),
+  ).toEqual([]);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+}
+/** Every visible control in the kit is at least 44px tall. */
+async function touchable(page: Page) {
+  const small = await page
+    .locator(
+      ".workspaceMain button:visible, .workspaceMenu button:visible, .gridColumns summary:visible",
+    )
+    .evaluateAll((els) =>
+      els
+        .filter((el) => !el.closest("thead"))
+        .map((el) => [
+          el.textContent?.trim(),
+          el.getBoundingClientRect().height,
+        ])
+        .filter(([, height]) => Number(height) < 43.9),
+    );
+  expect(small).toEqual([]);
+}
+async function shot(page: Page, name: string) {
+  if (shots)
+    await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+}
+
+test.beforeEach(() => {
+  requireInterceptedConfig();
+  resetBlocked();
+});
+test.afterEach(() => expect(blocked).toEqual([]));
+
+for (const width of [390, 768, 1280]) {
+  test(`partners list, panel and record at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const calls = await install(page);
+    await page.goto("/administration");
+    // The queues are still the arrival view.
+    await expect(
+      page.getByRole("heading", { name: "Organizations and offers" }),
+    ).toBeVisible();
+    const menu = page.getByRole("navigation", { name: "Administration pages" });
+    await menu.getByRole("button", { name: "Partners" }).click();
+
+    const table = page.getByRole("table", { name: "Partners" });
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await expect(
+      page.getByRole("button", { name: "Waiting for approval 1" }),
+    ).toBeVisible();
+    await sound(page);
+    await touchable(page);
+    await shot(page, `partners-${width}`);
+
+    // Sorting: the heading on wide screens, a select on phones.
+    if (width < 768) {
+      await page.getByLabel("Sort by").selectOption("name:ascending");
+    } else {
+      const header = page.getByRole("columnheader", { name: "Name" });
+      await header.getByRole("button").press("Enter");
+      await expect(header).toHaveAttribute("aria-sort", "ascending");
+    }
+    await expect(table.getByRole("row").nth(1)).toContainText(
+      "Main Street Pet Supply",
+    );
+
+    const search = page.getByLabel("Search", { exact: true });
+    await search.fill("rescue");
+    await expect(table.getByRole("row")).toHaveCount(2);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSV" }).click();
+    const csv = readFileSync(await (await download).path(), "utf8");
+    expect(csv).toContain('"Name","Type","Status","Live offers","Added"');
+    expect(csv).toContain('"Synthetic Royal Oak Rescue","Rescue"');
+    expect(csv).not.toContain("Main Street");
+    await search.fill("");
+
+    await page.getByText("Columns", { exact: true }).click();
+    await page.getByRole("checkbox", { name: "Owner email" }).check();
+    await expect(table).toContainText("owner@example.invalid");
+    await page.getByText("Columns", { exact: true }).click();
+
+    // Keyboard: preview opens the panel, Escape returns to the row.
+    const preview = page.getByRole("button", {
+      name: "Preview Synthetic Royal Oak Rescue",
+    });
+    await preview.press("Enter");
+    const panel = page.getByRole("region", {
+      name: "Synthetic Royal Oak Rescue",
+    });
+    await expect(panel.getByRole("heading")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(preview).toBeFocused();
+
+    // Changing the saved view clears the panel.
+    await preview.click();
+    await panel.getByRole("button", { name: "Close panel" }).click();
+    if (width >= 1200) {
+      await preview.click();
+      await page.getByRole("button", { name: "All 2" }).click();
+      await expect(panel).toHaveCount(0);
+    }
+
+    // A row click opens the panel; the confirmation stays visible in it.
+    await table
+      .locator(`td[data-label="Type"]`, { hasText: /^Rescue$/ })
+      .click();
+    await panel.getByRole("button", { name: /^Approve/ }).click();
+    await panel.getByLabel("Reason").fill("Checked by phone");
+    await sound(page);
+    await shot(page, `partners-panel-${width}`);
+    await panel.getByRole("button", { name: "Approve" }).click();
+    await expect(panel.getByRole("status")).toHaveText(
+      "Synthetic Royal Oak Rescue is live.",
+    );
+    expect(
+      calls.find((c) => c.name === "platform_set_organization_status")?.args,
+    ).toEqual({
+      p_organization_id: shelterId,
+      p_action: "approve",
+      p_reason: "Checked by phone",
+    });
+    await panel.getByRole("button", { name: "Close panel" }).click();
+
+    // The name opens the record; focus moves to it and back to the row.
+    const name = table.getByRole("button", {
+      name: "Synthetic Royal Oak Rescue",
+      exact: true,
+    });
+    await name.press("Enter");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Synthetic Royal Oak Rescue",
+      }),
+    ).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`record=${shelterId}`));
+    await expect(page.getByRole("tab", { name: "People" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const tabs = (await page.getByRole("tablist").boundingBox())!;
+    const details = (await page
+      .getByRole("region", { name: "Details" })
+      .boundingBox())!;
+    if (width < 768) expect(tabs.y).toBeLessThan(details.y);
+    await sound(page);
+    await touchable(page);
+    await shot(page, `partners-record-${width}`);
+    await page.getByRole("button", { name: "Back to partners" }).click();
+    await expect(name).toBeFocused();
+
+    // Search does not carry to another page.
+    await search.fill("rescue");
+    await menu.getByRole("button", { name: "Work queues" }).click();
+    await menu.getByRole("button", { name: "Partners" }).click();
+    await expect(search).toHaveValue("");
+  });
+
+  test(`shelter adoptions grid and record at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await install(page);
+    await page.goto("/shelter/adoptions");
+    const table = page.getByRole("table", { name: "Adoptions" });
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await sound(page);
+    await touchable(page);
+    await shot(page, `adoptions-${width}`);
+
+    await page.getByRole("button", { name: "Preview Pepper" }).click();
+    const panel = page.getByRole("region", { name: "Pepper" });
+    await panel.getByRole("button", { name: "Show QR code" }).click();
+    await expect(panel.getByTestId("signup-code")).toBeVisible();
+    await sound(page);
+    await shot(page, `adoptions-panel-${width}`);
+    await panel.getByRole("button", { name: "View record" }).click();
+
+    const heading = page.getByRole("heading", { level: 1, name: "Pepper" });
+    await expect(heading).toBeFocused();
+    await expect(page.getByRole("tabpanel")).toContainText("Loves fetch");
+    for (const action of ["Show QR code", "Replace code", /^Withdraw/])
+      await expect(page.getByRole("button", { name: action })).toBeVisible();
+    await sound(page);
+    await shot(page, `adoptions-record-${width}`);
+
+    // Browser Back closes the record and returns to the row.
+    await page.goBack();
+    await expect(
+      table.getByRole("button", { name: "Pepper", exact: true }),
+    ).toBeFocused();
+  });
+}
