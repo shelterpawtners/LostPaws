@@ -59,6 +59,7 @@ export default defineConfig({
     "r252-claim-review.spec.ts",
     "business-approval.spec.ts",
     "adoption-queue.spec.ts",
+    "crm-workspace.spec.ts",
     "shop-addresses.spec.ts",
     "persona-landing-cta-smoke.spec.ts",
     "marketplace-certified-locked.spec.ts",

@@ -284,6 +284,9 @@ const OrganizationsAndOffersAdmin = lazyPage(() =>
     (m) => m.OrganizationsAndOffersAdmin,
   ),
 );
+const AdminWorkspace = lazyPage(() =>
+  import("./components/admin-crm/AdminWorkspace").then((m) => m.AdminWorkspace),
+);
 const AdminWaitingCounts = lazyPage(() =>
   import("./components/requests/AdminWaitingCounts").then(
     (m) => m.AdminWaitingCounts,
@@ -2753,24 +2756,30 @@ function AdministrationRoute() {
     !!session && userId === session.user.id && roles.includes("platform_admin");
   return (
     <Page>
-      {session && (
-        <AdminPetReviews key={session.user.id} userId={session.user.id}>
-          <AdminWaitingCounts />
-          <AdoptionConfirmationsAdmin />
-        </AdminPetReviews>
-      )}
-      {platformAdmin && (
-        <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
-      )}
-      {platformAdmin && <ClaimReviewAdmin key={`claims-${session.user.id}`} />}
-      {platformAdmin && (
-        <OrganizationAccessRequests
-          key={`access-${session.user.id}`}
-          scope="admin"
-        />
-      )}
-      {platformAdmin && <StoreRequestsAdmin key={`store-${session.user.id}`} />}
-      {session && <GiveBackSettlementReport />}
+      <AdminWorkspace admin={platformAdmin}>
+        {session && (
+          <AdminPetReviews key={session.user.id} userId={session.user.id}>
+            <AdminWaitingCounts />
+            <AdoptionConfirmationsAdmin />
+          </AdminPetReviews>
+        )}
+        {platformAdmin && (
+          <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
+        )}
+        {platformAdmin && (
+          <ClaimReviewAdmin key={`claims-${session.user.id}`} />
+        )}
+        {platformAdmin && (
+          <OrganizationAccessRequests
+            key={`access-${session.user.id}`}
+            scope="admin"
+          />
+        )}
+        {platformAdmin && (
+          <StoreRequestsAdmin key={`store-${session.user.id}`} />
+        )}
+        {session && <GiveBackSettlementReport />}
+      </AdminWorkspace>
     </Page>
   );
 }
