@@ -1,4 +1,6 @@
 import { OfferClaimLimits } from "./OfferClaimLimits";
+import { GuardianPrices } from "./OfferPrices";
+import { isExamplePrice } from "../lib/offer-price";
 import { marketSideNames } from "../lib/business-catalog";
 import {
   applicabilityNames,
@@ -35,6 +37,19 @@ export function StructuredOfferPreview({
       {offer.summary && <p>{offer.summary}</p>}
       {offer.details && <p className="structuredOfferText">{offer.details}</p>}
       {offer.reward_form && <p>{rewardForms[offer.reward_form]}</p>}
+      {offer.standard_price_minor && (
+        <GuardianPrices
+          offer={offer}
+          price={{
+            price: offer.standard_price_minor,
+            example: isExamplePrice(
+              offer.scope_kind,
+              offer.scope_item_names.length,
+              offer.certified_benefit?.kind,
+            ),
+          }}
+        />
+      )}
       <div className="structuredOfferColumns">
         <section className="structuredOfferTier" aria-label="Standard benefit">
           <h4>Standard benefit</h4>

@@ -27,7 +27,7 @@ set local role authenticated;
 select pg_temp.act(6);
 insert into t(k, id) select 'v1', offer_version_id from public.create_structured_offer('2d0b0000-0000-4000-8000-000000000001', 'people',
   '{"title":"Family dinner","summary":"S","terms":"Dine in only.","redemption_instructions":"Take it off the bill.","disclosure":"One per table.",
-    "open_ended":true,"scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,"availability_limit":5,
+    "open_ended":true,"standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,"availability_limit":5,
     "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
 insert into t(k, id) select 'offer', offer_id from public.offer_versions where id = pg_temp.id('v1');
 select public.acknowledge_structured_offer_terms(pg_temp.id('v1'), (select draft_revision from public.offer_versions where id = pg_temp.id('v1')));

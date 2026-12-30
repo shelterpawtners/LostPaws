@@ -17,7 +17,7 @@ declare v uuid; o uuid; r integer;
 begin
   select offer_id, offer_version_id, draft_revision into o, v, r from public.create_structured_offer(pg_temp.id('shop'), 'pets',
     jsonb_build_object('title', 'Bath day', 'summary', 'Save on a bath', 'terms', 'One per visit', 'open_ended', true,
-      'redemption_instructions', 'Show the code', 'applicability', p_where, 'scope', jsonb_build_object('kind', 'all'),
+      'redemption_instructions', 'Show the code', 'applicability', p_where, 'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'),
       'reward_form', 'greater_value',
       'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
                                      'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000))));

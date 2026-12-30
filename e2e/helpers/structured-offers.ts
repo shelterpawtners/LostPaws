@@ -66,6 +66,7 @@ export async function fillStructuredOffer(
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A test-only business offer.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
   await goToOfferStep(page, 3);
   if (start) {
     await page

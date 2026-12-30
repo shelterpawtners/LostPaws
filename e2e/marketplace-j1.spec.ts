@@ -487,6 +487,7 @@ async function install(page: Page, options: Options = {}) {
     }
     if (path.endsWith("/rpc/public_partner_directory")) return json(route, []);
     if (path.endsWith("/rpc/offer_shop_addresses")) return json(route, []);
+    if (path.endsWith("/rpc/offer_standard_prices")) return json(route, []);
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))

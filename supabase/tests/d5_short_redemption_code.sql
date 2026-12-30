@@ -23,7 +23,7 @@ declare v uuid; r integer;
 begin
   select offer_version_id, draft_revision into v, r from public.create_structured_offer('2db00000-0000-4000-8000-000000000001', 'pets',
     jsonb_build_object('summary', 'S', 'terms', 'T', 'redemption_instructions', 'Say the code',
-      'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
+      'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
       'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
                                      'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000))) || p_draft);
   insert into t_ids values (p_k, (select offer_id from public.offer_versions where id = v));

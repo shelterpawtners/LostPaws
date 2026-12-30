@@ -22,7 +22,7 @@ create function pg_temp.publish(p_k text) returns void language plpgsql as $$
 declare v uuid; r integer;
 begin
   select offer_version_id, draft_revision into v, r from public.create_structured_offer('4b040000-0000-4000-8000-000000000001', 'people',
-    '{"title":"Dinner","summary":"S","terms":"T","redemption_instructions":"R","open_ended":true,"scope":{"kind":"all"},
+    '{"title":"Dinner","summary":"S","terms":"T","redemption_instructions":"R","open_ended":true,"standard_price_minor":5000,"scope":{"kind":"all"},
       "reward_form":"greater_value","benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
   perform public.acknowledge_structured_offer_terms(v, r);
   perform public.publish_structured_offer(v, r + 1);

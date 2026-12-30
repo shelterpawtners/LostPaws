@@ -26,6 +26,8 @@ import {
 import { remainingLabel } from "../../lib/offer-claim-limits";
 import { supabase } from "../../lib/supabase";
 import { OfferClaimLimits } from "../OfferClaimLimits";
+import { GuardianPrices } from "../OfferPrices";
+import { useOfferPrices, type OfferPrice } from "../../lib/offer-price";
 import { FormStatus } from "../FormStatus";
 import { ReissueCode } from "../ReissueCode";
 import { ShopAddressList } from "../ShopAddress";
@@ -138,8 +140,10 @@ export function MarketplaceOfferCard({
   linkProvider = true,
   givesBack = false,
   place,
+  price,
 }: {
   offer: PublicStructuredOffer;
+  price?: OfferPrice;
   linkProvider?: boolean;
   /** The offer has an active shelter donation pledge (issue 583). */
   givesBack?: boolean;
@@ -170,6 +174,7 @@ export function MarketplaceOfferCard({
           {givesBack && <GivesBackBadge />}
         </div>
         <StructuredBenefits offer={offer} />
+        <GuardianPrices price={price} offer={offer} />
         <StructuredOfferFacts offer={offer} />
         {place && isInStore(offer.applicability) ? (
           <p className="marketFacts">
@@ -859,6 +864,7 @@ export function MarketplaceOfferDetail({
   const addresses =
     useOfferAddresses(inStore ? [offer.offer_id] : []).get(offer.offer_id) ??
     [];
+  const price = useOfferPrices([offer.offer_id]).get(offer.offer_id);
   // The business name links only to a published profile (Directory Phase A).
   const published = usePublishedPartnerIds();
   const profileId =
@@ -908,6 +914,7 @@ export function MarketplaceOfferDetail({
           <section>
             <h2>Benefits and eligibility</h2>
             <StructuredBenefits offer={offer} />
+            <GuardianPrices price={price} offer={offer} />
             <p>
               Certified benefits are based on verified shelter adoption. Got a
               sign-up code from your shelter?{" "}

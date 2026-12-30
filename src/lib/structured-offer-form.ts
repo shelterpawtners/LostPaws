@@ -11,6 +11,7 @@ import {
 } from "./structured-offer";
 import { readClaimLimits } from "./offer-claim-limits";
 import type { MarketSide } from "./business-catalog";
+import { maximumPriceMinor } from "./offer-price";
 
 /** Most shops redeem at the counter; online-only is a choice they make. */
 export const defaultApplicability = "all_organization_locations";
@@ -175,6 +176,14 @@ function formBenefits(
   };
 }
 
+const priceProblem =
+  "Enter the standard price from $0.01 to $1,000,000, for example 45.00.";
+
+function formPrice(form: FormData) {
+  const price = toHundredths(text(form, "standardPrice"));
+  return price && price <= maximumPriceMinor ? price : undefined;
+}
+
 export function makeStructuredDraft({
   form,
   side,
@@ -197,6 +206,8 @@ export function makeStructuredDraft({
         "Enter the title, summary, merchant terms and any required redemption instructions.",
       );
     }
+    const price = formPrice(form);
+    if (!partial && !price) throw new Error(priceProblem);
     const endChoice = text(form, "endChoice");
     const start = formDate(text(form, "start"), initial?.starts_at);
     const end =
@@ -261,6 +272,7 @@ export function makeStructuredDraft({
           ? { event_id: text(form, "eventId") || null }
           : {}),
         applicability: applicability as keyof typeof applicabilityNames,
+        ...(price ? { standard_price_minor: price } : {}),
         ...readClaimLimits(form),
         ...(scope ? { scope } : {}),
         ...(rewardForm && (benefits || !initial?.benefits)
@@ -383,7 +395,11 @@ export function stepProblem(
     if (step === "reward") {
       if (!benefitKind) return "Choose what people get.";
       if (!rewardForm) return "Choose what everyone else gets.";
-      formBenefits(form, rewardForm, benefitKind);
+      const { certified } = formBenefits(form, rewardForm, benefitKind);
+      const price = formPrice(form);
+      if (!price) return priceProblem;
+      if (certified?.kind === "amount_off" && certified.amount_minor > price)
+        return "The discount is more than the standard price.";
       if (!text(form, "title")) return "Enter an offer title.";
       if (!text(form, "summary")) return "Enter an offer summary.";
       return;
@@ -594,6 +610,7 @@ export function livePreview({
       starts_at: draft.starts_at ?? null,
       ends_at: draft.ends_at ?? null,
       open_ended: draft.open_ended,
+      standard_price_minor: draft.standard_price_minor ?? null,
       published_at: null,
       scope_kind: scope?.kind ?? null,
       scope_group_name: scope?.kind === "group" ? (groupName ?? null) : null,

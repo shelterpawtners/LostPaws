@@ -33,7 +33,7 @@ declare v uuid;
 begin
   select offer_version_id into v from public.create_structured_offer('2d0a0000-0000-4000-8000-000000000001', 'pets',
     jsonb_build_object('title', 'UA ' || p_k, 'summary', 'S', 'terms', 'T', 'redemption_instructions', 'Ask',
-      'open_ended', true, 'scope', '{"kind":"all"}'::jsonb, 'reward_form', 'certified_only', 'benefits', p_benefits));
+      'open_ended', true, 'standard_price_minor', 5000, 'scope', '{"kind":"all"}'::jsonb, 'reward_form', 'certified_only', 'benefits', p_benefits));
   -- The tier check is deferred to commit; a rolled-back test forces it.
   set constraints all immediate;
   set constraints all deferred;
