@@ -373,7 +373,7 @@ export function GuardianPetPassport({
                     className={buttonClass({ variant: "secondary" })}
                     to={`/pets/${pet.id}/book`}
                   >
-                    {pet.name}’s ShelterCARD book
+                    {pet.name}’s Offer Rewards Book
                   </Link>
                 </p>
               )}

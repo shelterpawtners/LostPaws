@@ -16,7 +16,7 @@ export function ShelterCardPage() {
               titleId="sheltercard-title"
               className="shelterCardIntro"
               title="ShelterCARD rewards verified adoptions."
-              lead="With a verified shelter or rescue adoption, you can claim adoption-exclusive offers from participating businesses, subject to availability and offer terms."
+              lead="ShelterCARD unlocks Savings for the life of your shelter pet from participating local businesses. Offer terms apply. It takes a verified shelter or rescue adoption, and offers are subject to availability."
               actions={
                 <Button className="shelterCardBrowse" to="/marketplace">
                   Browse offers <ArrowRight aria-hidden="true" />
@@ -147,8 +147,8 @@ export function ShelterCardPage() {
       >
         <h2 id="sheltercard-participation-title">Take part in the pilot</h2>
         <p className="shelterCardGeography">
-          The pilot is free to join. Sign-ups are accepted nationwide. Our
-          current focus is Metro Detroit and the state of Michigan.
+          The pilot is free to join. Sign-ups are accepted nationwide. Michigan
+          in 2027, expanding in 2028. Sign up now.
         </p>
         <div className="shelterCardPaths">
           <section aria-labelledby="sheltercard-pawtners-title">

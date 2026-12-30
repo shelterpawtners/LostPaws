@@ -1,6 +1,6 @@
 /**
  * The ShelterCARD offers a pet's card is for, on both layers of the pet page
- * (issue 610 P1b). The same live offers and order as the ShelterCARD Book; the
+ * (issue 610 P1b). The same live offers and order as the Offer Rewards Book; the
  * first few here, the rest in the book. If they can't be read the section
  * points to the book, so the adoption check above never waits on offers.
  */
@@ -71,7 +71,7 @@ export function CardOffers({
         </p>
       )}
       <Link to={book.to}>
-        {offers.length ? book.label : "Open the ShelterCARD Book"}
+        {offers.length ? book.label : "Open the Offer Rewards Book"}
       </Link>
     </section>
   );

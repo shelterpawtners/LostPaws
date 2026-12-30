@@ -362,7 +362,7 @@ function CommunityLanding({
               {reference?.bookPath && (
                 <p className="communityMore">
                   <Link to={reference.bookPath}>
-                    Open the {community.city} ShelterCARD Book{" "}
+                    Open the {community.city} Offer Rewards Book{" "}
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 </p>

@@ -163,7 +163,7 @@ test.describe("U1 public", () => {
     const main = page.getByRole("main");
     await expect(
       main.getByText(/Signups are open across the U.S./),
-    ).toContainText("Metro Detroit and Michigan");
+    ).toContainText("Michigan in 2027, expanding in 2028");
     await expect(main.getByText(/subject to availability/)).toBeVisible();
     await expect(main.getByText(/every role is free to join/i)).toBeVisible();
     await expect(main).not.toContainText(
@@ -176,7 +176,7 @@ test.describe("U1 public", () => {
       main.getByRole("link", { name: "See the RAVE Shelter mission" }),
     ).toHaveAttribute("href", "/rave");
     await expect(
-      main.getByRole("link", { name: "Browse RAVE offers" }),
+      main.getByRole("link", { name: "Browse offers for Human Guardians" }),
     ).toHaveAttribute("href", "/marketplace?channel=rave");
     const footer = page.getByRole("contentinfo");
     const required = [

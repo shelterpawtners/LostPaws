@@ -412,9 +412,9 @@ export function OfferMarketplace({
                 linkedEvent !== undefined
                   ? "No current offers for this event"
                   : audience === "rave"
-                    ? "No current offers for people"
+                    ? "No current offers for Human Guardians"
                     : audience === "pet"
-                      ? "No current offers for pets"
+                      ? "No current offers for your pet"
                       : "No current offers yet"
               }
             >

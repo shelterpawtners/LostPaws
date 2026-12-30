@@ -86,9 +86,9 @@ export function HomePage({ petPath }: { petPath: string }) {
             </div>
             <p className="spHeroLaunch">
               <MapPin aria-hidden="true" />
-              Signups are open across the U.S. We’re starting in Metro Detroit
-              and Michigan. Offers come from participating businesses, subject
-              to availability and each offer’s terms.
+              Signups are open across the U.S. Michigan in 2027, expanding in
+              2028. Sign up now. Offers come from participating businesses,
+              subject to availability and each offer’s terms.
             </p>
           </div>
         </div>
@@ -109,7 +109,7 @@ const steps: { title: string; body: string }[] = [
   },
   {
     title: "Your shelter confirms it.",
-    body: "Your pet’s ShelterCARD unlocks.",
+    body: "ShelterCARD unlocks Savings for the life of your shelter pet from participating local businesses. Offer terms apply.",
   },
   {
     title: "Redeem offers at local Pawtners.",
@@ -308,7 +308,7 @@ function RaveStrip() {
             See the RAVE Shelter mission <ArrowRight aria-hidden="true" />
           </Link>
           <Link className="spTextLink" to="/marketplace?channel=rave">
-            Browse RAVE offers <ArrowRight aria-hidden="true" />
+            Browse offers for Human Guardians <ArrowRight aria-hidden="true" />
           </Link>
         </div>
       </div>
