@@ -252,7 +252,7 @@ export function offerOperationFailure(error: unknown) {
           typeof problem.message === "string"
             ? problem.message
             : "hint" in problem && problem.hint === "shop_address_missing"
-              ? "Add your shop address, then publish. Guardians need it to find you."
+              ? "Add your Pawtner address, then publish. Guardians need it to find you."
               : "message" in problem &&
                   problem.message ===
                     "A demo event cannot be linked to a live offer"

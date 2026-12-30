@@ -230,7 +230,7 @@ for (const width of [390, 768, 1280]) {
     await setup.getByLabel("Business category").selectOption(categoryId);
     await setup.getByRole("button", { name: "Continue to the offer" }).click();
     await expect(setup.getByRole("alert")).toHaveText(
-      "Check your shop address.",
+      "Check your Pawtner address.",
     );
     await setup.getByLabel("Street address").fill("215 S Main St");
     await setup.getByLabel("City").fill("Royal Oak");

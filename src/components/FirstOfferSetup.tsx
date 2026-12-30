@@ -92,7 +92,7 @@ export function FirstOfferSetup({
       const found = addressErrors(address);
       setAddressProblems(found);
       if (Object.keys(found).length)
-        return setProblem("Check your shop address.");
+        return setProblem("Check your Pawtner address.");
     }
     setBusy(true);
     setProblem("");
@@ -174,7 +174,7 @@ export function FirstOfferSetup({
       )}
       {askAddress && (
         <fieldset disabled={busy}>
-          <legend>Where is your shop?</legend>
+          <legend>Where is your Pawtner location?</legend>
           <p>
             Guardians see this address on your offers, so they can find you.
           </p>

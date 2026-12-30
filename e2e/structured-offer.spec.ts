@@ -1651,7 +1651,7 @@ async function addressShot(page: Page, name: string) {
 }
 
 async function saveAddress(page: Page) {
-  const address = page.getByRole("group", { name: "Shop address" });
+  const address = page.getByRole("group", { name: "Pawtner address" });
   await address.getByLabel("Street address").fill("215 S Main St");
   await address.getByLabel("City").fill("Royal Oak");
   await address.getByLabel("State").fill("mi");
@@ -1668,13 +1668,13 @@ test("an in-store offer waits for the shop address", async ({ page }) => {
     .check();
   const publish = page.getByRole("button", { name: "Publish offer" });
   await expect(
-    page.getByRole("heading", { name: "Where is your shop?" }),
+    page.getByRole("heading", { name: "Where is your Pawtner location?" }),
   ).toBeVisible();
   await expect(publish).toBeDisabled();
   await addressShot(page, "builder-address-needed");
   await saveAddress(page);
   await expect(
-    page.getByRole("heading", { name: "Where is your shop?" }),
+    page.getByRole("heading", { name: "Where is your Pawtner location?" }),
   ).toHaveCount(0);
   await publish.click();
   await expect(
