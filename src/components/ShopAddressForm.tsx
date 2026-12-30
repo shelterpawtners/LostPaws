@@ -113,7 +113,7 @@ export function ShopAddressForm({
       ref={group}
       className="shopAddressForm"
       role="group"
-      aria-label="Shop address"
+      aria-label="Pawtner address"
       onKeyDown={(event) => {
         if (
           event.key !== "Enter" ||
@@ -289,7 +289,7 @@ export function LiveOfferAddressPrompt({
       role="status"
       title="Your live offers don’t show an address"
     >
-      <p>Add it so Guardians can find your shop.</p>
+      <p>Add it so Guardians can find you.</p>
       <ShopAddressForm
         organizationId={organizationId}
         location={primaryLocation(locations)}

@@ -844,7 +844,7 @@ function PartnerProfileForm({
               </>
             ) : (
               <>
-                <h2>Shop address</h2>
+                <h2>Pawtner address</h2>
                 <p>
                   Guardians see this on your offers and profile. In-store offers
                   need it. Leave it out if customers don’t come to you.
