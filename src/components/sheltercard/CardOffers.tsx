@@ -11,6 +11,7 @@ import { useGivingBackOfferIds } from "../giving/OfferGiveBack";
 import { OfferCoupon } from "../sheltercard-book/OfferCoupon";
 import { useRoyalOakOffers } from "../sheltercard-book/useRoyalOakOffers";
 import "../sheltercard-book/sheltercard-book.css";
+import { useOfferPrices } from "../../lib/offer-price";
 
 const SHOWN = 3;
 
@@ -34,6 +35,7 @@ export function CardOffers({
   const givingIds = useGivingBackOfferIds(
     useMemo(() => offers.map((o) => o.offer_id), [offers]),
   );
+  const prices = useOfferPrices(offers.map((o) => o.offer_id));
   return (
     <section
       className="scPage__offers"
@@ -55,6 +57,7 @@ export function CardOffers({
                 <OfferCoupon
                   offer={offer}
                   givesBack={givingIds.has(offer.offer_id)}
+                  price={prices.get(offer.offer_id)}
                 />
               </li>
             ))}

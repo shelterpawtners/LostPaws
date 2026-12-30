@@ -73,6 +73,8 @@ import {
   pledgeStatusLine,
 } from "../lib/giveback";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
+import { PawtnerDealPreview } from "./OfferPrices";
+import { isExamplePrice } from "../lib/offer-price";
 
 const sideChoices: Record<MarketSide, { label: string; hint: string }> = {
   pets: {
@@ -688,6 +690,29 @@ export function StructuredOfferForm({
     formValues && suggestOfferTitle(formValues, reward, kind, initialData);
   const termsSuggestions = formValues ? suggestMerchantTerms(formValues) : [];
   const blocked = !!busy || !!error?.stale;
+  const priceIsExample = isExamplePrice(
+    scope,
+    formValues?.getAll("itemIds").length ?? 0,
+    kind,
+  );
+  const priceLabel =
+    kind === "free_item"
+      ? "Usual price of the free item (USD)"
+      : priceIsExample
+        ? kind === "buy_x_get_y"
+          ? "Price of one, as an example (USD)"
+          : "Typical purchase, as an example (USD)"
+        : "Standard price (USD)";
+  const money = shownLive?.offer.standard_price_minor
+    ? {
+        price: {
+          price: shownLive.offer.standard_price_minor,
+          example: priceIsExample,
+        },
+        offer: shownLive.offer,
+        pledgeMinor: giveBackTerms()?.amount_minor,
+      }
+    : undefined;
   const liveHeadline = shownLive?.offer.certified_benefit
     ? `${benefitDescription(shownLive.offer.certified_benefit)} for shelter pet Guardians`
     : (shownLive?.offer.title ?? "");
@@ -927,7 +952,30 @@ export function StructuredOfferForm({
                     setRewardPick={setRewardPick}
                   />
                 )}
-                {example && <p className="rewardExample">{example}</p>}
+                {reward && kind && (
+                  <Field
+                    label={priceLabel}
+                    error={fieldError("standardPrice")}
+                    help="What it costs today, before the discount. Guardians see it, so they know what to expect to pay."
+                  >
+                    <input
+                      name="standardPrice"
+                      required
+                      inputMode="decimal"
+                      defaultValue={
+                        initialData?.standard_price_minor
+                          ? (initialData.standard_price_minor / 100).toFixed(2)
+                          : ""
+                      }
+                    />
+                  </Field>
+                )}
+                {money && step === "reward" && (
+                  <PawtnerDealPreview {...money} />
+                )}
+                {!money && example && (
+                  <p className="rewardExample">{example}</p>
+                )}
                 <p className="rewardHelp">
                   A shelter pet Guardian has a verified adoption from a shelter
                   or rescue.{" "}
@@ -1296,6 +1344,7 @@ export function StructuredOfferForm({
                     >
                       <StructuredOfferPreview preview={preview} />
                     </section>
+                    {money && <PawtnerDealPreview {...money} />}
                     {canPublish && (
                       <label className="structuredOfferCheck structuredOfferTermsCheck">
                         <input
@@ -1434,6 +1483,7 @@ export function StructuredOfferForm({
 
 /** The one text field a validation message is about, so it can show the message beside it. */
 const problemFields: [RegExp, string][] = [
+  [/^Enter the standard price|^The discount is more/, "standardPrice"],
   [/^Enter an offer title/, "title"],
   [/^Enter an offer summary/, "summary"],
   [/^Enter the start date/, "start"],

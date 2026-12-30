@@ -30,10 +30,10 @@ grant all on t_ids to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 insert into t_ids select 'pets_v', offer_version_id from public.create_structured_offer('2cb10000-0000-4000-8000-000000000001', 'pets',
-  '{"title":"Pet bath","summary":"S","terms":"T","redemption_instructions":"Ask","open_ended":true,"scope":{"kind":"all"},
+  '{"title":"Pet bath","summary":"S","terms":"T","redemption_instructions":"Ask","open_ended":true,"standard_price_minor":5000,"scope":{"kind":"all"},
     "reward_form":"greater_value","benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
 insert into t_ids select 'people_v', offer_version_id from public.create_structured_offer('2cb10000-0000-4000-8000-000000000001', 'people',
-  '{"title":"Coffee","summary":"S","terms":"T","redemption_instructions":"Ask","open_ended":true,"scope":{"kind":"all"},
+  '{"title":"Coffee","summary":"S","terms":"T","redemption_instructions":"Ask","open_ended":true,"standard_price_minor":5000,"scope":{"kind":"all"},
     "reward_form":"greater_value","benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":1000}}}');
 select public.acknowledge_structured_offer_terms(v, (select draft_revision from public.offer_versions where id = v)) from t_ids;
 select version_status from t_ids, public.publish_structured_offer(v, (select draft_revision from public.offer_versions where id = v));

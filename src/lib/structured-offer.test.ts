@@ -16,6 +16,7 @@ function makeForm(values: Record<string, string> = {}) {
     redemption: "Show the offer",
     applicability: "online",
     endChoice: "open",
+    standardPrice: "45.00",
     ...values,
   }))
     form.set(key, value);

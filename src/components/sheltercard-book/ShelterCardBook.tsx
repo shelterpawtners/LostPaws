@@ -45,6 +45,7 @@ import {
 } from "../giving/OfferGiveBack";
 import { givingFirst } from "../../lib/giveback";
 import "./sheltercard-book.css";
+import { useOfferPrices } from "../../lib/offer-price";
 
 type Pet =
   | { state: "loading" }
@@ -307,6 +308,7 @@ export function ShelterCardBook({
   const givingIds = useGivingBackOfferIds(
     useMemo(() => slots.booklet.map((o) => o.offer_id), [slots]),
   );
+  const prices = useOfferPrices(slots.booklet.map((o) => o.offer_id));
   // Disclosed placement (issue 583): giving offers first, then the book order.
   const listed = givingFirst(
     slots.booklet.filter((o) => matchesFilter(o, filter, species)),
@@ -376,6 +378,7 @@ export function ShelterCardBook({
                     <OfferCoupon
                       offer={offer}
                       givesBack={givingIds.has(offer.offer_id)}
+                      price={prices.get(offer.offer_id)}
                     />
                   </li>
                 ))}

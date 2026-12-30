@@ -34,16 +34,16 @@ grant execute on function pg_temp.publish(text, jsonb) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 select pg_temp.publish('group', '{"title":"Bath day","summary":"S","terms":"T","redemption_instructions":"Ask",
-  "scope":{"kind":"group","group_id":"2e100000-0000-4000-8000-000000000001"},"reward_form":"greater_value",
+  "standard_price_minor":5000,"scope":{"kind":"group","group_id":"2e100000-0000-4000-8000-000000000001"},"reward_form":"greater_value",
   "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
 select pg_temp.publish('items1', '{"title":"Toy deal","summary":"S","terms":"T","redemption_instructions":"Ask",
-  "scope":{"kind":"items","item_ids":["2f100000-0000-4000-8000-000000000002"]},"reward_form":"greater_value",
+  "standard_price_minor":5000,"scope":{"kind":"items","item_ids":["2f100000-0000-4000-8000-000000000002"]},"reward_form":"greater_value",
   "benefits":{"standard":{"kind":"amount_off","amount_minor":500,"currency_code":"USD"},"certified":{"kind":"amount_off","amount_minor":1000,"currency_code":"USD"}}}');
 select pg_temp.publish('limited', '{"title":"One each","summary":"S","terms":"T","redemption_instructions":"Ask",
-  "scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,
+  "standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,
   "benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":900}}}');
 select pg_temp.publish('certonly', '{"title":"Adopter gift","summary":"S","terms":"T","redemption_instructions":"Ask",
-  "scope":{"kind":"all"},"reward_form":"certified_only",
+  "standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"certified_only",
   "benefits":{"certified":{"kind":"free_item","reward_quantity":1,"free_item_label":"Treat"}}}');
 
 -- Privileges

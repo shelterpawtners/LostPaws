@@ -195,6 +195,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   await page
     .getByRole("textbox", { name: "Summary", exact: true })
     .fill("A grooming reward.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
   await goToOfferStep(page, 3);
   const eventPicker = page.getByRole("combobox", { name: "Event (optional)" });
   await page.getByRole("radio", { name: "No expiration" }).check();

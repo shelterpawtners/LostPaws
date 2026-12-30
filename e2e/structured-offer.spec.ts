@@ -613,6 +613,7 @@ async function startOffer(
 async function nameOffer(page: Page) {
   await page.getByLabel("Offer title").fill("Grooming special");
   await page.getByLabel("Summary", { exact: true }).fill("Save on a service.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
 }
 
 /** Step 2 for a percent reward, then Continue. */
@@ -710,6 +711,7 @@ test("inserts editable title and terms suggestions only when requested", async (
   await title.fill("20.5% off a dog bath");
   await expect(useTitle).toBeHidden();
   await page.getByLabel("Summary", { exact: true }).fill("Save on a bath.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
   await continueButton(page).click();
   await fillWhen(page);
   await fillTerms(page);

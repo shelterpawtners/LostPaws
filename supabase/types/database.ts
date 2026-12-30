@@ -2898,6 +2898,7 @@ export type Database = {
           redemption_instructions: string | null;
           source_url: string | null;
           starts_at: string | null;
+          standard_price_minor: number | null;
           status: string;
           summary: string;
           terms: string | null;
@@ -2924,6 +2925,7 @@ export type Database = {
           redemption_instructions?: string | null;
           source_url?: string | null;
           starts_at?: string | null;
+          standard_price_minor?: number | null;
           status?: string;
           summary: string;
           terms?: string | null;
@@ -2950,6 +2952,7 @@ export type Database = {
           redemption_instructions?: string | null;
           source_url?: string | null;
           starts_at?: string | null;
+          standard_price_minor?: number | null;
           status?: string;
           summary?: string;
           terms?: string | null;
@@ -8147,6 +8150,14 @@ export type Database = {
           status: string;
           tier_applied: string;
           version_number: number;
+        }[];
+      };
+      offer_standard_prices: {
+        Args: { p_offer_ids: string[] };
+        Returns: {
+          is_example: boolean;
+          offer_id: string;
+          standard_price_minor: number;
         }[];
       };
       offer_shop_addresses: {
