@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RO-09 (#582): simultaneous claims, which pgTAP (one transaction) cannot test.
+# RO-09 (#582, #607): simultaneous claims and redemptions, which pgTAP (one transaction) cannot test.
 # Run ONLY against a disposable local database after migrations and seed; it
 # commits synthetic rows. usage: PSQL="docker exec -i <db-container> psql -U postgres -X -q -At" ./ro09_claim_limits_concurrency.sh
 set -uo pipefail
@@ -25,7 +25,7 @@ SQL
 publish() { # side, limits json -> offer id
   local v
   v=$(q "$(as $OWNER) select offer_version_id from public.create_structured_offer('$ORG', '$1', '{\"title\":\"RO09\",\"summary\":\"S\",\"terms\":\"T\",
-    \"redemption_instructions\":\"Ask\",\"open_ended\":true,\"scope\":{\"kind\":\"all\"},\"reward_form\":\"greater_value\",
+    \"redemption_instructions\":\"Ask\",\"open_ended\":true,\"standard_price_minor\":5000,\"scope\":{\"kind\":\"all\"},\"reward_form\":\"greater_value\",
     \"benefits\":{\"standard\":{\"kind\":\"percent_off\",\"percent_bps\":1000},\"certified\":{\"kind\":\"percent_off\",\"percent_bps\":2000}}}'::jsonb || '$2')")
   publish_version "$v"
   q "select offer_id from public.offer_versions where id = '$v'"
@@ -47,9 +47,17 @@ claims() { q "select count(*) from public.offer_claims where offer_id = '$1'"; }
 PA=$(new_pet $A); PA2=$(new_pet $A); PB=$(new_pet $B)
 q "insert into public.guardianships(pet_id, guardian_id, relationship, status, start_reason) values ('$PA', '$B', 'co_guardian', 'active', 'invitation')" >/dev/null
 
+# The total limit counts redemptions: both claim, the first counter wins.
+code() { q "$(as "$2") select redeem_code from public.claim_structured_offer('$1', '$3')"; }
+redemptions() { q "select count(*) from public.redemptions where offer_id = '$1'"; }
 O=$(publish pets '{"availability_limit":1}')
-check "$(race "$O" $A "'$PA'" $B "'$PB'")" "no longer available" "two Guardians race for the last one: the second is refused"
-check "$(claims "$O")" "1" "only one claim is stored"
+C1=$(code "$O" $A "$PA"); C2=$(code "$O" $B "$PB")
+$PSQL -c "$(as $OWNER) select 1 from public.validate_redemption_code('$C1'); select 1 from public.validate_redemption_code('$C2');" >/dev/null
+$PSQL -c "begin; $(as $OWNER) select public.confirm_redemption('$C1'); select pg_sleep(2); commit;" >/dev/null 2>&1 &
+first=$!
+check "$($PSQL -c "select pg_sleep(0.7); $(as $OWNER) select public.confirm_redemption('$C2');" 2>&1 | grep -oE 'Every use of this offer is gone|deadlock' | head -1)" "Every use of this offer is gone" "two counters race for the last use: the second is refused"
+wait $first
+check "$(claims "$O") $(redemptions "$O")" "2 1" "two claims, one redemption"
 
 O=$(publish pets '{"per_guardian_limit":1}')
 check "$(race "$O" $A "'$PA'" $A "'$PA2'")" "Per-user claim limit reached" "one account races with two pets: the account limit holds"
@@ -63,15 +71,15 @@ O=$(publish people '{"per_guardian_limit":1}')
 check "$(race "$O" $A null $A null)" "Per-user claim limit reached" "one account races on a People offer: the account limit holds"
 check "$(claims "$O")" "1" "only one claim is stored"
 
-# A claim on the old version commits while a new version is being published.
+# A redemption on the old version commits while a new version is being published.
 O=$(publish pets '{"availability_limit":1}')
+C1=$(code "$O" $A "$PA")
 V=$(q "$(as $OWNER) select offer_version_id from public.start_structured_offer_revision('$O')")
-$PSQL -c "begin; $(as $A) select 1 from public.claim_structured_offer('$O', '$PA'); select pg_sleep(2); commit;" >/dev/null 2>&1 &
+$PSQL -c "begin; $(as $OWNER) select 1 from public.validate_redemption_code('$C1'); select public.confirm_redemption('$C1'); select pg_sleep(2); commit;" >/dev/null 2>&1 &
 first=$!
 sleep 0.7; publish_version "$V"; wait $first
-check "$(q "select current_version_id = '$V' from public.offers where id = '$O'")" "t" "the revision is live after the claim"
-check "$($PSQL -c "$(as $B) select 1 from public.claim_structured_offer('$O', '$PB')" 2>&1 | grep -oE 'no longer available' | head -1)" "no longer available" "the claim made during the revision still counts"
-check "$(claims "$O")" "1" "only one claim is stored"
+check "$(q "select current_version_id = '$V' from public.offers where id = '$O'")" "t" "the revision is live after the redemption"
+check "$($PSQL -c "$(as $B) select 1 from public.claim_structured_offer('$O', '$PB')" 2>&1 | grep -oE 'no longer available' | head -1)" "no longer available" "the use made during the revision still counts"
 
 echo "# multi-session: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
