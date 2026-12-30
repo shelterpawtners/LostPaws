@@ -447,6 +447,24 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(link(/^See events/)).toHaveAttribute("href", "/events");
   });
 
+  test("my offers can be filtered and sorted on a phone (issue 607)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "/dashboard?tab=offers");
+    const rows = page.locator(".saverRowTitle");
+    await expect(rows).toHaveText(["Nail trim", "Lunch for two"]);
+    await page.getByLabel("Sort by").selectOption("title");
+    await expect(rows).toHaveText(["Lunch for two", "Nail trim"]);
+    const forWhom = page.getByRole("group", {
+      name: "Who the offers are for",
+    });
+    await forWhom.getByRole("button", { name: /^Human items/ }).press("Enter");
+    await expect(rows).toHaveText(["Lunch for two"]);
+    await audit(page);
+    await shoot(page, "saver-offers-filtered-390");
+  });
+
   test("a link inside a tab moves focus to the next tab's heading", async ({
     page,
   }) => {
