@@ -222,6 +222,13 @@ export function BusinessOfferActions({
         )}
         {counts && <span>{counts.redeemed.toLocaleString("en-US")} used</span>}
         {remaining && <span>{remaining}</span>}
+        {/* Details starts closed on phones, so the warning sits here instead.
+            CSS shows exactly one of the two copies at any width. */}
+        {draft && published && !ended && (
+          <Badge className="managedOfferUnpublishedPhone" tone="warning">
+            Unpublished changes
+          </Badge>
+        )}
       </div>
       <div className="managedOfferButtons">
         {draft && !ended && (
@@ -282,7 +289,9 @@ export function BusinessOfferActions({
             )}
             {total != null && <span>Total limit: {total}</span>}
             {draft && published && !ended && (
-              <Badge tone="warning">Unpublished changes</Badge>
+              <Badge className="managedOfferUnpublishedWide" tone="warning">
+                Unpublished changes
+              </Badge>
             )}
           </div>
           {pledge && !ended && <OfferPledge pledge={pledge} />}

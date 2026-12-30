@@ -111,7 +111,14 @@ describe("BusinessOfferActions", () => {
 
     expect(markup).toContain("<h3>Bath and brush</h3>");
     expect(markup).toContain("Live version 1");
-    expect(markup).toContain("Unpublished changes");
+    // One copy on the offer row for phones, one in Details for wider screens;
+    // structured-offer.css shows exactly one of them.
+    const [main, details] = markup.split("aria-expanded=");
+    expect(main).toContain("managedOfferUnpublishedPhone");
+    expect(main).toContain("Unpublished changes");
+    expect(details).toContain("managedOfferUnpublishedWide");
+    expect(markup.match(/Unpublished changes/g)).toHaveLength(2);
+    expect(renderCard()).not.toContain("Unpublished changes");
     expect(markup).toContain(
       'aria-label="Edit draft Bath, brush and nail trim"',
     );

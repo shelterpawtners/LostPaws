@@ -71,6 +71,10 @@ export function RedemptionFlow() {
     clearValidation();
     inFlight.current = true;
     setBusy(true);
+    // The field and button go disabled and would drop focus; the status line
+    // keeps it, brings the answer into view and reads it out.
+    statusLine.current?.focus();
+    setStatus("Checking the code…");
     try {
       const { data, error } = await db.rpc("validate_redemption_code", {
         p_code: value.trim(),
@@ -145,6 +149,8 @@ export function RedemptionFlow() {
 
     inFlight.current = true;
     setBusy(true);
+    statusLine.current?.focus();
+    setStatus("Marking as used…");
     try {
       const { data, error } = await db.rpc("confirm_redemption", {
         p_code: validatedCode.current,
@@ -160,13 +166,17 @@ export function RedemptionFlow() {
         clearValidation();
         setStatus("Check the code again before marking it used.");
       } else if (error) {
-        setStatus(error.message);
+        // No error code means no answer from the database, only the browser's
+        // own "Failed to fetch".
+        setStatus(
+          error.code
+            ? error.message
+            : "We could not confirm that the code was marked used. Check your connection and tap Mark as used again.",
+        );
       } else {
         clearValidation();
         setCode("");
         setPunched(Date.now());
-        // The button just pressed is gone; the result is the next thing to hear.
-        statusLine.current?.focus();
         setStatus(
           `Marked as used. Record ${data}.${
             regularPrice || amountPaid
@@ -209,6 +219,8 @@ export function RedemptionFlow() {
               autoCapitalize="characters"
               spellCheck={false}
               autoComplete="off"
+              autoCorrect="off"
+              enterKeyHint="go"
             />
           </Field>
           <Button
