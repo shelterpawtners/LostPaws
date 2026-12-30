@@ -19,7 +19,7 @@ Approved by owner in ChatGPT on 2026-09-13. This document records business/polic
 ## Marketplace, savings, and shelter support
 
 10. **Marketplace responsibility:** PetBiz/RAVE providers are responsible for their own offer terms, inventory, availability, exclusions, expiration, fulfillment, taxes/fees, products/services, and customer-service disputes. Shelter Pawtners may remove misleading or stale listings but does not guarantee provider performance, sales, traffic, availability, or official event placement.
-11. **Savings language:** MVP savings are informational estimates or recorded offer values only. Do not call them “verified savings” until OD-003 is formally resolved.
+11. **Savings language:** MVP savings are informational estimates or recorded offer values only. Estimated savings amounts and totals may be shown, labeled estimated, for used offers only, with reversals removed (owner, 2026-12-30, D-059). Do not call them “verified savings” until OD-003 is formally resolved.
 12. **Savings are not money:** Displayed savings are not cash, stored value, a financial account, or a guaranteed benefit.
 13. **Shelter-support/donation handling:** MVP does not claim that Shelter Pawtners collects, holds, transfers, settles, or guarantees charitable funds. Any future money movement requires separate disclosed rules before launch.
 
