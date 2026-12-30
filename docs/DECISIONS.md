@@ -91,6 +91,8 @@ Amendment (owner, 2026-12-15, [#607](https://github.com/shelterpawtners/LostPaws
 - Paid placement is allowed when the placement is labeled "Sponsored". This does not authorize billing or money movement.
 - The rule against unverified savings claims stays: no `verified savings` label or total, and no claimed saving, until this decision is resolved.
 
+**Amended by D-059 (2026-12-30):** estimated savings amounts and totals may be shown for used offers (row 1). "Verified savings" stays unapproved. See [D-059](#d-059--owner-rules-review-of-2026-12-30).
+
 ### OD-004 — Charitable giving provider / production money movement
 
 Status: BLOCKING
@@ -113,6 +115,8 @@ Giving-provider integration, donation settlement, receipts, reconciliation, prod
 
 Resolution:
 PENDING
+
+**Amended by D-059 (2026-12-30):** no money moves before launch; a third-party provider is intended after it, not yet chosen (row 4). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### OD-005 — Legal operating entity name and formation status
 
@@ -171,6 +175,8 @@ PARTIAL. The direction was approved by the owner on 2026-11-25 (https://github.c
 
 Updated 2026-12-03: [owner decision](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791) permits one business on both Pets and People sides with separate offers and products/services for each. The product-level dual-listing choice is resolved; channel-specific permission, entitlement, migration and enforcement details remain pending architecture review. RAVE Shelter is a community category within People in the approved experience direction. The #317 CRM boundary and OD-002, OD-004 and OD-005 are unchanged.
 
+**Amended by D-059 (2026-12-30):** one Shelter Saver marketplace with a toggle; RAVE Shelter events and music are a later separate project (row 35). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
+
 ### OD-007 — Donation basis, discount separation, and tax wording
 
 Status: BLOCKING
@@ -209,6 +215,8 @@ Hero Vendor copy, the `partner_contribution_commitments` basis, the business giv
 Resolution:
 PARTIAL. The direction was approved on 2026-11-25 (https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7175427307), including the corrected tax framing. The basis parameters, CPA confirmation and attorney review of the solicitation analysis are still pending. The OD-003 verified-savings gate is separate and unchanged.
 
+**Amended by D-059 (2026-12-30):** every offer carries a pledge, with a set recipient order; pledges stay off until a recipient agrees in writing (rows 5 and 6). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
+
 ### OD-008 — Staged verification and integrated commerce
 
 Status: BLOCKING
@@ -239,6 +247,8 @@ A future payments design doc, vendor profile settings, `donation_transactions`, 
 
 Resolution:
 PARTIAL. The staged direction was approved on 2026-11-25 (https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7175427307). The provider, merchant of record, charge model, tax liability, intermediary and fees are pending. Implementation also waits on OD-002, OD-004, OD-005 and OD-007, plus legal review.
+
+**Amended by D-059 (2026-12-30):** plan all three checkouts before launch; no code or provider yet (rows 7 and 8). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### OD-009 — Baton handoffs and the bounded packet contract
 
@@ -390,6 +400,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** Report dollar savings as verified only when a confirmed redemption has a defensible baseline/value comparison and actual redeemed value. Otherwise record utilization without inventing a savings amount.
 - **Reason:** Savings reporting must remain trustworthy and useful for later Partner, Guardian, shelter, and impact reporting.
 - **Consequence:** Detailed savings formulas remain an implementation-time discussion and must be documented before customer-facing totals are enabled.
+- **Amended by D-059 (2026-12-30):** estimated, not verified, savings may be shown for used offers (row 1). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-018 — Redemption automation principle
 
@@ -558,6 +569,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** Public pages say that sign-ups are accepted nationwide and that the current focus is Metro Detroit and the state of Michigan.
 - **Reason:** D-021 set this direction, but the public pages did not say it.
 - **Consequence:** The statement appears on the home page, signup pages, the FAQ and the empty partner-directory search. No geographic restriction is added. Revisit the wording when the focus expands.
+- **Amended by D-059 (2026-12-30):** the public line adds "Michigan in 2027, expanding in 2028" (row 36). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-042 — Master data design defaults
 
@@ -592,6 +604,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** A pet is a Certified Shelter Pet at claim time when it has a `verified` canonical adoption record, from shelter confirmation or administrator-reviewed evidence. Shelter confirmations from unknown contacts need administrator review first. Certification does not expire. Any active Guardian of the pet may claim; a certified claim names the pet and the best tier applies automatically. Revocation affects only new claims (open claims stay valid). For one year after a pet's death, its Guardians keep certified access to People-side offers. Limits: per-pet counting across all Guardians, at most 4 co-Guardians per pet, and a 30-day certified pause after a transfer to a new primary. Businesses see only "certified: yes" and the tier.
 - **Reason:** It ties adoption rewards to verified adoption, supports rehomed shelter pets and grieving families, and limits sharing and fraud.
 - **Consequence:** [Certified eligibility design](data/CERTIFIED-ELIGIBILITY-IF-05.md) is the specification. The build (database and app) needs a separate approval and comes after R3.
+- **Amended by D-059 (2026-12-30):** limits count redemptions, not claims, and unused claims stop when proof is revoked as false (rows 20 and 27). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-046 — Claude may start Codex within an approved milestone
 
@@ -599,6 +612,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** The AGENTS.md rule "keep automated agent execution disabled" has one exception: Claude, as solution architect, may start one Codex run at a time with the owner's local Codex CLI (`codex exec --approve-for-me`) and the standing line, within an approved milestone and on `integration` only. The `codex-autostart-off` label on #311 turns it off.
 - **Reason:** The owner asked that Claude be able to start Codex so the owner is not the bottleneck between agents. GitHub mentions only start Codex reviews, and a cloud run would lack the local database stack, so the local CLI is the channel.
 - **Consequence:** Agent Operations ("Claude starting Codex") sets the limits. Codex keeps all its normal boundaries. Each run uses the owner's ChatGPT Codex allowance and is logged on #355.
+- **Amended by D-059 (2026-12-30):** Claude needs the owner's approval of its Codex plan for each batch of work (row 39). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-047 — Approved and retired brand taglines
 
@@ -612,6 +626,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** One short line per brand, consistent across the site, logo lockups and docs, and without "Shop" or a savings guarantee.
 - **Consequence:** `scripts/check-retired-taglines.mjs` (part of `npm run check`) fails when a retired line appears in `src/`, `public/` or `docs/` outside `docs/archive/` and this file. Raster images that still carry an old tagline are not edited by this decision and need regenerated artwork; the D-009 V2 RAVE Shelter PNG and GIFs are among them.
 - **Amendment (owner, 2026-12-15, [#607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-7750202609)):** The ShelterPawtners line is now "Exclusive Shelter Pet Discounts & Donations!", with "powered by ShelterCARD". "Donations coming soon" must be visible wherever the line appears until give-back is live ([OD-007](#od-007--donation-basis-discount-separation-and-tax-wording)). "Exclusive" means ShelterCARD-only offers; do not claim an offer is not available anywhere else unless the business attests to it. The RAVE Shelter line is unchanged. "Rewarding Adoption. Everyone Saves." is superseded: the copy sweep replaces it and then adds it to the retired-tagline guard.
+- **Amended by D-059 (2026-12-30):** new exclusivity and lifetime lines, not yet in use (rows 23 and 30). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ---
 
@@ -623,6 +638,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Consequence:** Versioned benefit and eligibility contracts, server validation, historical compatibility and acceptance tests require approved architecture and bounded implementation. OD-003 remains separate.
 - **Amendment (owner, 2026-12-24, [#582](https://github.com/shelterpawtners/LostPaws/issues/582)):** Percentage and dollar discounts may also be certified-only, as requested in the Royal Oak MVP sprint brief. This closes B1-OD-04. A smaller reward for everyone else stays the default, and no existing offer changes.
 - **Evidence:** [Owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
+- **Amended by D-059 (2026-12-30):** the shelter pet reward must be at least double the standard one (row 22). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-049 — Participation experience and giving display
 
@@ -630,6 +646,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** Approve prototype version 1796283833-d30e and revisions 6–8 as visual direction for mobile-first participation. The owner then had the prototype [updated with the later decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7380320482) as version 1796305478-2c94. One business may serve both marketplace sides with separate items and offers (OD-006). Lead with verified shelter amounts; clearly label any subordinate unverified pledges.
 - **Consequence:** No implied permission change, financial activation, or verified amount without evidence. OD-004 and OD-007 remain gated. Fifth People category delegated to Claude; the updated prototype shows Local Services & Activities, with data mapping pending. Pet photo visibility (owner decision, 2026-12-03): the single profile photo is public; the gallery and other photos stay private unless the Guardian turns on sharing for vets, partners or the general public. Reuse and marketing rights are not granted by viewing; access design and legal upload terms are still required.
 - **Evidence:** [Design approval](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371360837) and [owner decisions](https://github.com/shelterpawtners/LostPaws/issues/311#issuecomment-7371715791).
+- **Amended by D-059 (2026-12-30):** pet photos and optional sharing default to on, and pledge states are claimed, redeemed and received (rows 6 and 31). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-050 — Autopatch: small owner-approved fixes outside a full release
 
@@ -664,6 +681,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision (card, D6–D13):** The QR code and printed SC code lead to the ShelterCARD pet page (public layer plus signed-in Guardian layer; no Guardian details or clinical history in public). The Guardian's full name appears on the physical card back only. White "CARD" uses a deeper violet token for 7:1. One punch is one redeemed ShelterCARD offer, 10 per card, every 5th violet, no milestone reward until approved with a partner. The Royal Oak shelter logo is stored in the repo and shown only as factual "Adopted from", never as a partnership. City and downtown pages are invitation pages with no partnership claims or City/DDA logos until a written agreement. A privacy notice update is material.
 - **Reason:** One name for the product removes the Passport/PawsPort/Stamp split. Keeping database names avoids RLS and migration-replay risk during the copy change.
 - **Consequence:** `scripts/check-retired-terms.mjs` (`npm run terms:check`, part of `npm run check`) fails when a retired term appears in `src/**` user text beyond the per-file baseline in `scripts/retired-terms-baseline.json`; later copy packets lower the baseline with `npm run terms:update`. Product docs use ShelterCARD and pet profile going forward; older passages that still say Passport mean the pet profile.
+- **Amended by D-059 (2026-12-30):** new give-back and lifetime wording (rows 29 and 30). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-054 — Every account is free; shelter-pet benefits follow the pet
 
@@ -682,6 +700,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** Each offer should keep showing that it has a pledge and a donation; when funds run out, that is called out and the offer stops rather than selling without the pledge.
 - **Open before build:** The founder described refilling as payment sent to ShelterPawtners. Holding prepaid pledge money for shelters raises the custody, money-transmission and charitable-solicitation questions in the Royal Oak launch decision record, so the refill payment path needs counsel and CPA review first. The Guardian button's form (a message the Guardian sends, or a notice the platform sends, and how often) is a design detail still to settle.
 - **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policy. The mock checkout in `src/lib/commerce/` still requires `sellerCapShortfall: "unresolved"` and needs its own packet. No payment, refill, collection or public copy is authorized by this entry.
+- **Amended by D-059 (2026-12-30):** add email and in-app alerts when the pledge budget runs low or out (row 9). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-056 — Checkout money: fees, partial refunds, refunds after a pledge is paid, and tax
 
@@ -691,6 +710,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision (refund after the pledge is paid):** If a sale is fully refunded after its pledge has already been paid to the shelter, the shelter keeps it and the Pawtner bears that pledge. A shelter is never asked to return a pledge.
 - **Decision (tax):** Each Pawtner collects and files its own sales tax as the seller, and checkout is designed so the Pawtner stays the seller. A CPA must confirm this before any checkout is built, because the Michigan Treasury guidance cited in the Royal Oak launch decision record shows that taking the payment can change who must collect tax.
 - **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policies. The mock checkout in `src/lib/commerce/` still requires each policy as `"unresolved"` and needs its own packet. The receipt and tax treatment of a kept pledge, and the tax role, need CPA review first. No payment, collection or public copy is authorized by this entry.
+- **Amended by D-059 (2026-12-30):** the sales tax position needs research and CPA review (row 8). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-057 — Revoked or expired verification, and a lost card dispute
 
@@ -698,6 +718,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision (verification):** When a pet's shelter verification is revoked, shelter-pet benefits end with no grace window, because the verification was never valid. When a verification expires, the account keeps shelter-pet benefits for 90 days from the expiry date, the same window as a rehoming.
 - **Decision (lost dispute):** When a Pawtner loses a card dispute on a sale, the pledge and the platform fee are handled as for a full refund (D-056): whatever is not yet remitted is cancelled, and a pledge already paid stays with the shelter and is borne by the Pawtner.
 - **Consequence:** `src/lib/membership/` and `src/lib/commerce/` follow this. A dispute lost for less than the whole order is handled as a partial refund, so the pledge and fee stay whole; that reading is noted in `docs/data/MOCK-CHECKOUT-CONTRACT.md`. No payment, collection or public copy is authorized by this entry.
+- **Amended by D-059 (2026-12-30):** false proof stops unused claims; the card-dispute rule is dropped (row 27). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
 
 ### D-058 — Businesses go live by accepting the terms; only flagged offers wait
 
@@ -712,6 +733,87 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Assumed (exceptions):** The founder may approve a waiting business that has not accepted the terms, with a reason. The record shows whether terms were accepted.
 - **Assumed (existing businesses):** Businesses already live stay live and are not asked to accept.
 - **Consequence:** `/administration` gains an "Organizations and offers" section for waiting shelters, held offers, suspension, staff removal and open support requests. Every founder action needs a reason and is recorded. The client contract is BA-1 in `docs/engineering/INTERFACES.md`. This entry approves no legal text.
+- **Amended by D-059 (2026-12-30):** 30-day reversal, no founder override, broader linked-business match and terms re-signing (rows 10 and 17 to 19). See [D-059](#d-059--owner-rules-review-of-2026-12-30). The owner approved the interim business terms and they were published on the live database before a company was formed, a change from the 2026-12-29 position.
+
+### D-059 — Owner rules review of 2026-12-30
+
+- **Status:** Owner-decided 2026-12-30 in the sheet "Shelter Pawtners rules review - 2026-12-30" (row numbers below) and in chat the same day. Where the two differ, the chat decision applies. **Built** means it is in the `integration` code or already in force; **Not built** means decided only. This entry approves no legal text, payment, collection or release.
+
+**Savings, sorting and sponsors**
+
+- Savings amounts and totals may be shown from the value the business states, labeled estimated, for used offers only, with reversed redemptions removed. A dollar offer shows dollars. A percent offer with no price shows the percent only. (Row 1.) _Decided, not built._
+- Every offer states a current standard price (chat; row 1). _Built for new and edited offers; an offer already published gets one at its next edit._
+- While creating an offer the business sees the breakdown: Guardian price and saving, pledge, $1 platform fee and what the business keeps. (Row 1.) _Built._ Payment processing fees are added once a provider is chosen; if a bigger pledge raises ranking, the page says so. _Decided, not built._
+- Sorting and filters for offers, including value and title or business A–Z and Z–A. (Row 2.) _Built._ Distance from the Guardian's ZIP code. _Decided, not built._
+- Paid placement stays labeled "Sponsored". Sponsor billing is the first priority after the MVP. (Rows 3 and 26.) Billing: _Decided, not built._
+
+**Money, pledges and tax**
+
+- No money moves before launch. After launch, a third-party provider is intended to collect online payments; in-store redemptions continue with a report and a request for the shelter donation. Nothing is built for a provider until one is chosen. (Rows 4 and 11.) No money movement: _Built._ Provider: _Decided, not built._
+- Plan all three checkouts before launch: the Shelter Pawtners store (with a built-in donation from each sale), the Shelter Saver checkout (offers, pledge and fee) and in-store redemption. Prefer a ready-made checkout. No code or provider sign-up until the owner picks. (Row 7.) _Decided, not built._
+- Every offer carries a pledge. The pledge goes to the shelter on the pet's ShelterCARD first; the business's chosen shelter applies only when the card has none; if there is neither, the Guardian is asked to pick (chat; row 6). _Decided, not built._
+- Show three states: claimed (nothing pledged yet), redeemed (pledge owed) and received by the shelter. (Row 6.) _Decided, not built._
+- The shelter pet price is shown first and the standard pet price second. (Row 6.) _Built._
+- Interim business terms are published only after the owner approves the exact text (chat). The owner approved them on 2026-12-30 and they were published on the live database, so businesses can accept them and go live. Interim user terms are owner-approved in [#795](https://github.com/shelterpawtners/LostPaws/pull/795) to `main`, not yet merged. Pledges stay off until a recipient agrees in writing (chat; row 5). No tax-deductible claims; tax-benefit statements wait for a CPA. Pledges off and business terms published: _Built._ User terms: _Decided, not built._
+- The business is warned at 80% of its monthly pledge budget and the offer pauses when a full pledge no longer fits. _Built in the app._ Email and in-app alerts when the budget runs low or out. _Decided, not built._ (Row 9.)
+- Michigan sales tax is researched as soon as possible. The D-056 position that each business collects and files its own tax needs CPA review before the platform takes any payment, because a marketplace that processes sales may have to collect it. No tax engine is chosen. (Row 8.) _Decided, not built._ Partial refunds keep the $1 pledge and $1 fee; a paid pledge stays with the shelter (row 8). _Built for in-store pledges, switched off._
+- A business can reverse a redemption within 30 days of it, replacing the "5th of the next month" rule. A billed month shows a credit, a pledge already sent stays with the shelter, and refund processing fees are the business's cost. (Row 10.) _Decided, not built._
+- An unanswered redemption report counts after 7 days if the signed agreement says so, warns at 30 days and suspends the business at 45, while in-store collection lasts. (Row 11.) _Decided, not built._
+
+**Offers and business approval**
+
+- Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Collecting fees: _Decided, not built._
+- A business goes live by accepting published terms, with no founder step, and the founder has a list of new partners and offers. (Row 13.) _Built._
+- Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Decided, not built._
+- A suspended business's claimed codes stop working until it is reinstated. _Built._ Email and message each affected Guardian with the reason, also for budget pauses. _Decided, not built._ (Row 16.)
+- A new business linked to a suspended or rejected organization is held for review, never auto-rejected. _Built for linked accounts._ Also match the same or similar email and business name. _Decided, not built._ (Row 17.)
+- Nobody goes live without accepting the terms; the founder override is removed. A help page and a chat assistant go on the backlog. (Row 18.) _Decided, not built._
+- When terms change, show what changed and ask every business to sign again, with 30 days' notice. Live offers keep running; new offers need the new signature. (Row 19.) _Decided, not built._
+- Offer limits and budgets count redemptions, not claims, first come, first served. The business sees claimed, redeemed and remaining, and the claim screen says a claim does not reserve one. (Row 20.) _Decided, not built._
+- A Guardian's codes stay retrievable (stored encrypted) and "replace code" is removed; old codes get one new code. The business sees a code once it is redeemed. (Row 21.) _Decided, not built._ Only a business account marks an offer redeemed. _Built._
+- Where an offer covers both, the shelter pet reward is at least double the standard one; shelter-pet-only offers stay allowed. New and edited offers must comply; existing offers get 30 days to update, then pause. (Row 22.) Shelter-pet-only offers and a greater shelter reward: _Built._ The double rule: _Decided, not built._
+
+**Members and verification**
+
+- Every account is free. Shelter-pet benefits last 90 days after the last shelter pet is rehomed or 12 months after its death, and co-Guardians share them. A membership year starts on day one, includes its last day and needs no renewal. (Rows 24 to 26.) Free accounts: _Built._ The benefit windows as membership rules: _Decided, not built._
+- Track when a member last signed in and how often, and cover it in the privacy policy. (Row 25.) _Decided, not built._
+- Revoked verification ends benefits and expired verification keeps them 90 days. Redeemed offers are never undone, and claimed offers still work when benefits end through rehoming, death or expiry. (Row 27.) _Built._ If proof is revoked as false, unused claims stop. _Decided, not built._ The card-dispute rule is dropped; the payment company's terms will settle disputes when payments go online. _Decided, not built._
+
+**Words**
+
+- ShelterCARD stays the name. (Row 28.) _Built._ Its offers are called the "Offer Rewards Book". _Decided, not built._ Business accounts are called "Pawtners". _Built._
+- "Exclusive Shelter Pet Rewards, each with a shelter pledge built in." is used once the business terms include the exclusivity line. (Row 23.) _Decided, not built._
+- "Every redeemed offer includes a shelter pledge, paid by the business.", used once pledges are on. An attorney checks before "donation" is used this way. (Rows 5 and 29.) _Decided, not built._
+- "ShelterCARD unlocks Savings for the life of your shelter pet from participating local businesses.", with "Offer terms apply" nearby. (Row 30.) _Decided, not built._
+
+**Privacy**
+
+- All optional sharing is on by default and can be turned off. Basic pet details and the Guardian's name, email and user ID cannot be turned off (chat; rows 31 and 32). _Decided, not built._
+- Pet photos are public with a notice at upload and a privacy switch. Guardians with photos already uploaded are told first and have 14 days to switch off. Medical files are never public and are shared with vets and partners providing a service. Turning sharing off explains that offers become less personal. (Row 31.) _Decided, not built._
+- The wording is "We protect your information", not "we never sell" (chat). No third-party advertising tracking; users are 18 or older and in the United States. (Row 32.) Wording and settings: _Decided, not built._ No ad tracking: _Built._
+
+**Company and product**
+
+- No page claims an LLC exists until it is formed, expected within weeks. (Row 33.) _Built._
+- Vet and medical records stay database groundwork only; integrations come later. (Row 34.) _Built._
+- One Shelter Saver marketplace holds pet and people offers with a toggle. _Built._ Suggested labels "For your pet" and "For Human Guardians". RAVE Shelter events and music become a separate later project, while sign-ups and offers stay open. (Row 35.) _Decided, not built._ The store takes requests only, with no live checkout. _Built._
+- Michigan first, sign-up open from other states, with "Michigan in 2027, expanding in 2028. Sign up now." (Row 36.) Open sign-up: _Built._ The line: _Decided, not built._
+
+**How we work**
+
+- Live releases and live database changes need the owner's yes each time; a yes in chat to the agent doing the release counts. (Row 37.) _Built._
+- Until the MVP acceptance pass, test only what changed; required GitHub checks stay on. (Row 38.) _Built._
+- Claude may use Codex only after the owner approves its plan for that batch of work, one approval per batch. (Row 39.) _Built (`AGENTS.md`)._
+
+**Open, not decided**
+
+- Which partners receive a Guardian's name and email. Recommendation: only those whose offers the Guardian claims or uses.
+- Adding four sales tax rules to the business terms, after CPA review.
+
+- **Reason:** The owner reviewed the rules in force row by row.
+- **Consequence:** Each "Not built" item needs its own packet. Privacy changes need an updated privacy policy and attorney review before release. [Owner-approved MVP policy](legal/OWNER-APPROVED-MVP-POLICY-DECISIONS.md) item 11 is updated for estimated savings.
+
+---
 
 ## Autonomous agent decisions (AD-)
 
