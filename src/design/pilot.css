@@ -643,6 +643,11 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
     width: 100%;
   }
 }
+@media (max-width: 479px) {
+  .marketJ1 .marketChannel span {
+    padding-inline: 0.375rem;
+  }
+}
 
 /* Business identity (offer and business pages: the business leads) */
 .spBiz {

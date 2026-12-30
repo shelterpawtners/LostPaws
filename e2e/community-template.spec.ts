@@ -240,7 +240,7 @@ for (const width of [390, 1440]) {
       .getByRole("button", { name: "Lift the card to see offers" })
       .click();
     const book = folio.getByRole("region", {
-      name: "ShelterCARD offer booklet",
+      name: "Offer Rewards Book",
     });
     await expect(
       book.getByRole("button", {
@@ -334,7 +334,7 @@ for (const width of [390, 1440]) {
     });
     await page.goto("/royal-oak");
     await expect(
-      page.getByRole("link", { name: "Open the Royal Oak ShelterCARD Book" }),
+      page.getByRole("link", { name: "Open the Royal Oak Offer Rewards Book" }),
     ).toHaveAttribute("href", "/royal-oak/book");
     await expect(
       page.getByRole("img", { name: /1 local offer\./ }),

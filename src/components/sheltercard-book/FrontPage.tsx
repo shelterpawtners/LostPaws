@@ -36,7 +36,7 @@ export function FrontPage({
           <span>{edition}</span>
           <span>Free for Guardians</span>
         </p>
-        <h2 className="scbMastTitle">The ShelterCARD Book</h2>
+        <h2 className="scbMastTitle">The Offer Rewards Book</h2>
         <p className="scbMastTag">
           Exclusive Shelter Pet Discounts &amp; Donations!{" "}
           <span className="scbMuted">Donations coming soon</span>

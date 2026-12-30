@@ -435,7 +435,7 @@ function PublishedPartnerDirectory() {
               </p>
               {(filters.city || filters.state) && (
                 <p>
-                  Our current focus is Metro Detroit and Michigan. Clear City
+                  Michigan in 2027, expanding in 2028. Sign up now. Clear City
                   and State to search every location.
                 </p>
               )}
