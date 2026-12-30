@@ -4,7 +4,7 @@
 -- shop owner 10..06.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(57);
 
 set local role postgres;
 insert into private.giveback_pledge_switch(pledges_open, reason) values (true, 'pgTAP');
@@ -221,6 +221,35 @@ set local role authenticated;
 select lives_ok($$select public.reverse_redemption(pg_temp.id('r_shared'), 'Full refund')$$, 'an older pledge under $1 does not block a reversal');
 set local role postgres;
 select lives_ok($$set constraints all immediate$$, 'every deferred check passes');
+
+-- Which shelter a name means ------------------------------------------------------------------------
+create function pg_temp.shelter(p_n integer, p_name text, p_status text) returns uuid language sql as $$
+  insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo)
+  values (('60760000-0000-4000-8000-0000000000' || p_n)::uuid, '10000000-0000-0000-0000-000000000005', 'shelter', 'shelter', p_name, p_status::public.record_status, false) returning id $$;
+insert into t(k, id) select 'pair1', pg_temp.shelter(31, 'R607 Pair', 'active');
+insert into t(k, id) select 'pair2', pg_temp.shelter(32, 'R607 Pair', 'active');
+insert into t(k, id) select 'pair_row', private.recipient_for_shelter(pg_temp.id('pair1'), null);
+insert into t(k, id) select 'pair_name', private.recipient_for_shelter(null, 'r607  pair');
+select isnt(pg_temp.id('pair_name'), pg_temp.id('pair_row'), 'a name two shelters have is not guessed, though only one has a row');
+select is((select recipient_id from private.unresolved_shelter_names where normalized_name = 'r607 pair'), pg_temp.id('pair_name'), 'an administrator sees that it is shared');
+select is(private.recipient_for_shelter(null, 'R607 Pair'), pg_temp.id('pair_name'), 'the next card waits on the same row');
+insert into t(k, id) select 'solo', pg_temp.shelter(33, 'R607 Solo', 'active');
+insert into t(k, id) select 'solo_row', private.recipient_for_shelter(null, 'R607 Solo');
+select is(private.recipient_for_shelter(pg_temp.id('solo'), null), pg_temp.id('solo_row'), 'the one shelter with a name takes over its row');
+select is((select organization_id from public.donation_recipients where id = pg_temp.id('solo_row')), pg_temp.id('solo'), 'and the row now says so');
+select pg_temp.shelter(34, 'R607 Solo', 'submitted');
+select is(array[private.recipient_for_shelter(pg_temp.id('solo'), null), private.recipient_for_shelter(null, 'R607 Solo')],
+  array[pg_temp.id('solo_row'), pg_temp.id('solo_row')], 'a registration nobody reviewed moves nothing');
+select is(private.recipient_for_shelter(null, ' Unknown  shelter '), null, 'a card without a shelter leaves it to the business');
+
+-- The business's shelter cannot receive now: only a card's shelter gets a pledge.
+update public.donation_recipients set eligibility_status = 'suspended' where id in
+  (select donation_recipient_id from public.partner_contribution_commitments where partner_organization_id = '60760000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is(pg_temp.reward('r_choice_suspended', 'pets', 'org_pet'), 'R607 Card Shelter/60760000-0000-4000-8000-000000000002/eligible', 'the card''s shelter still gets its pledge');
+select is((select count(*)::integer from public.public_offer_giveback(pg_temp.id('pets'))), 0, 'though the offer promises none');
+select ok(pg_temp.reward('r_none', 'pets', 'plain_pet') is null, 'and without a card none is recorded');
+set local role postgres;
 
 select * from finish();
 rollback;

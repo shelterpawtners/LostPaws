@@ -172,6 +172,7 @@ test("the business sees who claimed, and a code only once it is used", async ({
     redeem_code: null,
   };
   const asked: unknown[] = [];
+  const marked: unknown[] = [];
   await mockBackend(page, async (route, path, method) => {
     if (method === "GET" && path === "/rest/v1/organization_memberships") {
       await json(route, [
@@ -191,6 +192,11 @@ test("the business sees who claimed, and a code only once it is used", async ({
       await json(route, []);
       return true;
     }
+    if (path.endsWith("/mark_claim_redeemed")) {
+      marked.push(route.request().postDataJSON());
+      await json(route, "fixture-redemption");
+      return true;
+    }
     if (path.endsWith("/business_offer_claims")) {
       asked.push(route.request().postDataJSON());
       await json(route, [
@@ -199,7 +205,9 @@ test("the business sees who claimed, and a code only once it is used", async ({
           claim_id: "claim-open",
           guardian_name: "Jamie R.",
           pet_name: "Biscuit",
-          display_state: "claimed",
+          ...(marked.length
+            ? { display_state: "redeemed", redeem_code: "M4TT-8XPL" }
+            : { display_state: "claimed" }),
         },
         {
           ...claim,
@@ -226,8 +234,8 @@ test("the business sees who claimed, and a code only once it is used", async ({
   await expect(rows.nth(1)).toContainText("Ana D.");
   await expect(rows.nth(1)).toContainText("Code K7QF-9M2X");
   expect(asked[0]).toEqual({ p_organization_id: "fixture-org", p_limit: 25 });
-  // Only the counter form marks an offer used.
-  await expect(list.getByRole("button")).toHaveCount(0);
+  const mark = list.getByRole("button", { name: /^Mark as used/ });
+  await expect(mark).toHaveCount(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -238,5 +246,13 @@ test("the business sees who claimed, and a code only once it is used", async ({
     path: info.outputPath("claimed-offers-390.png"),
     fullPage: true,
   });
+  page.once("dialog", (dialog) => void dialog.accept());
+  await mark.click();
+  await expect(list.getByRole("status")).toContainText(
+    "Family dinner for Jamie R. is marked as used.",
+  );
+  expect(marked).toEqual([{ p_claim_id: "claim-open" }]);
+  await expect(rows.nth(0)).toContainText("Code M4TT-8XPL");
+  await expect(mark).toHaveCount(0);
   expect(blocked).toEqual([]);
 });

@@ -140,18 +140,14 @@ revoke all on function public.validate_redemption_code(text) from public, anon;
 grant execute on function public.validate_redemption_code(text) to authenticated;
 
 -- D5's command, with the offer row locked and the same check under the locks.
-create or replace function public.confirm_redemption(
-  p_code text,
-  p_location_id uuid default null,
-  p_attribution jsonb default '{}'::jsonb
+-- Records a use of a claim. The caller has checked who may do it and holds the
+-- locks on the code, the claim and the offer, taken in that order.
+create function private.record_redemption(
+  p_uid uuid, p_token_id uuid, c public.offer_claims, o public.offers,
+  p_method text, p_location_id uuid, p_attribution jsonb
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_uid uuid := (select auth.uid());
-  v_token uuid;
-  t private.secure_tokens;
-  c public.offer_claims;
-  o public.offers;
   r uuid := gen_random_uuid();
   relationship text;
   retail_minor bigint;
@@ -163,38 +159,6 @@ declare
   customer_attestation text;
   evidence jsonb;
 begin
-  if v_uid is null then
-    raise exception 'Authentication required' using errcode = '42501';
-  end if;
-  if p_attribution is null then
-    p_attribution := '{}'::jsonb;
-  end if;
-  if jsonb_typeof(p_attribution) <> 'object' then
-    raise exception 'Attribution must be a JSON object';
-  end if;
-  perform private.d5_assert_code_entry_allowed(v_uid, private.d5_caller_business_ids(v_uid));
-
-  v_token := private.d5_find_redeemable_token(p_code);
-  select tk.* into t from private.secure_tokens tk where tk.id = v_token for update;
-  if t.id is not null then
-    select cl.* into c from public.offer_claims cl where cl.id = t.target_id for update;
-    select ofr.* into o from public.offers ofr where ofr.id = c.offer_id for update;
-  end if;
-  -- Re-check under the locks, and require this user's recent validation.
-  if t.id is null or t.revoked_at is not null or t.used_at is not null
-     or (t.expires_at is not null and t.expires_at <= now())
-     or c.id is null or c.status not in ('claimed', 'reserved')
-     or not private.can_manage_org(o.organization_id, array['owner','administrator','publisher','member'])
-     or not exists (select 1 from private.audit_events a
-                    where a.action = 'redemption.code_checked' and a.actor_id = v_uid
-                      and a.target_type = 'offer_claim' and a.target_id = c.id and a.outcome = 'success'
-                      and a.created_at > now() - interval '30 minutes') then
-    raise exception 'Code is invalid, expired, or already used' using hint = 'code_invalid';
-  end if;
-  -- First come, first served: redemptions of one offer wait for each other on
-  -- the offer row, so two counters can never both take the last use.
-  perform private.assert_offer_redeemable(o);
-
   retail_minor := nullif(p_attribution->>'retail_amount_minor','')::bigint;
   paid_minor := nullif(p_attribution->>'paid_amount_minor','')::bigint;
   currency := upper(coalesce(nullif(trim(p_attribution->>'currency_code'),''),'USD'));
@@ -240,21 +204,69 @@ begin
     shelterpawtners_relationship, partner_customer_attestation
   ) values (
     r, c.id, c.offer_id, c.offer_version_id, c.guardian_id, c.pet_id,
-    o.organization_id, p_location_id, 'opaque_code',
-    v_uid, now(), 'confirmed', c.is_demo,
+    o.organization_id, p_location_id, p_method,
+    p_uid, now(), 'confirmed', c.is_demo,
     retail_minor, paid_minor, currency,
     reference_kind, reference_source, evidence_ref, evidence,
     relationship, customer_attestation
   );
 
   update public.offer_claims set status = 'utilized' where id = c.id;
-  update private.secure_tokens set used_at = now() where id = t.id;
+  update private.secure_tokens set used_at = now() where id = p_token_id;
   insert into public.redemption_events(redemption_id, event_type, actor_id, metadata)
-    values (r, 'confirmed', v_uid, jsonb_build_object('relationship', relationship));
+    values (r, 'confirmed', p_uid, jsonb_build_object('relationship', relationship));
   insert into private.audit_events(actor_id, action, target_type, target_id, outcome, context)
-    values (v_uid, 'redemption.confirm', 'redemption', r, 'success',
-      jsonb_build_object('claim_id', c.id, 'offer_version_id', c.offer_version_id, 'relationship', relationship));
+    values (p_uid, 'redemption.confirm', 'redemption', r, 'success',
+      jsonb_build_object('claim_id', c.id, 'offer_version_id', c.offer_version_id, 'relationship', relationship, 'method', p_method));
   return r;
+end $$;
+revoke all on function private.record_redemption(uuid, uuid, public.offer_claims, public.offers, text, uuid, jsonb) from public, anon, authenticated;
+
+create or replace function public.confirm_redemption(
+  p_code text,
+  p_location_id uuid default null,
+  p_attribution jsonb default '{}'::jsonb
+) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_token uuid;
+  t private.secure_tokens;
+  c public.offer_claims;
+  o public.offers;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_attribution is null then
+    p_attribution := '{}'::jsonb;
+  end if;
+  if jsonb_typeof(p_attribution) <> 'object' then
+    raise exception 'Attribution must be a JSON object';
+  end if;
+  perform private.d5_assert_code_entry_allowed(v_uid, private.d5_caller_business_ids(v_uid));
+
+  v_token := private.d5_find_redeemable_token(p_code);
+  select tk.* into t from private.secure_tokens tk where tk.id = v_token for update;
+  if t.id is not null then
+    select cl.* into c from public.offer_claims cl where cl.id = t.target_id for update;
+    select ofr.* into o from public.offers ofr where ofr.id = c.offer_id for update;
+  end if;
+  -- Re-check under the locks, and require this user's recent validation.
+  if t.id is null or t.revoked_at is not null or t.used_at is not null
+     or (t.expires_at is not null and t.expires_at <= now())
+     or c.id is null or c.status not in ('claimed', 'reserved')
+     or not private.can_manage_org(o.organization_id, array['owner','administrator','publisher','member'])
+     or not exists (select 1 from private.audit_events a
+                    where a.action = 'redemption.code_checked' and a.actor_id = v_uid
+                      and a.target_type = 'offer_claim' and a.target_id = c.id and a.outcome = 'success'
+                      and a.created_at > now() - interval '30 minutes') then
+    raise exception 'Code is invalid, expired, or already used' using hint = 'code_invalid';
+  end if;
+  -- First come, first served: redemptions of one offer wait for each other on
+  -- the offer row, so two counters can never both take the last use.
+  perform private.assert_offer_redeemable(o);
+  return private.record_redemption(v_uid, t.id, c, o, 'opaque_code', p_location_id, p_attribution);
 end $$;
 revoke all on function public.confirm_redemption(text, uuid, jsonb) from public, anon;
 grant execute on function public.confirm_redemption(text, uuid, jsonb) to authenticated;

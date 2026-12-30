@@ -8145,6 +8145,7 @@ export type Database = {
           website_url: string;
         }[];
       };
+      mark_claim_redeemed: { Args: { p_claim_id: string }; Returns: string };
       mark_pet_health_item_entered_in_error: {
         Args: { p_item_id: string; p_kind: string };
         Returns: {

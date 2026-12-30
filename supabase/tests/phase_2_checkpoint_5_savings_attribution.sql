@@ -21,7 +21,7 @@ select ok(
 select ok(
   position(
     'pg_advisory_xact_lock'
-    in pg_catalog.pg_get_functiondef('public.confirm_redemption(text,uuid,jsonb)'::regprocedure)
+    in pg_catalog.pg_get_functiondef('private.record_redemption(uuid,uuid,public.offer_claims,public.offers,text,uuid,jsonb)'::regprocedure)
   ) > 0,
   'relationship classification is serialized across concurrent Guardian + Partner confirmations'
 );

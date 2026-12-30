@@ -92,45 +92,72 @@ create table private.unresolved_shelter_names(
 );
 revoke all on private.unresolved_shelter_names from public,anon,authenticated;
 
--- The recipient row for a shelter, created as pending when there is none. An
--- organization uses its own row. Otherwise a name counts only when exactly one
--- row has it, so two shelters with the same name are never mixed up.
+-- The recipient row for a shelter, created as pending when there is none.
+-- An organization uses its own row, or takes over the one unlinked row with its
+-- name when no other shelter has that name. A card that gives only a name counts
+-- only when one shelter has it, looking at organizations and recipient rows
+-- alike; otherwise its pledges wait on the unresolved row. Registrations nobody
+-- has reviewed yet change nothing.
 create function private.recipient_for_shelter(p_organization_id uuid,p_name text) returns uuid
 language plpgsql volatile security definer set search_path='' as $$
 declare
   v_name text:=left(btrim(regexp_replace(coalesce(
     (select o.public_name from public.organizations o where o.id=p_organization_id),p_name,''),'\s+',' ','g')),160);
   v_key text:=private.normalized_shelter_name(v_name);
-  v_ids uuid[];
+  v_orgs uuid[];
+  v_unlinked uuid[];
+  v_shared boolean:=false;
   v_id uuid;
 begin
-  if length(v_name)<2 then return null; end if;
+  -- 'Unknown shelter' is what an adoption record says when nobody named one.
+  if length(v_name)<2 or (p_organization_id is null and v_key='unknown shelter') then return null; end if;
   -- One new row per shelter, also when two counters redeem at the same moment.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('recipient_for_shelter:'||v_key,0));
   if p_organization_id is not null then
     select r.id into v_id from public.donation_recipients r where r.organization_id=p_organization_id and r.is_demo=false;
+    if v_id is not null then return v_id; end if;
   end if;
-  if v_id is null then
-    select array_agg(r.id) into v_ids from public.donation_recipients r
-    where r.is_demo=false and private.normalized_shelter_name(r.public_name)=v_key;
-    if cardinality(v_ids)=1 and (p_organization_id is null or (
-        exists(select 1 from public.donation_recipients r where r.id=v_ids[1] and r.organization_id is null)
-        and not exists(select 1 from public.organizations o where o.id<>p_organization_id and o.is_demo=false
-          and o.organization_type_code in ('shelter','rescue') and private.normalized_shelter_name(o.public_name)=v_key))) then
-      v_id:=v_ids[1];
-    elsif cardinality(v_ids)>1 and p_organization_id is null then
-      select u.recipient_id into v_id from private.unresolved_shelter_names u where u.normalized_name=v_key;
+
+  -- Every shelter known by this name.
+  select coalesce(array_agg(x.id),'{}') into v_orgs from (
+    select o.id from public.organizations o
+    where o.is_demo=false and o.status::text in ('active','suspended')
+      and o.organization_type_code in ('shelter','rescue') and private.normalized_shelter_name(o.public_name)=v_key
+    union
+    select r.organization_id from public.donation_recipients r
+    where r.is_demo=false and r.organization_id is not null and private.normalized_shelter_name(r.public_name)=v_key) x;
+  select coalesce(array_agg(r.id),'{}') into v_unlinked from public.donation_recipients r
+  where r.is_demo=false and r.organization_id is null and private.normalized_shelter_name(r.public_name)=v_key
+    and not exists(select 1 from private.unresolved_shelter_names u where u.recipient_id=r.id);
+
+  if p_organization_id is not null then
+    if cardinality(v_unlinked)=1 and v_orgs=array[p_organization_id] then
+      v_id:=v_unlinked[1];
+      update public.donation_recipients set organization_id=p_organization_id where id=v_id;
+      insert into private.audit_events(actor_id,action,target_type,target_id,outcome,context)
+      values(auth.uid(),'giveback_recipient.linked_to_shelter','donation_recipient',v_id,'success',
+        jsonb_build_object('organization_id',p_organization_id));
     end if;
+  elsif cardinality(v_orgs)>1 or cardinality(v_unlinked)>1
+    or (cardinality(v_unlinked)=1 and exists(select 1 from public.donation_recipients r
+          where r.is_demo=false and r.organization_id=any(v_orgs))) then
+    v_shared:=true;
+    select u.recipient_id into v_id from private.unresolved_shelter_names u where u.normalized_name=v_key;
+  elsif cardinality(v_unlinked)=1 then
+    v_id:=v_unlinked[1];
+  else
+    select r.id into v_id from public.donation_recipients r where r.is_demo=false and r.organization_id=any(v_orgs);
   end if;
+
   if v_id is null then
     insert into public.donation_recipients(organization_id,public_name,eligibility_status)
     values(p_organization_id,v_name,'pending') returning id into v_id;
-    if p_organization_id is null and cardinality(v_ids)>1 then
+    if v_shared then
       insert into private.unresolved_shelter_names(normalized_name,recipient_id) values(v_key,v_id);
     end if;
     insert into private.audit_events(actor_id,action,target_type,target_id,outcome,context)
     values(auth.uid(),'giveback_recipient.opened_for_shelter','donation_recipient',v_id,'pending',
-      jsonb_build_object('organization_id',p_organization_id,'name_shared',p_organization_id is null and coalesce(cardinality(v_ids),0)>1));
+      jsonb_build_object('organization_id',p_organization_id,'name_shared',v_shared));
   end if;
   return v_id;
 end $$;
@@ -397,6 +424,21 @@ revoke all on function private.giveback_budget(uuid,timestamptz) from public,ano
 -------------------------------------------------------------------------------
 -- 5. Redemption
 -------------------------------------------------------------------------------
+-- The pledge a use of an offer records: the one people are shown, else the newest
+-- running one whose chosen shelter cannot receive now. That one shows no badge and
+-- its own shelter gets nothing new, but the ShelterCARD's shelter still does.
+create function private.giveback_accrual_commitment(p_partner uuid,p_offer uuid,p_at timestamptz) returns uuid
+language sql stable security definer set search_path='' as $$
+  select coalesce(private.giveback_commitment_for(p_partner,p_offer,p_at),(
+    select c.id from public.partner_contribution_commitments c
+    where private.giveback_pledges_open()
+      and c.partner_organization_id=p_partner and c.donation_recipient_id is not null
+      and c.status='active' and c.is_demo=false and c.starts_at<=p_at and c.ends_at>p_at
+      and (c.offer_id=p_offer or c.offer_id is null)
+    order by (c.offer_id is null),c.created_at desc,c.id limit 1))
+$$;
+revoke all on function private.giveback_accrual_commitment(uuid,uuid,timestamptz) from public,anon,authenticated;
+
 create or replace function private.accrue_partner_redemption_contributions(p_redemption_id uuid)
 returns void
 language plpgsql security definer set search_path='' as $$
@@ -408,6 +450,7 @@ declare
   event_id uuid;
   v_recipient uuid;
   v_recipient_org uuid;
+  v_promised boolean;
 begin
   if not private.giveback_pledges_open() then return; end if;
   select rr.* into r
@@ -434,7 +477,7 @@ begin
     for update of pc
   loop
     if c.donation_recipient_id is not null
-      and c.id is distinct from private.giveback_commitment_for(r.partner_organization_id,r.offer_id,effective) then
+      and c.id is distinct from private.giveback_accrual_commitment(r.partner_organization_id,r.offer_id,effective) then
       continue;
     end if;
     if exists(select 1 from public.donation_intents di where di.commitment_id=c.id and di.redemption_id=r.id) then
@@ -449,21 +492,28 @@ begin
     -- The smallest pledge is $1: a share of a small sale below it records none.
     if coalesce(amount,0)<100 then continue; end if;
 
+    -- The ShelterCARD's shelter first, then the business's choice if it can receive.
+    v_recipient:=null;
+    v_promised:=false;
+    if c.donation_recipient_id is not null then
+      v_promised:=private.giveback_recipient_is_authorized(c.donation_recipient_id);
+      v_recipient:=private.sheltercard_recipient(r.claim_id,r.pet_id);
+      if v_recipient is null then
+        if not v_promised then continue; end if;
+        v_recipient:=c.donation_recipient_id;
+      end if;
+    end if;
+
     -- D-055: the full pledge or none, and a reward that promises a pledge is not
     -- redeemed without it. The commitment row is locked, so two counters can
     -- never both take the last of the budget.
     if c.monthly_cap_minor is not null
       and amount>(select b.remaining_minor from private.giveback_budget(c.id,effective) b) then
-      if c.donation_recipient_id is null then continue; end if;
+      if not v_promised then continue; end if;
       raise exception 'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.'
         using errcode='23514',hint='pledge_budget';
     end if;
 
-    -- The ShelterCARD's shelter first, then the business's choice.
-    v_recipient:=null;
-    if c.donation_recipient_id is not null then
-      v_recipient:=coalesce(private.sheltercard_recipient(r.claim_id,r.pet_id),c.donation_recipient_id);
-    end if;
     if v_recipient is distinct from c.donation_recipient_id then
       select d.organization_id into v_recipient_org from public.donation_recipients d where d.id=v_recipient;
     else

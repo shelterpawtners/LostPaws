@@ -339,10 +339,12 @@ grant execute on function public.claim_structured_offer(uuid, uuid, uuid, uuid, 
 create function private.short_guardian_name(p_first text, p_last text, p_full text) returns text
 language sql immutable set search_path = '' as $$
   -- Only the first word of the first name: people also type their full name there.
-  select case when n.first is null or n.first ~ '[@0-9]' or n.first !~ '[[:alpha:]]' then 'Guardian'
+  -- When that word may be the last name, show neither.
+  select case when n.first is null or n.first ~ '[@0-9]' or n.first !~ '[[:alpha:]]'
+                or n.given like '%,%' or lower(n.first) = lower(btrim(p_last)) then 'Guardian'
               else n.first || coalesce(' ' || upper(substring(n.last from '[[:alpha:]]')) || '.', '') end
   from (
-    select nullif(split_part(w.given, ' ', 1), '') first,
+    select w.given, nullif(split_part(w.given, ' ', 1), '') first,
            coalesce(nullif(btrim(p_last), ''),
                     case when w.given like '% %' then regexp_replace(w.given, '^.* ', '') end,
                     case when w.full_name like '% %' then regexp_replace(w.full_name, '^.* ', '') end) last
@@ -405,3 +407,43 @@ begin
 end $$;
 revoke all on function public.business_offer_claims(uuid, integer, timestamptz, uuid) from public, anon;
 grant execute on function public.business_offer_claims(uuid, integer, timestamptz, uuid) to authenticated;
+
+-- The claimed offers list can mark an offer used without the code, which stays
+-- hidden until then. Only the people who see the list may do it, never the
+-- counter-staff role, and the record says it came from the list.
+create function public.mark_claim_redeemed(p_claim_id uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := (select auth.uid());
+  t private.secure_tokens;
+  c public.offer_claims;
+  o public.offers;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  -- Same answer for an unknown claim and another business's.
+  if not exists (
+    select 1 from public.offer_claims x join public.offers y on y.id = x.offer_id
+    where x.id = p_claim_id and private.can_manage_org(y.organization_id, array['owner', 'administrator', 'publisher'])
+  ) then
+    raise exception 'Claim not found' using errcode = '42501';
+  end if;
+  select tk.* into t from private.secure_tokens tk
+  where tk.id = (select x.token_id from public.offer_claims x where x.id = p_claim_id) for update;
+  select cl.* into c from public.offer_claims cl where cl.id = p_claim_id for update;
+  select ofr.* into o from public.offers ofr where ofr.id = c.offer_id for update;
+  if t.id is null or t.id is distinct from c.token_id or t.revoked_at is not null or t.used_at is not null
+     or (t.expires_at is not null and t.expires_at <= now())
+     or c.status not in ('claimed', 'reserved') or c.expires_at <= now() then
+    raise exception 'This claim is no longer open' using errcode = '23514', hint = 'claim_closed';
+  end if;
+  if not exists (select 1 from public.organizations g where g.id = o.organization_id and g.status = 'active') then
+    raise exception 'This business is paused on Shelter Pawtners, so this offer cannot be used right now. Do not give the reward. The business owner can contact support.'
+      using errcode = 'P0001', hint = 'business_not_active';
+  end if;
+  perform private.assert_offer_redeemable(o);
+  return private.record_redemption(v_uid, t.id, c, o, 'claimed_list', null, '{}'::jsonb);
+end $$;
+revoke all on function public.mark_claim_redeemed(uuid) from public, anon;
+grant execute on function public.mark_claim_redeemed(uuid) to authenticated;

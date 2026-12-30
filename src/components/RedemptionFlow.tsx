@@ -8,17 +8,11 @@ import { parseMoneyMinor } from "../lib/currency";
 import { supabase as db } from "../lib/supabase";
 import { ClaimedOffers } from "./ClaimedOffers";
 import { RecentRedemptions } from "./RecentRedemptions";
+import { counterRefusals } from "./redemption-refusals";
 import { HOUSE, PunchBurst, PunchTool } from "./sheltercard-motion/PunchMoment";
 
 type ValidatedClaim =
   Database["public"]["Functions"]["validate_redemption_code"]["Returns"][number];
-
-/** Refusals whose message is written for the counter. Show it as it is. */
-const counterRefusals = [
-  "business_not_active",
-  "availability",
-  "pledge_budget",
-];
 
 function appliesTo(claim: ValidatedClaim) {
   return (
@@ -39,6 +33,7 @@ export function RedemptionFlow() {
     validatedCode = useRef(""),
     [status, setStatus] = useState(""),
     [punched, setPunched] = useState(0),
+    [markedFromList, setMarkedFromList] = useState(0),
     [regularPrice, setRegularPrice] = useState(""),
     [amountPaid, setAmountPaid] = useState(""),
     [currencyCode, setCurrencyCode] = useState("USD"),
@@ -190,6 +185,7 @@ export function RedemptionFlow() {
       inFlight.current = false;
     }
   }
+  const done = punched > 0 && !claim && status.startsWith("Marked as used.");
   return (
     <section className="section shell formPage redemptionPage">
       <PageHeader
@@ -231,16 +227,7 @@ export function RedemptionFlow() {
             Check code
           </Button>
         </form>
-        <p
-          className="redemptionStatus"
-          role="status"
-          aria-live="polite"
-          tabIndex={-1}
-          ref={statusLine}
-        >
-          {status}
-        </p>
-        {punched > 0 && !claim && (
+        {done && (
           <div className="redemptionPunch">
             <span className="scmPunch__slot is-new" aria-hidden="true">
               <svg
@@ -260,6 +247,16 @@ export function RedemptionFlow() {
             <p>Each redeemed offer adds a punch to the pet’s ShelterCARD.</p>
           </div>
         )}
+        {/* Below the punch: its tool comes down from above. */}
+        <p
+          className={`redemptionStatus${done ? " is-done" : ""}`}
+          role="status"
+          aria-live="polite"
+          tabIndex={-1}
+          ref={statusLine}
+        >
+          {status}
+        </p>
         {claim && (
           <Card className="redemptionClaim">
             <div className="redemptionClaimSummary">
@@ -407,8 +404,11 @@ export function RedemptionFlow() {
           </Card>
         )}
       </div>
-      <RecentRedemptions refreshKey={punched} />
-      <ClaimedOffers refreshKey={punched} />
+      <RecentRedemptions refreshKey={punched + markedFromList} />
+      <ClaimedOffers
+        refreshKey={punched}
+        onMarked={() => setMarkedFromList((count) => count + 1)}
+      />
     </section>
   );
 }

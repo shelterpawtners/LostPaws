@@ -40,6 +40,20 @@ describe("ClaimedOfferCard", () => {
     expect(markup).toContain("Code K7QF-9M2X");
   });
 
+  it("can mark only an open claim used, still without its code", () => {
+    const card = (display_state: string) =>
+      renderToStaticMarkup(
+        <ClaimedOfferCard
+          claim={{ ...claim, display_state }}
+          onMark={() => {}}
+        />,
+      );
+    expect(card("claimed")).toContain("Mark as used</button>");
+    expect(card("claimed")).not.toContain("Code ");
+    for (const state of ["expired", "redeemed", "reversed", "cancelled"])
+      expect(card(state)).not.toContain("<button");
+  });
+
   it("leaves the pet out of a Human offer", () => {
     expect(render({ pet_name: null as unknown as string })).toContain(
       "<p>Jamie R.</p>",
