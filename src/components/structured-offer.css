@@ -234,6 +234,19 @@
   color: var(--color-ink-muted);
 }
 
+/* One "Unpublished changes" badge per viewport; matches the 640px at which
+   Details opens by default. */
+@media (width >= 640px) {
+  .managedOfferFacts .managedOfferUnpublishedPhone {
+    display: none;
+  }
+}
+@media (width < 640px) {
+  .managedOfferFacts .managedOfferUnpublishedWide {
+    display: none;
+  }
+}
+
 .managedOfferDetails:not([hidden]) {
   display: grid;
   gap: 0.625rem;
