@@ -40,7 +40,7 @@ const amt = (minor: number) => ({
 });
 const ids = (list: BookOffer[]) => list.map((o) => o.offer_id);
 
-describe("ShelterCARD book ranking", () => {
+describe("Offer Rewards Book ranking", () => {
   it("orders by benefit kind, never across kinds by value", () => {
     const free = offer({ kind: "free_item", reward_quantity: 5 });
     const bxgy = offer({
@@ -127,7 +127,7 @@ describe("ShelterCARD book ranking", () => {
   });
 });
 
-describe("ShelterCARD book slots", () => {
+describe("Offer Rewards Book slots", () => {
   const month = "2026-12";
 
   it("Featured is rank 1 and excludes this month's Sponsored offers", () => {
@@ -180,7 +180,7 @@ describe("ShelterCARD book slots", () => {
   });
 });
 
-describe("ShelterCARD book edition", () => {
+describe("Offer Rewards Book edition", () => {
   it("uses the Detroit calendar month", () => {
     // 03:00 UTC on 1 January is still 31 December in Detroit.
     expect(editionMonth(new Date("2027-01-01T03:00:00Z"))).toBe("2026-12");

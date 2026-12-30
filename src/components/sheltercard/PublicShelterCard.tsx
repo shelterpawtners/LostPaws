@@ -183,7 +183,7 @@ export function PublicShelterCard({
             species={model?.petLine?.split(",")[0]}
             book={{
               to: "/royal-oak/book#offers",
-              label: "See every offer in the ShelterCARD Book",
+              label: "See every offer in the Offer Rewards Book",
             }}
           />
         </>

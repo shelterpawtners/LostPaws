@@ -185,7 +185,7 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
       await page.goto("/pets/" + petId);
       const chip = page.locator("#pawsport-cover .sp-badge");
       await expect(chip).toHaveText("ShelterCARD active");
-      const book = page.getByRole("link", { name: /ShelterCARD book$/ });
+      const book = page.getByRole("link", { name: /Offer Rewards Book$/ });
       await expect(book).toHaveAttribute("href", `/pets/${petId}/book`);
       const petPicker = page.getByLabel("Choose a pet");
       await petPicker.focus();

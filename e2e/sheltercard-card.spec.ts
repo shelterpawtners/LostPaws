@@ -207,7 +207,7 @@ test("at 1280px both faces show side by side and pass axe", async ({
   await expect(back.locator("img[alt='Photo of Biscuit']")).toBeVisible();
   await expect(page.getByText("6 of 10 punches")).toHaveCount(2);
   await expect(
-    page.getByRole("link", { name: "Open Biscuit’s ShelterCARD Book" }),
+    page.getByRole("link", { name: "Open Biscuit’s Offer Rewards Book" }),
   ).toHaveAttribute("href", `/pets/${petId}/book`);
   await expect(
     page.getByRole("link", { name: "Open the page a scan shows" }),

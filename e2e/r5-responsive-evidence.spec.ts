@@ -342,7 +342,7 @@ const batches = {
       path: "/rave",
       ready: (page) =>
         expect(
-          page.getByRole("link", { name: "Browse RAVE offers" }),
+          page.getByRole("link", { name: "Browse offers for Human Guardians" }),
         ).toBeVisible(),
     },
     {

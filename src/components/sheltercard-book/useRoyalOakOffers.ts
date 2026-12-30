@@ -1,5 +1,5 @@
 /**
- * The live offers in the Royal Oak ShelterCARD book, the only edition so far.
+ * The live offers in the Royal Oak Offer Rewards Book, the only edition so far.
  * Shared by the book and the ShelterCARD pet page.
  */
 import { useEffect, useState } from "react";
