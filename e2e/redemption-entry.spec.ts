@@ -155,3 +155,88 @@ test("a paused business sees the server's reason instead of a generic error", as
   );
   expect(blocked).toEqual([]);
 });
+
+test("the business sees who claimed, and a code only once it is used", async ({
+  page,
+}, info) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await blockEverythingElse(page);
+  const claim = {
+    offer_id: "fixture-offer",
+    offer_title: "Family dinner",
+    claimed_at: "2026-12-28T17:00:00Z",
+    expires_at: "2027-01-27T17:00:00Z",
+    redeemed_at: null,
+    redeem_code: null,
+  };
+  const asked: unknown[] = [];
+  await mockBackend(page, async (route, path, method) => {
+    if (method === "GET" && path === "/rest/v1/organization_memberships") {
+      await json(route, [
+        {
+          role: "owner",
+          organizations: {
+            id: "fixture-org",
+            public_name: "Synthetic Diner",
+            organization_type: "pet_business",
+            status: "active",
+          },
+        },
+      ]);
+      return true;
+    }
+    if (method === "GET" && path.startsWith("/rest/v1/")) {
+      await json(route, []);
+      return true;
+    }
+    if (path.endsWith("/business_offer_claims")) {
+      asked.push(route.request().postDataJSON());
+      await json(route, [
+        {
+          ...claim,
+          claim_id: "claim-open",
+          guardian_name: "Jamie R.",
+          pet_name: "Biscuit",
+          display_state: "claimed",
+        },
+        {
+          ...claim,
+          claim_id: "claim-used",
+          guardian_name: "Ana D.",
+          pet_name: null,
+          display_state: "redeemed",
+          redeemed_at: "2026-12-29T17:00:00Z",
+          redeem_code: "K7QF-9M2X",
+        },
+      ]);
+      return true;
+    }
+    return false;
+  });
+
+  await page.goto("/redeem");
+  const list = page.getByRole("region", { name: "Claimed offers" });
+  const rows = list.getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Jamie R. for Biscuit");
+  await expect(rows.nth(0)).toContainText("Claimed");
+  await expect(rows.nth(0)).not.toContainText("Code");
+  await expect(rows.nth(1)).toContainText("Ana D.");
+  await expect(rows.nth(1)).toContainText("Code K7QF-9M2X");
+  expect(asked[0]).toEqual({ p_organization_id: "fixture-org", p_limit: 25 });
+  // Only the counter form marks an offer used.
+  await expect(list.getByRole("button")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await list.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: info.outputPath("claimed-offers-390.png"),
+    fullPage: true,
+  });
+  expect(blocked).toEqual([]);
+});

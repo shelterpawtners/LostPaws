@@ -20,7 +20,7 @@ const claim = {
   expires_at: "2098-05-05T12:00:00Z",
   status: "claimed",
 };
-const unknownCode = /used, expired, replaced by a newer code/;
+const unknownCode = /used, expired, or for another business/;
 
 type Reply = (route: Route) => Promise<void>;
 const found: Reply = (route) => json(route, [claim]);
