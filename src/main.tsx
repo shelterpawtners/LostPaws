@@ -24,8 +24,6 @@ import {
   ArrowRight,
   CalendarDays,
   Camera,
-  Eye,
-  EyeOff,
   HeartHandshake,
   MapPin,
   Menu,
@@ -85,6 +83,7 @@ import {
   type HeaderGroup,
   type NavLinkItem,
 } from "./lib/site-navigation";
+import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
 import { AdoptedOutCard } from "./components/shelter-adoptions/AdoptedOutCard";
@@ -349,6 +348,9 @@ const SevenStarSheltersPage = lazyPage(() =>
   import("./components/SevenStarSheltersPage").then(
     (m) => m.SevenStarSheltersPage,
   ),
+);
+const ChangePasswordPage = lazyPage(() =>
+  import("./components/ChangePasswordPage").then((m) => m.ChangePasswordPage),
 );
 type Kind = "guardian" | "shelter" | "petbiz" | "rave_vendor";
 const choices: { kind: Kind; title: string; copy: string }[] = [
@@ -743,47 +745,6 @@ function Page({ children }: { children: React.ReactNode }) {
       {!mobileRole && publicDock && <PublicMobileNavigation />}
       <Footer hasDock={Boolean(mobileRole) || publicDock} />
     </>
-  );
-}
-function PasswordField({
-  label,
-  name,
-  required = false,
-  minLength,
-  autoComplete,
-  enterKeyHint,
-}: {
-  label: string;
-  name: string;
-  required?: boolean;
-  minLength?: number;
-  autoComplete?: string;
-  enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>["enterKeyHint"];
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <Field
-      label={label}
-      trailing={
-        <button
-          type="button"
-          className="sp-field__trailing"
-          onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Hide password" : "Show password"}
-        >
-          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-        </button>
-      }
-    >
-      <input
-        name={name}
-        type={visible ? "text" : "password"}
-        required={required}
-        minLength={minLength}
-        autoComplete={autoComplete}
-        enterKeyHint={enterKeyHint}
-      />
-    </Field>
   );
 }
 // headingLevel keeps the document outline sequential: the cards sit under an
@@ -2346,6 +2307,10 @@ function SupportRoute() {
     </Page>
   );
 }
+function ChangePasswordRoute() {
+  const { session } = useAuth();
+  return <Page>{session && <ChangePasswordPage session={session} />}</Page>;
+}
 function GuardianAccountMenu({
   session,
   onSignOut,
@@ -2406,6 +2371,7 @@ function GuardianAccountMenu({
         {roles.includes("platform_admin") && (
           <Link to="/administration">Administration</Link>
         )}
+        <Link to="/account/password">Change password</Link>
         <Link to="/support">Help &amp; support</Link>
         <button type="button" className="accountSignOut" onClick={onSignOut}>
           Sign out
@@ -3022,6 +2988,14 @@ function App() {
           element={
             <Protected>
               <Dashboard />
+            </Protected>
+          }
+        />
+        <Route
+          path="/account/password"
+          element={
+            <Protected>
+              <ChangePasswordRoute />
             </Protected>
           }
         />

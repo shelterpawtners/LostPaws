@@ -38,6 +38,7 @@ export default defineConfig({
     "community-template.spec.ts",
     "dashboard-focus-sweep.spec.ts",
     "saver-home.spec.ts",
+    "change-password.spec.ts",
     "pawsport-book.spec.ts",
     "shelter-onboarding.spec.ts",
     "persona-demo-tour.spec.ts",
