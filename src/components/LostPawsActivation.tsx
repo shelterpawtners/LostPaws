@@ -144,7 +144,9 @@ export function LostPawsActivation({
             <article className="lpCard">
               <Badge tone="info">Headbangers</Badge>
               <h3>Browse Pawtner offers</h3>
-              <Link to="/marketplace?channel=rave">Browse RAVE offers</Link>
+              <Link to="/marketplace?channel=rave">
+                Browse offers for Human Guardians
+              </Link>
             </article>
             <article className="lpCard lpCardVendor">
               <Badge tone="brand">Pawtners and creators</Badge>

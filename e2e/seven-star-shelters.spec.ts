@@ -16,7 +16,7 @@ test.describe("Seven Star Shelters", () => {
       page.getByText(/Independent community activation by RAVE Shelter/),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Browse RAVE offers" }),
+      page.getByRole("link", { name: "Browse offers for Human Guardians" }),
     ).toHaveAttribute("href", "/marketplace?channel=rave");
     await expect(
       page.getByRole("link", { name: "Become a Pawtner" }).first(),

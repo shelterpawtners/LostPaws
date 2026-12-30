@@ -69,7 +69,8 @@ export function SevenStarSheltersPage() {
                 className="sevenStarsTextLink"
                 to="/marketplace?channel=rave"
               >
-                Browse RAVE offers <span aria-hidden="true">→</span>
+                Browse offers for Human Guardians{" "}
+                <span aria-hidden="true">→</span>
               </Link>
             </div>
             <p className="sevenStarsDisclosure">
@@ -150,15 +151,15 @@ export function SevenStarSheltersPage() {
                 shelter-minded businesses.
               </p>
               <Link to="/marketplace?channel=rave">
-                Explore RAVE offers <span aria-hidden="true">→</span>
+                Explore offers for Human Guardians{" "}
+                <span aria-hidden="true">→</span>
               </Link>
             </article>
             <article>
               <p className="sevenStarsPathTag">For Pawtners</p>
               <h3>Bring your good thing.</h3>
               <p>
-                Reach a values-driven audience through the existing RAVE Shelter
-                marketplace.
+                Reach a values-driven audience in the Shelter Saver Marketplace.
               </p>
               <Link to="/register?type=rave_vendor">
                 Become a RAVE Pawtner <span aria-hidden="true">→</span>

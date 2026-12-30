@@ -1,5 +1,5 @@
 /**
- * ShelterCARD book v1 (issue 610, packet BK-1): the pure ordering and slot
+ * Offer Rewards Book v1 (issue 610, packet BK-1): the pure ordering and slot
  * rules for the book's booklet, Featured story and Sponsored boxes.
  *
  * The book is a read-only view of the same live offers as /marketplace

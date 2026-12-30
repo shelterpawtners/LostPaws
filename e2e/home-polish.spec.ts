@@ -174,7 +174,7 @@ test("the hero card lifts to open the Book of offers, and the loop can be paused
     folio.getByRole("button", { name: "Close the card" }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(
-    folio.getByRole("region", { name: "ShelterCARD offer booklet" }),
+    folio.getByRole("region", { name: "Offer Rewards Book" }),
   ).toBeVisible();
 
   const how = page.locator(".hhHow");

@@ -976,7 +976,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
               : c.kind === "shelter"
                 ? "Shelters and rescues nationwide can register."
                 : "Businesses nationwide can join."}{" "}
-            Our current focus is Metro Detroit and the state of Michigan.
+            Michigan in 2027, expanding in 2028. Sign up now.
           </span>
         </small>
       </aside>

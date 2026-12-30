@@ -10,7 +10,7 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// ShelterCARD book v1 (#610, BK-1): a read-only view over public_structured_offers,
+// Offer Rewards Book v1 (#610, BK-1): a read-only view over public_structured_offers,
 // pawsport_view and pawsport_offer_summary. Synthetic data only.
 const petId = "10000000-0000-4000-8000-000000000610";
 const programId = "20000000-0000-4000-8000-000000000610";
@@ -247,7 +247,7 @@ for (const width of [390, 768, 1280]) {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Biscuit’s ShelterCARD Book",
+        name: "Biscuit’s Offer Rewards Book",
       }),
     ).toBeVisible();
     const cover = page.getByRole("region", { name: "Cover" });
@@ -415,7 +415,7 @@ test("public Royal Oak book has no pet and matches the marketplace", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "The Royal Oak ShelterCARD Book",
+      name: "The Royal Oak Offer Rewards Book",
     }),
   ).toBeVisible();
   await expect(

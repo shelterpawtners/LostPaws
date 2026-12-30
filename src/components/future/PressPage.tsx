@@ -53,7 +53,7 @@ export function PressPage() {
             "Only facts we can support today. Figures are added once they are verified.",
           items: [
             "What the platform does for Guardians, shelters and businesses",
-            "Current launch focus: Michigan",
+            "Launch area: Michigan in 2027, expanding in 2028. Sign up now.",
             "Which features are live and which are planned",
             "Launch dates and verified figures, added only after they are confirmed",
           ],

@@ -50,14 +50,14 @@ export const learnArticles: LearnArticle[] = [
   },
   {
     slug: "marketplace",
-    title: "How the two marketplaces work",
+    title: "How the Shelter Saver Marketplace works",
     audience: "Everyone",
     summary:
-      "One platform, two storefronts: pet offers for Guardians and RAVE offers for the festival community.",
+      "One marketplace for offers for your pet and offers for Human Guardians.",
     steps: [
       {
         heading: "Choose what you are shopping for",
-        body: "Pet Offers covers pet products, services, and pet events. RAVE Offers covers festival gear, apparel, art, creators, and event-related offers. You can also show everything.",
+        body: "“For your pet” covers pet products, services, and pet events. “For Human Guardians” covers gear, apparel, art, creators, and event-related offers. You can also show everything.",
       },
       {
         heading: "Read the offer, not just the headline",
@@ -215,7 +215,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Pick a category and an audience",
-        body: "Category is a real tag shown on your listing, not decoration — use one that actually describes what you sell. Audience is Pet, Human (RAVE), or Both, and controls which storefront shows your offer.",
+        body: "Category is a real tag shown on your listing, not decoration — use one that actually describes what you sell. Audience is for your pet, for Human Guardians, or both, and controls which side of the marketplace shows your offer.",
       },
       {
         heading: "Decide on Hero Pawtner now or later",
@@ -334,7 +334,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Where is ShelterPawtners available?",
     answer:
-      "You can sign up from anywhere in the United States. Our current focus is Metro Detroit and the state of Michigan, so there may be few or no local businesses and offers near you yet.",
+      "You can sign up from anywhere in the United States. Michigan in 2027, expanding in 2028. Sign up now. There may be few or no local businesses and offers near you yet.",
     audience: "Everyone",
   },
   {
@@ -370,7 +370,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "What is the difference between RAVE Shelter and LostPaws?",
     answer:
-      "RAVE Shelter is the festival-facing marketplace and community program. LostPaws is the specific RAVE Shelter initiative built for the Lost Lands and Excision community.",
+      "RAVE Shelter is the festival-facing community program. LostPaws is the specific RAVE Shelter initiative built for the Lost Lands and Excision community.",
     audience: "Everyone",
   },
   {

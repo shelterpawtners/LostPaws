@@ -408,7 +408,7 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(link("Add another pet")).toHaveAttribute("href", "/pets/new");
 
     await page.goto(`/dashboard?tab=pets&pet=${dogId}`);
-    await expect(link("Ruby’s ShelterCARD book")).toHaveAttribute(
+    await expect(link("Ruby’s Offer Rewards Book")).toHaveAttribute(
       "href",
       `/pets/${dogId}/book`,
     );
@@ -416,7 +416,7 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(
       page.getByRole("heading", { name: "Milo", exact: true }),
     ).toBeVisible();
-    await expect(link("See the Royal Oak offer book")).toHaveAttribute(
+    await expect(link("See the Royal Oak Offer Rewards Book")).toHaveAttribute(
       "href",
       "/royal-oak/book",
     );

@@ -34,7 +34,7 @@ test.describe("LostPaws and RAVE Shelter mission flow", () => {
     await page.goto("/rave");
 
     await expect(
-      page.getByRole("link", { name: "Browse RAVE offers" }),
+      page.getByRole("link", { name: "Browse offers for Human Guardians" }),
     ).toHaveAttribute("href", /marketplace\?channel=rave$/);
     await expect(
       page.getByRole("link", { name: "Create a Guardian account" }),
