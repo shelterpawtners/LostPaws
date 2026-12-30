@@ -1439,3 +1439,36 @@ for (const width of [390, 768, 1280]) {
     await expect(page).toHaveURL("/offers/structured/" + brokenId);
   });
 }
+
+test("phone filters and sort narrow the offers by keyboard (issue 607)", async ({
+  page,
+}, info) => {
+  await install(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/marketplace?channel=all");
+  const cards = page.locator(".marketBrowse article");
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+
+  await page.getByRole("button", { name: "Filters and sort" }).press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Filters and sort" });
+  await sheet.getByLabel("Sort by").selectOption("value");
+  await expect(sheet).toContainText("Different kinds are not compared.");
+  await sheet.getByLabel("Where to use").selectOption("online");
+  await sheet.getByLabel("Reward type").selectOption("free_item");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("market-filter-sheet-390.png"),
+  });
+  await sheet.getByLabel("Where to use").selectOption("any");
+  await sheet.getByLabel("Reward type").selectOption("any");
+  await sheet.getByLabel("Sort by").selectOption("titleDesc");
+  await page.keyboard.press("Escape");
+  await expect(cards).toHaveCount(total);
+  const titles = await cards.getByRole("heading").allInnerTexts();
+  expect(titles).toEqual([...titles].sort((a, b) => b.localeCompare(a)));
+  await page.screenshot({
+    path: info.outputPath("market-sorted-390.png"),
+    fullPage: true,
+  });
+});

@@ -793,3 +793,24 @@ p.saverMeta {
     justify-self: end;
   }
 }
+
+.saverSort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(2 * var(--spacing));
+  margin-block-end: calc(4 * var(--spacing));
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.saverSort select {
+  min-height: 44px;
+  padding-inline: calc(2 * var(--spacing));
+  border: 1px solid var(--color-ink-muted);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+}

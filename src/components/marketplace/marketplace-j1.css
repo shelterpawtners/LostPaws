@@ -274,6 +274,11 @@
   color: var(--market-ink);
   font-size: var(--text-base);
 }
+.marketSheetNote {
+  margin: 0;
+  color: var(--market-muted);
+  font-size: var(--text-xs);
+}
 .marketView {
   display: flex;
   gap: 8px;
