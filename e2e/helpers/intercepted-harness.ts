@@ -187,6 +187,8 @@ export async function mockBackend(
     // Offers and claims read where the shop is (issue 607).
     if (method === "POST" && path === "/rest/v1/rpc/offer_shop_addresses")
       return json(route, []);
+    if (method === "POST" && path === "/rest/v1/rpc/offer_standard_prices")
+      return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/public_community_programs")
       return json(route, []);
     // Community pages look up their local shelter in the directory.

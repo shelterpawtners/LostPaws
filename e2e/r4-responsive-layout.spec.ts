@@ -181,6 +181,7 @@ for (const width of [390, 1280]) {
               [
                 "public_structured_offers",
                 "public_partner_directory",
+                "offer_standard_prices",
                 "public_directory_listings",
                 "event_attendance_count",
                 "event_participant_organizations",

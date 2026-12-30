@@ -49,6 +49,7 @@ import { directoryListingPath } from "../DirectoryListingDetail";
 import { LoadingState } from "../LoadingState";
 import { BusinessIdentity } from "../marketplace/BusinessIdentity";
 import { MarketplaceOfferCard } from "../marketplace/MarketplaceOffer";
+import { useOfferPrices } from "../../lib/offer-price";
 import { CommunityCardDemo } from "./CommunityCardDemo";
 import { CommunityShelterCard } from "./CommunityShelterCard";
 import {
@@ -195,6 +196,9 @@ function CommunityLanding({
   const [shelter, retryShelter] = useCommunityShelter(community);
   const [offers, retryOffers] = useCommunityOffers(programId);
   const shelterRow = shelter && shelter !== "error" ? shelter : null;
+  const prices = useOfferPrices(
+    Array.isArray(offers) ? offers.map((offer) => offer.offer_id) : [],
+  );
   const giveBack = useShelterGiveBackOffers(
     Array.isArray(offers) ? offers : undefined,
     shelterRow?.listing.listing_id,
@@ -351,6 +355,7 @@ function CommunityLanding({
                     key={offer.offer_id}
                     offer={offer}
                     linkProvider={false}
+                    price={prices.get(offer.offer_id)}
                   />
                 ))}
               </div>

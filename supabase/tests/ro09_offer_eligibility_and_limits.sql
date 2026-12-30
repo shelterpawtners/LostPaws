@@ -41,7 +41,7 @@ create function pg_temp.publish(p_k text, p_side text, p_extra jsonb, p_benefits
 declare v uuid; r integer;
 begin
   select offer_version_id, draft_revision into v, r from public.create_structured_offer('2d090000-0000-4000-8000-000000000001', p_side,
-    '{"summary":"S","terms":"T","redemption_instructions":"Ask","open_ended":true,"scope":{"kind":"all"},"reward_form":"greater_value"}'::jsonb
+    '{"summary":"S","terms":"T","redemption_instructions":"Ask","open_ended":true,"standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value"}'::jsonb
     || jsonb_build_object('title', 'RO09 ' || p_k, 'benefits', coalesce(p_benefits,
          '{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}'::jsonb)) || p_extra);
   insert into t_ids values (p_k, (select offer_id from public.offer_versions where id = v));

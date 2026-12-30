@@ -35,7 +35,7 @@ create function pg_temp.full_draft() returns jsonb language sql as $$
   select jsonb_build_object(
     'title', 'Bath day', 'open_ended', true, 'summary', 'Half off a bath', 'terms', 'One per visit.',
     'redemption_instructions', 'Show the code at the desk.',
-    'scope', jsonb_build_object('kind', 'group', 'group_id', '2e000000-0000-4000-8000-000000000001'),
+    'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'group', 'group_id', '2e000000-0000-4000-8000-000000000001'),
     'reward_form', 'doubled',
     'benefits', jsonb_build_object(
       'standard', jsonb_build_object('kind', 'free_item', 'reward_quantity', 1, 'free_item_label', 'Treat'),
@@ -105,7 +105,7 @@ select throws_ok($$select * from public.save_structured_offer_draft((select v fr
   '{"benefits":{"certified":{"kind":"percent_off","percent_bps":1000}}}')$$,
   '23514', 'Choose a reward form before the benefits', 'benefits need a reward form first');
 select is((select issues from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 0, '{"title":"Bath day"}')),
-  array['terms_missing','end_choice_missing','scope_missing','benefit_policy_missing'], 'a save reports what still blocks publishing');
+  array['terms_missing','end_choice_missing','scope_missing','benefit_policy_missing','standard_price_missing'], 'a save reports what still blocks publishing');
 select results_eq($$select draft_revision, issues from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 1, pg_temp.full_draft())$$,
   $$values (2, array['merchant_terms_not_acknowledged'])$$, 'a complete draft only needs the terms acknowledgement');
 select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 2,
@@ -115,12 +115,12 @@ select throws_ok($$select * from public.save_structured_offer_draft((select v fr
   '{"benefits":{"standard":{"kind":"free_item","reward_quantity":1}}}')$$,
   '22023', 'The standard benefit does not have the fields its kind needs, or a value is out of range', 'a benefit needs its kind''s fields');
 select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 2,
-  '{"scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000003"]}}')$$,
+  '{"standard_price_minor":5000,"scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000003"]}}')$$,
   '23514', 'An offer scope cannot include a retired catalog item', 'a retired item cannot be in scope');
 select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 2,
-  '{"scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000004"]}}')$$,
+  '{"standard_price_minor":5000,"scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000004"]}}')$$,
   '23503', 'Catalog item not found for this organization and side', 'another tenant''s item cannot be in scope');
-select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 2, '{"scope":{"kind":"group"}}')$$,
+select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v1'), 2, '{"standard_price_minor":5000,"scope":{"kind":"group"}}')$$,
   '22023', 'A group scope names exactly one group', 'a group scope names its group');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
@@ -212,7 +212,7 @@ select throws_ok($$select * from public.set_structured_offer_status((select v fr
 -- Items scope, greater value, scheduling ------------------------------------------------------------
 insert into t_ids select 'v3', offer_version_id from public.create_structured_offer('2d000000-0000-4000-8000-000000000001', 'pets',
   '{"title":"Toy and bath","ends_at":"2099-01-01T00:00:00Z","summary":"Save on both","terms":"Terms","redemption_instructions":"Ask",
-    "scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000001","2f000000-0000-4000-8000-000000000002"]},
+    "standard_price_minor":5000,"scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000001","2f000000-0000-4000-8000-000000000002"]},
     "reward_form":"greater_value",
     "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":1500}}}');
 select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v3'), 0,
@@ -238,7 +238,7 @@ select is((select count(*)::integer from public.public_structured_offers() where
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 insert into t_ids select 'v5', offer_version_id from public.create_structured_offer('20000000-0000-0000-0000-000000000001', 'pets',
-  '{"title":"Demo deal","open_ended":true,"summary":"Demo","terms":"Terms","redemption_instructions":"Ask","scope":{"kind":"all"},"reward_form":"greater_value",
+  '{"title":"Demo deal","open_ended":true,"summary":"Demo","terms":"Terms","redemption_instructions":"Ask","standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value",
     "benefits":{"standard":{"kind":"amount_off","amount_minor":500,"currency_code":"usd"},"certified":{"kind":"amount_off","amount_minor":1000,"currency_code":"USD"}}}');
 select lives_ok($$select * from public.acknowledge_structured_offer_terms((select v from t_ids where k = 'v5'), 0)$$, 'a demo business acknowledges');
 select is((select version_status from public.publish_structured_offer((select v from t_ids where k = 'v5'), 1)), 'published', 'a demo business publishes');

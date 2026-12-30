@@ -40,6 +40,7 @@ import {
   type RewardFilter,
 } from "../lib/offer-sort";
 import { isInStore, shopPlace, useOfferAddresses } from "../lib/shop-address";
+import { useOfferPrices } from "../lib/offer-price";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
@@ -145,6 +146,7 @@ export function OfferMarketplace({
   const givingIds = useGivingBackOfferIds(
     useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
   );
+  const prices = useOfferPrices((offers ?? []).map((offer) => offer.offer_id));
   // The offer page and a business's own profile show the full address instead.
   const addresses = useOfferAddresses(
     listing
@@ -254,6 +256,7 @@ export function OfferMarketplace({
                   key={offer.offer_id}
                   offer={offer}
                   linkProvider={!organizationId}
+                  price={prices.get(offer.offer_id)}
                 />
               ))}
             </div>
@@ -476,6 +479,7 @@ export function OfferMarketplace({
                     offer={offer}
                     givesBack={givingIds.has(offer.offer_id)}
                     place={shopPlace(addresses.get(offer.offer_id))}
+                    price={prices.get(offer.offer_id)}
                   />
                 ))}
               </div>

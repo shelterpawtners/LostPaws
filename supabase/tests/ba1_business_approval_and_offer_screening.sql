@@ -23,7 +23,7 @@ declare v uuid; r integer;
 begin
   select offer_version_id, draft_revision into v, r from public.create_structured_offer(p_org, 'pets',
     jsonb_build_object('title', 'Bath day', 'summary', 'Save on a bath', 'terms', 'One per visit', 'open_ended', true,
-      'redemption_instructions', 'Show the code', 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
+      'redemption_instructions', 'Show the code', 'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
       'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
                                      'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000))) || p_draft);
   select a.draft_revision into r from public.acknowledge_structured_offer_terms(v, r) a;
@@ -154,7 +154,7 @@ insert into t(k, v) select 'revision', offer_version_id from public.start_struct
   (select offer_id from public.offer_versions where id = pg_temp.id('clean')));
 update t set n = (select draft_revision from public.offer_versions where id = pg_temp.id('revision')) where k = 'revision';
 update t set n = (select d.draft_revision from public.save_structured_offer_draft(pg_temp.id('revision'), t.n,
-  '{"title":"Bath day","summary":"Text us first","terms":"One per visit","details":"Call 248-555-0100","open_ended":true,"redemption_instructions":"Show the code","scope":{"kind":"all"},"reward_form":"greater_value","benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}') d) where k = 'revision';
+  '{"title":"Bath day","summary":"Text us first","terms":"One per visit","details":"Call 248-555-0100","open_ended":true,"redemption_instructions":"Show the code","standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value","benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}') d) where k = 'revision';
 update t set n = (select a.draft_revision from public.acknowledge_structured_offer_terms(pg_temp.id('revision'), t.n) a) where k = 'revision';
 select is(pg_temp.publish('revision'), 'held', 'a flagged revision is held and the live version stays');
 select lives_ok(format('select * from public.set_structured_offer_status(%L, %L)', (select offer_id from public.offer_versions where id = pg_temp.id('clean')), 'pause'), 'the business pauses its offer');

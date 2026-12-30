@@ -201,6 +201,7 @@ async function toGiveBackStep(page: Page) {
   await page.getByLabel("Everyone else discount (%)").fill("10");
   await page.getByLabel("Offer title").fill("20% off grooming");
   await page.getByLabel("Summary", { exact: true }).fill("Save on grooming.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
   await next(page).click();
   await page
     .getByRole("group", { name: "When does it end?" })

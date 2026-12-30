@@ -20,7 +20,7 @@ grant all on t to authenticated;
 create function pg_temp.draft(p_title text, p_extra jsonb default '{}') returns jsonb language sql as $f$
   select jsonb_build_object('title', p_title, 'open_ended', true, 'summary', 'A clear test offer.', 'details', 'For local testing only.',
     'terms', 'Appointment required.', 'redemption_instructions', 'Show the private code at checkout.',
-    'disclosure', 'Partner-published offer.', 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
+    'disclosure', 'Partner-published offer.', 'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
                                    'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000))) || p_extra
 $f$;

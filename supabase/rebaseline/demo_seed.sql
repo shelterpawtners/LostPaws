@@ -81,7 +81,7 @@ begin
     from public.create_structured_offer('2d0e0000-0000-4000-8000-000000000001', 'pets', jsonb_build_object(
       'title', 'Demo: 20% off your first groom', 'summary', 'For adopted shelter pets. Demo offer for testing.',
       'terms', 'Demo offer. Not redeemable.', 'redemption_instructions', 'Show your code at the desk.',
-      'applicability', 'all_organization_locations', 'scope', jsonb_build_object('kind', 'all'),
+      'applicability', 'all_organization_locations', 'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'),
       'reward_form', 'greater_value',
       'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000),
                                      'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2500))),
@@ -98,7 +98,7 @@ begin
     from public.create_structured_offer('2d0e0000-0000-4000-8000-000000000002', 'people', jsonb_build_object(
       'title', 'Demo: free drink for new adopters', 'summary', 'Thank-you drink for shelter adopters. Demo offer for testing.',
       'terms', 'Demo offer. Not redeemable.', 'applicability', 'all_organization_locations',
-      'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'certified_only',
+      'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'certified_only',
       'benefits', jsonb_build_object('certified', jsonb_build_object('kind', 'free_item', 'reward_quantity', 1,
                                                                      'free_item_label', 'Any drink'))),
       '2d0e2000-0000-4000-8000-000000000002') c;

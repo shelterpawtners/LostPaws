@@ -2,6 +2,8 @@ import { appliedClaimLimits } from "../../lib/offer-claim-limits";
 import { Link } from "react-router-dom";
 import { Badge } from "../../design/ui";
 import { GivesBackBadge } from "../giving/OfferGiveBack";
+import { GuardianPrices } from "../OfferPrices";
+import type { OfferPrice } from "../../lib/offer-price";
 import { publicStructuredOfferPath } from "../../lib/marketplace-offers";
 import {
   EDITION_TIME_ZONE,
@@ -61,8 +63,10 @@ export function limitLine(offer: BookOffer) {
 export function OfferCoupon({
   offer,
   givesBack = false,
+  price,
 }: {
   offer: BookOffer;
+  price?: OfferPrice;
   /** The offer has an active shelter donation pledge (issue 583). */
   givesBack?: boolean;
 }) {
@@ -81,6 +85,7 @@ export function OfferCoupon({
       <h3 className="scbCouponReward">{reward}</h3>
       <p className="scbCouponTitle">{offer.title}</p>
       <p className="scbMuted">{everyoneElseLine(offer)}</p>
+      <GuardianPrices price={price} offer={offer} />
       <p className="scbChips">
         <Badge tone="brand">ShelterCARD-only</Badge>
         {givesBack && <GivesBackBadge />}

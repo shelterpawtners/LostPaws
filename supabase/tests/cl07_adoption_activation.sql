@@ -71,7 +71,7 @@ do $$
 declare v uuid; r integer;
 begin
   select offer_version_id, draft_revision into v, r from public.create_structured_offer('c7000000-0000-4000-8000-000000000004', 'pets',
-    '{"title":"Adopter gift","summary":"S","terms":"T","redemption_instructions":"Ask","scope":{"kind":"all"},
+    '{"title":"Adopter gift","summary":"S","terms":"T","redemption_instructions":"Ask","standard_price_minor":5000,"scope":{"kind":"all"},
       "reward_form":"certified_only","open_ended":true,
       "benefits":{"certified":{"kind":"free_item","reward_quantity":1,"free_item_label":"Treat"}}}');
   insert into t_ids values ('offer', (select offer_id from public.offer_versions where id = v));

@@ -104,7 +104,7 @@ insert into t154 select offer_version_id, draft_revision from public.create_stru
     'title','Issue 154 QA Event Offer','summary','Booth-only discount.',
     'terms','Show this at the booth.','redemption_instructions','Show at booth.',
     'event_id','41000000-0000-0000-0000-000000000001',
-    'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
+    'standard_price_minor', 5000, 'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind','percent_off','percent_bps',1000),
                                    'certified', jsonb_build_object('kind','percent_off','percent_bps',2000))
   )
