@@ -192,7 +192,7 @@ describe("impact line", () => {
         recipientName: "Royal Oak Animal Shelter",
       }),
     ).toBe(
-      "At 30 rewards a month, about $50 a month pledged to Royal Oak Animal Shelter. Your monthly cap stops it there.",
+      "At 30 rewards a month, about $48 a month pledged to Royal Oak Animal Shelter. At your monthly cap, the offer pauses.",
     );
   });
 });
@@ -232,6 +232,10 @@ describe("pledges ending soon", () => {
     ends_on: "2027-05-31",
     days_left,
     recipient_name: "Royal Oak Civic Foundation",
+    used_minor: 0,
+    held_minor: 0,
+    remaining_minor: 6000,
+    budget_state: "open",
   });
 
   it("lists pledges within 30 days, soonest first", () => {

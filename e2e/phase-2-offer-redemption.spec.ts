@@ -10,6 +10,7 @@ import {
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
+import { acceptBusinessTerms } from "./helpers/business-terms";
 
 const runSuffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const offerTitle = `Playwright welcome offer ${runSuffix}`;
@@ -83,6 +84,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     expect(organizationError).toBeNull();
     expect(organizationId).toBeTruthy();
     partnerOrganizationId = organizationId!;
+    await acceptBusinessTerms(partnerDb, partnerOrganizationId);
     const activated = await partnerDb.rpc("set_organization_market_side", {
       p_organization_id: partnerOrganizationId,
       p_market_side: "pets",
@@ -294,7 +296,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
 
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Mark as used" }).click();
-    const status = page.getByRole("status");
+    const status = page.locator(".redemptionStatus");
     await expect(status).toContainText("Marked as used");
     await expect(status).toContainText("not a verified savings total");
     const statusText = (await status.textContent()) || "";
@@ -334,7 +336,7 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
 
     await page.getByLabel("Customer’s code").fill(redeemCode);
     await page.getByRole("button", { name: "Check code" }).click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.locator(".redemptionStatus")).toContainText(
       "Check the code and try again.",
     );
 
@@ -349,26 +351,26 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     ).toBeVisible();
   });
 
-  test("camera-unavailable path keeps manual entry available", async ({
-    page,
-  }) => {
+  test("manual code entry is available on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, vendorEmail, vendorPassword);
     await page.goto("/redeem");
-    await page.getByRole("button", { name: "Scan QR with camera" }).click();
+    await expect(
+      page.getByRole("button", { name: "Scan QR with camera" }),
+    ).toHaveCount(0);
     await expect(page.getByLabel("Customer’s code")).toBeVisible();
-    await expect(page.getByRole("status")).toContainText(
-      /Camera scanning|manual code/,
-    );
+    await expect(
+      page.getByRole("button", { name: "Check code" }),
+    ).toBeVisible();
     const layout = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
     }));
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
-    const scanHeight = await page
-      .getByRole("button", { name: "Scan QR with camera" })
+    const checkHeight = await page
+      .getByRole("button", { name: "Check code" })
       .evaluate((button) => button.getBoundingClientRect().height);
-    expect(scanHeight).toBeGreaterThanOrEqual(44);
+    expect(checkHeight).toBeGreaterThanOrEqual(44);
   });
 
   test("scheduling and ending a structured offer never lists it early", async ({

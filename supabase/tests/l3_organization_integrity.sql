@@ -40,8 +40,8 @@ select lives_ok($$insert into public.organizations(created_by, organization_type
   values ('10000000-0000-0000-0000-000000000001', 'shelter', 'shelter', 'L3 Shelter Applicant', 'submitted')$$,
   'a submitted shelter can still be created directly (existing onboarding)');
 select lives_ok($$insert into public.organizations(created_by, organization_type, organization_type_code, public_name, status)
-  values ('10000000-0000-0000-0000-000000000001', 'pet_business', 'pet_business', 'L3 Self-serve Partner', 'active')$$,
-  'an active partner organization can still be created, as create_partner_organization does');
+  values ('10000000-0000-0000-0000-000000000001', 'pet_business', 'pet_business', 'L3 Self-serve Partner', 'draft')$$,
+  'a partner organization can still be created, starting as a draft as create_partner_organization does (BA-1)');
 set local role postgres;
 insert into public.organization_memberships(organization_id, user_id, role, status)
   select id, '10000000-0000-0000-0000-000000000001', 'owner', 'active' from public.organizations where public_name = 'L3 Self-serve Partner';

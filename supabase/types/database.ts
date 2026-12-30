@@ -864,6 +864,8 @@ export type Database = {
           draft: Json;
           draft_updated_at: string;
           draft_updated_by: string;
+          held_at: string | null;
+          held_by: string | null;
           listing_id: string;
           published: Json | null;
           published_at: string | null;
@@ -873,6 +875,8 @@ export type Database = {
           draft?: Json;
           draft_updated_at?: string;
           draft_updated_by: string;
+          held_at?: string | null;
+          held_by?: string | null;
           listing_id: string;
           published?: Json | null;
           published_at?: string | null;
@@ -882,6 +886,8 @@ export type Database = {
           draft?: Json;
           draft_updated_at?: string;
           draft_updated_by?: string;
+          held_at?: string | null;
+          held_by?: string | null;
           listing_id?: string;
           published?: Json | null;
           published_at?: string | null;
@@ -891,6 +897,13 @@ export type Database = {
           {
             foreignKeyName: "directory_listing_pages_draft_updated_by_fkey";
             columns: ["draft_updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "directory_listing_pages_held_by_fkey";
+            columns: ["held_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -1131,7 +1144,14 @@ export type Database = {
       };
       donation_recipients: {
         Row: {
+          ag_registration_checked_on: string | null;
+          ag_registration_reference: string | null;
+          authorization_reference: string | null;
+          authorized_at: string | null;
+          authorized_by: string | null;
           created_at: string;
+          designation: string | null;
+          ein: string | null;
           eligibility_status: string;
           eligibility_verified_at: string | null;
           eligibility_verified_by: string | null;
@@ -1140,9 +1160,17 @@ export type Database = {
           is_demo: boolean;
           organization_id: string | null;
           provider_recipient_id: string | null;
+          public_name: string | null;
         };
         Insert: {
+          ag_registration_checked_on?: string | null;
+          ag_registration_reference?: string | null;
+          authorization_reference?: string | null;
+          authorized_at?: string | null;
+          authorized_by?: string | null;
           created_at?: string;
+          designation?: string | null;
+          ein?: string | null;
           eligibility_status?: string;
           eligibility_verified_at?: string | null;
           eligibility_verified_by?: string | null;
@@ -1151,9 +1179,17 @@ export type Database = {
           is_demo?: boolean;
           organization_id?: string | null;
           provider_recipient_id?: string | null;
+          public_name?: string | null;
         };
         Update: {
+          ag_registration_checked_on?: string | null;
+          ag_registration_reference?: string | null;
+          authorization_reference?: string | null;
+          authorized_at?: string | null;
+          authorized_by?: string | null;
           created_at?: string;
+          designation?: string | null;
+          ein?: string | null;
           eligibility_status?: string;
           eligibility_verified_at?: string | null;
           eligibility_verified_by?: string | null;
@@ -1162,8 +1198,16 @@ export type Database = {
           is_demo?: boolean;
           organization_id?: string | null;
           provider_recipient_id?: string | null;
+          public_name?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "donation_recipients_authorized_by_fkey";
+            columns: ["authorized_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "donation_recipients_eligibility_verified_by_fkey";
             columns: ["eligibility_verified_by"];
@@ -1609,6 +1653,110 @@ export type Database = {
           status?: string;
         };
         Relationships: [];
+      };
+      guardian_pet_preferences: {
+        Row: {
+          contact_method: string;
+          created_at: string;
+          event_invites: string;
+          guardian_id: string;
+          offer_interests: string[];
+          pet_id: string;
+          rehoming_wish: string | null;
+          sharing_preference: string;
+          updated_at: string;
+        };
+        Insert: {
+          contact_method?: string;
+          created_at?: string;
+          event_invites?: string;
+          guardian_id: string;
+          offer_interests?: string[];
+          pet_id: string;
+          rehoming_wish?: string | null;
+          sharing_preference?: string;
+          updated_at?: string;
+        };
+        Update: {
+          contact_method?: string;
+          created_at?: string;
+          event_invites?: string;
+          guardian_id?: string;
+          offer_interests?: string[];
+          pet_id?: string;
+          rehoming_wish?: string | null;
+          sharing_preference?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "guardian_pet_preferences_guardian_id_fkey";
+            columns: ["guardian_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guardian_pet_preferences_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      guardian_private_details: {
+        Row: {
+          city: string | null;
+          created_at: string;
+          emergency_contact_name: string | null;
+          emergency_contact_phone: string | null;
+          emergency_contact_relationship: string | null;
+          guardian_id: string;
+          offer_interests: string[];
+          postal_code: string | null;
+          state_province: string | null;
+          street_address_1: string | null;
+          street_address_2: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          city?: string | null;
+          created_at?: string;
+          emergency_contact_name?: string | null;
+          emergency_contact_phone?: string | null;
+          emergency_contact_relationship?: string | null;
+          guardian_id: string;
+          offer_interests?: string[];
+          postal_code?: string | null;
+          state_province?: string | null;
+          street_address_1?: string | null;
+          street_address_2?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          city?: string | null;
+          created_at?: string;
+          emergency_contact_name?: string | null;
+          emergency_contact_phone?: string | null;
+          emergency_contact_relationship?: string | null;
+          guardian_id?: string;
+          offer_interests?: string[];
+          postal_code?: string | null;
+          state_province?: string | null;
+          street_address_1?: string | null;
+          street_address_2?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "guardian_private_details_guardian_id_fkey";
+            columns: ["guardian_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       guardianship_invitations: {
         Row: {
@@ -2118,6 +2266,7 @@ export type Database = {
       offer_claims: {
         Row: {
           cancelled_at: string | null;
+          claim_code: string;
           claimed_at: string;
           expires_at: string | null;
           guardian_id: string;
@@ -2131,6 +2280,7 @@ export type Database = {
         };
         Insert: {
           cancelled_at?: string | null;
+          claim_code: string;
           claimed_at?: string;
           expires_at?: string | null;
           guardian_id: string;
@@ -2144,6 +2294,7 @@ export type Database = {
         };
         Update: {
           cancelled_at?: string | null;
+          claim_code?: string;
           claimed_at?: string;
           expires_at?: string | null;
           guardian_id?: string;
@@ -4227,14 +4378,19 @@ export type Database = {
           created_by: string;
           currency_code: string;
           designated_recipient_organization_id: string | null;
+          donation_recipient_id: string | null;
           ends_at: string | null;
           id: string;
           is_demo: boolean;
+          monthly_cap_minor: number | null;
+          offer_id: string | null;
           partner_organization_id: string;
           percentage_bps: number | null;
+          pledge_percent_bps: number | null;
           public_description: string | null;
           starts_at: string | null;
           status: string;
+          typical_sale_minor: number | null;
         };
         Insert: {
           amount_minor?: number | null;
@@ -4245,14 +4401,19 @@ export type Database = {
           created_by: string;
           currency_code?: string;
           designated_recipient_organization_id?: string | null;
+          donation_recipient_id?: string | null;
           ends_at?: string | null;
           id?: string;
           is_demo?: boolean;
+          monthly_cap_minor?: number | null;
+          offer_id?: string | null;
           partner_organization_id: string;
           percentage_bps?: number | null;
+          pledge_percent_bps?: number | null;
           public_description?: string | null;
           starts_at?: string | null;
           status?: string;
+          typical_sale_minor?: number | null;
         };
         Update: {
           amount_minor?: number | null;
@@ -4263,14 +4424,19 @@ export type Database = {
           created_by?: string;
           currency_code?: string;
           designated_recipient_organization_id?: string | null;
+          donation_recipient_id?: string | null;
           ends_at?: string | null;
           id?: string;
           is_demo?: boolean;
+          monthly_cap_minor?: number | null;
+          offer_id?: string | null;
           partner_organization_id?: string;
           percentage_bps?: number | null;
+          pledge_percent_bps?: number | null;
           public_description?: string | null;
           starts_at?: string | null;
           status?: string;
+          typical_sale_minor?: number | null;
         };
         Relationships: [
           {
@@ -4285,6 +4451,20 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_contribution_commitments_donation_recipient_id_fkey";
+            columns: ["donation_recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "donation_recipients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_contribution_commitments_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "offers";
             referencedColumns: ["id"];
           },
           {
@@ -4412,6 +4592,171 @@ export type Database = {
           },
         ];
       };
+      partner_giveback_payment_events: {
+        Row: {
+          created_at: string;
+          event_type: string;
+          evidence_reference: string | null;
+          id: number;
+          note: string | null;
+          payment_id: string;
+          recorded_by: string;
+        };
+        Insert: {
+          created_at?: string;
+          event_type: string;
+          evidence_reference?: string | null;
+          id?: never;
+          note?: string | null;
+          payment_id: string;
+          recorded_by: string;
+        };
+        Update: {
+          created_at?: string;
+          event_type?: string;
+          evidence_reference?: string | null;
+          id?: never;
+          note?: string | null;
+          payment_id?: string;
+          recorded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giveback_payment_events_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "partner_giveback_payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payment_events_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partner_giveback_payments: {
+        Row: {
+          amount_minor: number;
+          created_at: string;
+          currency_code: string;
+          donation_recipient_id: string;
+          evidence_reference: string;
+          giving_provider_id: string;
+          id: string;
+          is_demo: boolean;
+          paid_on: string;
+          partner_organization_id: string;
+          payment_method: string;
+          statement_month: string;
+          submitted_by: string;
+        };
+        Insert: {
+          amount_minor: number;
+          created_at?: string;
+          currency_code?: string;
+          donation_recipient_id: string;
+          evidence_reference: string;
+          giving_provider_id: string;
+          id?: string;
+          is_demo?: boolean;
+          paid_on: string;
+          partner_organization_id: string;
+          payment_method?: string;
+          statement_month: string;
+          submitted_by: string;
+        };
+        Update: {
+          amount_minor?: number;
+          created_at?: string;
+          currency_code?: string;
+          donation_recipient_id?: string;
+          evidence_reference?: string;
+          giving_provider_id?: string;
+          id?: string;
+          is_demo?: boolean;
+          paid_on?: string;
+          partner_organization_id?: string;
+          payment_method?: string;
+          statement_month?: string;
+          submitted_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giveback_payments_donation_recipient_id_fkey";
+            columns: ["donation_recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "donation_recipients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payments_giving_provider_id_fkey";
+            columns: ["giving_provider_id"];
+            isOneToOne: false;
+            referencedRelation: "giving_providers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payments_partner_organization_id_fkey";
+            columns: ["partner_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payments_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partner_giving_preferences: {
+        Row: {
+          default_donation_recipient_id: string | null;
+          organization_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          default_donation_recipient_id?: string | null;
+          organization_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          default_donation_recipient_id?: string | null;
+          organization_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giving_preferences_default_donation_recipient_id_fkey";
+            columns: ["default_donation_recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "donation_recipients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giving_preferences_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giving_preferences_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       partner_good_standing_reviews: {
         Row: {
           created_at: string;
@@ -4450,6 +4795,112 @@ export type Database = {
             columns: ["reviewed_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pawsport_certificates: {
+        Row: {
+          adoption_record_id: string;
+          certificate_code: string;
+          created_at: string;
+          id: string;
+          is_demo: boolean;
+          issued_at: string;
+          pet_id: string;
+          qr_image_path: string | null;
+          revoke_reason: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          shelter_name: string;
+          shelter_organization_id: string | null;
+          status: string;
+        };
+        Insert: {
+          adoption_record_id: string;
+          certificate_code: string;
+          created_at?: string;
+          id?: string;
+          is_demo?: boolean;
+          issued_at?: string;
+          pet_id: string;
+          qr_image_path?: string | null;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          shelter_name: string;
+          shelter_organization_id?: string | null;
+          status?: string;
+        };
+        Update: {
+          adoption_record_id?: string;
+          certificate_code?: string;
+          created_at?: string;
+          id?: string;
+          is_demo?: boolean;
+          issued_at?: string;
+          pet_id?: string;
+          qr_image_path?: string | null;
+          revoke_reason?: string | null;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          shelter_name?: string;
+          shelter_organization_id?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pawsport_certificates_adoption_record_id_fkey";
+            columns: ["adoption_record_id"];
+            isOneToOne: true;
+            referencedRelation: "pet_adoption_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pawsport_certificates_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pawsport_certificates_revoked_by_fkey";
+            columns: ["revoked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pawsport_certificates_shelter_organization_id_fkey";
+            columns: ["shelter_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pawsport_numbers: {
+        Row: {
+          issued_at: string;
+          pawsport_number: string;
+          pet_id: string;
+        };
+        Insert: {
+          issued_at?: string;
+          pawsport_number: string;
+          pet_id: string;
+        };
+        Update: {
+          issued_at?: string;
+          pawsport_number?: string;
+          pet_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pawsport_numbers_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: true;
+            referencedRelation: "pets";
             referencedColumns: ["id"];
           },
         ];
@@ -4634,6 +5085,296 @@ export type Database = {
           },
         ];
       };
+      pet_allergies: {
+        Row: {
+          allergen: string;
+          author_kind: string;
+          author_profile_id: string | null;
+          created_at: string;
+          external_record_id: string | null;
+          id: string;
+          is_demo: boolean;
+          noted_on: string | null;
+          pet_id: string;
+          provenance_code: string;
+          reaction: string | null;
+          record_status: string;
+          severity: string;
+          source_kind: string;
+          source_system_id: string | null;
+          updated_at: string;
+          verification_status: string;
+        };
+        Insert: {
+          allergen: string;
+          author_kind: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          noted_on?: string | null;
+          pet_id: string;
+          provenance_code: string;
+          reaction?: string | null;
+          record_status?: string;
+          severity?: string;
+          source_kind: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+        };
+        Update: {
+          allergen?: string;
+          author_kind?: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          noted_on?: string | null;
+          pet_id?: string;
+          provenance_code?: string;
+          reaction?: string | null;
+          record_status?: string;
+          severity?: string;
+          source_kind?: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_allergies_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_allergies_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_allergies_provenance_code_fkey";
+            columns: ["provenance_code"];
+            isOneToOne: false;
+            referencedRelation: "provenance_types";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pet_allergies_source_system_id_fkey";
+            columns: ["source_system_id"];
+            isOneToOne: false;
+            referencedRelation: "source_systems";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pet_care_records: {
+        Row: {
+          author_kind: string;
+          author_profile_id: string | null;
+          care_kind: string;
+          created_at: string;
+          description: string | null;
+          encounter_id: string | null;
+          external_record_id: string | null;
+          id: string;
+          is_demo: boolean;
+          next_due_on: string | null;
+          performed_on: string;
+          pet_id: string;
+          provenance_code: string;
+          record_status: string;
+          source_kind: string;
+          source_system_id: string | null;
+          updated_at: string;
+          verification_status: string;
+        };
+        Insert: {
+          author_kind: string;
+          author_profile_id?: string | null;
+          care_kind: string;
+          created_at?: string;
+          description?: string | null;
+          encounter_id?: string | null;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          next_due_on?: string | null;
+          performed_on: string;
+          pet_id: string;
+          provenance_code: string;
+          record_status?: string;
+          source_kind: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+        };
+        Update: {
+          author_kind?: string;
+          author_profile_id?: string | null;
+          care_kind?: string;
+          created_at?: string;
+          description?: string | null;
+          encounter_id?: string | null;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          next_due_on?: string | null;
+          performed_on?: string;
+          pet_id?: string;
+          provenance_code?: string;
+          record_status?: string;
+          source_kind?: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_care_records_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_care_records_encounter_id_pet_id_fkey";
+            columns: ["encounter_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pet_clinical_encounters";
+            referencedColumns: ["id", "pet_id"];
+          },
+          {
+            foreignKeyName: "pet_care_records_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_care_records_provenance_code_fkey";
+            columns: ["provenance_code"];
+            isOneToOne: false;
+            referencedRelation: "provenance_types";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pet_care_records_source_system_id_fkey";
+            columns: ["source_system_id"];
+            isOneToOne: false;
+            referencedRelation: "source_systems";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pet_clinical_encounters: {
+        Row: {
+          author_kind: string;
+          author_profile_id: string | null;
+          created_at: string;
+          encounter_kind: string;
+          encounter_on: string;
+          external_record_id: string | null;
+          id: string;
+          is_demo: boolean;
+          pet_id: string;
+          practice_name: string | null;
+          provenance_code: string;
+          reason: string | null;
+          record_status: string;
+          source_kind: string;
+          source_system_id: string | null;
+          summary: string | null;
+          updated_at: string;
+          verification_status: string;
+          veterinary_organization_id: string | null;
+        };
+        Insert: {
+          author_kind: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          encounter_kind?: string;
+          encounter_on: string;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          pet_id: string;
+          practice_name?: string | null;
+          provenance_code: string;
+          reason?: string | null;
+          record_status?: string;
+          source_kind: string;
+          source_system_id?: string | null;
+          summary?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+          veterinary_organization_id?: string | null;
+        };
+        Update: {
+          author_kind?: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          encounter_kind?: string;
+          encounter_on?: string;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          pet_id?: string;
+          practice_name?: string | null;
+          provenance_code?: string;
+          reason?: string | null;
+          record_status?: string;
+          source_kind?: string;
+          source_system_id?: string | null;
+          summary?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+          veterinary_organization_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_clinical_encounters_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_provenance_code_fkey";
+            columns: ["provenance_code"];
+            isOneToOne: false;
+            referencedRelation: "provenance_types";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_source_system_id_fkey";
+            columns: ["source_system_id"];
+            isOneToOne: false;
+            referencedRelation: "source_systems";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_clinical_encounters_veterinary_organization_id_fkey";
+            columns: ["veterinary_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pet_compassionate_transitions: {
         Row: {
           cancel_reason: string | null;
@@ -4710,6 +5451,108 @@ export type Database = {
             columns: ["pet_id"];
             isOneToOne: false;
             referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pet_conditions: {
+        Row: {
+          author_kind: string;
+          author_profile_id: string | null;
+          clinical_status: string;
+          condition_code: string | null;
+          condition_name: string;
+          created_at: string;
+          encounter_id: string | null;
+          external_record_id: string | null;
+          id: string;
+          is_demo: boolean;
+          onset_on: string | null;
+          pet_id: string;
+          provenance_code: string;
+          record_status: string;
+          resolved_on: string | null;
+          source_kind: string;
+          source_system_id: string | null;
+          updated_at: string;
+          verification_status: string;
+        };
+        Insert: {
+          author_kind: string;
+          author_profile_id?: string | null;
+          clinical_status?: string;
+          condition_code?: string | null;
+          condition_name: string;
+          created_at?: string;
+          encounter_id?: string | null;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          onset_on?: string | null;
+          pet_id: string;
+          provenance_code: string;
+          record_status?: string;
+          resolved_on?: string | null;
+          source_kind: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+        };
+        Update: {
+          author_kind?: string;
+          author_profile_id?: string | null;
+          clinical_status?: string;
+          condition_code?: string | null;
+          condition_name?: string;
+          created_at?: string;
+          encounter_id?: string | null;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          onset_on?: string | null;
+          pet_id?: string;
+          provenance_code?: string;
+          record_status?: string;
+          resolved_on?: string | null;
+          source_kind?: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_conditions_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_conditions_encounter_id_pet_id_fkey";
+            columns: ["encounter_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pet_clinical_encounters";
+            referencedColumns: ["id", "pet_id"];
+          },
+          {
+            foreignKeyName: "pet_conditions_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_conditions_provenance_code_fkey";
+            columns: ["provenance_code"];
+            isOneToOne: false;
+            referencedRelation: "provenance_types";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pet_conditions_source_system_id_fkey";
+            columns: ["source_system_id"];
+            isOneToOne: false;
+            referencedRelation: "source_systems";
             referencedColumns: ["id"];
           },
         ];
@@ -5208,6 +6051,317 @@ export type Database = {
           },
         ];
       };
+      pet_medications: {
+        Row: {
+          author_kind: string;
+          author_profile_id: string | null;
+          created_at: string;
+          dose_text: string | null;
+          encounter_id: string | null;
+          ends_on: string | null;
+          external_record_id: string | null;
+          frequency_text: string | null;
+          id: string;
+          is_demo: boolean;
+          medication_name: string;
+          pet_id: string;
+          provenance_code: string;
+          record_status: string;
+          route: string | null;
+          source_kind: string;
+          source_system_id: string | null;
+          starts_on: string | null;
+          updated_at: string;
+          verification_status: string;
+          veterinary_organization_id: string | null;
+        };
+        Insert: {
+          author_kind: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          dose_text?: string | null;
+          encounter_id?: string | null;
+          ends_on?: string | null;
+          external_record_id?: string | null;
+          frequency_text?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          medication_name: string;
+          pet_id: string;
+          provenance_code: string;
+          record_status?: string;
+          route?: string | null;
+          source_kind: string;
+          source_system_id?: string | null;
+          starts_on?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+          veterinary_organization_id?: string | null;
+        };
+        Update: {
+          author_kind?: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          dose_text?: string | null;
+          encounter_id?: string | null;
+          ends_on?: string | null;
+          external_record_id?: string | null;
+          frequency_text?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          medication_name?: string;
+          pet_id?: string;
+          provenance_code?: string;
+          record_status?: string;
+          route?: string | null;
+          source_kind?: string;
+          source_system_id?: string | null;
+          starts_on?: string | null;
+          updated_at?: string;
+          verification_status?: string;
+          veterinary_organization_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_medications_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_medications_encounter_id_pet_id_fkey";
+            columns: ["encounter_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pet_clinical_encounters";
+            referencedColumns: ["id", "pet_id"];
+          },
+          {
+            foreignKeyName: "pet_medications_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_medications_provenance_code_fkey";
+            columns: ["provenance_code"];
+            isOneToOne: false;
+            referencedRelation: "provenance_types";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pet_medications_source_system_id_fkey";
+            columns: ["source_system_id"];
+            isOneToOne: false;
+            referencedRelation: "source_systems";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_medications_veterinary_organization_id_fkey";
+            columns: ["veterinary_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pet_profile_details: {
+        Row: {
+          city: string | null;
+          coat: string | null;
+          crate_trained: boolean | null;
+          created_at: string;
+          exercise: string | null;
+          eye_colour: string | null;
+          fears_triggers: string | null;
+          feeding: string | null;
+          good_with_cats: boolean | null;
+          good_with_children: boolean | null;
+          good_with_dogs: boolean | null;
+          house_trained: boolean | null;
+          pet_id: string;
+          postal_code: string | null;
+          revision: number;
+          sitter_notes: string | null;
+          state_province: string | null;
+          tricks: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          city?: string | null;
+          coat?: string | null;
+          crate_trained?: boolean | null;
+          created_at?: string;
+          exercise?: string | null;
+          eye_colour?: string | null;
+          fears_triggers?: string | null;
+          feeding?: string | null;
+          good_with_cats?: boolean | null;
+          good_with_children?: boolean | null;
+          good_with_dogs?: boolean | null;
+          house_trained?: boolean | null;
+          pet_id: string;
+          postal_code?: string | null;
+          revision?: number;
+          sitter_notes?: string | null;
+          state_province?: string | null;
+          tricks?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          city?: string | null;
+          coat?: string | null;
+          crate_trained?: boolean | null;
+          created_at?: string;
+          exercise?: string | null;
+          eye_colour?: string | null;
+          fears_triggers?: string | null;
+          feeding?: string | null;
+          good_with_cats?: boolean | null;
+          good_with_children?: boolean | null;
+          good_with_dogs?: boolean | null;
+          house_trained?: boolean | null;
+          pet_id?: string;
+          postal_code?: string | null;
+          revision?: number;
+          sitter_notes?: string | null;
+          state_province?: string | null;
+          tricks?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_profile_details_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: true;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_profile_details_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pet_vaccinations: {
+        Row: {
+          administered_on: string;
+          author_kind: string;
+          author_profile_id: string | null;
+          created_at: string;
+          encounter_id: string | null;
+          expires_on: string | null;
+          external_record_id: string | null;
+          id: string;
+          is_demo: boolean;
+          lot_number: string | null;
+          pet_id: string;
+          provenance_code: string;
+          record_status: string;
+          source_kind: string;
+          source_system_id: string | null;
+          updated_at: string;
+          vaccine_code: string | null;
+          vaccine_name: string;
+          verification_status: string;
+          veterinary_organization_id: string | null;
+        };
+        Insert: {
+          administered_on: string;
+          author_kind: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          encounter_id?: string | null;
+          expires_on?: string | null;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          lot_number?: string | null;
+          pet_id: string;
+          provenance_code: string;
+          record_status?: string;
+          source_kind: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          vaccine_code?: string | null;
+          vaccine_name: string;
+          verification_status?: string;
+          veterinary_organization_id?: string | null;
+        };
+        Update: {
+          administered_on?: string;
+          author_kind?: string;
+          author_profile_id?: string | null;
+          created_at?: string;
+          encounter_id?: string | null;
+          expires_on?: string | null;
+          external_record_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          lot_number?: string | null;
+          pet_id?: string;
+          provenance_code?: string;
+          record_status?: string;
+          source_kind?: string;
+          source_system_id?: string | null;
+          updated_at?: string;
+          vaccine_code?: string | null;
+          vaccine_name?: string;
+          verification_status?: string;
+          veterinary_organization_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_vaccinations_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_vaccinations_encounter_id_pet_id_fkey";
+            columns: ["encounter_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pet_clinical_encounters";
+            referencedColumns: ["id", "pet_id"];
+          },
+          {
+            foreignKeyName: "pet_vaccinations_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_vaccinations_provenance_code_fkey";
+            columns: ["provenance_code"];
+            isOneToOne: false;
+            referencedRelation: "provenance_types";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "pet_vaccinations_source_system_id_fkey";
+            columns: ["source_system_id"];
+            isOneToOne: false;
+            referencedRelation: "source_systems";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_vaccinations_veterinary_organization_id_fkey";
+            columns: ["veterinary_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pets: {
         Row: {
           adopted_self_reported: boolean | null;
@@ -5304,27 +6458,33 @@ export type Database = {
         Row: {
           avatar_path: string | null;
           created_at: string;
+          first_name: string | null;
           full_name: string;
           id: string;
           instagram_handle: string | null;
+          last_name: string | null;
           phone: string | null;
           updated_at: string;
         };
         Insert: {
           avatar_path?: string | null;
           created_at?: string;
+          first_name?: string | null;
           full_name?: string;
           id: string;
           instagram_handle?: string | null;
+          last_name?: string | null;
           phone?: string | null;
           updated_at?: string;
         };
         Update: {
           avatar_path?: string | null;
           created_at?: string;
+          first_name?: string | null;
           full_name?: string;
           id?: string;
           instagram_handle?: string | null;
+          last_name?: string | null;
           phone?: string | null;
           updated_at?: string;
         };
@@ -5789,6 +6949,7 @@ export type Database = {
           contacted_at: string | null;
           created_at: string;
           currency: string;
+          declined_at: string | null;
           fulfilled_at: string | null;
           id: string;
           notes: string | null;
@@ -5811,6 +6972,7 @@ export type Database = {
           contacted_at?: string | null;
           created_at?: string;
           currency: string;
+          declined_at?: string | null;
           fulfilled_at?: string | null;
           id?: string;
           notes?: string | null;
@@ -5833,6 +6995,7 @@ export type Database = {
           contacted_at?: string | null;
           created_at?: string;
           currency?: string;
+          declined_at?: string | null;
           fulfilled_at?: string | null;
           id?: string;
           notes?: string | null;
@@ -6138,6 +7301,29 @@ export type Database = {
           result: string;
         }[];
       };
+      accept_adoption_signup_code: {
+        Args: { p_code: string; p_link_existing_pet_id?: string };
+        Returns: {
+          activation_id: string;
+          adoption_record_id: string;
+          conflict_reason: string;
+          guardianship_id: string;
+          pet_id: string;
+          result: string;
+        }[];
+      };
+      accept_business_terms: {
+        Args: {
+          p_accepted: boolean;
+          p_organization_id: string;
+          p_terms_version: string;
+        };
+        Returns: {
+          accepted_at: string;
+          accepted_version: string;
+          organization_status: string;
+        }[];
+      };
       accept_guardianship_invitation: {
         Args: { p_token: string };
         Returns: {
@@ -6154,6 +7340,17 @@ export type Database = {
           draft_revision: number;
         }[];
       };
+      admin_month_redemptions: {
+        Args: { p_month: string; p_organization_id: string };
+        Returns: {
+          confirmed_at: string;
+          offer_title: string;
+          redemption_id: string;
+          reversal_reason: string;
+          reversed_at: string;
+          status: string;
+        }[];
+      };
       adoption_verification_by_token: {
         Args: { p_token: string };
         Returns: {
@@ -6164,6 +7361,15 @@ export type Database = {
           token_expires_at: string;
           verification_status: Database["public"]["Enums"]["verification_status"];
         }[];
+      };
+      advance_giveback_payment: {
+        Args: {
+          p_event: string;
+          p_evidence_reference?: string;
+          p_note: string;
+          p_payment_id: string;
+        };
+        Returns: number;
       };
       approve_shelter_contact: {
         Args: {
@@ -6216,14 +7422,29 @@ export type Database = {
         Returns: {
           benefit: Json;
           business_name: string;
-          confirmed_at: string | null;
-          confirmed_by_name: string | null;
+          can_reverse: boolean;
+          confirmed_at: string;
+          confirmed_by_name: string;
           offer_title: string;
           redemption_id: string;
-          reversal_reason: string | null;
-          reversed_at: string | null;
+          reversal_reason: string;
+          reversed_at: string;
+          reversible_through: string;
           status: string;
-          tier_applied: string | null;
+          tier_applied: string;
+        }[];
+      };
+      business_terms_status: {
+        Args: { p_organization_id: string };
+        Returns: {
+          accepted_at: string;
+          accepted_version: string;
+          can_accept: boolean;
+          organization_status: string;
+          terms_body: string;
+          terms_published: boolean;
+          terms_title: string;
+          terms_version: string;
         }[];
       };
       cancel_store_request: {
@@ -6296,6 +7517,24 @@ export type Database = {
           request_id: string;
           request_status: string;
           verification_state: string;
+        }[];
+      };
+      claim_review_detail: {
+        Args: { p_request_id: string };
+        Returns: {
+          claimant_role_title: string;
+          listing_city: string;
+          listing_email: string;
+          listing_id: string;
+          listing_name: string;
+          listing_phone: string;
+          listing_state: string;
+          listing_status: string;
+          listing_website: string;
+          message: string;
+          request_id: string;
+          requester_email: string;
+          requester_name: string;
         }[];
       };
       claim_review_queue: {
@@ -6489,6 +7728,10 @@ export type Database = {
         Args: { p_organization_id: string; p_terms: Json };
         Returns: string;
       };
+      create_partner_giveback_commitment: {
+        Args: { p_organization_id: string; p_terms: Json };
+        Returns: string;
+      };
       create_partner_organization: {
         Args: { p_draft_id: string; p_form: Json; p_partner_kind: string };
         Returns: string;
@@ -6509,6 +7752,7 @@ export type Database = {
           contacted_at: string | null;
           created_at: string;
           currency: string;
+          declined_at: string | null;
           fulfilled_at: string | null;
           id: string;
           notes: string | null;
@@ -6556,6 +7800,18 @@ export type Database = {
         Returns: {
           changed: boolean;
           relationship_id: string;
+          status: string;
+        }[];
+      };
+      decide_organization_access_request: {
+        Args: {
+          p_decision: string;
+          p_reason?: string;
+          p_request_id: string;
+          p_role?: string;
+        };
+        Returns: {
+          membership_role: string;
           status: string;
         }[];
       };
@@ -6616,6 +7872,38 @@ export type Database = {
           pet_name: string;
           request_id: string;
           shelter_name: string;
+        }[];
+      };
+      giveback_reminders_due: {
+        Args: { p_within_days?: number };
+        Returns: {
+          commitment_id: string;
+          contact_user_ids: string[];
+          days_left: number;
+          ends_on: string;
+          offer_id: string;
+          partner_name: string;
+          partner_organization_id: string;
+          recipient_name: string;
+        }[];
+      };
+      giveback_settlement_report: {
+        Args: { p_month: string };
+        Returns: {
+          accrued_minor: number;
+          carried_in_minor: number;
+          currency_code: string;
+          donation_recipient_id: string;
+          due_on: string;
+          outstanding_minor: number;
+          paid_minor: number;
+          partner_name: string;
+          partner_organization_id: string;
+          recipient_designation: string;
+          recipient_name: string;
+          settlement_status: string;
+          statement_minor: number;
+          statement_month: string;
         }[];
       };
       grant_community_program_stewardship: {
@@ -6683,6 +7971,15 @@ export type Database = {
           status: string;
         }[];
       };
+      issue_adoption_signup_code: {
+        Args: { p_activation_id: string };
+        Returns: {
+          activation_id: string;
+          expires_at: string;
+          signup_code: string;
+          status: string;
+        }[];
+      };
       issue_adoption_verification_token: {
         Args: { p_request_id: string };
         Returns: {
@@ -6699,6 +7996,35 @@ export type Database = {
           expires_at: string;
           outcome: string;
           pin: string;
+        }[];
+      };
+      list_adopted_out_pets: {
+        Args: { p_shelter_organization_id: string };
+        Returns: {
+          accepted_at: string;
+          activation_id: string;
+          adopter_email: string;
+          adopter_name: string;
+          adoption_date: string;
+          approximate_birth_date: string;
+          breed: string;
+          can_edit: boolean;
+          can_issue_code: boolean;
+          can_withdraw: boolean;
+          conflict_reason: string;
+          created_at: string;
+          expires_at: string;
+          microchip_number: string;
+          pet_name: string;
+          report_card: Json;
+          sex: string;
+          signup_code: string;
+          signup_code_issued_at: string;
+          source_adoption_id: string;
+          source_animal_id: string;
+          species: string;
+          status: string;
+          updated_at: string;
         }[];
       };
       list_adoption_activations: {
@@ -6731,6 +8057,61 @@ export type Database = {
           status: string;
           updated_at: string;
         }[];
+      };
+      list_giveback_recipients: {
+        Args: never;
+        Returns: {
+          designation: string;
+          id: string;
+          public_name: string;
+        }[];
+      };
+      list_shelter_registrations: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          created_by: string;
+          instagram_handle: string;
+          organization_id: string;
+          organization_kind: string;
+          public_email: string;
+          public_name: string;
+          public_phone: string;
+          status: string;
+          website_url: string;
+        }[];
+      };
+      mark_pet_health_item_entered_in_error: {
+        Args: { p_item_id: string; p_kind: string };
+        Returns: {
+          changed: boolean;
+          record_status: string;
+        }[];
+      };
+      mark_pet_visit_entered_in_error: {
+        Args: { p_visit_id: string };
+        Returns: {
+          changed: boolean;
+          record_status: string;
+        }[];
+      };
+      monthly_redemption_report: {
+        Args: { p_all_shops?: boolean; p_month: string };
+        Returns: {
+          business_name: string;
+          closes_on: string;
+          confirmed_count: number;
+          correction_count: number;
+          is_closed: boolean;
+          month: string;
+          net_count: number;
+          organization_id: string;
+          reversed_count: number;
+        }[];
+      };
+      offer_business_is_public: {
+        Args: { p_offer_id: string };
+        Returns: boolean;
       };
       offer_claim_details: {
         Args: { p_claim_id?: string };
@@ -6765,6 +8146,87 @@ export type Database = {
           version_number: number;
         }[];
       };
+      organization_access_request_queue: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          id: string;
+          organization_id: string;
+          organization_name: string;
+          reason: string;
+          request_type: string;
+          requester_email: string;
+          requester_name: string;
+        }[];
+      };
+      organization_is_public: {
+        Args: { p_organization_id: string };
+        Returns: boolean;
+      };
+      organization_offer_holds: {
+        Args: { p_organization_id: string };
+        Returns: {
+          decision_reason: string;
+          hold_status: string;
+          offer_id: string;
+          offer_version_id: string;
+          reasons: string[];
+          submitted_at: string;
+        }[];
+      };
+      partner_default_recipient: {
+        Args: { p_organization_id: string };
+        Returns: {
+          designation: string;
+          id: string;
+          is_authorized: boolean;
+          listing_id: string;
+          public_name: string;
+        }[];
+      };
+      partner_giveback_pledges: {
+        Args: { p_organization_id: string };
+        Returns: {
+          amount_minor: number;
+          budget_state: string;
+          commitment_id: string;
+          days_left: number;
+          ends_on: string;
+          held_minor: number;
+          monthly_cap_minor: number;
+          offer_id: string;
+          offer_title: string;
+          pledge_percent_bps: number;
+          recipient_name: string;
+          remaining_minor: number;
+          starts_on: string;
+          typical_sale_minor: number;
+          used_minor: number;
+        }[];
+      };
+      partner_giveback_statement: {
+        Args: { p_month: string; p_organization_id: string };
+        Returns: {
+          accrued_minor: number;
+          carried_in_minor: number;
+          currency_code: string;
+          donation_recipient_id: string;
+          due_on: string;
+          outstanding_minor: number;
+          paid_minor: number;
+          partner_name: string;
+          partner_organization_id: string;
+          recipient_designation: string;
+          recipient_name: string;
+          settlement_status: string;
+          statement_minor: number;
+          statement_month: string;
+        }[];
+      };
+      partner_giveback_totals: {
+        Args: { p_organization_id: string };
+        Returns: Json;
+      };
       partner_impact_summary: {
         Args: { p_organization_id: string };
         Returns: Json;
@@ -6791,6 +8253,39 @@ export type Database = {
       partner_participation_state: {
         Args: { p_organization_id: string };
         Returns: string;
+      };
+      pawsport_claim: {
+        Args: { p_claim_code: string; p_pet_id: string };
+        Returns: {
+          attribution: string;
+          available_until: string;
+          benefit: Json;
+          business_logo_path: string;
+          business_name: string;
+          claim_code: string;
+          claim_id: string;
+          claimed_at: string;
+          claimed_item_name: string;
+          display_state: string;
+          expires_at: string;
+          offer_details: string;
+          offer_disclosure: string;
+          offer_ends_at: string;
+          offer_id: string;
+          offer_open_ended: boolean;
+          offer_starts_at: string;
+          offer_summary: string;
+          offer_terms: string;
+          offer_title: string;
+          pet_id: string;
+          pet_name: string;
+          redeemed_at: string;
+          redemption_instructions: string;
+          scope_group_name: string;
+          scope_item_names: string[];
+          status: string;
+          tier_applied: string;
+        }[];
       };
       pawsport_offer_history: {
         Args: {
@@ -6846,121 +8341,109 @@ export type Database = {
           redeemed: number;
         }[];
       };
-      // PawsPort P1/P1c (#558) RPCs, hand-typed: local Docker was unavailable
-      // for `supabase gen types`. Regenerate from a clean replay when possible.
-      pawsport_view: {
+      pawsport_view: { Args: { p_pet_id: string }; Returns: Json };
+      pet_shelter_report_card: {
         Args: { p_pet_id: string };
-        Returns: Json;
-      };
-      // PawsPort P4 (#558), hand-typed like the P1 RPCs above.
-      pawsport_claim: {
-        Args: { p_pet_id: string; p_claim_code: string };
         Returns: {
-          claim_id: string;
-          claim_code: string;
+          adoption_date: string;
+          report_card: Json;
+          shelter_name: string;
+        }[];
+      };
+      platform_adoption_review_names: {
+        Args: { p_review_ids: string[] };
+        Returns: {
+          guardian_name: string;
+          pet_name: string;
+          review_id: string;
+        }[];
+      };
+      platform_deactivate_membership: {
+        Args: {
+          p_organization_id: string;
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: {
           status: string;
-          display_state: string;
-          claimed_at: string;
-          expires_at: string | null;
-          available_until: string | null;
-          redeemed_at: string | null;
-          offer_id: string;
-          offer_title: string;
-          offer_summary: string | null;
-          offer_details: string | null;
-          offer_terms: string | null;
-          offer_disclosure: string | null;
+          user_id: string;
+        }[];
+      };
+      platform_held_offers: {
+        Args: never;
+        Returns: {
           business_name: string;
-          business_logo_path: string | null;
-          redemption_instructions: string | null;
-          offer_starts_at: string | null;
-          offer_ends_at: string | null;
-          offer_open_ended: boolean | null;
-          scope_group_name: string | null;
-          scope_item_names: string[] | null;
-          claimed_item_name: string | null;
-          tier_applied: string | null;
-          benefit: Json;
-          pet_id: string | null;
-          pet_name: string | null;
-          attribution: string;
+          certified_benefit: Json;
+          destination_url: string;
+          details: string;
+          disclosure: string;
+          event_title: string;
+          hold_id: string;
+          image_path: string;
+          offer_id: string;
+          offer_version_id: string;
+          organization_id: string;
+          reasons: string[];
+          redemption_instructions: string;
+          scope_names: string[];
+          standard_benefit: Json;
+          submitted_at: string;
+          summary: string;
+          terms: string;
+          title: string;
         }[];
       };
-      public_directory_listing_page: {
-        Args: { p_listing_id: string };
+      platform_organization_members: {
+        Args: { p_organization_id: string };
         Returns: {
-          content: Json;
-          published_at: string;
+          created_at: string;
+          email: string;
+          full_name: string;
+          role: string;
+          status: string;
+          user_id: string;
         }[];
       };
-      publish_directory_listing_page: {
+      platform_organizations: {
         Args: {
-          p_confirmed: boolean;
-          p_draft_updated_at: string;
-          p_listing_id: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+          p_status?: string;
         };
-        Returns: string;
-      };
-      release_directory_listing_page_hold: {
-        Args: { p_listing_id: string };
-        Returns: undefined;
-      };
-      save_directory_listing_page_draft: {
-        Args: {
-          p_content: Json;
-          p_expected?: string;
-          p_listing_id: string;
-        };
-        Returns: string;
-      };
-      shelter_page_media_is_public: {
-        Args: { p_name: string };
-        Returns: boolean;
-      };
-      verify_pawsport_certificate: {
-        Args: { p_code: string };
         Returns: {
-          certified: boolean;
-          shelter_name: string | null;
-          issued_on: string | null;
-          revoked: boolean | null;
+          created_at: string;
+          is_business: boolean;
+          live_offers: number;
+          organization_id: string;
+          organization_kind: string;
+          owner_email: string;
+          owner_name: string;
+          public_email: string;
+          public_name: string;
+          public_phone: string;
+          status: string;
+          terms_accepted_at: string;
+          terms_version: string;
+          total_count: number;
+          verified_at: string;
+          website_url: string;
         }[];
       };
-      save_pet_health_item: {
-        Args: { p_pet_id: string; p_kind: string; p_item: Json };
-        Returns: { item_id: string }[];
+      platform_review_held_offer: {
+        Args: { p_decision: string; p_hold_id: string; p_reason: string };
+        Returns: {
+          hold_status: string;
+          offer_id: string;
+          version_status: string;
+        }[];
       };
-      mark_pet_health_item_entered_in_error: {
-        Args: { p_kind: string; p_item_id: string };
-        Returns: { record_status: string; changed: boolean }[];
-      };
-      save_pet_profile_details: {
-        Args: {
-          p_pet_id: string;
-          p_details: Json;
-          p_expected_revision?: number;
-        };
-        Returns: { revision: number; updated_at: string }[];
-      };
-      save_guardian_pet_preferences: {
-        Args: { p_pet_id: string; p_preferences: Json };
-        Returns: { updated_at: string }[];
-      };
-      save_guardian_private_details: {
-        Args: { p_details: Json };
-        Returns: { updated_at: string }[];
-      };
-      save_pet_visit: {
-        Args: { p_pet_id: string; p_visit: Json };
-        Returns: { visit_id: string }[];
-      };
-      mark_pet_visit_entered_in_error: {
-        Args: { p_visit_id: string };
-        Returns: { record_status: string; changed: boolean }[];
-      };
-      revoke_pawsport_certificate: {
-        Args: { p_certificate_id: string; p_reason: string };
-        Returns: { status: string; revoked_at: string; changed: boolean }[];
+      platform_set_organization_status: {
+        Args: { p_action: string; p_organization_id: string; p_reason: string };
+        Returns: {
+          organization_id: string;
+          status: string;
+        }[];
       };
       preview_adoption_activation: {
         Args: { p_token: string };
@@ -6971,6 +8454,21 @@ export type Database = {
           expires_at: string;
           link_candidate_pet_ids: string[];
           pet_name: string;
+          sex: string;
+          shelter_name: string;
+          species: string;
+        }[];
+      };
+      preview_adoption_signup_code: {
+        Args: { p_code: string };
+        Returns: {
+          adoption_date: string;
+          availability: string;
+          breed: string;
+          expires_at: string;
+          link_candidate_pet_ids: string[];
+          pet_name: string;
+          report_card: Json;
           sex: string;
           shelter_name: string;
           species: string;
@@ -7055,6 +8553,13 @@ export type Database = {
           website_url: string;
         }[];
       };
+      public_directory_listing_page: {
+        Args: { p_listing_id: string };
+        Returns: {
+          content: Json;
+          published_at: string;
+        }[];
+      };
       public_directory_listing_profile: {
         Args: { p_listing_id: string };
         Returns: {
@@ -7093,6 +8598,27 @@ export type Database = {
           state_province: string;
           total_count: number;
           website_url: string;
+        }[];
+      };
+      public_giving_back_offer_ids: {
+        Args: { p_offer_ids: string[] };
+        Returns: {
+          offer_id: string;
+        }[];
+      };
+      public_offer_giveback: {
+        Args: { p_offer_id: string };
+        Returns: {
+          amount_minor: number;
+          currency_code: string;
+          ends_on: string;
+          giving_partner_name: string;
+          monthly_cap_minor: number;
+          partner_name: string;
+          recipient_designation: string;
+          recipient_listing_id: string;
+          recipient_name: string;
+          starts_on: string;
         }[];
       };
       public_partner_directory: {
@@ -7137,6 +8663,18 @@ export type Database = {
       public_partner_profile_details: {
         Args: { p_organization_id: string };
         Returns: Json;
+      };
+      public_sheltercard: {
+        Args: { p_ref: string };
+        Returns: {
+          status: string;
+          certificate_code: string | null;
+          shelter_name: string | null;
+          issued_on: string | null;
+          pet_name: string | null;
+          species: string | null;
+          breed: string | null;
+        }[];
       };
       public_structured_offers: {
         Args: {
@@ -7183,6 +8721,14 @@ export type Database = {
       publish_directory_import: {
         Args: { p_import_job_id: string };
         Returns: Json;
+      };
+      publish_directory_listing_page: {
+        Args: {
+          p_confirmed: boolean;
+          p_draft_updated_at: string;
+          p_listing_id: string;
+        };
+        Returns: string;
       };
       publish_structured_offer: {
         Args: { p_expected_revision: number; p_offer_version_id: string };
@@ -7238,6 +8784,14 @@ export type Database = {
           state: string;
         }[];
       };
+      record_giveback_payment: {
+        Args: { p_organization_id: string; p_payment: Json };
+        Returns: string;
+      };
+      record_giveback_recipient: {
+        Args: { p_recipient_id: string; p_terms: Json };
+        Returns: string;
+      };
       record_provider_check: {
         Args: {
           p_passed: boolean;
@@ -7260,6 +8814,40 @@ export type Database = {
           p_retail_amount_delta_minor?: number;
         };
         Returns: number;
+      };
+      register_shelter_organization: {
+        Args: {
+          p_email?: string;
+          p_instagram?: string;
+          p_kind: string;
+          p_name: string;
+          p_phone?: string;
+          p_website?: string;
+        };
+        Returns: {
+          organization_id: string;
+          public_name: string;
+        }[];
+      };
+      reissue_claim_code: {
+        Args: { p_claim_id: string };
+        Returns: {
+          benefit: Json;
+          claim_id: string;
+          expires_at: string;
+          offer_ends_at: string;
+          offer_open_ended: boolean;
+          offer_version_id: string;
+          pet_id: string;
+          pet_name: string;
+          pet_photo_path: string;
+          redeem_code: string;
+          tier_applied: string;
+        }[];
+      };
+      release_directory_listing_page_hold: {
+        Args: { p_listing_id: string };
+        Returns: undefined;
       };
       remove_event: { Args: { p_event_id: string }; Returns: string };
       reorder_catalog_items: {
@@ -7308,22 +8896,6 @@ export type Database = {
           sends_left: number;
           state: string;
           verification_id: string;
-        }[];
-      };
-      reissue_claim_code: {
-        Args: { p_claim_id: string };
-        Returns: {
-          benefit: Json;
-          claim_id: string;
-          expires_at: string;
-          offer_ends_at: string | null;
-          offer_open_ended: boolean;
-          offer_version_id: string;
-          pet_id: string | null;
-          pet_name: string | null;
-          pet_photo_path: string | null;
-          redeem_code: string;
-          tier_applied: string;
         }[];
       };
       request_community_participation: {
@@ -7419,11 +8991,27 @@ export type Database = {
           review_status: string;
         }[];
       };
+      review_shelter_registration: {
+        Args: { p_decision: string; p_organization_id: string };
+        Returns: {
+          organization_id: string;
+          status: string;
+          verified_at: string;
+        }[];
+      };
       revoke_guardianship_invitation: {
         Args: { p_invitation_id: string; p_reason?: string };
         Returns: {
           changed: boolean;
           invitation_status: string;
+        }[];
+      };
+      revoke_pawsport_certificate: {
+        Args: { p_certificate_id: string; p_reason: string };
+        Returns: {
+          changed: boolean;
+          revoked_at: string;
+          status: string;
         }[];
       };
       revoke_pet_adoption_record: {
@@ -7440,6 +9028,10 @@ export type Database = {
           status: string;
         }[];
       };
+      save_directory_listing_page_draft: {
+        Args: { p_content: Json; p_expected?: string; p_listing_id: string };
+        Returns: string;
+      };
       save_guardian_onboarding_pet: {
         Args: {
           p_adopted?: boolean;
@@ -7455,6 +9047,18 @@ export type Database = {
         };
         Returns: string;
       };
+      save_guardian_pet_preferences: {
+        Args: { p_pet_id: string; p_preferences: Json };
+        Returns: {
+          updated_at: string;
+        }[];
+      };
+      save_guardian_private_details: {
+        Args: { p_details: Json };
+        Returns: {
+          updated_at: string;
+        }[];
+      };
       save_partner_profile: {
         Args: {
           p_expected_updated_at?: string;
@@ -7465,6 +9069,29 @@ export type Database = {
         Returns: {
           profile_updated_at: string;
           publication_status: string;
+        }[];
+      };
+      save_pet_health_item: {
+        Args: { p_item: Json; p_kind: string; p_pet_id: string };
+        Returns: {
+          item_id: string;
+        }[];
+      };
+      save_pet_profile_details: {
+        Args: {
+          p_details: Json;
+          p_expected_revision?: number;
+          p_pet_id: string;
+        };
+        Returns: {
+          revision: number;
+          updated_at: string;
+        }[];
+      };
+      save_pet_visit: {
+        Args: { p_pet_id: string; p_visit: Json };
+        Returns: {
+          visit_id: string;
         }[];
       };
       save_structured_offer_draft: {
@@ -7485,6 +9112,14 @@ export type Database = {
           changed: boolean;
           delivery_kind: string;
           status: string;
+        }[];
+      };
+      set_adoption_report_card: {
+        Args: { p_activation_id: string; p_report_card: Json };
+        Returns: {
+          activation_id: string;
+          changed: boolean;
+          report_card: Json;
         }[];
       };
       set_catalog_item_group_status: {
@@ -7544,6 +9179,10 @@ export type Database = {
         Args: { p_commitment_id: string; p_reason?: string; p_state: string };
         Returns: string;
       };
+      set_partner_default_recipient: {
+        Args: { p_organization_id: string; p_recipient_id: string };
+        Returns: string;
+      };
       set_partner_offer_image_path: {
         Args: { p_image_path: string; p_offer_id: string };
         Returns: undefined;
@@ -7562,12 +9201,48 @@ export type Database = {
         }[];
       };
       set_primary_pet_media: { Args: { p_media_id: string }; Returns: string };
+      set_store_request_status: {
+        Args: { p_request_id: string; p_status: string };
+        Returns: {
+          cancelled_by_requester_at: string | null;
+          closed_at: string | null;
+          contacted_at: string | null;
+          created_at: string;
+          currency: string;
+          declined_at: string | null;
+          fulfilled_at: string | null;
+          id: string;
+          notes: string | null;
+          product_id: string;
+          product_slug_snapshot: string;
+          quantity: number;
+          requested_size: string | null;
+          requester_email: string;
+          requester_id: string | null;
+          requester_name: string;
+          requester_phone: string | null;
+          status: string;
+          unit_price_minor: number;
+          updated_at: string;
+          variant_label: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "store_requests";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       set_structured_offer_status: {
         Args: { p_action: string; p_offer_id: string; p_reason?: string };
         Returns: {
           changed: boolean;
           offer_status: string;
         }[];
+      };
+      shelter_page_media_is_public: {
+        Args: { p_name: string };
+        Returns: boolean;
       };
       start_structured_offer_revision: {
         Args: { p_offer_id: string };
@@ -7686,17 +9361,26 @@ export type Database = {
           business_name: string;
           certified_shelter_pet: boolean;
           claim_id: string;
-          claimed_item_name: string | null;
+          claimed_item_name: string;
           expires_at: string;
-          offer_disclosure: string | null;
-          offer_terms: string | null;
+          offer_disclosure: string;
+          offer_terms: string;
           offer_title: string;
-          redemption_instructions: string | null;
-          scope_group_name: string | null;
+          redemption_instructions: string;
+          scope_group_name: string;
           scope_item_names: string[];
-          scope_kind: string | null;
+          scope_kind: string;
           status: string;
           tier_applied: string;
+        }[];
+      };
+      verify_pawsport_certificate: {
+        Args: { p_code: string };
+        Returns: {
+          certified: boolean;
+          issued_on: string;
+          revoked: boolean;
+          shelter_name: string;
         }[];
       };
       withdraw_adoption_activation: {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createLedger, heldEvents, orderView, totals } from "./ledger";
+import {
+  createLedger,
+  heldEvents,
+  openOrder,
+  orderView,
+  pledgeBudgetView,
+  totals,
+} from "./ledger";
 import { EXAMPLE_CONFIG } from "./mock-provider";
 import {
   allFulfilled,
@@ -267,7 +274,6 @@ describe("refunds and chargebacks", () => {
     expect(totals(ledger).fee.accruedMinor).toBe(300);
     expect(totals(ledger).shelter.accruedMinor).toBe(300);
     expect(view(ledger).lines.a.shelter?.stage).toBe("reversed");
-    expect(view(ledger).status).toBe("clear");
     expect(send(ledger, remitted("a"))).toMatchObject({
       code: "obligation_reversed",
     });
@@ -278,27 +284,41 @@ describe("refunds and chargebacks", () => {
     expect(totals(ledger)).toMatchObject(nothing);
   });
 
-  it.each(["fee", "shelter"] as const)(
-    "moves no numbers after %s remittance",
-    (kind) => {
-      const before = apply(paid(), remitted("a", kind));
-      const after = apply(before, refunded("a"));
-      expect(totals(after)).toEqual(totals(before));
-      expect(view(after).status).toBe("needs_policy_decision");
-      expect(view(after).lines.a.review).toEqual(["refund_after_remittance"]);
-    },
-  );
+  it("keeps a remitted fee and reverses the unremitted pledge on a full refund", () => {
+    const ledger = apply(paid(), remitted("a", "fee"), refunded("a"));
+    expect(totals(ledger).fee.accruedMinor).toBe(400);
+    expect(totals(ledger).shelter.accruedMinor).toBe(300);
+    expect(view(ledger).lines.a.fee).toMatchObject({
+      stage: "remitted",
+      keptAfterRefund: true,
+    });
+    expect(view(ledger).lines.a.shelter?.stage).toBe("reversed");
+  });
 
-  it("flags a partial refund until the line is fully refunded", () => {
+  it("leaves a remitted pledge with the shelter after a full refund (D-056)", () => {
+    const before = apply(paid(), remitted("a"), confirmed("a"));
+    const after = apply(before, refunded("a"));
+    expect(totals(after).shelter).toEqual(totals(before).shelter);
+    expect(view(after).lines.a.shelter).toMatchObject({
+      stage: "confirmed",
+      keptAfterRefund: true,
+    });
+    const kept = after.entries.filter((e) => e.type === "kept");
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ kind: "shelter", payerOrgId: "pawtner-a" });
+    // The unremitted fee on the same line is cancelled.
+    expect(view(after).lines.a.fee?.stage).toBe("reversed");
+  });
+
+  it("keeps the pledge and fee whole on a partial refund (D-056)", () => {
     const partial = apply(paid(), refunded("a", 800));
     expect(totals(partial)).toEqual(totals(paid()));
-    expect(view(partial).lines.a.review).toEqual(["partial_refund"]);
     expect(send(partial, refunded("a", 1001))).toMatchObject({
       code: "refund_exceeds_line",
     });
     const rest = apply(partial, refunded("a", 1000));
-    expect(view(rest).lines.a.review).toEqual([]);
     expect(totals(rest).fee.accruedMinor).toBe(300);
+    expect(totals(rest).shelter.accruedMinor).toBe(300);
   });
 
   it("counts a repeated refund id once", () => {
@@ -310,27 +330,146 @@ describe("refunds and chargebacks", () => {
     });
   });
 
-  it.each(["won", "lost"] as const)(
-    "evidences a chargeback %s without moving numbers",
-    (outcome) => {
-      const ledger = apply(
-        paid(),
-        { type: "chargeback_closed", chargebackId: "cb-1", outcome },
-        {
-          type: "chargeback_opened",
-          chargebackId: "cb-1",
-          amount: usd(7200),
-        },
-      );
-      expect(view(ledger).chargebacks).toEqual({ "cb-1": outcome });
-      expect(view(ledger).review).toEqual(
-        outcome === "lost" ? ["chargeback_lost"] : [],
-      );
-      expect(totals(ledger)).toEqual(totals(paid()));
+  const dispute = (outcome: "won" | "lost", minor = 7200) => [
+    {
+      type: "chargeback_opened" as const,
+      chargebackId: "cb-1",
+      amount: usd(minor),
     },
-  );
+    { type: "chargeback_closed" as const, chargebackId: "cb-1", outcome },
+  ];
+
+  it("moves no numbers when the business wins a dispute", () => {
+    const ledger = apply(paid(), ...dispute("won"));
+    expect(view(ledger).chargebacks).toEqual({ "cb-1": "won" });
+    expect(totals(ledger)).toEqual(totals(paid()));
+  });
+
+  it("treats a dispute lost on the whole order like a full refund (D-057)", () => {
+    const before = apply(paid(), remitted("a"));
+    const after = apply(before, ...dispute("lost"));
+    expect(view(after).cardFeesOwedBy).toBe("pawtner");
+    // Line a's pledge was remitted, so the shelter keeps it.
+    expect(view(after).lines.a.shelter).toMatchObject({
+      stage: "remitted",
+      keptAfterRefund: true,
+    });
+    // Everything not yet remitted is cancelled.
+    expect(totals(after).fee.accruedMinor).toBe(0);
+    expect(totals(after).shelter.accruedMinor).toBe(100);
+    expect(
+      after.entries
+        .filter((e) => e.type === "reversal" || e.type === "kept")
+        .every((e) => "reason" in e && e.reason.startsWith("dispute_lost")),
+    ).toBe(true);
+  });
+
+  it("treats a dispute lost on part of the order like a partial refund", () => {
+    const ledger = apply(paid(), ...dispute("lost", 1800));
+    expect(totals(ledger)).toEqual(totals(paid()));
+  });
+
+  it("accrues nothing for a line fulfilled after a lost dispute", () => {
+    const ledger = apply(
+      open(),
+      captured(),
+      ...dispute("lost"),
+      ...allFulfilled,
+    );
+    expect(totals(ledger)).toMatchObject(nothing);
+  });
+
+  it("states the tax role without computing tax", () => {
+    expect(view(paid()).tax).toEqual({ actor: "pawtner", cpaConfirmed: false });
+  });
 
   it("starts empty", () => {
     expect(totals(createLedger(EXAMPLE_CONFIG))).toMatchObject(nothing);
+  });
+});
+
+describe("pledge budgets (D-055)", () => {
+  const budget = (minor: number, budgetId = "budget-shared") => ({
+    budgetId,
+    amount: usd(minor),
+  });
+  const shared = (key: string, minor: number, budgetId?: string) =>
+    order({
+      orderKey: key,
+      lines: [line("a", { pledgeBudget: budget(minor, budgetId) })],
+    });
+  const openAll = (minor: number, count: number) => {
+    let ledger = createLedger(EXAMPLE_CONFIG);
+    for (let i = 1; i <= count; i++)
+      ledger = openOrder(ledger, shared(`order-${i}`, minor), i).ledger;
+    return ledger;
+  };
+
+  it("warns the Pawtner once 80% of the budget is used", () => {
+    expect(pledgeBudgetView(openAll(500, 3), "budget-shared")).toMatchObject({
+      reservedMinor: 300,
+      warning: false,
+      status: "open",
+    });
+    expect(pledgeBudgetView(openAll(500, 4), "budget-shared")).toMatchObject({
+      reservedMinor: 400,
+      remainingMinor: 100,
+      warning: true,
+      status: "open",
+    });
+  });
+
+  it("pauses the offer with donations on hold instead of a partial pledge", () => {
+    // 40 cents left of a $50 budget with $1 pledges.
+    const ledger = openAll(4940, 49);
+    expect(pledgeBudgetView(ledger, "budget-shared")).toMatchObject({
+      remainingMinor: 40,
+      status: "paused",
+      donationsOnHold: true,
+    });
+    expect(() => openOrder(ledger, shared("order-50", 4940), 50)).toThrowError(
+      "pledge_budget_exhausted",
+    );
+  });
+
+  it("counts every qualifying line in one cart against the budget", () => {
+    const request = order({
+      lines: [
+        line("a", { pledgeBudget: budget(150) }),
+        line("b", { pledgeBudget: budget(150) }),
+      ],
+    });
+    expect(() =>
+      openOrder(createLedger(EXAMPLE_CONFIG), request, 1),
+    ).toThrowError("pledge_budget_exhausted");
+  });
+
+  it("lets a new budget lift the pause", () => {
+    const ledger = openAll(100, 1);
+    expect(pledgeBudgetView(ledger, "budget-shared").status).toBe("paused");
+    const refilled = openOrder(ledger, shared("order-2", 5000, "budget-2"), 2);
+    expect(refilled.status).toBe("opened");
+    expect(pledgeBudgetView(refilled.ledger, "budget-2").status).toBe("open");
+  });
+
+  it("releases a reservation when the payment fails", () => {
+    const ledger = apply(open(shared("order-1", 100)), {
+      type: "payment_failed",
+    });
+    expect(pledgeBudgetView(ledger, "budget-shared")).toMatchObject({
+      reservedMinor: 0,
+      status: "open",
+    });
+  });
+
+  it("refuses a budget id that changes amount, or a qualifying line without one", () => {
+    const ledger = openAll(500, 1);
+    expect(() => openOrder(ledger, shared("order-2", 600), 2)).toThrowError(
+      "budget_conflict",
+    );
+    const bare = order({ lines: [line("a", { pledgeBudget: undefined })] });
+    expect(() => openOrder(createLedger(EXAMPLE_CONFIG), bare, 1)).toThrowError(
+      "budget_missing",
+    );
   });
 });

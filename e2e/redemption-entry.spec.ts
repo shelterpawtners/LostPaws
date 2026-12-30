@@ -68,11 +68,45 @@ test("short and legacy redemption codes are accepted without exposing manual ent
   }
   await input.fill("ab23 cd45");
   await validate.click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator(".redemptionStatus")).toContainText(
     "Too many incorrect codes.",
   );
   await expect(input).toBeDisabled();
   await expect(validate).toBeDisabled();
   expect(submitted).toEqual(["k7qf 9m2x", "a".repeat(64), "ab23 cd45"]);
+  expect(blocked).toEqual([]);
+});
+
+test("a paused business sees the server's reason instead of a generic error", async ({
+  page,
+}) => {
+  requireInterceptedConfig();
+  resetBlocked();
+  await blockEverythingElse(page);
+  const message =
+    "This business is paused on Shelter Pawtners, so this code cannot be used right now. Do not give the reward. The business owner can contact support.";
+  await mockBackend(page, async (route, path, method) => {
+    if (method === "GET" && path.startsWith("/rest/v1/")) {
+      await json(route, []);
+      return true;
+    }
+    if (!path.endsWith("/validate_redemption_code")) return false;
+    await json(
+      route,
+      { code: "P0001", hint: "business_not_active", message },
+      400,
+    );
+    return true;
+  });
+
+  await page.goto("/redeem");
+  await page
+    .getByRole("textbox", { name: "Customer’s code" })
+    .fill("ab23 cd45");
+  await page.getByRole("button", { name: "Check code" }).click();
+  await expect(page.locator(".redemptionStatus")).toHaveText(message);
+  await expect(page.getByRole("button", { name: "Mark as used" })).toHaveCount(
+    0,
+  );
   expect(blocked).toEqual([]);
 });

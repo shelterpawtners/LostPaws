@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { acceptBusinessTerms } from "./helpers/business-terms";
 
 const origin = "http://127.0.0.1:57321";
 const key = process.env.PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY;
@@ -132,6 +133,7 @@ test.describe.serial("M3 atomic profile editor with pinned L3", () => {
     });
     expect(result.error).toBeNull();
     orgId = result.data;
+    await acceptBusinessTerms(ownerDb, orgId);
     const membership = await fixtureClient()
       .from("organization_memberships")
       .insert({

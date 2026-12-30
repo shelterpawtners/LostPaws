@@ -171,7 +171,7 @@ export function AdoptionVerificationResponder() {
             {confirmed ? "Confirmed" : "Not confirmed"}
           </Badge>
           <h1 ref={outcomeHeading} tabIndex={-1} className="avrOutcome__title">
-            {confirmed ? "Adoption verified" : "Response complete"}
+            {confirmed ? "Confirmation received" : "Response complete"}
           </h1>
           <p>
             Thank you. The Guardian can now see the updated verification state

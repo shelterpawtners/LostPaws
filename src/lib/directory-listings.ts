@@ -38,7 +38,7 @@ export const listingCopy = {
   claimLabel: "Claim this page",
   claimPending: "A claim on this page is being reviewed",
   notice:
-    "This page was prepared by ShelterPawtners from information this organization publishes.",
+    "This page was prepared by ShelterPawtners from public sources, such as the state shelter list or the organization's own site.",
   notClaimed:
     "It is unregistered and ready to be claimed by the organization's admin team or the people who run it.",
   claimedBadge: "Managed listing",

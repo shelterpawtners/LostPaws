@@ -82,6 +82,8 @@ export function applyShelterContact(
   };
 }
 
+export const shelterRepliedLabel = "Shelter replied, we're checking it";
+
 const statusLabels: Record<string, string> = {
   draft: "Draft",
   submitted: "Submitted",
@@ -89,7 +91,7 @@ const statusLabels: Record<string, string> = {
   sent: "Sent to shelter",
   viewed: "Viewed by shelter",
   more_information_requested: "More information requested",
-  confirmed: "Verified",
+  confirmed: shelterRepliedLabel,
   declined: "Unable to verify",
   delivery_failed: "Delivery failed",
   expired: "Verification link expired",
@@ -101,12 +103,14 @@ export function GuardianAdoptionVerification({
   petId,
   petName,
   canEdit,
+  certified = false,
   onSummaryChange,
 }: {
   session: Session | null;
   petId: string;
   petName: string;
   canEdit: boolean;
+  certified?: boolean;
   /** Short state of the latest request, for a collapsed section heading. */
   onSummaryChange?: (summary: string) => void;
 }) {
@@ -153,9 +157,13 @@ export function GuardianAdoptionVerification({
         : emptyShelterFields,
     );
     onSummaryChange?.(
-      latest ? statusLabels[latest.status] || latest.status : "Not started",
+      latest?.status === "confirmed" && certified
+        ? "Verified"
+        : latest
+          ? statusLabels[latest.status] || latest.status
+          : "Not started",
     );
-  }, [petId, session, onSummaryChange]);
+  }, [petId, session, onSummaryChange, certified]);
 
   useEffect(() => {
     void load();
@@ -225,7 +233,11 @@ export function GuardianAdoptionVerification({
         <div className="notice">
           <BadgeCheck />
           <div>
-            <b>Verified by {verification.shelter_name}</b>
+            <b>
+              {certified
+                ? `Verified by ${verification.shelter_name}`
+                : shelterRepliedLabel}
+            </b>
             <p>
               Adoption date:{" "}
               {verification.response_adoption_date || "Confirmed"}

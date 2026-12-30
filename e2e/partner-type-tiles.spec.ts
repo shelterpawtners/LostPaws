@@ -46,8 +46,10 @@ for (const width of [390, 1280]) {
       } else if (path.endsWith("/partner_categories")) {
         await json(route, { id: categoryId });
       } else if (path.endsWith("/organization_categories")) {
+        await json(route, []);
+      } else if (path.endsWith("/rpc/save_partner_profile")) {
         writes.category = route.request().postDataJSON();
-        await json(route, null, 201);
+        await json(route, []);
       } else return false;
       return true;
     });
@@ -87,8 +89,8 @@ for (const width of [390, 1280]) {
     });
     expect(writes.draft).toMatchObject({ partner_kind: "rave_vendor" });
     expect(writes.category).toMatchObject({
-      organization_id: newOrg,
-      category_id: categoryId,
+      p_organization_id: newOrg,
+      p_profile: { categories: [categoryId] },
     });
   });
 }

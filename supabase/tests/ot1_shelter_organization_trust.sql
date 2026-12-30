@@ -31,9 +31,9 @@ insert into t_org select 'submitted', id from x;
 select is((select count(*)::int from t_org where k = 'submitted'), 1, 'a submitted shelter can still be registered');
 
 with x as (insert into public.organizations(created_by, organization_type, organization_type_code, public_name, status)
-    values ('10000000-0000-0000-0000-000000000001', 'pet_business', 'pet_business', 'OT1 Pet Shop', 'active') returning id)
+    values ('10000000-0000-0000-0000-000000000001', 'pet_business', 'pet_business', 'OT1 Pet Shop', 'draft') returning id)
 insert into t_org select 'partner', id from x;
-select is((select count(*)::int from t_org where k = 'partner'), 1, 'partner self-serve creation is unchanged');
+select is((select count(*)::int from t_org where k = 'partner'), 1, 'a partner can still register itself (BA-1: as a draft)');
 
 select throws_ok($$select * from public.list_shelter_registrations()$$,
   '42501', 'Only the platform can review shelter registrations.', 'a non-admin cannot read the review queue');

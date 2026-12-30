@@ -225,15 +225,35 @@ export function listDeathReports(page: number): Promise<DeathReport[]> {
     page,
   );
 }
-export function listAdoptionEvidence(
+export type NamedAdoptionEvidence = AdoptionEvidence & {
+  pet_name?: string | null;
+  guardian_name?: string | null;
+};
+/** Pending evidence with the names the reviewer needs. Without the names the
+ * card still works from the pet reference. */
+export async function listAdoptionEvidence(
   page: number,
-): Promise<AdoptionEvidence[]> {
-  return listPendingReviews(
+): Promise<NamedAdoptionEvidence[]> {
+  const rows = await listPendingReviews<AdoptionEvidence>(
     "adoption_evidence_reviews",
     evidenceFields,
     "created_at",
     page,
   );
+  if (!rows.length) return rows;
+  const { data } = await client().rpc("platform_adoption_review_names", {
+    p_review_ids: rows.map(({ id }) => id),
+  });
+  const names = (data ??
+    []) as Functions["platform_adoption_review_names"]["Returns"];
+  return rows.map((row) => {
+    const name = names.find(({ review_id }) => review_id === row.id);
+    return {
+      ...row,
+      pet_name: name?.pet_name,
+      guardian_name: name?.guardian_name,
+    };
+  });
 }
 async function listPendingReviews<T>(
   table: string,

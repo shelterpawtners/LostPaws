@@ -75,6 +75,7 @@ async function install(
   page: Page,
   {
     refusePublish = false,
+    holdPublish = false,
     publicReceipt: publicReceiptResult = "visible",
     staleSave = false,
     role = "owner",
@@ -87,6 +88,7 @@ async function install(
     createDelay,
   }: {
     refusePublish?: boolean;
+    holdPublish?: boolean;
     publicReceipt?: "visible" | "missing" | "superseded";
     staleSave?: boolean;
     role?: string;
@@ -319,6 +321,24 @@ async function install(
       );
       return true;
     }
+    if (resource === "organization_offer_holds") {
+      await json(
+        route,
+        holdPublish && acknowledged
+          ? [
+              {
+                offer_id: offerId,
+                offer_version_id: versionId,
+                hold_status: "held",
+                reasons: ["Remove phone numbers from the offer text."],
+                decision_reason: null,
+                submitted_at: "2026-12-05T12:00:00Z",
+              },
+            ]
+          : [],
+      );
+      return true;
+    }
     requests.push(resource ?? "");
     switch (resource) {
       case "create_structured_offer": {
@@ -470,6 +490,18 @@ async function install(
             },
             400,
           );
+          return true;
+        }
+        if (holdPublish) {
+          await json(route, [
+            {
+              offer_id: offerId,
+              offer_version_id: versionId,
+              version_number: 1,
+              version_status: "held",
+              published_at: null,
+            },
+          ]);
           return true;
         }
         status = draft.starts_at ? "scheduled" : "published";
@@ -757,6 +789,26 @@ test("previews and schedules a group offer using separate eligibility tiers", as
   await expect(preview.getByText("20.5% off", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Publish (offer|changes)/ }),
+  ).toHaveCount(0);
+});
+
+test("a held offer says it is under review, not published", async ({
+  page,
+}) => {
+  await install(page, { holdPublish: true });
+  await percentOfferToReview(page);
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offer sent for review" }),
+  ).toBeFocused();
+  await expect(
+    page.getByText("Remove phone numbers from the offer text."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "View public reward" }),
   ).toHaveCount(0);
 });
 

@@ -197,6 +197,27 @@ Listed only when the version is the offer's current published version, it has st
 - **`reverse_redemption(p_redemption_id uuid, p_reason text)`** now requires a reason of 3 to 300 characters (`22023`, hint `reason_required`) and names the claim in its audit row. Owner, administrator or publisher only; confirmed redemptions only (hint `not_confirmed`). The code stays used and the claim still counts toward limits; nothing is reopened.
 - **`business_redemptions(p_limit int = 20)`** → `(redemption_id, confirmed_at, status, business_name, offer_title, tier_applied, benefit, confirmed_by_name, reversed_at, reversal_reason)`, newest first, for businesses where the caller may reverse; empty for counter staff. No Guardian or pet is named.
 
+## MR-1: monthly redemption counts
+
+**MR-1 (#607):** on `integration`; production only with founder approval. Migration `20261230200000_mr1_monthly_redemption_report`; apply it before deploying the app.
+
+- **`monthly_redemption_report(p_month date, p_all_shops boolean = false)`** → `(organization_id, business_name, month, confirmed_count, reversed_count, correction_count, net_count, closes_on, is_closed)`, by America/Detroit calendar month, without demo rows. The default lists the caller's own shops (owner, administrator or publisher), zero rows included. `p_all_shops` needs a platform administrator (`42501`) and lists shops with activity. `reversed_count` covers this month's redemptions reversed before the month closed. `correction_count` covers earlier, closed months corrected in this month. `net_count` is used less both, and can be negative.
+- **Cutoff:** a shop can reverse through the 5th of the next month, Detroit time (`private.redemption_reversal_day()`; an assumption on #355). After that `reverse_redemption` refuses the shop with `23514`, hint `reversal_closed`, and only a platform administrator can reverse. A closed month never changes.
+- **`admin_month_redemptions(p_organization_id uuid, p_month date)`** → `(redemption_id, confirmed_at, status, offer_title, reversed_at, reversal_reason)` for platform administrators.
+- **`business_redemptions`** adds `can_reverse, reversible_through` as its last columns.
+
+No function here names a Guardian or a pet.
+
+## GB-4: full pledges, held budget and the pledge switch
+
+**GB-4 (#583, #607):** on `integration`, switched off; production only with founder approval. Migration `20261230250000_gb4_full_pledge_rules`; apply it before deploying the app.
+
+- **Switch:** `private.giveback_pledge_switch` is append-only; no row means off and the newest row decides. While off, creating or activating a pledge is refused (`23514`, hint `pledges_off`), nothing is held or accrued, and no offer reads as giving back. Only the database owner can add a row, with a reason that cites the approval. `VITE_GIVING_COMMITMENTS_ENABLED` still controls the screens separately.
+- **D-055:** a claim holds one full pledge until it is used or expires. A new claim is refused (`23514`, hint `pledge_budget`; preview `limit_reached = pledge_budget`) when used plus held leaves less than one full pledge of the monthly budget. A redemption records the full pledge or none. A held code keeps its pledge after the business pauses or ends the pledge, but not after the recipient loses its authorization.
+- **Statements:** any positive statement is due on the 10th of the next month; `rolled_to_quarter_end` is gone. Net credits carry forward.
+- **D-056:** when a refunded redemption's pledge was already paid, the pledge stays (`partner_contribution.kept_after_refund` in the audit log). Payments cover pledges oldest first; "paid" means sent to the giving partner.
+- **`partner_giveback_pledges`** adds `used_minor, held_minor, remaining_minor, budget_state` (`open`, `warning` at 80 percent, `paused`) as its last columns.
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.
@@ -262,7 +283,7 @@ Listed only when the version is the offer's current published version, it has st
 | `benefit`              | The benefit for `tier` (same keys as `standard_benefit`); null when `tier` is null                |
 | `claimable`            | `tier` is set and no limit is reached                                                             |
 | `reason`               | Why this tier (below)                                                                             |
-| `limit_reached`        | null, `availability`, `per_guardian` or `per_pet`                                                 |
+| `limit_reached`        | null, `availability`, `per_guardian`, `per_pet` or `pledge_budget`                                |
 | `certified_hold_until` | With `transfer_pause`: when the certified tier returns                                            |
 | `transition_through`   | With `compassionate_transition`: the last day of the transition year                              |
 
@@ -408,6 +429,7 @@ Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `adm
 | `mark_pet_visit_entered_in_error(p_visit_id)`                                               | `(record_status, changed)`                                                                                      | The visit's author, the primary Guardian or an administrator                                                              |
 | `revoke_pawsport_certificate(p_certificate_id, p_reason)`                                   | `(status, revoked_at, changed)`                                                                                 | Platform administrators, or owners/administrators of the verified issuing shelter or rescue. Guardians: `42501`           |
 | `verify_pawsport_certificate(p_code)`                                                       | `(certified, shelter_name, issued_on, revoked)`                                                                 | Anyone, including anonymous. Unknown code: `(false, null, null, null)`                                                    |
+| `public_sheltercard(p_ref text)` (#610 P1b)                                                 | `(status, certificate_code, shelter_name, issued_on, pet_name, species, breed)`                                 | Anyone, including anonymous; attempt-limited. SC code or pet id. Unknown: `unknown` and nulls                             |
 
 | Table                                                             | Who reads                                                                                   |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -509,6 +531,24 @@ A **program** is an organization of kind `community_program`, run by ShelterPawt
 | `end_community_program_stewardship(p_stewardship_id, p_reason?)`                                                    | the steward or platform administrators                           | `(stewardship_id, changed)`. Revokes the steward's administrator membership; ShelterPawtners' membership stays                                                                                                                                                                                                                                                                                                                                 |
 
 Direct client writes of `community_participant` relationships, program organizations, program memberships, `community_programs` and `community_program_stewardships` are refused. Program administrators read their program's participation rows (pending included) in `organization_relationships` (`initiated_by_side` `source` = request, `target` = invitation; `notes` = the request message). Stewards read their own stewardship rows.
+
+## BA-1: business approval, offer screening and platform controls
+
+On `integration` (issue 607, owner direction 2026-12-29). A new business starts as `draft` and becomes `active` when its owner accepts the published business terms. The migration ships draft terms only, so nothing can be accepted on a hosted project until an owner-approved change publishes a version. The local seed publishes `local-test`.
+
+| RPC                                                                                                                           | Who                     | Returns / behaviour                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `business_terms_status(p_organization_id)`                                                                                    | any member              | `(organization_status, terms_version, terms_title, terms_body, terms_published, can_accept, accepted_version, accepted_at)`. No row for a shelter, rescue or program                                                         |
+| `accept_business_terms(p_organization_id, p_terms_version, p_accepted)`                                                       | an owner                | `(organization_status, accepted_version, accepted_at)`. `active`, or `submitted` when the owner has another suspended or rejected organization. Hints: `acceptance_required`, `terms_not_published`, `organization_not_open` |
+| `publish_structured_offer(...)`                                                                                               | unchanged               | `version_status` may now be `held`: nothing went live and the platform decides. The same refused draft again: `23514` hint `offer_rejected`                                                                                  |
+| `organization_offer_holds(p_organization_id)`                                                                                 | any member              | `(offer_id, offer_version_id, hold_status, reasons[], decision_reason, submitted_at)` for current drafts, `held` or `rejected`                                                                                               |
+| `platform_organizations(p_status?, p_query?, p_limit?, p_offset?)`                                                            | platform administrators | Organizations with owner, terms and live offer count. `p_status` also takes `waiting` (draft or submitted)                                                                                                                   |
+| `platform_set_organization_status(p_organization_id, p_action, p_reason)`                                                     | platform administrators | `approve`, `reject`, `suspend`, `reinstate`. Shelters go through `review_shelter_registration`. Hint `invalid_transition`                                                                                                    |
+| `platform_held_offers()` / `platform_review_held_offer(p_hold_id, p_decision, p_reason)`                                      | platform administrators | The held queue, oldest first; `approve` publishes the held draft, `reject` returns it with the reason                                                                                                                        |
+| `platform_organization_members(p_organization_id)` / `platform_deactivate_membership(p_organization_id, p_user_id, p_reason)` | platform administrators | Members with status; sets a membership to `revoked`. The last owner is refused with hint `last_owner`                                                                                                                        |
+| `platform_adoption_review_names(p_review_ids)`                                                                                | platform administrators | `(review_id, pet_name, guardian_name)`, at most 100                                                                                                                                                                          |
+
+Public profile, directory, hours, social, offer version and event reads show `active` organizations only. `validate_redemption_code` and `confirm_redemption` raise `P0001` hint `business_not_active` when the business is not active. A new owner is added by an owner or the platform (hint `owner_required`), and a membership the platform made inactive is restored only by the platform (hint `membership_removed`). The linked event title is screened with the offer and again when it changes under a live offer (hint `event_title_review`). A held revision of a paused offer cannot be approved until the business resumes it (hint `offer_paused`). Screening rules are rows in `private.offer_screening_rules`; `private.offer_screening_extra_flags` is the one place to add an automated reviewer later.
 
 ## Not built yet (do not depend on)
 

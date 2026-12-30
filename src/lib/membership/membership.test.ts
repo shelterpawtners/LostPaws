@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   certifyPet,
   evaluateMembership,
-  refundOutcome,
+  graceThrough,
   type MembershipInput,
   type MembershipOutcome,
   type PetFacts,
@@ -18,176 +18,173 @@ const pet = (petId: string, over: Partial<PetFacts> = {}): PetFacts => ({
   ...over,
 });
 const standard = (petId: string) => pet(petId, { shelterAdoption: "none" });
-
-const outputs: unknown[] = [refundOutcome()];
-function run(over: Partial<MembershipInput> = {}): MembershipOutcome {
-  const out = evaluateMembership({
-    asOf: "2027-06-01",
-    freePeriodStart: "2027-01-01",
-    pets: [],
-    plan: null,
+const rehomed = (petId: string, on: string, over: Partial<PetFacts> = {}) =>
+  pet(petId, {
+    linkStatus: "ended",
+    departure: { reason: "rehomed", on },
     ...over,
   });
+const died = (petId: string, on: string, over: Partial<PetFacts> = {}) =>
+  pet(petId, {
+    lifeStatus: "deceased",
+    departure: { reason: "died", on },
+    ...over,
+  });
+
+const outputs: unknown[] = [];
+function run(over: Partial<MembershipInput> = {}): MembershipOutcome {
+  const out = evaluateMembership({ asOf: "2027-06-01", pets: [], ...over });
   outputs.push(out);
   return out;
 }
-/** Past the free days of the default anchor. */
-const AFTER = "2028-06-01";
-const annual = { startsOn: "2028-03-01", endsOn: "2029-02-28" };
 
-describe("free period", () => {
-  it.each([
-    ["2027-01-01", "2027-12-31", "2028-01-01"],
-    // spans 29 February 2028
-    ["2027-03-01", "2028-02-28", "2028-02-29"],
-    ["2028-01-01", "2028-12-30", "2028-12-31"],
-  ])("anchor %s: day 365 free, day 366 is not", (start, day365, day366) => {
-    expect(run({ freePeriodStart: start, asOf: day365 })).toMatchObject({
-      status: "free_period",
-      freeThrough: day365,
-    });
-    expect(run({ freePeriodStart: start, asOf: day366 })).toMatchObject({
-      status: "choice_required",
-      reason: "free_period_ended",
-      freeThrough: day365,
-    });
-  });
-
-  it("counts the anchor date as day 1", () => {
-    expect(run({ asOf: "2027-01-01" }).status).toBe("free_period");
-  });
-});
-
-describe("paid fixtures", () => {
-  it("is active through the annual end date and not the day after", () => {
-    const plan = { annual };
-    expect(run({ asOf: "2029-02-28", plan })).toMatchObject({
-      status: "active_annual",
-      endsOn: "2029-02-28",
-    });
-    expect(run({ asOf: "2029-03-01", plan })).toMatchObject({
-      status: "choice_required",
-      reason: "annual_term_ended",
-      annualEndedOn: "2029-02-28",
-      openDecision: {
-        status: "needs_owner_decision",
-        code: "renewal_or_lapse_grace",
-      },
-    });
-  });
-
-  it("stays in the free period when a term ended inside it", () => {
-    const plan = {
-      annual: { startsOn: "2027-01-01", endsOn: "2027-02-01" },
-    };
-    expect(run({ plan }).status).toBe("free_period");
-  });
-
-  it("keeps lifetime active with no end date", () => {
-    const out = run({
-      asOf: "2090-01-01",
-      plan: { lifetime: { startsOn: "2028-01-01" } },
-    });
-    expect(out.status).toBe("active_lifetime");
-    expect(out).not.toHaveProperty("endsOn");
-  });
-
-  it("allows lifetime after an annual term has ended", () => {
-    const plan = { annual, lifetime: { startsOn: "2029-03-01" } };
-    expect(run({ asOf: "2029-06-01", plan }).status).toBe("active_lifetime");
-  });
-});
-
-describe("shelter-pet waiver", () => {
-  it("waives the whole mixed household once one verified pet is added", () => {
-    const pets = [standard("a"), standard("b")];
-    expect(run({ asOf: AFTER, pets }).status).toBe("choice_required");
-    expect(run({ asOf: AFTER, pets: [...pets, pet("c")] })).toMatchObject({
-      status: "waived",
-      waivingPetIds: ["c"],
-    });
-  });
-
-  it("is waived during the free period too", () => {
-    expect(run({ pets: [pet("a")] }).status).toBe("waived");
-  });
-
-  it("flags the open question about an unused paid annual term", () => {
-    expect(
-      run({ asOf: "2028-06-01", pets: [pet("a")], plan: { annual } }),
-    ).toMatchObject({
-      status: "waived",
-      openDecision: {
-        status: "needs_owner_decision",
-        code: "waiver_effect_on_paid_term",
-      },
-    });
-    expect(run({ pets: [pet("a")] })).not.toHaveProperty("openDecision");
-  });
-
-  const lost: [string, Partial<PetFacts>][] = [
-    ["revoked", { shelterAdoption: "revoked" }],
-    ["expired", { shelterAdoption: "expired" }],
-    ["rehomed", { linkStatus: "ended" }],
-    ["deceased", { lifeStatus: "deceased" }],
-    ["archived", { recordStatus: "archived" }],
-    ["withdrawn", { recordStatus: "withdrawn" }],
-  ];
-
-  it.each(lost)("asks the owner when the last pet is %s", (_, over) => {
-    const pets = [pet("a", over), standard("b")];
-    expect(run({ asOf: AFTER, pets })).toMatchObject({
-      status: "needs_owner_decision",
-      code: "last_verified_pet_left",
+describe("every account is free", () => {
+  it("gives a new account with no pets standard benefits at no cost", () => {
+    expect(run()).toEqual({
+      status: "standard",
+      accountFree: true,
       shelterPathFree: true,
+      historyRetained: true,
     });
-    // free days left, or an active plan: nothing to decide
-    expect(run({ pets }).status).toBe("free_period");
-    expect(run({ asOf: AFTER, pets, plan: { annual } }).status).toBe(
-      "active_annual",
+  });
+
+  it("stays standard years later with only standard pets", () => {
+    expect(run({ asOf: "2031-01-01", pets: [standard("a")] }).status).toBe(
+      "standard",
     );
-  });
-
-  it.each(lost)("keeps the waiver when one of two is %s", (_, over) => {
-    const pets = [pet("a", over), pet("b")];
-    expect(run({ asOf: AFTER, pets })).toMatchObject({
-      status: "waived",
-      waivingPetIds: ["b"],
-    });
-  });
-
-  it.each(["pending", "none"] as const)("%s does not waive", (status) => {
-    const pets = [pet("a", { shelterAdoption: status })];
-    expect(run({ asOf: AFTER, pets }).status).toBe("choice_required");
-  });
-
-  it.each(["revoked", "expired"] as const)("%s does not waive", (status) => {
-    const pets = [pet("a", { shelterAdoption: status })];
-    expect(run({ asOf: AFTER, pets }).status).not.toBe("waived");
   });
 });
 
-describe("co-guardian links", () => {
-  const shared = pet("a", { linkKind: "co_guardian" });
-
-  it("does not assume a waiver or a charge choice", () => {
-    for (const p of [shared, { ...shared, linkStatus: "ended" as const }])
-      expect(run({ asOf: AFTER, pets: [p] })).toMatchObject({
-        status: "needs_owner_decision",
-        code: "co_guardian_waiver",
-        shelterPathFree: true,
-      });
+describe("shelter-pet benefits", () => {
+  it("covers the whole household once one verified pet is linked", () => {
+    expect(run({ pets: [standard("a"), pet("b")] })).toMatchObject({
+      status: "shelter",
+      reason: "verified_shelter_pet",
+      petIds: ["b"],
+    });
   });
 
-  it("is irrelevant while free, paid, or waived by an own link", () => {
-    expect(run({ pets: [shared] }).status).toBe("free_period");
-    expect(run({ asOf: AFTER, pets: [shared], plan: { annual } }).status).toBe(
-      "active_annual",
+  it("counts a co-Guardian while the link is active", () => {
+    const co = pet("a", { linkKind: "co_guardian" });
+    expect(run({ pets: [co] }).status).toBe("shelter");
+    expect(run({ pets: [{ ...co, linkStatus: "ended" }] }).status).toBe(
+      "standard",
     );
-    expect(run({ asOf: AFTER, pets: [shared, pet("b")] })).toMatchObject({
-      status: "waived",
-      waivingPetIds: ["b"],
+  });
+
+  it("prefers a current verified pet over a grace window", () => {
+    const out = run({ pets: [rehomed("a", "2027-05-01"), pet("b")] });
+    expect(out).toMatchObject({ status: "shelter", petIds: ["b"] });
+  });
+});
+
+describe("after the last verified shelter pet leaves", () => {
+  it("keeps benefits for 90 days from the rehoming date", () => {
+    const pets = [rehomed("a", "2027-03-01")];
+    expect(run({ asOf: "2027-05-29", pets })).toMatchObject({
+      status: "shelter_grace",
+      reason: "rehomed",
+      petId: "a",
+      graceThrough: "2027-05-29",
     });
+    expect(run({ asOf: "2027-05-30", pets }).status).toBe("standard");
+  });
+
+  it("keeps benefits for 12 months from the date of death", () => {
+    const pets = [died("a", "2027-03-01")];
+    // The window spans 29 February 2028.
+    expect(run({ asOf: "2028-02-29", pets })).toMatchObject({
+      status: "shelter_grace",
+      reason: "died",
+      graceThrough: "2028-02-29",
+    });
+    expect(run({ asOf: "2028-03-01", pets }).status).toBe("standard");
+  });
+
+  it("ends the window the day before the anniversary of a 29 February death", () => {
+    expect(graceThrough({ reason: "died", on: "2028-02-29" })).toBe(
+      "2029-02-28",
+    );
+    const pets = [died("a", "2028-02-29")];
+    expect(run({ asOf: "2029-02-28", pets }).status).toBe("shelter_grace");
+    expect(run({ asOf: "2029-03-01", pets }).status).toBe("standard");
+  });
+
+  it("counts from the event date, so a late record does not extend it", () => {
+    // Rehomed 1 March, recorded in April: the window still ends 29 May.
+    const pets = [rehomed("a", "2027-03-01")];
+    expect(run({ asOf: "2027-04-15", pets })).toMatchObject({
+      graceThrough: "2027-05-29",
+    });
+    expect(run({ asOf: "2027-06-15", pets }).status).toBe("standard");
+  });
+
+  it("uses the window that ends last", () => {
+    const out = run({
+      asOf: "2027-05-01",
+      pets: [rehomed("a", "2027-04-01"), died("b", "2027-02-01")],
+    });
+    expect(out).toMatchObject({
+      status: "shelter_grace",
+      petId: "b",
+      graceThrough: "2028-01-31",
+    });
+  });
+
+  it("gives a co-Guardian the same window", () => {
+    const co = rehomed("a", "2027-05-01", { linkKind: "co_guardian" });
+    expect(run({ pets: [co] }).status).toBe("shelter_grace");
+  });
+
+  it("gives no window for a pet that was never verified", () => {
+    const pets = [rehomed("a", "2027-05-01", { shelterAdoption: "none" })];
+    expect(run({ pets }).status).toBe("standard");
+  });
+});
+
+describe("revoked or expired verification (D-057)", () => {
+  it("gives no window for a revoked verification", () => {
+    expect(
+      run({ pets: [pet("a", { shelterAdoption: "revoked" })] }).status,
+    ).toBe("standard");
+  });
+
+  it("gives 90 days from the expiry date", () => {
+    const pets = [
+      pet("a", {
+        shelterAdoption: "expired",
+        departure: { reason: "verification_expired", on: "2027-03-01" },
+      }),
+    ];
+    expect(run({ asOf: "2027-05-29", pets })).toMatchObject({
+      status: "shelter_grace",
+      reason: "verification_expired",
+      graceThrough: "2027-05-29",
+    });
+    expect(run({ asOf: "2027-05-30", pets }).status).toBe("standard");
+  });
+
+  it("asks for the expiry date rather than guessing", () => {
+    expect(
+      run({ pets: [pet("a", { shelterAdoption: "expired" })] }),
+    ).toMatchObject({ status: "invalid_input", error: "departure_missing" });
+  });
+
+  it("refuses an expiry on a pet that is still verified", () => {
+    const pets = [
+      pet("a", {
+        departure: { reason: "verification_expired", on: "2027-05-01" },
+      }),
+    ];
+    expect(run({ pets })).toMatchObject({
+      status: "invalid_input",
+      error: "departure_mismatch",
+    });
+  });
+
+  it("is outranked by another verified pet", () => {
+    const pets = [pet("a", { shelterAdoption: "revoked" }), pet("b")];
+    expect(run({ pets }).status).toBe("shelter");
   });
 });
 
@@ -196,17 +193,9 @@ describe("per-pet certification", () => {
     expect(certifyPet).toHaveLength(1);
   });
 
-  it("gives a paid account's non-shelter pet no certification", () => {
-    const pets = [standard("a")];
-    expect(run({ asOf: AFTER, pets, plan: { annual } }).status).toBe(
-      "active_annual",
-    );
-    expect(certifyPet(pets[0])).toEqual({ petId: "a", certified: false });
-  });
-
   it("does not certify a sibling when a verified pet is linked", () => {
     const pets = [pet("a"), standard("b")];
-    expect(run({ pets }).status).toBe("waived");
+    expect(run({ pets }).status).toBe("shelter");
     expect(pets.map((p) => certifyPet(p).certified)).toEqual([true, false]);
   });
 
@@ -226,37 +215,28 @@ describe("invalid input", () => {
     ["invalid_date", { asOf: "2027-02-29" }],
     ["invalid_date", { asOf: "2027-13-01" }],
     ["invalid_date", { asOf: "2027-6-1" }],
-    ["invalid_date", { freePeriodStart: "2027-01-01T00:00:00Z" }],
-    ["invalid_date", { freePeriodStart: "" }],
+    ["invalid_date", { pets: [rehomed("a", "2027-04-31")] }],
+    ["future_dated", { pets: [rehomed("a", "2027-06-02")] }],
     [
-      "invalid_date",
-      { plan: { annual: { startsOn: "2027-01-01", endsOn: "2027-04-31" } } },
-    ],
-    ["future_dated", { freePeriodStart: "2027-06-02" }],
-    [
-      "future_dated",
-      { plan: { annual: { startsOn: "2027-06-02", endsOn: "2028-06-01" } } },
-    ],
-    ["future_dated", { plan: { lifetime: { startsOn: "2027-06-02" } } }],
-    [
-      "plan_ends_before_start",
-      { plan: { annual: { startsOn: "2027-05-02", endsOn: "2027-05-01" } } },
+      "departure_mismatch",
+      { pets: [pet("a", { departure: { reason: "died", on: "2027-05-01" } })] },
     ],
     [
-      "annual_lifetime_overlap",
+      "departure_mismatch",
       {
-        plan: {
-          annual: { startsOn: "2027-01-01", endsOn: "2027-05-01" },
-          lifetime: { startsOn: "2027-05-01" },
-        },
+        pets: [
+          pet("a", { departure: { reason: "rehomed", on: "2027-05-01" } }),
+        ],
       },
     ],
+    ["departure_missing", { pets: [pet("a", { lifeStatus: "deceased" })] }],
   ];
 
   it.each(cases)("returns %s for %o", (error, over) => {
     expect(run(over)).toEqual({
       status: "invalid_input",
       error,
+      accountFree: true,
       shelterPathFree: true,
       historyRetained: true,
     });
@@ -267,25 +247,18 @@ describe("invalid input", () => {
   });
 });
 
-describe("billing stays out", () => {
-  it("leaves refunds to the owner", () => {
-    expect(refundOutcome()).toMatchObject({
-      status: "needs_owner_decision",
-      code: "refund_terms",
-      shelterPathFree: true,
-    });
-  });
-
+describe("no charge anywhere", () => {
   // Runs last: checks every outcome produced above.
-  it("never returns a charge or a preselected plan", () => {
-    expect(outputs.length).toBeGreaterThan(40);
+  it("never returns a charge, a plan or a price", () => {
+    expect(outputs.length).toBeGreaterThan(25);
     for (const out of outputs) {
       expect(out).toMatchObject({
+        accountFree: true,
         shelterPathFree: true,
         historyRetained: true,
       });
       expect(JSON.stringify(out)).not.toMatch(
-        /"[^"]*(charge|price|amount|fee|selected|default|recommend)[^"]*":/i,
+        /"[^"]*(charge|price|amount|fee|plan|annual|lifetime|selected|default|recommend)[^"]*":/i,
       );
     }
   });

@@ -80,3 +80,83 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Issue 607: Organizations and offers. Groups inside one panel. */
+.requestItemHead h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+}
+
+.requestGroup {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.requestGroup h3,
+.requestGroup p,
+.requestReason p {
+  margin: 0;
+}
+
+.requestQueue > .requestGroup + .requestGroup {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.requestReason {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.requestReason .sp-field {
+  margin-bottom: 0;
+}
+
+.requestReasons {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.requestPeople {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requestPeople li {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.requestPeople p,
+.requestText {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.requestText {
+  white-space: pre-line;
+}
+
+.requestFilters {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.requestFilters .sp-field {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .requestFilters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: end;
+  }
+}

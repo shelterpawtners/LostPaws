@@ -21,7 +21,11 @@ export type CommerceErrorCode =
   | "fact_conflict"
   | "payment_not_captured"
   | "refund_exceeds_line"
-  | "obligation_reversed";
+  | "obligation_reversed"
+  | "budget_missing"
+  | "budget_conflict"
+  | "pledge_budget_exhausted"
+  | "unknown_budget";
 
 export class CommerceError extends Error {
   constructor(readonly code: CommerceErrorCode) {

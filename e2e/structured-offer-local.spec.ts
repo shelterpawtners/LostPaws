@@ -11,6 +11,7 @@ import {
   publishStructuredOffer,
   saveStructuredOffer,
 } from "./helpers/structured-offers";
+import { acceptBusinessTerms } from "./helpers/business-terms";
 
 const backend = "http://127.0.0.1:56821";
 const app = "http://127.0.0.1:5366";
@@ -119,6 +120,7 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   });
   expect(organization.error).toBeNull();
   const orgId = organization.data!;
+  await acceptBusinessTerms(owner, orgId);
   const eventTitle = `Grooming fair ${suffix}`;
   const event = await fixtures
     .from("events")

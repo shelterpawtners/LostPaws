@@ -1,6 +1,7 @@
 // SYNTHETIC ONLY: mock checkout domain. No live payments, no real money.
 // Append-only event log; every piece of state is derived by folding the entries.
 import {
+  BUDGET_WARNING_BPS,
   checkConfig,
   quoteOrder,
   type CheckoutConfig,
@@ -67,7 +68,16 @@ type Body =
       code: CommerceErrorCode;
     }
   | ({ type: "accrual" } & Posting)
-  | ({ type: "reversal"; reason: "full_refund_before_remittance" } & Posting);
+  | ({
+      type: "reversal";
+      reason:
+        "full_refund_before_remittance" | "dispute_lost_before_remittance";
+    } & Posting)
+  /** D-056, D-057: a remitted obligation stays put after a full refund or a lost dispute. */
+  | ({
+      type: "kept";
+      reason: "refund_after_remittance" | "dispute_lost_after_remittance";
+    } & Posting);
 
 export type Entry = Body & { seq: number; at: number; orderKey: string };
 
@@ -77,9 +87,12 @@ export type Ledger = {
 };
 
 export type Stage = "accrued" | "remitted" | "confirmed" | "reversed";
-export type Obligation = { amountMinor: number; stage: Stage };
-export type ReviewReason =
-  "partial_refund" | "refund_after_remittance" | "chargeback_lost";
+export type Obligation = {
+  amountMinor: number;
+  stage: Stage;
+  /** Remitted before a full refund: the recipient keeps it, the payer bears it. */
+  keptAfterRefund?: true;
+};
 
 type LineState = {
   pawtnerOrgId: string;
@@ -95,6 +108,7 @@ type OrderState = {
   payment: "pending" | "captured" | "failed" | "voided";
   lines: Map<string, LineState>;
   chargebacks: Map<string, "open" | "won" | "lost">;
+  chargebackAmounts: Map<string, number>;
 };
 
 const KINDS: ObligationKind[] = ["fee", "shelter", "match"];
@@ -161,6 +175,7 @@ function foldOrders(entries: readonly Entry[]): Map<string, OrderState> {
         payment: "pending",
         lines: new Map(lines),
         chargebacks: new Map(),
+        chargebackAmounts: new Map(),
       });
       continue;
     }
@@ -172,14 +187,17 @@ function foldOrders(entries: readonly Entry[]): Map<string, OrderState> {
       };
     } else if (entry.type === "reversal") {
       order.lines.get(entry.lineId)![entry.kind]!.stage = "reversed";
+    } else if (entry.type === "kept") {
+      order.lines.get(entry.lineId)![entry.kind]!.keptAfterRefund = true;
     } else if (entry.type === "fact") {
       const { fact } = entry;
       if (fact.type === "payment_captured") order.payment = "captured";
       else if (fact.type === "payment_failed") order.payment = "failed";
       else if (fact.type === "payment_voided") order.payment = "voided";
-      else if (fact.type === "chargeback_opened")
+      else if (fact.type === "chargeback_opened") {
         order.chargebacks.set(fact.chargebackId, "open");
-      else if (fact.type === "chargeback_closed")
+        order.chargebackAmounts.set(fact.chargebackId, fact.amount.minor);
+      } else if (fact.type === "chargeback_closed")
         order.chargebacks.set(fact.chargebackId, fact.outcome);
       else {
         const line = order.lines.get(fact.lineId)!;
@@ -193,6 +211,70 @@ function foldOrders(entries: readonly Entry[]): Map<string, OrderState> {
     }
   }
   return orders;
+}
+
+/** Pledge obligations held against a budget by orders that can still complete. */
+function reservedFor(orders: Map<string, OrderState>, budgetId: string) {
+  let reserved = 0;
+  for (const order of orders.values()) {
+    if (order.payment === "failed" || order.payment === "voided") continue;
+    for (const request of order.request.lines) {
+      if (!request.qualifies || request.pledgeBudget?.budgetId !== budgetId)
+        continue;
+      const line = order.lines.get(request.lineId)!;
+      const released =
+        line.shelter?.stage === "reversed" ||
+        (!line.shelter &&
+          line.refundedMinor > 0 &&
+          line.refundedMinor === line.netMinor);
+      if (!released) reserved = sumMinor([reserved, request.obligation!.minor]);
+    }
+  }
+  return reserved;
+}
+
+function budgetsIn(
+  orders: Map<string, OrderState>,
+  extra: OrderRequest[] = [],
+) {
+  const amounts = new Map<string, number>();
+  const requests = [...[...orders.values()].map((o) => o.request), ...extra];
+  for (const request of requests)
+    for (const line of request.lines) {
+      if (!line.qualifies || !line.pledgeBudget) continue;
+      const { budgetId, amount } = line.pledgeBudget;
+      const seen = amounts.get(budgetId);
+      if (seen !== undefined && seen !== amount.minor) fail("budget_conflict");
+      amounts.set(budgetId, amount.minor);
+    }
+  return amounts;
+}
+
+/**
+ * D-055: a pledge budget's state. The Pawtner is warned at 80% used. The offer
+ * pauses, with donations on hold, once the rest cannot cover a full pledge.
+ */
+export function pledgeBudgetView(ledger: Ledger, budgetId: string) {
+  const orders = foldOrders(ledger.entries);
+  const budgetMinor = budgetsIn(orders).get(budgetId);
+  if (budgetMinor === undefined) fail("unknown_budget");
+  const pledges = [...orders.values()].flatMap((order) =>
+    order.request.lines.filter(
+      (line) => line.qualifies && line.pledgeBudget?.budgetId === budgetId,
+    ),
+  );
+  const nextPledgeMinor = pledges[pledges.length - 1].obligation!.minor;
+  const reservedMinor = reservedFor(orders, budgetId);
+  const remainingMinor = budgetMinor - reservedMinor;
+  const paused = remainingMinor < nextPledgeMinor;
+  return {
+    budgetMinor,
+    reservedMinor,
+    remainingMinor,
+    warning: reservedMinor * 10_000 >= budgetMinor * BUDGET_WARNING_BPS,
+    status: paused ? ("paused" as const) : ("open" as const),
+    donationsOnHold: paused,
+  };
 }
 
 export function openOrder(
@@ -217,6 +299,17 @@ export function openOrder(
     );
   });
   if (redefined) fail("campaign_conflict");
+  // D-055: never take a partial pledge; an exhausted budget pauses the offer.
+  const budgets = budgetsIn(orders, [request]);
+  const asked = new Map<string, number>();
+  for (const line of request.lines) {
+    if (!line.qualifies) continue;
+    const { budgetId } = line.pledgeBudget!;
+    asked.set(budgetId, (asked.get(budgetId) ?? 0) + line.obligation!.minor);
+  }
+  for (const [budgetId, minor] of asked)
+    if (reservedFor(orders, budgetId) + minor > budgets.get(budgetId)!)
+      fail("pledge_budget_exhausted");
   return {
     ledger: append(ledger, request.orderKey, now, {
       type: "order_opened",
@@ -307,6 +400,13 @@ function matchFor(ledger: Ledger, orderKey: string, obligationMinor: number) {
 function post(ledger: Ledger, orderKey: string, at: number): Ledger {
   const order = foldOrders(ledger.entries).get(orderKey)!;
   let next = ledger;
+  // D-057: a dispute lost for the whole order works like a full refund of every
+  // line. A smaller lost dispute works like a partial refund: nothing moves.
+  const disputeLost = [...order.chargebacks].some(
+    ([id, state]) =>
+      state === "lost" &&
+      order.chargebackAmounts.get(id) === order.quote.totalMinor,
+  );
   for (const request of order.request.lines) {
     const { lineId, pawtnerOrgId } = request;
     const line = order.lines.get(lineId)!;
@@ -314,21 +414,38 @@ function post(ledger: Ledger, orderKey: string, at: number): Ledger {
       line.refundedMinor > 0 && line.refundedMinor === line.netMinor;
     const posted = KINDS.filter((kind) => line[kind]);
 
-    if (fullyRefunded) {
-      // Once anything on the line has been remitted, nothing moves by itself.
-      if (posted.some((kind) => line[kind]!.stage !== "accrued")) continue;
-      for (const kind of posted)
+    if (fullyRefunded || disputeLost) {
+      const refund = fullyRefunded;
+      // D-056: anything not yet remitted is reversed; anything already remitted
+      // stays with its recipient and is borne by its payer.
+      for (const kind of posted) {
+        const obligation = line[kind]!;
+        if (obligation.stage === "reversed" || obligation.keptAfterRefund)
+          continue;
+        const accrued = obligation.stage === "accrued";
         next = append(next, orderKey, at, {
-          type: "reversal",
-          reason: "full_refund_before_remittance",
+          ...(accrued
+            ? {
+                type: "reversal" as const,
+                reason: refund
+                  ? ("full_refund_before_remittance" as const)
+                  : ("dispute_lost_before_remittance" as const),
+              }
+            : {
+                type: "kept" as const,
+                reason: refund
+                  ? ("refund_after_remittance" as const)
+                  : ("dispute_lost_after_remittance" as const),
+              }),
           kind,
           lineId,
-          amountMinor: line[kind]!.amountMinor,
+          amountMinor: obligation.amountMinor,
           payerOrgId:
             kind === "match"
               ? order.request.matchCampaigns![0].sponsorOrgId
               : pawtnerOrgId,
         });
+      }
     } else if (
       order.payment === "captured" &&
       line.qualifies &&
@@ -468,34 +585,17 @@ export function orderView(ledger: Ledger, orderKey: string) {
   const order = foldOrders(ledger.entries).get(orderKey);
   if (!order) fail("unknown_order");
   const lines = Object.fromEntries(
-    [...order.lines].map(([lineId, line]) => {
-      const review: ReviewReason[] = [];
-      if (line.refundedMinor > 0 && line.refundedMinor < line.netMinor)
-        review.push("partial_refund");
-      else if (
-        line.refundedMinor > 0 &&
-        KINDS.some((kind) =>
-          ["remitted", "confirmed"].includes(line[kind]?.stage ?? ""),
-        )
-      )
-        review.push("refund_after_remittance");
-      return [lineId, { ...line, review }];
-    }),
+    [...order.lines].map(([lineId, line]) => [lineId, { ...line }]),
   );
-  const review: ReviewReason[] = [...order.chargebacks.values()].includes(
-    "lost",
-  )
-    ? ["chargeback_lost"]
-    : [];
-  const open =
-    review.length > 0 || Object.values(lines).some((l) => l.review.length);
   return {
     quote: order.quote,
     payment: order.payment,
     lines,
     chargebacks: Object.fromEntries(order.chargebacks),
-    review,
-    status: open ? ("needs_policy_decision" as const) : ("clear" as const),
+    /** D-056: card fees not returned on a refund or a lost dispute. */
+    cardFeesOwedBy: "pawtner" as const,
+    /** D-056: the Pawtner is the seller; only the supplied snapshot is stored. */
+    tax: { actor: "pawtner" as const, cpaConfirmed: false as const },
   };
 }
 

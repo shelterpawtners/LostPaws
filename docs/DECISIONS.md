@@ -645,6 +645,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Reason:** Shelters were sent to a Guardian account to claim their own page. The owner asked for a claim that needs no account first and uses an emailed unique link.
 - **Trade-off against the 2026-12-08 design:** CL-04B chose a code with no links in the email, so the message could not be mistaken for or copied into a phishing template. A link is easier on a phone but trains people to click sign-in links. Mitigations: the link is Supabase Auth's own sign-in email from the verified sending domain, it only signs in (approval still needs an administrator), and the server accepts it for 30 minutes after it is opened. The hosted email template and link lifetime are owner-gated settings.
 - **Consequence:** Look-alike domains and "very close" matches are not accepted (see [CL-08](data/CLAIM-EMAIL-LINK-CL-08.md)). People without a matching email sign in or register and send proof, as before.
+- **Amended 2026-12-29 (owner, [#549](https://github.com/shelterpawtners/LostPaws/issues/549)):** The same email also carries a 6-digit code. If the link won't open or opens in the wrong browser, the person types the code on the claim screen, which signs them in and finishes the claim through the same server check. Fewer claims should need support. The hosted email templates must include the code before release.
 
 ### D-052 — Pet and Guardian data in marketing (after the MVP)
 
@@ -676,7 +677,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-055 — When a Pawtner's pledge budget runs out, the offer pauses
 
-- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the `sellerCapShortfall` policy parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). Not implemented.
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the `sellerCapShortfall` policy parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355). The in-store part is built on `integration` (GB-4, #607) with pledges switched off; the refill and the Guardian button are not.
 - **Decision:** Every offer carries a pledge to a shelter. The Pawtner gets a warning when 80% of the offer's monthly pledge budget is used. When the remaining budget cannot cover a full pledge, the offer shows a red flag that it is out of pledge budget and that donations to shelters are on hold, and the offer stops until the Pawtner adds a new pledge budget. No partial pledge is ever taken. Guardians get a button to ask the Pawtner to refill the budget so the offer can come back.
 - **Reason:** Each offer should keep showing that it has a pledge and a donation; when funds run out, that is called out and the offer stops rather than selling without the pledge.
 - **Open before build:** The founder described refilling as payment sent to ShelterPawtners. Holding prepaid pledge money for shelters raises the custody, money-transmission and charitable-solicitation questions in the Royal Oak launch decision record, so the refill payment path needs counsel and CPA review first. The Guardian button's form (a message the Guardian sends, or a notice the platform sends, and how often) is a design detail still to settle.
@@ -684,12 +685,33 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-056 — Checkout money: fees, partial refunds, refunds after a pledge is paid, and tax
 
-- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the remaining checkout policies parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355) (`nonrecoverableFeeBearer`, `partialRefundProration`, `refundVestingAfterRemittance`, `taxActor`). Not implemented.
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the remaining checkout policies parked as CLAUDE-31 on [#355](https://github.com/shelterpawtners/LostPaws/issues/355) (`nonrecoverableFeeBearer`, `partialRefundProration`, `refundVestingAfterRemittance`, `taxActor`). The paid-pledge rule is built on `integration` for in-store pledges (GB-4, #607), switched off; the rest is not.
 - **Decision (lost card fees):** The Pawtner pays card fees that are not returned when a sale is refunded or a dispute is lost, as it would at its own register.
 - **Decision (partial refunds):** When only part of a sale is refunded, the $1 pledge and the $1 platform fee stay whole. Only a full refund cancels them. This matches D-055: no partial pledges.
 - **Decision (refund after the pledge is paid):** If a sale is fully refunded after its pledge has already been paid to the shelter, the shelter keeps it and the Pawtner bears that pledge. A shelter is never asked to return a pledge.
 - **Decision (tax):** Each Pawtner collects and files its own sales tax as the seller, and checkout is designed so the Pawtner stays the seller. A CPA must confirm this before any checkout is built, because the Michigan Treasury guidance cited in the Royal Oak launch decision record shows that taking the payment can change who must collect tax.
 - **Consequence:** `docs/data/MOCK-CHECKOUT-CONTRACT.md` records the policies. The mock checkout in `src/lib/commerce/` still requires each policy as `"unresolved"` and needs its own packet. The receipt and tax treatment of a kept pledge, and the tax role, need CPA review first. No payment, collection or public copy is authorized by this entry.
+
+### D-057 — Revoked or expired verification, and a lost card dispute
+
+- **Status:** Owner-decided 2026-12-29 in chat, recorded on [#582](https://github.com/shelterpawtners/LostPaws/issues/582) and [#583](https://github.com/shelterpawtners/LostPaws/issues/583). Resolves the two items left PARKED by [#766](https://github.com/shelterpawtners/LostPaws/issues/766). Built on `integration`.
+- **Decision (verification):** When a pet's shelter verification is revoked, shelter-pet benefits end with no grace window, because the verification was never valid. When a verification expires, the account keeps shelter-pet benefits for 90 days from the expiry date, the same window as a rehoming.
+- **Decision (lost dispute):** When a Pawtner loses a card dispute on a sale, the pledge and the platform fee are handled as for a full refund (D-056): whatever is not yet remitted is cancelled, and a pledge already paid stays with the shelter and is borne by the Pawtner.
+- **Consequence:** `src/lib/membership/` and `src/lib/commerce/` follow this. A dispute lost for less than the whole order is handled as a partial refund, so the pledge and fee stay whole; that reading is noted in `docs/data/MOCK-CHECKOUT-CONTRACT.md`. No payment, collection or public copy is authorized by this entry.
+
+### D-058 — Businesses go live by accepting the terms; only flagged offers wait
+
+- **Status:** Direction owner-decided 2026-12-29 on [#607](https://github.com/shelterpawtners/LostPaws/issues/607#issuecomment-8194432666); the readings marked _Assumed_ are Claude's, logged on [#355](https://github.com/shelterpawtners/LostPaws/issues/355), and the owner may correct them. Built on `integration`.
+- **Decision (approval):** A new business goes live when one of its owners accepts the current published business terms. No founder step is needed. Shelters and rescues still wait for the founder.
+- **Decision (terms):** Terms are versioned, and each acceptance records who accepted, when and which version. Only a clearly marked draft ships, and a draft cannot be accepted, so no business is approved automatically in production until the owner approves real terms ([#750](https://github.com/shelterpawtners/LostPaws/issues/750) OWN-09) and that version is published.
+- **Decision (offers):** Every offer is checked against written rules when it is published. No outside AI service is used.
+- **Assumed (flagged offers):** Only an offer the check flags waits for the founder. The rest go live at once.
+- **Assumed (limits):** A reward over 75% off or over $500 is flagged.
+- **Assumed (suspension):** When a business is suspended, codes already claimed stop working at the counter until it is reinstated.
+- **Assumed (linked accounts):** A business waits for the founder after acceptance when one of its owners, its creator or the person accepting is linked to another suspended or rejected organization.
+- **Assumed (exceptions):** The founder may approve a waiting business that has not accepted the terms, with a reason. The record shows whether terms were accepted.
+- **Assumed (existing businesses):** Businesses already live stay live and are not asked to accept.
+- **Consequence:** `/administration` gains an "Organizations and offers" section for waiting shelters, held offers, suspension, staff removal and open support requests. Every founder action needs a reason and is recorded. The client contract is BA-1 in `docs/engineering/INTERFACES.md`. This entry approves no legal text.
 
 ## Autonomous agent decisions (AD-)
 

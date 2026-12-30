@@ -213,23 +213,6 @@ async function install(page: Page) {
     }
     if (
       method === "POST" &&
-      path === "/rest/v1/rpc/verify_pawsport_certificate"
-    ) {
-      expect(route.request().postDataJSON()).toEqual({
-        p_code: "SC-4F7A-21QX",
-      });
-      await json(route, [
-        {
-          certified: true,
-          shelter_name: "Synthetic County Animal Shelter",
-          issued_on: "2026-11-08",
-          revoked: false,
-        },
-      ]);
-      return true;
-    }
-    if (
-      method === "POST" &&
       path.startsWith("/storage/v1/object/sign/pet-photos/")
     ) {
       await json(route, {
@@ -366,20 +349,4 @@ test("phone shows both pages and enlarges one to read", async ({
   await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-});
-
-test("the certificate QR opens a public check that shows only the four fields", async ({
-  page,
-}, info) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/verify/SC-4F7A-21QX");
-  await expect(
-    page.getByRole("heading", { level: 2, name: "Shelter Certified" }),
-  ).toBeVisible();
-  await expect(page.getByText("Synthetic County Animal Shelter")).toBeVisible();
-  await expect(page.getByText("8 Nov 2026")).toBeVisible();
-  await expect(page.locator(".ppVerify")).not.toContainText("Biscuit");
-  const axe = await new AxeBuilder({ page }).include(".ppVerify").analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
-  await page.screenshot({ path: info.outputPath("phone-verify.png") });
 });

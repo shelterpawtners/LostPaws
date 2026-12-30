@@ -136,8 +136,9 @@ export type PublishedOffer = {
   offer_id: string;
   offer_version_id: string;
   version_number: number;
-  version_status: "published" | "scheduled";
-  published_at: string;
+  /** "held": nothing went live; Shelter Pawtners reviews the draft first. */
+  version_status: "published" | "scheduled" | "held";
+  published_at: string | null;
 };
 
 // This contract mirrors Claude's DB-1 A fixture handoff in #311.
@@ -245,10 +246,16 @@ export function offerOperationFailure(error: unknown) {
       return {
         stale: false,
         message:
+          "hint" in problem &&
+          problem.hint === "offer_rejected" &&
           "message" in problem &&
-          problem.message === "A demo event cannot be linked to a live offer"
-            ? "Choose a published event available to this offer, or clear the event."
-            : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
+          typeof problem.message === "string"
+            ? problem.message
+            : "message" in problem &&
+                problem.message ===
+                  "A demo event cannot be linked to a live offer"
+              ? "Choose a published event available to this offer, or clear the event."
+              : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
         issues,
       };
     default:

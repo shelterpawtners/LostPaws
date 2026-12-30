@@ -15,7 +15,7 @@ export function SheltersPage({ foundation }: { foundation: Foundation }) {
     <section className="section shell dirPage">
       <PageHeader
         title="Michigan shelters and rescues"
-        lead="Find the animal shelters and rescues near you. Each page is prepared from information the organization publishes, and the organization can claim it at any time."
+        lead="Find the animal shelters and rescues near you. Each page is prepared from public sources, such as the state shelter list or the organization's own site, and the organization can claim it at any time."
       />
       <AnimalWelfareDirectory />
       <Card as="section" aria-labelledby="shelter-register-title">

@@ -12,7 +12,7 @@ import {
   listDeathReports,
   reviewPageSize,
   today,
-  type AdoptionEvidence,
+  type NamedAdoptionEvidence,
   type DeathReport,
   type ReviewDecision,
 } from "../../lib/passport-lifecycle";
@@ -252,7 +252,7 @@ function EvidenceReview({
   evidence,
   reviewed,
   reload,
-}: ReviewCallbacks & { evidence: AdoptionEvidence }) {
+}: ReviewCallbacks & { evidence: NamedAdoptionEvidence }) {
   const download = useLifecycleAction(
     "You do not have access to this evidence.",
   );
@@ -260,6 +260,18 @@ function EvidenceReview({
     <>
       <h3>{evidence.shelter_name}</h3>
       <dl className="lifecycleFacts">
+        {evidence.pet_name && (
+          <>
+            <dt>Pet</dt>
+            <dd>{evidence.pet_name}</dd>
+          </>
+        )}
+        {evidence.guardian_name && (
+          <>
+            <dt>Guardian</dt>
+            <dd>{evidence.guardian_name}</dd>
+          </>
+        )}
         <dt>Pet reference</dt>
         <dd>{evidence.pet_id}</dd>
         <dt>Evidence type</dt>

@@ -383,7 +383,7 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
               </Field>
               <Field
                 label="Adopter’s email"
-                help="Only your shelter’s staff can see it."
+                help="Your shelter's staff and ShelterPawtners administrators can see it."
               >
                 <input
                   type="email"
