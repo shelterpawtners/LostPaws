@@ -2136,7 +2136,9 @@ function Login() {
             <FormStatus message={status} isError={statusIsError} />
             <Link to="/forgot-password">Forgot your password?</Link>
             <hr />
-            {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
+            {(googleAuthEnabled || facebookAuthEnabled) && (
+              <ProviderAgreement />
+            )}
             <Button
               variant="secondary"
               block

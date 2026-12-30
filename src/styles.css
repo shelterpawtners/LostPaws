@@ -1813,7 +1813,7 @@ header .guardianAccountPanel {
   background: var(--color-surface-inverse);
 }
 
-/* Links inside agreement text and the terms page must look like links (#607). */
+/* Links inside agreement text and the terms page must look like links. */
 .check a,
 .providerAgreement a,
 .infoPage p a {
@@ -1821,5 +1821,5 @@ header .guardianAccountPanel {
 }
 
 .providerAgreement {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
