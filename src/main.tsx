@@ -136,6 +136,8 @@ import { BrandLockup, Button, Field } from "./design/ui";
 import { GiveBackSettlementReport } from "./components/giving/GiveBackSettlementReport";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
+import { TermsPage } from "./components/TermsPage";
+import { ProviderAgreement } from "./components/ProviderAgreement";
 import { lazyPage } from "./lib/lazy-page";
 const ShelterReportCardPage = lazyPage(() =>
   import("./components/future/ShelterReportCardPage").then(
@@ -1072,14 +1074,25 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           enterKeyHint="go"
         />
         <label className="check">
-          <input required type="checkbox" />I agree to the Terms and acknowledge
-          the Privacy Notice.
+          <input required type="checkbox" />
+          <span>
+            I agree to the{" "}
+            <a href="/terms" target="_blank" rel="noreferrer">
+              Terms
+            </a>{" "}
+            and acknowledge the{" "}
+            <a href="/privacy.html" target="_blank" rel="noreferrer">
+              Privacy Notice
+            </a>
+            .
+          </span>
         </label>
         <Button type="submit" block>
           Create account
         </Button>
         <FormStatus message={status} isError={statusIsError} />
         <hr />
+        {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
         <Button
           variant="secondary"
           block
@@ -1949,18 +1962,6 @@ const legalPlaceholders: Record<
   string,
   { eyebrow: string; title: string; needs: string[] }
 > = {
-  terms: {
-    eyebrow: "Legal",
-    title: "Terms of service",
-    needs: [
-      "Account eligibility, registration accuracy, and acceptable use across Guardian, shelter, pet business Pawtner, and RAVE Shelter roles.",
-      "Marketplace terms: how offers are listed, claimed, and redeemed, and each party's responsibilities when a redemption is disputed.",
-      "Pet profile data ownership and what a Guardian controls versus what a confirming shelter can see.",
-      "Giving and Hero Vendor commitments: that a commitment is a pledge, not a payment, and platform limitation of liability around third-party giving processors once one is selected.",
-      "Disclaimers, limitation of liability, dispute resolution, and termination.",
-      "Governing law and any required arbitration or class-action provisions.",
-    ],
-  },
   "data-deletion": {
     eyebrow: "Legal",
     title: "Data deletion instructions",
@@ -2135,6 +2136,9 @@ function Login() {
             <FormStatus message={status} isError={statusIsError} />
             <Link to="/forgot-password">Forgot your password?</Link>
             <hr />
+            {(googleAuthEnabled || facebookAuthEnabled) && (
+              <ProviderAgreement />
+            )}
             <Button
               variant="secondary"
               block
@@ -2961,7 +2965,14 @@ function App() {
         />
         <Route path="/lostpaws" element={<RaveMissionPage />} />
         <Route path="/about" element={<FoundationPage name="about" />} />
-        <Route path="/terms" element={<LegalPlaceholderPage name="terms" />} />
+        <Route
+          path="/terms"
+          element={
+            <Page>
+              <TermsPage />
+            </Page>
+          }
+        />
         <Route
           path="/data-deletion"
           element={<LegalPlaceholderPage name="data-deletion" />}
