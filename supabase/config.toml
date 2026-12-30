@@ -410,6 +410,11 @@ verify_jwt = true
 [functions.adoption-verification-outreach]
 verify_jwt = false
 
+# CL-07 adoption invitations (#607 S2). Scheduler calls it with its own secret;
+# do not set secrets or deploy until the owner approves.
+[functions.adoption-activation-outreach]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

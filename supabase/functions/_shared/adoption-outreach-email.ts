@@ -11,6 +11,7 @@ export interface OutreachEmail {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   idempotencyKey: string;
 }
 
@@ -181,6 +182,7 @@ export class ResendOutreachEmailProvider implements OutreachEmailProvider {
       to: email.to,
       subject: email.subject,
       text: email.text,
+      html: email.html,
       idempotencyKey: email.idempotencyKey,
       replyTo: this.options.replyTo,
     });
@@ -192,13 +194,14 @@ export class ResendOutreachEmailProvider implements OutreachEmailProvider {
  * the function then sends nothing and changes no request.
  * Secrets: ADOPTION_OUTREACH_EMAIL_PROVIDER (`fake` | `resend`),
  * RESEND_API_KEY (shared with claim PINs), ADOPTION_OUTREACH_EMAIL_FROM,
- * optional ADOPTION_OUTREACH_REPLY_TO.
+ * optional ADOPTION_OUTREACH_REPLY_TO. Sibling mailers pass their own prefix.
  */
 export function selectOutreachEmailProvider(
   env: EnvGetter,
   fetchImpl: FetchLike,
+  prefix = "ADOPTION_OUTREACH",
 ): OutreachEmailProvider | null {
-  const kind = env("ADOPTION_OUTREACH_EMAIL_PROVIDER")?.trim().toLowerCase();
+  const kind = env(`${prefix}_EMAIL_PROVIDER`)?.trim().toLowerCase();
   if (!kind) return null;
   if (kind === "fake") {
     if (!isLocalSupabaseUrl(env("SUPABASE_URL"))) {
@@ -210,12 +213,12 @@ export function selectOutreachEmailProvider(
   }
   if (kind === "resend") {
     const apiKey = env("RESEND_API_KEY")?.trim();
-    const from = env("ADOPTION_OUTREACH_EMAIL_FROM")?.trim();
+    const from = env(`${prefix}_EMAIL_FROM`)?.trim();
     if (!apiKey || !from) return null;
     return new ResendOutreachEmailProvider({
       apiKey,
       from,
-      replyTo: env("ADOPTION_OUTREACH_REPLY_TO")?.trim() || null,
+      replyTo: env(`${prefix}_REPLY_TO`)?.trim() || null,
       fetch: fetchImpl,
     });
   }
