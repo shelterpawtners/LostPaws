@@ -1815,8 +1815,7 @@ header .guardianAccountPanel {
 
 /* Links inside agreement text and the terms page must look like links. */
 .check a,
-.providerAgreement a,
-.infoPage p a {
+.providerAgreement a {
   text-decoration: underline;
 }
 
