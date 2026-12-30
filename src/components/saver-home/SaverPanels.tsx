@@ -14,6 +14,11 @@ import {
   usedInMonth,
   type SaverClaim,
 } from "../../lib/saver-home";
+import {
+  claimSortLabels,
+  sortClaims,
+  type ClaimSort,
+} from "../../lib/offer-sort";
 import { EventAttendancePrompt } from "../events/EventAttendancePrompt";
 import { GuardianGivingHistory } from "../giving/GuardianGivingHistory";
 import { GuardianActivityTimeline } from "../GuardianActivityTimeline";
@@ -122,6 +127,8 @@ export function OverviewPanel({ read, now }: { read: ClaimsRead; now: Date }) {
 
 export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
   const [filter, setFilter] = useState("ready");
+  const [forWhom, setForWhom] = useState("all");
+  const [sort, setSort] = useState<ClaimSort>("default");
   return (
     <section>
       <SaverHead
@@ -148,6 +155,12 @@ export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
               : []),
           ];
           const group = groups.find(({ id }) => id === filter) ?? groups[0]!;
+          const pets = group.rows.filter(isForPet);
+          const you = group.rows.filter((claim) => !isForPet(claim));
+          const shown = sortClaims(
+            forWhom === "pets" ? pets : forWhom === "you" ? you : group.rows,
+            sort,
+          );
           return (
             <>
               <FilterChips
@@ -160,9 +173,42 @@ export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
                   count: rows.length,
                 }))}
               />
-              {group.rows.length ? (
+              {!!claims.length && (
+                <>
+                  <FilterChips
+                    label="Who the offers are for"
+                    value={forWhom}
+                    onChange={setForWhom}
+                    chips={[
+                      {
+                        id: "all",
+                        label: "All items",
+                        count: group.rows.length,
+                      },
+                      { id: "pets", label: "Pet items", count: pets.length },
+                      { id: "you", label: "Human items", count: you.length },
+                    ]}
+                  />
+                  <label className="saverSort">
+                    Sort by
+                    <select
+                      value={sort}
+                      onChange={(event) =>
+                        setSort(event.target.value as ClaimSort)
+                      }
+                    >
+                      {Object.entries(claimSortLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              {shown.length ? (
                 <ul className="saverRows" role="list">
-                  {group.rows.map((claim) => (
+                  {shown.map((claim) => (
                     <OfferRow
                       key={claim.claim_id}
                       claim={claim}
