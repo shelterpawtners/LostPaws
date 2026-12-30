@@ -338,13 +338,16 @@ grant execute on function public.claim_structured_offer(uuid, uuid, uuid, uuid, 
 -- "Jamie R.": never a full last name, email or phone.
 create function private.short_guardian_name(p_first text, p_last text, p_full text) returns text
 language sql immutable set search_path = '' as $$
-  select case when n.first is null or n.first like '%@%' then 'Guardian'
-              else n.first || coalesce(' ' || upper(left(n.last, 1)) || '.', '') end
+  -- Only the first word of the first name: people also type their full name there.
+  select case when n.first is null or n.first ~ '[@0-9]' or n.first !~ '[[:alpha:]]' then 'Guardian'
+              else n.first || coalesce(' ' || upper(substring(n.last from '[[:alpha:]]')) || '.', '') end
   from (
-    select coalesce(nullif(btrim(p_first), ''), nullif(split_part(w.full_name, ' ', 1), '')) first,
+    select nullif(split_part(w.given, ' ', 1), '') first,
            coalesce(nullif(btrim(p_last), ''),
+                    case when w.given like '% %' then regexp_replace(w.given, '^.* ', '') end,
                     case when w.full_name like '% %' then regexp_replace(w.full_name, '^.* ', '') end) last
-    from (select btrim(regexp_replace(coalesce(p_full, ''), '\s+', ' ', 'g')) full_name) w
+    from (select coalesce(nullif(btrim(regexp_replace(coalesce(p_first, ''), '\s+', ' ', 'g')), ''), f.full_name) given, f.full_name
+          from (select btrim(regexp_replace(coalesce(p_full, ''), '\s+', ' ', 'g')) full_name) f) w
   ) n
 $$;
 revoke all on function private.short_guardian_name(text, text, text) from public, anon, authenticated;

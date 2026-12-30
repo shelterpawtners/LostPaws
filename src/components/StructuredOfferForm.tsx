@@ -1312,7 +1312,11 @@ export function StructuredOfferForm({
                             />
                           </Field>
                         ))}
-                      <p>Limits count uses. A claim does not reserve one.</p>
+                      <p>
+                        The total counts offers used. A claim does not reserve
+                        one. Limits per Guardian and per pet also count codes
+                        that are still open.
+                      </p>
                     </fieldset>
                     <Field label="Details (optional)">
                       <textarea

@@ -71,6 +71,7 @@ export function RecentRedemptions({ refreshKey }: { refreshKey: number }) {
         Reverse a redemption only for a mistake or a full refund. After a
         partial refund it stays used. You can reverse a redemption for 30 days.
         After that month is billed, it becomes a credit on your next statement.
+        A shelter pledge you already paid stays with the shelter.
       </p>
       <FormStatus message={message} />
       <ul>

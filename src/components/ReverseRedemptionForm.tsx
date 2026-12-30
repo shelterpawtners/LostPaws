@@ -63,6 +63,7 @@ export function ReverseRedemptionForm({
         Only for a mistake or a full refund. The record stays, marked as
         reversed with your name and reason. The customer’s code stays used. If
         the month is already billed, it becomes a credit on your next statement.
+        A shelter pledge you already paid stays with the shelter.
       </p>
       <Field
         label="Reason"

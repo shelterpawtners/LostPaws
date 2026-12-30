@@ -4,7 +4,7 @@
 -- shop owner 10..06.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(47);
 
 set local role postgres;
 insert into private.giveback_pledge_switch(pledges_open, reason) values (true, 'pgTAP');
@@ -115,8 +115,8 @@ select results_eq($$select e.metadata->>'recipient_source', di.designated_recipi
     join public.economic_events e on e.id = di.economic_event_id where di.redemption_id in (pg_temp.id('r_plain'), pg_temp.id('r_org')) order by 1$$,
   $$values ('business_choice'::text, null::uuid), ('sheltercard'::text, '60760000-0000-4000-8000-000000000002'::uuid)$$, 'the ledger says why this shelter receives');
 insert into t(k, id) select 'card_shelter', id from public.donation_recipients where organization_id = '60760000-0000-4000-8000-000000000002';
-select is((select receiving_since from public.donation_recipients where id = pg_temp.id('card_shelter')), null, 'a pending shelter cannot receive');
-select isnt((select receiving_since from public.donation_recipients where id = pg_temp.id('choice')), null, 'an authorized one can');
+select is(private.recipient_receiving_at(pg_temp.id('card_shelter'), now()), false, 'a pending shelter cannot receive');
+select is(private.recipient_receiving_at(pg_temp.id('choice'), now()), true, 'an authorized one can');
 
 -- Waiting -----------------------------------------------------------------------------------------
 -- One more reward, dated last month.
@@ -161,6 +161,64 @@ set local role authenticated;
 select is(split_part(pg_temp.statement(pg_temp.month(), 'R607 Business Choice'), ' ', 4), '500', 'the statement drops the unpaid one');
 select throws_ok($$select private.recipient_for_shelter(null, 'x')$$, '42501', null, 'no API role can open a recipient');
 select throws_ok($$select private.sheltercard_recipient(null, null)$$, '42501', null, 'or resolve one');
+
+-- Suspended, then authorized again ----------------------------------------------------------------
+-- The card's shelter could receive from last month until now, and one $5 pledge is unpaid.
+create function pg_temp.set_status(p_k text, p_status text, p_more jsonb default '{}') returns uuid language sql as $$
+  select public.record_giveback_recipient(pg_temp.id(p_k), jsonb_build_object('public_name', 'R607 Card Shelter', 'ein', '38-0000002', 'eligibility_status', p_status,
+    'authorization_reference', 'QA', 'ag_registration_checked_on', '2026-12-01', 'organization_id', '60760000-0000-4000-8000-000000000002') || p_more) $$;
+select pg_temp.act(1);
+select is(pg_temp.reward('r_before', 'pets', 'org_pet'), 'R607 Card Shelter/60760000-0000-4000-8000-000000000002/eligible', 'a pledge while it can receive');
+select is(split_part(pg_temp.statement(pg_temp.month(), 'R607 Card Shelter'), ' ', 1), 'due', 'is due');
+select pg_temp.act(5);
+select pg_temp.set_status('card_shelter', 'suspended');
+select is(pg_temp.reward('r_suspended', 'pets', 'org_pet'), 'R607 Card Shelter/60760000-0000-4000-8000-000000000002/suspended', 'while it is suspended the pledge is still recorded in its name');
+select is(split_part(pg_temp.statement(pg_temp.month(), 'R607 Card Shelter'), ' ', 1), 'waiting_for_shelter', 'but waits');
+set local role postgres;
+update private.giveback_receiving_periods set starts_at = now() - interval '80 days', ends_at = now() - interval '40 days' where recipient_id = pg_temp.id('card_shelter');
+set local role authenticated;
+select throws_ok($$select pg_temp.pay('card_shelter', '500')$$, '23514', 'This shelter cannot receive gifts yet. The pledge stays recorded in its name.', 'and cannot be paid');
+select lives_ok($$select public.record_giveback_payment('60760000-0000-4000-8000-000000000001', jsonb_build_object('donation_recipient_id', pg_temp.id('card_shelter'),
+  'statement_month', pg_temp.month(), 'amount_minor', '100', 'paid_on', pg_temp.today() - 50, 'evidence_reference', 'QA'))$$, 'a gift made before the suspension can still be recorded');
+select pg_temp.act(5);
+select pg_temp.set_status('card_shelter', 'eligible');
+select pg_temp.act(6);
+select is(split_part(pg_temp.statement(pg_temp.month(), 'R607 Card Shelter'), ' ', 1), 'due', 'once authorized again, what waited is due');
+
+-- One row per shelter, and nobody guesses between two with one name --------------------------------
+select pg_temp.act(5);
+select throws_ok($$select pg_temp.set_status(null, 'eligible')$$, '23514', 'This shelter already has a recipient record. Update that record.', 'an administrator cannot open a second row for an organization');
+select throws_ok($$select public.record_giveback_recipient(null, '{"public_name":"r607 little RESCUE"}')$$, '23514', 'This shelter already has a recipient record. Update that record.', 'or for a waiting name');
+select results_eq($$select eligibility_status, can_receive, name_shared, pledged_minor from public.admin_giveback_recipients() where public_name in ('R607 Little rescue', 'R607 Twin Rescue') and organization_id is null order by public_name$$,
+  $$values ('pending'::text, false, false, 500::bigint), ('pending'::text, false, true, 500::bigint)$$, 'an administrator sees which rows hold waiting pledges');
+select lives_ok($$select public.record_giveback_recipient(null, '{"public_name":"R607 Little Rescue","ein":"38-2222222","eligibility_status":"eligible","authorization_reference":"QA",
+  "ag_registration_checked_on":"2026-12-01","separate_shelter":true}')$$, 'a different shelter with the same name can be added on purpose');
+set local role postgres;
+insert into public.guardianships(pet_id, guardian_id, relationship, status, started_at, start_reason)
+values (pg_temp.id('name_pet'), '10000000-0000-0000-0000-000000000001', 'primary', 'active', now() - interval '1 year', 'onboarding');
+set local role authenticated;
+select is(pg_temp.reward('r_shared', 'pets', 'name_pet'), 'R607 Little rescue/no organization/pending', 'a card with that name then waits, though one of them can receive');
+select is(pg_temp.reward('r_shared2', 'pets', 'name_pet'), 'R607 Little rescue/no organization/pending', 'and so does the next');
+set local role postgres;
+select is((select count(*)::integer from public.donation_recipients where private.normalized_shelter_name(public_name) = 'r607 little rescue'), 3, 'on one row for the shared name');
+select throws_ok($$insert into public.donation_recipients(organization_id, public_name) values ('60760000-0000-4000-8000-000000000002', 'R607 Second Row')$$, '23505', null, 'the table allows one row per organization');
+insert into public.donation_recipients(public_name) values ('R607 Later Linked');
+insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo)
+values ('60760000-0000-4000-8000-000000000021', '10000000-0000-0000-0000-000000000005', 'shelter', 'shelter', 'R607 Later Linked', 'active', false);
+select is(private.recipient_for_shelter('60760000-0000-4000-8000-000000000021', null), (select id from public.donation_recipients where public_name = 'R607 Later Linked'),
+  'a shelter that joined later uses the one row with its name');
+set local role authenticated;
+select pg_temp.act(6);
+select throws_ok($$select * from public.admin_giveback_recipients()$$, '42501', 'Platform administrator required', 'a business cannot read the recipient list');
+set local role postgres;
+
+-- An older pledge under $1 can still be cancelled by a reversal.
+alter table public.donation_intents drop constraint donation_intents_minimum_pledge;
+update public.donation_intents set amount_minor = 50 where redemption_id = pg_temp.id('r_shared');
+alter table public.donation_intents add constraint donation_intents_minimum_pledge
+  check (redemption_id is null or amount_minor>=100 or status in ('cancelled','converted','expired')) not valid;
+set local role authenticated;
+select lives_ok($$select public.reverse_redemption(pg_temp.id('r_shared'), 'Full refund')$$, 'an older pledge under $1 does not block a reversal');
 set local role postgres;
 select lives_ok($$set constraints all immediate$$, 'every deferred check passes');
 

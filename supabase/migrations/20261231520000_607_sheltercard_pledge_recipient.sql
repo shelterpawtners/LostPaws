@@ -16,25 +16,59 @@
 -------------------------------------------------------------------------------
 -- 1. When a shelter can receive
 -------------------------------------------------------------------------------
-alter table public.donation_recipients add column receiving_since timestamptz;
-comment on column public.donation_recipients.receiving_since is
-  'When this recipient could first receive gifts. Null: pledges in its name are recorded and wait.';
-update public.donation_recipients r set receiving_since = coalesce(r.authorized_at, now())
+-- The periods in which a recipient could receive gifts. Outside them, pledges in
+-- its name are recorded and wait. Kept as history, so a later suspension or a new
+-- authorization never changes a closed statement.
+create table private.giveback_receiving_periods(
+  id bigint generated always as identity primary key,
+  recipient_id uuid not null references public.donation_recipients(id) on delete cascade,
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  check (ends_at is null or ends_at>=starts_at)
+);
+create unique index giveback_receiving_periods_open_idx on private.giveback_receiving_periods(recipient_id) where ends_at is null;
+create index giveback_receiving_periods_recipient_idx on private.giveback_receiving_periods(recipient_id,starts_at);
+revoke all on private.giveback_receiving_periods from public,anon,authenticated;
+insert into private.giveback_receiving_periods(recipient_id,starts_at)
+select r.id,least(coalesce(r.authorized_at,now()),now()) from public.donation_recipients r
 where private.giveback_recipient_is_authorized(r.id);
 
-create function private.mark_recipient_receiving() returns trigger
+create function private.sync_receiving_period(p_recipient_id uuid) returns void
 language plpgsql security definer set search_path='' as $$
 begin
-  if private.giveback_recipient_is_authorized(new.id) then
-    update public.donation_recipients set receiving_since=now() where id=new.id and receiving_since is null;
+  if private.giveback_recipient_is_authorized(p_recipient_id) then
+    insert into private.giveback_receiving_periods(recipient_id,starts_at) values(p_recipient_id,now())
+    on conflict (recipient_id) where ends_at is null do nothing;
+  else
+    update private.giveback_receiving_periods set ends_at=greatest(now(),starts_at)
+    where recipient_id=p_recipient_id and ends_at is null;
+  end if;
+end $$;
+revoke all on function private.sync_receiving_period(uuid) from public,anon,authenticated;
+create function private.track_receiving_period() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if tg_table_name='giving_providers' then
+    perform private.sync_receiving_period(r.id) from public.donation_recipients r where r.giving_provider_id=new.id;
+  else
+    perform private.sync_receiving_period(new.id);
   end if;
   return null;
 end $$;
-revoke all on function private.mark_recipient_receiving() from public,anon,authenticated;
-create trigger donation_recipients_receiving_since
+revoke all on function private.track_receiving_period() from public,anon,authenticated;
+create trigger donation_recipients_receiving_period
 after insert or update on public.donation_recipients
-for each row when (new.receiving_since is null)
-execute function private.mark_recipient_receiving();
+for each row execute function private.track_receiving_period();
+create trigger giving_providers_receiving_period
+after update of status,provider_type on public.giving_providers
+for each row execute function private.track_receiving_period();
+
+create function private.recipient_receiving_at(p_recipient_id uuid,p_at timestamptz) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from private.giveback_receiving_periods g
+    where g.recipient_id=p_recipient_id and g.starts_at<=p_at and (g.ends_at is null or g.ends_at>p_at))
+$$;
+revoke all on function private.recipient_receiving_at(uuid,timestamptz) from public,anon,authenticated;
 
 -------------------------------------------------------------------------------
 -- 2. Which shelter receives the pledge
@@ -45,47 +79,165 @@ language sql immutable set search_path='' as $$
 $$;
 revoke all on function private.normalized_shelter_name(text) from public,anon,authenticated;
 
--- The recipient row for a shelter, created as pending when there is none. A
--- shelter known only by name uses a row with that name only when it is the one
--- such row, so two shelters with the same name are never merged.
+-- One recipient per organization, so a shelter's waiting pledges are never left
+-- behind on a second row.
+create unique index donation_recipients_one_per_organization
+on public.donation_recipients(organization_id) where organization_id is not null and not is_demo;
+
+-- Several recipients share one name and the card gives only the name: the pledges
+-- wait on this row until an administrator settles which shelter is meant.
+create table private.unresolved_shelter_names(
+  normalized_name text primary key,
+  recipient_id uuid not null unique references public.donation_recipients(id) on delete cascade
+);
+revoke all on private.unresolved_shelter_names from public,anon,authenticated;
+
+-- The recipient row for a shelter, created as pending when there is none. An
+-- organization uses its own row. Otherwise a name counts only when exactly one
+-- row has it, so two shelters with the same name are never mixed up.
 create function private.recipient_for_shelter(p_organization_id uuid,p_name text) returns uuid
 language plpgsql volatile security definer set search_path='' as $$
 declare
   v_name text:=left(btrim(regexp_replace(coalesce(
     (select o.public_name from public.organizations o where o.id=p_organization_id),p_name,''),'\s+',' ','g')),160);
+  v_key text:=private.normalized_shelter_name(v_name);
   v_ids uuid[];
   v_id uuid;
 begin
   if length(v_name)<2 then return null; end if;
   -- One new row per shelter, also when two counters redeem at the same moment.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
-    'recipient_for_shelter:'||coalesce(p_organization_id::text,private.normalized_shelter_name(v_name)),0));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('recipient_for_shelter:'||v_key,0));
   if p_organization_id is not null then
-    select r.id into v_id from public.donation_recipients r
-    where r.organization_id=p_organization_id and r.is_demo=false
-    order by (r.receiving_since is null),r.created_at,r.id limit 1;
-  else
-    select r.id into v_id from public.donation_recipients r
-    where r.organization_id is null and r.is_demo=false
-      and private.normalized_shelter_name(r.public_name)=private.normalized_shelter_name(v_name)
-    order by (r.receiving_since is null),r.created_at,r.id limit 1;
-    if v_id is null then
-      select array_agg(r.id) into v_ids from public.donation_recipients r
-      where r.is_demo=false and private.normalized_shelter_name(r.public_name)=private.normalized_shelter_name(v_name);
-      if cardinality(v_ids)=1 then v_id:=v_ids[1]; end if;
+    select r.id into v_id from public.donation_recipients r where r.organization_id=p_organization_id and r.is_demo=false;
+  end if;
+  if v_id is null then
+    select array_agg(r.id) into v_ids from public.donation_recipients r
+    where r.is_demo=false and private.normalized_shelter_name(r.public_name)=v_key;
+    if cardinality(v_ids)=1 and (p_organization_id is null or (
+        exists(select 1 from public.donation_recipients r where r.id=v_ids[1] and r.organization_id is null)
+        and not exists(select 1 from public.organizations o where o.id<>p_organization_id and o.is_demo=false
+          and o.organization_type_code in ('shelter','rescue') and private.normalized_shelter_name(o.public_name)=v_key))) then
+      v_id:=v_ids[1];
+    elsif cardinality(v_ids)>1 and p_organization_id is null then
+      select u.recipient_id into v_id from private.unresolved_shelter_names u where u.normalized_name=v_key;
     end if;
   end if;
   if v_id is null then
     insert into public.donation_recipients(organization_id,public_name,eligibility_status)
     values(p_organization_id,v_name,'pending') returning id into v_id;
+    if p_organization_id is null and cardinality(v_ids)>1 then
+      insert into private.unresolved_shelter_names(normalized_name,recipient_id) values(v_key,v_id);
+    end if;
     insert into private.audit_events(actor_id,action,target_type,target_id,outcome,context)
     values(auth.uid(),'giveback_recipient.opened_for_shelter','donation_recipient',v_id,'pending',
-      jsonb_build_object('organization_id',p_organization_id));
+      jsonb_build_object('organization_id',p_organization_id,'name_shared',p_organization_id is null and coalesce(cardinality(v_ids),0)>1));
   end if;
   return v_id;
 end $$;
 revoke all on function private.recipient_for_shelter(uuid,text) from public,anon,authenticated;
 
+-- GB-1's command, refusing a second row for a shelter that has one. A different
+-- shelter with the same name needs separate_shelter = true.
+create or replace function private.record_giveback_recipient(p_recipient_id uuid,p_terms jsonb)
+returns uuid
+language plpgsql security definer set search_path='' as $$
+declare
+  provider uuid;
+  rid uuid:=p_recipient_id;
+  v_status text:=coalesce(nullif(p_terms->>'eligibility_status',''),'pending');
+  authorized_ref text:=nullif(btrim(p_terms->>'authorization_reference'),'');
+  existing public.donation_recipients;
+  v_org uuid:=nullif(p_terms->>'organization_id','')::uuid;
+  v_key text:=private.normalized_shelter_name(p_terms->>'public_name');
+  v_other uuid;
+begin
+  if not private.is_platform_admin() then raise exception 'Platform administrator required' using errcode='42501'; end if;
+  if v_status not in ('pending','eligible','ineligible','suspended') then raise exception 'Unsupported recipient status'; end if;
+
+  select id into provider from public.giving_providers
+    where provider_type='every_org' and is_demo=false order by created_at,id limit 1;
+  if provider is null then
+    insert into public.giving_providers(provider_type,name,status)
+    values('every_org','Every.org','planned') returning id into provider;
+  end if;
+
+  -- One row per shelter: a second one would leave pledges waiting on the first.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('recipient_for_shelter:'||v_key,0));
+  select r.id into v_other from public.donation_recipients r
+  where r.is_demo=false and r.id is distinct from rid and (r.organization_id=v_org
+    or (rid is null and v_key<>'' and private.normalized_shelter_name(r.public_name)=v_key
+      and (v_org is null or r.organization_id is null)
+      and coalesce(p_terms->>'separate_shelter','')<>'true'))
+  order by (r.organization_id is not distinct from v_org) desc,r.created_at,r.id limit 1;
+  if v_other is not null then
+    raise exception 'This shelter already has a recipient record. Update that record.'
+      using errcode='23514',hint='recipient_exists',detail=v_other::text;
+  end if;
+
+  if rid is null then
+    insert into public.donation_recipients(giving_provider_id,eligibility_status)
+    values(provider,'pending') returning id into rid;
+  else
+    select * into existing from public.donation_recipients where id=rid for update;
+    if existing.id is null then raise exception 'Recipient not found'; end if;
+  end if;
+
+  update public.donation_recipients set
+    giving_provider_id=provider,
+    organization_id=nullif(p_terms->>'organization_id','')::uuid,
+    provider_recipient_id=nullif(btrim(p_terms->>'provider_recipient_id'),''),
+    public_name=nullif(btrim(p_terms->>'public_name'),''),
+    designation=nullif(btrim(p_terms->>'designation'),''),
+    ein=nullif(btrim(p_terms->>'ein'),''),
+    authorization_reference=authorized_ref,
+    authorized_at=case when authorized_ref is null then null
+      when authorized_ref is not distinct from existing.authorization_reference and p_terms->>'authorized_at' is null then existing.authorized_at
+      else coalesce(nullif(p_terms->>'authorized_at','')::timestamptz,now()) end,
+    authorized_by=case when authorized_ref is null then null
+      when authorized_ref is not distinct from existing.authorization_reference then coalesce(existing.authorized_by,auth.uid())
+      else auth.uid() end,
+    ag_registration_checked_on=nullif(p_terms->>'ag_registration_checked_on','')::date,
+    ag_registration_reference=nullif(btrim(p_terms->>'ag_registration_reference'),''),
+    eligibility_status=v_status,
+    eligibility_verified_at=case when v_status='eligible' then now() else eligibility_verified_at end,
+    eligibility_verified_by=case when v_status='eligible' then auth.uid() else eligibility_verified_by end
+  where id=rid;
+  -- The administrator has now said which shelter this row is.
+  delete from private.unresolved_shelter_names where recipient_id=rid;
+
+  insert into private.audit_events(actor_id,action,target_type,target_id,outcome,context)
+  values(auth.uid(),'giveback_recipient.record','donation_recipient',rid,v_status,
+    jsonb_build_object('authorized',private.giveback_recipient_is_authorized(rid),
+      'authorization_reference',authorized_ref,
+      'ag_registration_checked_on',p_terms->>'ag_registration_checked_on'));
+  return rid;
+end $$;
+revoke all on function private.record_giveback_recipient(uuid,jsonb) from public,anon;
+grant execute on function private.record_giveback_recipient(uuid,jsonb) to authenticated;
+
+-- Every recipient with its net pledges, so an administrator finds the rows that
+-- hold waiting pledges. name_shared: several shelters have this name and the
+-- ShelterCARD gave only the name.
+create function public.admin_giveback_recipients()
+returns table(recipient_id uuid,organization_id uuid,public_name text,designation text,eligibility_status text,
+  can_receive boolean,name_shared boolean,pledged_minor bigint)
+language plpgsql stable security definer set search_path='' as $$
+#variable_conflict use_column
+begin
+  if not private.is_platform_admin() then raise exception 'Platform administrator required' using errcode='42501'; end if;
+  return query
+  select r.id,r.organization_id,r.public_name,r.designation,r.eligibility_status,
+    private.giveback_recipient_is_authorized(r.id),
+    exists(select 1 from private.unresolved_shelter_names u where u.recipient_id=r.id),
+    coalesce(l.net,0)::bigint
+  from public.donation_recipients r
+  left join (select g.donation_recipient_id,sum(g.amount_minor) net from private.giveback_ledger(null) g group by 1) l
+    on l.donation_recipient_id=r.id
+  where r.is_demo=false
+  order by r.public_name,r.id;
+end $$;
+revoke all on function public.admin_giveback_recipients() from public,anon;
+grant execute on function public.admin_giveback_recipients() to authenticated;
 -- The shelter on the ShelterCARD behind a redemption, or null. The pet is the
 -- claimed pet; a Human offer has none, so the pet whose adoption proved the claim
 -- counts. The card must stand: active, with a verified adoption record.
@@ -114,13 +266,14 @@ revoke all on function private.sheltercard_recipient(uuid,uuid) from public,anon
 -- 3. The $1 minimum
 -------------------------------------------------------------------------------
 -- Not valid: an older, smaller pledge may stay as history, paused or ended, but
--- can never be created or made active again.
+-- can never be created or made active again. A small recorded pledge can still be
+-- cancelled when its redemption is reversed.
 alter table public.partner_contribution_commitments
   add constraint partner_contribution_commitments_minimum_pledge
   check (commitment_kind<>'fixed_per_redemption' or amount_minor>=100 or status in ('paused','ended')) not valid;
 alter table public.donation_intents
   add constraint donation_intents_minimum_pledge
-  check (redemption_id is null or amount_minor>=100) not valid;
+  check (redemption_id is null or amount_minor>=100 or status in ('cancelled','converted','expired')) not valid;
 
 -- GB-2's command with the $1 minimum.
 create or replace function private.create_partner_giveback_commitment(p_organization_id uuid,p_terms jsonb)
@@ -444,7 +597,12 @@ begin
     select 1 from public.donation_intents di
     where di.partner_organization_id=p_organization_id and di.recipient_id=recipient and di.commitment_id is not null
   )) then raise exception 'No give-back to this recipient' using errcode='42501'; end if;
-  if not exists(select 1 from public.donation_recipients d where d.id=recipient and d.receiving_since is not null) then
+  -- It can receive now, or it could on the day the gift was paid.
+  if not private.giveback_recipient_is_authorized(recipient) and not exists(
+    select 1 from private.giveback_receiving_periods g where g.recipient_id=recipient
+      and g.starts_at<(paid+1)::timestamp at time zone 'America/Detroit'
+      and (g.ends_at is null or g.ends_at>paid::timestamp at time zone 'America/Detroit')
+  ) then
     raise exception 'This shelter cannot receive gifts yet. The pledge stays recorded in its name.'
       using errcode='23514',hint='waiting_for_shelter';
   end if;
@@ -470,8 +628,9 @@ grant execute on function private.record_giveback_payment(uuid,jsonb) to authent
 -- 7. Monthly statements
 -------------------------------------------------------------------------------
 -- As GB-4, plus: while a shelter cannot receive yet, its months are not due. The
--- amount carries forward (waiting_for_shelter) into the first month in which the
--- shelter can receive, so closed statements never change.
+-- amount carries forward (waiting_for_shelter) into the first month that ends with
+-- the shelter able to receive. A later suspension or authorization never changes a
+-- closed statement.
 create or replace function private.giveback_statement_rows(p_month date,p_organization_id uuid)
 returns table(
   partner_organization_id uuid,partner_name text,donation_recipient_id uuid,recipient_name text,
@@ -491,7 +650,6 @@ declare
   due_total bigint;
   is_due boolean;
   paid_through bigint;
-  receives_from date;
 begin
   if p_month is null then raise exception 'p_month is required'; end if;
   for pair in
@@ -502,8 +660,6 @@ begin
     order by 1,2
   loop
     carry:=0; due_total:=0;
-    select date_trunc('month',r.receiving_since at time zone 'America/Detroit')::date into receives_from
-      from public.donation_recipients r where r.id=pair.recipient_id;
     for mrow in
       select g::date m,coalesce(sum(l.amount_minor),0)::bigint amount
       from generate_series(pair.first_month::timestamp,v_month::timestamp,interval '1 month') g
@@ -514,7 +670,8 @@ begin
       accrued:=mrow.amount;
       carried:=carry;
       total:=carry+accrued;
-      is_due:=total>0 and coalesce(mrow.m>=receives_from,false);
+      is_due:=total>0 and private.recipient_receiving_at(pair.recipient_id,
+        least((mrow.m+interval '1 month') at time zone 'America/Detroit'-interval '1 microsecond',now()));
       if is_due then due_total:=due_total+total; carry:=0; else carry:=total; end if;
     end loop;
 

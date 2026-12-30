@@ -7346,6 +7346,19 @@ export type Database = {
           draft_revision: number;
         }[];
       };
+      admin_giveback_recipients: {
+        Args: never;
+        Returns: {
+          can_receive: boolean;
+          designation: string;
+          eligibility_status: string;
+          name_shared: boolean;
+          organization_id: string;
+          pledged_minor: number;
+          public_name: string;
+          recipient_id: string;
+        }[];
+      };
       admin_month_redemptions: {
         Args: { p_month: string; p_organization_id: string };
         Returns: {

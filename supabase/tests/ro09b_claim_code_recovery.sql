@@ -157,8 +157,9 @@ select results_eq($$select actor_id, context->>'claim_id', context->>'organizati
   $$select '10000000-0000-0000-0000-000000000006'::uuid, pg_temp.id('first')::text, '2d0b0000-0000-4000-8000-000000000001'::text$$, 'the reversal is audited');
 select is((select count(*)::integer from private.audit_events where action = 'offer_claim.code_reissued' and target_id = pg_temp.id('first')), 1, 'the new code is audited');
 select results_eq($$select private.short_guardian_name('Ana', 'de Luca', 'x'), private.short_guardian_name(null, null, 'Cher'), private.short_guardian_name('', '', ''),
-    private.short_guardian_name(null, null, 'jo@example.invalid')$$,
-  $$values ('Ana D.'::text, 'Cher'::text, 'Guardian'::text, 'Guardian'::text)$$, 'the short name never shows a full last name or an email');
+    private.short_guardian_name(null, null, 'jo@example.invalid'), private.short_guardian_name('Jamie Rivera', 'Rivera', null),
+    private.short_guardian_name('Jamie  Rivera', '', 'x'), private.short_guardian_name(null, null, '2485550100')$$,
+  $$values ('Ana D.'::text, 'Cher'::text, 'Guardian'::text, 'Guardian'::text, 'Jamie R.'::text, 'Jamie R.'::text, 'Guardian'::text)$$, 'the short name never shows a full last name or an email');
 
 -- Paging and expired claims ------------------------------------------------------------------------
 set local role authenticated;

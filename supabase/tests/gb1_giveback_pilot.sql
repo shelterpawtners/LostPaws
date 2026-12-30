@@ -84,9 +84,9 @@ select lives_ok(format($$select public.record_giveback_recipient('%s',jsonb_buil
   'ag_registration_checked_on','2026-12-01','ag_registration_reference','GB1-QA-AG'))$$,(select recipient from gb)),
   'admin completes the authorization');
 set local role postgres;
-select ok((select receiving_since=now() from public.donation_recipients where id=(select recipient from gb)),'the recipient can receive from the moment it is authorized');
+select ok((select starts_at=now() and ends_at is null from private.giveback_receiving_periods where recipient_id=(select recipient from gb)),'the recipient can receive from the moment it is authorized');
 -- The pledges below are dated from January 2026, so it could receive since then.
-update public.donation_recipients set receiving_since='2026-01-01 00:00-05' where id=(select recipient from gb);
+update private.giveback_receiving_periods set starts_at='2026-01-01 00:00-05' where recipient_id=(select recipient from gb);
 select ok(exists(select 1 from private.audit_events where action='giveback_recipient.record' and target_id=(select recipient from gb)),
   'recipient authorization is audited');
 set local role authenticated;
