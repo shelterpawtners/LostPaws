@@ -257,12 +257,13 @@ select pg_temp.as_user('05');
 select is((select conflict_reason from public.list_adoption_activations(null) where source_adoption_id = 'ADOPT-2'),
   'existing_external_id', 'the conflict waits for platform review');
 
--- Two adoptions of the same animal, both staged before either is accepted.
+-- Two open adoptions of the same animal: S1 (#607) stops the second when it is recorded.
 select pg_temp.as_user('04');
 insert into t_ids select 'x1', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001', pg_temp.payload('ADOPT-3', 'A-300'));
 insert into t_ids select 'x2', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001', pg_temp.payload('ADOPT-4', 'A-300'));
 select public.send_adoption_activation(pg_temp.id('x1'));
-select public.send_adoption_activation(pg_temp.id('x2'));
+select is((select status || '/' || conflict_reason from public.list_adoption_activations('c7000000-0000-4000-8000-000000000001') where activation_id = pg_temp.id('x2')),
+  'conflict/existing_external_id', 'a second open adoption of the same animal is a conflict at once');
 -- A's own Chip carries this microchip; B's Bolt carries another.
 insert into t_ids select 'chip', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001',
   pg_temp.payload('ADOPT-5', null, '985112000000001'));
@@ -275,16 +276,13 @@ insert into t_ids select 'exp', activation_id from public.record_adoption_activa
 select public.send_adoption_activation(v) from t_ids where k in ('chip', 'bolt', 'self', 'decl', 'wd', 'exp');
 set constraints all immediate;
 set local role service_role;
-select is(pg_temp.claim_all(''), 8, 'the mailer claims the eight queued invitations');
-select ok(bool_and(pg_temp.sent(k)), 'and marks each sent') from t_ids where k in ('x1', 'x2', 'chip', 'bolt', 'self', 'decl', 'wd', 'exp');
+select is(pg_temp.claim_all(''), 7, 'the mailer claims the seven queued invitations');
+select ok(bool_and(pg_temp.sent(k)), 'and marks each sent') from t_ids where k in ('x1', 'chip', 'bolt', 'self', 'decl', 'wd', 'exp');
 
 set local role authenticated;
 select pg_temp.as_user('02');
 select is((select result from public.accept_adoption_activation(pg_temp.tok('x1'))), 'accepted', 'B accepts the first adoption of A-300');
 select pg_temp.as_user('01');
-select results_eq(format('select result, conflict_reason, pet_id from public.accept_adoption_activation(%L)', pg_temp.tok('x2')),
-  $$values ('conflict'::text, 'existing_external_id'::text, null::uuid)$$,
-  'a second adoption of an animal already on another Guardian''s pet is a conflict, with no access');
 select is((select link_candidate_pet_ids from public.preview_adoption_activation(pg_temp.tok('chip'))),
   array['c7100000-0000-4000-8000-000000000001']::uuid[], 'the accept screen can offer A''s own pet with the same microchip');
 select results_eq(format('select result, pet_id from public.accept_adoption_activation(%L, %L)', pg_temp.tok('chip'), 'c7100000-0000-4000-8000-000000000001'),
