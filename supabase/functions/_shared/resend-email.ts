@@ -1,6 +1,6 @@
 // One Resend send path for every Edge Function email (claim PINs, adoption
 // verification outreach). Uses the account the app already uses for Auth
-// email. Plain text only. Plain TypeScript with injected fetch, so Deno and
+// email. Plain text, with optional HTML. Plain TypeScript with injected fetch, so Deno and
 // Vitest both run it.
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -9,6 +9,7 @@ export interface ResendMessage {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   /** Resend de-duplicates a retried request with the same key. */
   idempotencyKey: string;
   replyTo?: string | null;
@@ -45,6 +46,7 @@ export async function sendResendEmail(
         to: [message.to],
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
     });
