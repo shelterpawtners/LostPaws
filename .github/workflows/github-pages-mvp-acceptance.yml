@@ -161,7 +161,7 @@ jobs:
             await page.goto(`${process.env.SITE_URL}/rave`, { waitUntil: 'networkidle' });
             await page.getByRole('heading', { level: 1, name: /RAVE Shelter — Rewarding Adoption with Vendor Exclusives/ }).waitFor({ state: 'visible', timeout: 10000 });
             const raveLinks = [
-              ['Browse RAVE Shelter offers', '/marketplace?channel=rave'],
+              ['Browse offers for Human Guardians', '/marketplace?channel=rave'],
               ['Join as a Pawtner', '/register?type=rave_vendor'],
               ['Create a Guardian account', '/register?type=guardian'],
               ['Register a shelter', '/register?type=shelter'],

@@ -104,7 +104,7 @@ export function RaveShelterMission({
               <h3>Find offers worth using</h3>
               <div className="rsmCardActions">
                 <Button variant="secondary" to="/marketplace?channel=rave">
-                  Browse offers for Human Guardians
+                  See offers for Human Guardians
                 </Button>
                 <Link className="rsmTextLink" to="/register?type=guardian">
                   Create a Guardian account
