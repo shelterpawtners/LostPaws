@@ -594,7 +594,7 @@
     padding-inline: 6px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 479px) {
   .marketChannel {
     max-width: 100%;
   }
