@@ -387,6 +387,24 @@ async function installAdmin(page: Page) {
         ]);
         return true;
       }
+      if (name === "offers") {
+        await json(route, [
+          {
+            id: offerId,
+            organization_id: orgId,
+            title: "Ten percent off grooming",
+            status: "active",
+            published_at: "2026-12-30T12:00:00Z",
+            starts_at: null,
+            expires_at: null,
+            organizations: {
+              public_name: "Main Street Pet Supply",
+              is_demo: false,
+            },
+          },
+        ]);
+        return true;
+      }
       if (name === "pet_death_records" || name === "contribution_ledger") {
         await json(route, []);
         return true;
@@ -533,6 +551,22 @@ for (const width of [390, 768, 1280]) {
     const rescue = panel
       .getByRole("listitem")
       .filter({ hasText: organization.public_name });
+    const newest = page.getByRole("region", {
+      name: "New partners and offers",
+    });
+    // Newest first: published after the held one was sent.
+    await expect(
+      newest
+        .getByRole("region", { name: "Newest offers" })
+        .getByRole("heading", { level: 4 }),
+    ).toHaveText(["Ten percent off grooming", "Free nail trim"]);
+    await expect(newest).toContainText("Held for review");
+    await expect(
+      newest.getByRole("link", { name: "Review held offer: Free nail trim" }),
+    ).toHaveAttribute("href", `#held-${versionId}`);
+    await sound(page, 'section[aria-labelledby="new-partners"]');
+    if (shots)
+      await newest.screenshot({ path: `${shots}/newest-${width}.png` });
     // Shelters and rescues come before businesses.
     await expect(
       panel
@@ -583,6 +617,18 @@ for (const width of [390, 768, 1280]) {
     await held.getByRole("button", { name: "Send back" }).click();
     await expect(panel.getByText("No offers are waiting.")).toBeVisible();
 
+    // The newest list opens the business where it can be suspended.
+    await newest
+      .getByRole("button", {
+        name: "Open business: Ten percent off grooming",
+      })
+      .click();
+    await expect(panel.getByLabel("Name")).toHaveValue(
+      "Main Street Pet Supply",
+    );
+    await expect(
+      panel.getByRole("heading", { name: "Shelters and businesses" }),
+    ).toBeFocused();
     await panel.getByLabel("Status").selectOption("active");
     const shop = panel
       .getByRole("listitem")

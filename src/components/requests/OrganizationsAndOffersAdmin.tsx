@@ -222,7 +222,7 @@ function Group({
   );
 }
 
-function HeldOffers() {
+function HeldOffers({ onChange }: { onChange: () => void }) {
   const [rows, setRows] = useState<PlatformHeldOffer[]>();
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState("");
@@ -260,7 +260,12 @@ function HeldOffers() {
       {!!rows?.length && (
         <ul className="requestList">
           {rows.map((row) => (
-            <li key={row.hold_id} className="requestItem">
+            <li
+              key={row.hold_id}
+              id={`held-${row.hold_id}`}
+              tabIndex={-1}
+              className="requestItem"
+            >
               <div className="requestItemHead">
                 <h4>{row.title}</h4>
                 <Badge tone="warning">Held</Badge>
@@ -316,6 +321,7 @@ function HeldOffers() {
                 ]}
                 onDone={(message) => {
                   setStatus(message);
+                  onChange();
                   setRows((current) =>
                     current?.filter((item) => item.hold_id !== row.hold_id),
                   );
@@ -532,10 +538,18 @@ function OrganizationItem({
   );
 }
 
-function Organizations() {
-  const [filter, setFilter] = useState<Filter>("waiting");
-  const [typed, setTyped] = useState("");
-  const [query, setQuery] = useState("");
+type Find = { filter: Filter; name: string; at: number };
+
+function Organizations({
+  find,
+  onChange,
+}: {
+  find?: Find;
+  onChange: () => void;
+}) {
+  const [filter, setFilter] = useState<Filter>(find?.filter ?? "waiting");
+  const [typed, setTyped] = useState(find?.name ?? "");
+  const [query, setQuery] = useState(find?.name ?? "");
   const [rows, setRows] = useState<PlatformOrganization[]>();
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState("");
@@ -566,6 +580,13 @@ function Organizations() {
     };
   }, [attempt, filter, query]);
   const total = rows?.[0]?.total_count ?? 0;
+  // Arriving from the newest list: bring the search into view.
+  useEffect(() => {
+    if (!find) return;
+    const heading = document.getElementById("admin-organizations");
+    heading?.scrollIntoView();
+    heading?.focus({ preventScroll: true });
+  }, [find]);
 
   return (
     <Group
@@ -631,6 +652,7 @@ function Organizations() {
               onDone={(message) => {
                 setStatus(message);
                 setAttempt((count) => count + 1);
+                onChange();
               }}
             />
           ))}
@@ -710,14 +732,247 @@ function SupportRequests() {
   );
 }
 
+const newestCount = 10;
+
+type PublishedOffer = {
+  id: string;
+  organization_id: string;
+  title: string;
+  status: string;
+  published_at: string;
+  starts_at: string | null;
+  expires_at: string | null;
+  organizations: { public_name: string; is_demo: boolean } | null;
+};
+
+type NewOffer = {
+  key: string;
+  title: string;
+  business: string;
+  when: string;
+  dated: string;
+  state: [BadgeTone, string];
+  holdId?: string;
+  organization?: PlatformOrganization;
+};
+
+function offerState(
+  offer: PublishedOffer,
+  organization: PlatformOrganization | undefined,
+): [BadgeTone, string] {
+  const now = Date.now();
+  if (offer.status === "suspended") return ["neutral", "Paused"];
+  if (offer.status !== "active") return ["neutral", words(offer.status)];
+  if (offer.expires_at && Date.parse(offer.expires_at) <= now)
+    return ["neutral", "Ended"];
+  // Only an active business can be read without the platform list.
+  if (organization ? organization.status !== "active" : !offer.organizations)
+    return ["danger", "Hidden with its business"];
+  if (offer.starts_at && Date.parse(offer.starts_at) > now)
+    return ["info", "Scheduled"];
+  return ["success", "Live"];
+}
+
+/** Issue 607: what joined or was published lately, for the founder to scan. */
+function NewPartnersAndOffers({
+  changed,
+  onOpen,
+}: {
+  changed: number;
+  onOpen: (organization: PlatformOrganization) => void;
+}) {
+  const [partners, setPartners] = useState<PlatformOrganization[]>();
+  const [offers, setOffers] = useState<NewOffer[]>();
+  const [partnerProblem, setPartnerProblem] = useState("");
+  const [offerProblem, setOfferProblem] = useState("");
+
+  useEffect(() => {
+    let current = true;
+    if (!supabase) return;
+    const organizations = supabase.rpc("platform_organizations", {
+      p_limit: 100,
+    });
+    void organizations.then(({ data, error }) => {
+      if (!current) return;
+      setPartnerProblem(error ? "New partners could not be loaded." : "");
+      if (!error) setPartners((data as PlatformOrganization[]) ?? []);
+    });
+    void Promise.all([
+      organizations,
+      supabase.rpc("platform_held_offers"),
+      supabase
+        .from("offers")
+        .select(
+          "id,organization_id,title,status,published_at,starts_at,expires_at,organizations!offers_organization_id_fkey(public_name,is_demo)",
+        )
+        .not("published_at", "is", null)
+        .not("organization_id", "is", null)
+        .eq("is_demo", false)
+        .order("published_at", { ascending: false })
+        .limit(newestCount),
+    ]).then(([listed, held, published]) => {
+      if (!current) return;
+      if (held.error || published.error)
+        return setOfferProblem("New offers could not be loaded.");
+      setOfferProblem("");
+      const byId = new Map(
+        ((listed.data as PlatformOrganization[] | null) ?? []).map((row) => [
+          row.organization_id,
+          row,
+        ]),
+      );
+      const waiting: NewOffer[] = (
+        (held.data as PlatformHeldOffer[] | null) ?? []
+      ).map((row) => ({
+        key: row.hold_id,
+        holdId: row.hold_id,
+        title: row.title,
+        business: row.business_name,
+        when: row.submitted_at,
+        dated: "Sent",
+        state: ["warning", "Held for review"],
+      }));
+      const out: NewOffer[] = (
+        (published.data as unknown as PublishedOffer[] | null) ?? []
+      )
+        .filter((offer) => !offer.organizations?.is_demo)
+        .map((offer) => {
+          const organization = byId.get(offer.organization_id);
+          return {
+            key: offer.id,
+            title: offer.title,
+            business:
+              organization?.public_name ??
+              offer.organizations?.public_name ??
+              "Business not listed",
+            when: offer.published_at,
+            dated: "First published",
+            state: offerState(offer, organization),
+            organization,
+          };
+        });
+      setOffers(
+        [...waiting, ...out]
+          .sort((a, b) => Date.parse(b.when) - Date.parse(a.when))
+          .slice(0, newestCount),
+      );
+    });
+    return () => {
+      current = false;
+    };
+  }, [changed]);
+
+  const open = (organization: PlatformOrganization, subject: string) => (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      aria-label={`Open business: ${subject}`}
+      onClick={() => onOpen(organization)}
+    >
+      Open business
+    </Button>
+  );
+
+  return (
+    <section className="panel requestQueue" aria-labelledby="new-partners">
+      <h2 id="new-partners">New partners and offers</h2>
+      <Group
+        anchor="admin-new-partners"
+        title="Newest partners"
+        help="Shelters, rescues and businesses, newest first. Open one to approve or suspend it."
+        problem={partnerProblem}
+      >
+        {!partners && !partnerProblem && <p>Loading new partners…</p>}
+        {partners?.length === 0 && <p>No partners yet.</p>}
+        {!!partners?.length && (
+          <ul className="requestList">
+            {partners.slice(0, newestCount).map((row) => (
+              <li key={row.organization_id} className="requestItem">
+                <div className="requestItemHead">
+                  <h4>{row.public_name}</h4>
+                  <Badge tone={statusTone[filterOf(row.status)]}>
+                    {filterText[filterOf(row.status)]}
+                  </Badge>
+                </div>
+                <p>
+                  {kindText[row.organization_kind] ??
+                    words(row.organization_kind)}
+                  {" · Joined "}
+                  {requestDate(row.created_at)}
+                </p>
+                <div className="requestActions">
+                  {open(row, row.public_name)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Group>
+      <Group
+        anchor="admin-new-offers"
+        title="Newest offers"
+        help="Published and held offers, newest first. To stop a published offer, suspend its business."
+        problem={offerProblem}
+      >
+        {!offers && !offerProblem && <p>Loading new offers…</p>}
+        {offers?.length === 0 && <p>No offers yet.</p>}
+        {!!offers?.length && (
+          <ul className="requestList">
+            {offers.map((offer) => (
+              <li key={offer.key} className="requestItem">
+                <div className="requestItemHead">
+                  <h4>{offer.title}</h4>
+                  <Badge tone={offer.state[0]}>{offer.state[1]}</Badge>
+                </div>
+                <p>
+                  {offer.business}
+                  {` · ${offer.dated} `}
+                  {requestDate(offer.when)}
+                </p>
+                <div className="requestActions">
+                  {offer.holdId && (
+                    <a
+                      href={`#held-${offer.holdId}`}
+                      aria-label={`Review held offer: ${offer.title}`}
+                    >
+                      Review held offer
+                    </a>
+                  )}
+                  {offer.organization && open(offer.organization, offer.title)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Group>
+    </section>
+  );
+}
+
 /** Issue 607: the founder's one place for exceptions to automatic approval. */
 export function OrganizationsAndOffersAdmin() {
+  const [find, setFind] = useState<Find>();
+  const [changed, setChanged] = useState(0);
+  const onChange = useCallback(() => setChanged((count) => count + 1), []);
   return (
-    <section className="panel requestQueue" aria-labelledby="orgs-and-offers">
-      <h2 id="orgs-and-offers">Organizations and offers</h2>
-      <Organizations />
-      <HeldOffers />
-      <SupportRequests />
-    </section>
+    <>
+      <NewPartnersAndOffers
+        changed={changed}
+        onOpen={(row) =>
+          setFind({
+            filter: filterOf(row.status),
+            name: row.public_name,
+            at: Date.now(),
+          })
+        }
+      />
+      <section className="panel requestQueue" aria-labelledby="orgs-and-offers">
+        <h2 id="orgs-and-offers">Organizations and offers</h2>
+        <Organizations key={find?.at ?? 0} find={find} onChange={onChange} />
+        <HeldOffers onChange={onChange} />
+        <SupportRequests />
+      </section>
+    </>
   );
 }
