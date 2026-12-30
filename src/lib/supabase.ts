@@ -18,6 +18,22 @@ export const adminSupabase =
       })
     : null;
 
+/**
+ * A throwaway client for checking a password. It keeps its session in memory
+ * under its own key, so the check never replaces the visitor's own session.
+ */
+export function createPasswordCheckClient(): SupabaseClient | null {
+  if (!url || !publishableKey) return null;
+  return createClient(url, publishableKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "shelterpawtners-password-check",
+    },
+  });
+}
+
 let actingSupabase: SupabaseClient | null = null;
 const actingStorageKey = "shelterpawtners-admin-qa-acting";
 

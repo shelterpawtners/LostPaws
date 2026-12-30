@@ -451,8 +451,7 @@ export function AccountPanel({
               )}
               <SaverLine
                 title="Password"
-                detail="We email you a reset link"
-                link={{ label: "Change", to: "/forgot-password" }}
+                link={{ label: "Change", to: "/account/password" }}
               />
               <SaverLine
                 title="My data"
