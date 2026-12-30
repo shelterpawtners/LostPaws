@@ -245,7 +245,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await page.getByRole("radio", { name: "Demo Pet A" }).check();
     await page.getByRole("button", { name: "Get my code" }).click();
     const result = page.getByRole("region", { name: "Your private code" });
-    await expect(result).toContainText("This code is shown once.");
+    await expect(result).toContainText(
+      "You can open this code again here any time",
+    );
     await expect(
       result.getByRole("button", { name: "Copy code" }),
     ).toBeVisible();

@@ -179,7 +179,7 @@ describe("stepProblem", () => {
         side: "people",
         form: form({ terms: "T", per_pet_limit: "1.5" }),
       }),
-    ).toMatch(/Claims per pet must be a whole number/);
+    ).toMatch(/Uses per pet must be a whole number/);
     expect(
       stepProblem("review", {
         ...base,

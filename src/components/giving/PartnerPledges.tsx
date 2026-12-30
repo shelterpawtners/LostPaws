@@ -57,7 +57,7 @@ function EndingNotice({ pledges }: { pledges: PartnerPledge[] }) {
       <ul>
         {ending.map((pledge) => (
           <li key={pledge.commitment_id}>
-            {`${pledge.offer_title ?? "All your rewards"}: your pledge to ${pledge.recipient_name} ${daysLeftText(pledge.days_left)} (${pledgeDay(pledge.ends_on)}).`}
+            {`${pledge.offer_title ?? "All your rewards"}: your pledge with ${pledge.recipient_name} as backup ${daysLeftText(pledge.days_left)} (${pledgeDay(pledge.ends_on)}).`}
           </li>
         ))}
       </ul>
@@ -78,9 +78,8 @@ function BudgetFlag({ pledge }: { pledge: PartnerPledge }) {
         <CirclePause aria-hidden="true" />
         <span>
           <strong>Offer paused: out of pledge budget.</strong> What is left does
-          not cover another full pledge, so no new codes are given out. Codes
-          already claimed still work and keep their full pledge. The offer opens
-          again when a new month starts or unused codes expire.
+          not cover another full pledge. No new codes are given out, and codes
+          already claimed cannot be used until the new month starts.
         </span>
       </p>
     );
@@ -89,7 +88,7 @@ function BudgetFlag({ pledge }: { pledge: PartnerPledge }) {
       <p className="pledgeBudget pledgeBudget-warning">
         <TriangleAlert aria-hidden="true" />
         <span>
-          <strong>At least 80% of this month’s pledge budget is taken.</strong>{" "}
+          <strong>At least 80% of this month’s pledge budget is used.</strong>{" "}
           The offer pauses when the rest does not cover a full pledge.
         </span>
       </p>
@@ -123,7 +122,8 @@ export function OfferPledge({ pledge }: { pledge: PartnerPledge }) {
     <div className="offerPledge">
       <GivesBackBadge />
       <p className="pledgeLine">
-        Shelter donation to {pledge.recipient_name}: {pledgeSummary(pledge)}
+        Shelter donation, backup {pledge.recipient_name}:{" "}
+        {pledgeSummary(pledge)}
       </p>
       <p className="pledgeLine">{pledgeBudgetLine(pledge)}</p>
       <BudgetFlag pledge={pledge} />

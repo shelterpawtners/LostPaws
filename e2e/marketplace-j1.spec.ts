@@ -472,7 +472,7 @@ async function install(page: Page, options: Options = {}) {
             ]
           : [],
       );
-    if (options.openClaim && path.endsWith("/rpc/reissue_claim_code")) {
+    if (options.openClaim && path.endsWith("/rpc/guardian_claim_code")) {
       expect(req.postDataJSON()).toEqual({ p_claim_id: "open-claim" });
       return json(route, [
         {
@@ -770,7 +770,7 @@ test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty st
   expect(mock.reads()).toBeGreaterThanOrEqual(2);
 });
 
-test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of navigation", async ({
+test("ACC-U2-06..08: sign in, return, copy the code, and keep it out of navigation", async ({
   page,
   context,
 }) => {
@@ -802,7 +802,9 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
     page.getByRole("heading", { name: "Your private code" }),
   ).toBeFocused();
   await expect(
-    page.getByText("This code is shown once.", { exact: false }),
+    page.getByText("You can open this code again here any time", {
+      exact: false,
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Copy code" }).click();
   await expect(page.getByText("Code copied.")).toBeVisible();
@@ -958,10 +960,7 @@ test("a Guardian who lost a code replaces it from the offer (issue 582)", async 
   await again.press("Enter");
   await expect(open.getByRole("listitem")).toHaveCount(1);
   await expect(open).toContainText("Juniper · 10% off");
-  await open
-    .getByRole("button", { name: /^Get a new code for/ })
-    .press("Enter");
-  await open.getByRole("button", { name: "Replace my code" }).press("Enter");
+  await open.getByRole("button", { name: /^Show my code for/ }).press("Enter");
   await expect(
     page.getByRole("heading", { name: "Your private code" }),
   ).toBeFocused();

@@ -20,7 +20,6 @@ const pledge = (over: Partial<PartnerPledge> = {}): PartnerPledge => ({
   days_left: 20,
   recipient_name: "Royal Oak Civic Foundation",
   used_minor: 2000,
-  held_minor: 1000,
   remaining_minor: 3000,
   budget_state: "open",
   ...over,
@@ -47,7 +46,7 @@ describe("PledgesEndingNotice", () => {
       html.indexOf("ends in 20 days"),
     );
     expect(html).toContain(
-      "All your rewards: your pledge to Royal Oak Civic Foundation ends tomorrow (Jan 5, 2027).",
+      "All your rewards: your pledge with Royal Oak Civic Foundation as backup ends tomorrow (Jan 5, 2027).",
     );
     expect(html).not.toContain("45 days");
   });
@@ -65,9 +64,7 @@ describe("OfferPledge", () => {
   it("shows the month's budget, the 80% warning and the pause (D-055)", () => {
     const html = (over: Partial<PartnerPledge>) =>
       renderToStaticMarkup(<OfferPledge pledge={pledge(over)} />);
-    expect(html({})).toContain(
-      "This month: $20 used, $10 held for claimed codes, $30 of $60 left.",
-    );
+    expect(html({})).toContain("This month: $20 used, $30 of $60 left.");
     expect(html({})).not.toMatch(/80%|paused/);
     expect(html({ budget_state: "warning" })).toContain("At least 80%");
     expect(html({ budget_state: "paused" })).toContain(

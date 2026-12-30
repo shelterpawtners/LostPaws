@@ -24,7 +24,7 @@ import { GuardianGivingHistory } from "../giving/GuardianGivingHistory";
 import { GuardianActivityTimeline } from "../GuardianActivityTimeline";
 import { GuardianProfileLite } from "../GuardianProfileLite";
 import { LoadingState } from "../LoadingState";
-import { ReissueCode } from "../ReissueCode";
+import { OfferCode } from "../OfferCode";
 import { OfferInterests } from "./OfferInterests";
 import {
   FilterChips,
@@ -134,7 +134,7 @@ export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
       <SaverHead
         lead
         title="My offers"
-        help="Show the business the code you saw when you claimed. Lost it? Get a new code here."
+        help="Show the business your code. You can open it here any time."
       />
       <WithClaims read={read}>
         {(claims) => {
@@ -215,7 +215,7 @@ export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
                       now={now}
                       action={
                         claim.display_state === "claimed" && (
-                          <ReissueCode
+                          <OfferCode
                             claimId={claim.claim_id}
                             offerTitle={claim.offer_title}
                           />

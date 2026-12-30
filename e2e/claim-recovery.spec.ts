@@ -9,7 +9,7 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// RO-09 part 2 (issue 582): lost codes, the counter and reversals.
+// RO-09 part 2 (issue 582): offer codes, the counter and reversals.
 const widths = [390, 768, 1280];
 const petId = "10000000-0000-4000-8000-000000000582";
 const claimId = "20000000-0000-4000-8000-000000000582";
@@ -61,11 +61,12 @@ async function expectFits(page: Page, selector: string) {
 }
 
 for (const width of widths) {
-  test(`a Guardian replaces a lost code by keyboard at ${width}px`, async ({
+  test(`a Guardian opens a code, or replaces a legacy one, by keyboard at ${width}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     let attempts = 0;
+    let legacy = true;
     const calls = await install(page, ({ name }) => {
       if (name === "pawsport_claim")
         return {
@@ -84,36 +85,46 @@ for (const width of widths) {
             },
           ],
         };
+      if (name === "guardian_claim_code")
+        return {
+          rows: [
+            { claim_id: claimId, redeem_code: legacy ? null : "K7QF-9M2X" },
+          ],
+        };
       if (name !== "reissue_claim_code") return undefined;
       attempts += 1;
-      return attempts === 1
-        ? { rows: { code: "XX000", message: "offline" }, status: 500 }
-        : { rows: [{ claim_id: claimId, redeem_code: "K7QF-9M2X" }] };
+      if (attempts === 1)
+        return { rows: { code: "XX000", message: "offline" }, status: 500 };
+      legacy = false;
+      return { rows: [{ claim_id: claimId, redeem_code: "N3WC-0D3X" }] };
     });
     await page.goto(`/pets/${petId}/offers/SPX-582`);
-    const start = page.getByRole("button", {
-      name: "Get a new code for Family dinner",
+    const show = page.getByRole("button", {
+      name: "Show my code for Family dinner",
     });
-    await start.press("Enter");
-    const replace = page.getByRole("button", { name: "Replace my code" });
+    await show.press("Enter");
+    const replace = page.getByRole("button", { name: "Get my new code" });
     await expect(replace).toBeFocused();
-    await expect(page.getByText("will stop working")).toBeVisible();
+    await expect(page.getByText("The old code stops working.")).toBeVisible();
     expect(calls.some(({ name }) => name === "reissue_claim_code")).toBe(false);
-    await page.getByRole("button", { name: "Keep my code" }).press("Enter");
-    await expect(start).toBeFocused();
 
-    await start.press("Enter");
     await replace.press("Enter");
     await expect(page.getByRole("alert")).toContainText(
       "We couldn’t get a new code.",
     );
     await replace.press("Enter");
-    await expect(page.getByText("K7QF-9M2X", { exact: true })).toBeVisible();
+    await expect(page.getByText("N3WC-0D3X", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy code" })).toBeFocused();
+    await page.getByRole("button", { name: "Hide code" }).press("Enter");
+    await expect(page.getByText("N3WC-0D3X")).toHaveCount(0);
+    await expect(show).toBeFocused();
+    await show.press("Enter");
+    await expect(page.getByText("K7QF-9M2X", { exact: true })).toBeVisible();
     expect(page.url()).not.toContain("K7QF");
+    expect(page.url()).not.toContain("N3WC");
     expect(calls.at(-1)?.body).toEqual({ p_claim_id: claimId });
     await expectFits(page, ".ppClaim");
-    await page.screenshot({ path: info.outputPath(`reissue-${width}.png`) });
+    await page.screenshot({ path: info.outputPath(`offer-code-${width}.png`) });
     expect(blocked).toEqual([]);
   });
 
@@ -262,9 +273,7 @@ for (const width of widths) {
     await expect(
       report.getByRole("row", { name: "Synthetic Diner 30 2 0 28" }),
     ).toBeVisible();
-    await expect(report).toContainText(
-      "Pawtners can reverse through Jan 5, 2027.",
-    );
+    await expect(report).toContainText("This month closes on Jan 5, 2027.");
     const download = page.waitForEvent("download");
     await report.getByRole("button", { name: "Download CSV" }).click();
     expect((await download).suggestedFilename()).toMatch(

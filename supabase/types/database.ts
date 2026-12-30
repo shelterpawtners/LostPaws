@@ -7364,6 +7364,19 @@ export type Database = {
           shelter_pet_id: string;
         }[];
       };
+      admin_giveback_recipients: {
+        Args: never;
+        Returns: {
+          can_receive: boolean;
+          designation: string;
+          eligibility_status: string;
+          name_shared: boolean;
+          organization_id: string;
+          pledged_minor: number;
+          public_name: string;
+          recipient_id: string;
+        }[];
+      };
       admin_month_redemptions: {
         Args: { p_month: string; p_organization_id: string };
         Returns: {
@@ -7439,6 +7452,35 @@ export type Database = {
           reasons: string[];
           state: string;
           verification_id: string;
+        }[];
+      };
+      business_offer_claims: {
+        Args: {
+          p_before?: string;
+          p_before_claim_id?: string;
+          p_limit?: number;
+          p_organization_id: string;
+        };
+        Returns: {
+          claim_id: string;
+          claimed_at: string;
+          display_state: string;
+          expires_at: string;
+          guardian_name: string;
+          offer_id: string;
+          offer_title: string;
+          pet_name: string;
+          redeem_code: string;
+          redeemed_at: string;
+        }[];
+      };
+      business_offer_counts: {
+        Args: { p_organization_id: string };
+        Returns: {
+          claimed_count: number;
+          offer_id: string;
+          redeemed_count: number;
+          remaining_count: number;
         }[];
       };
       business_redemptions: {
@@ -7981,6 +8023,22 @@ export type Database = {
           redeemed_at: string;
         }[];
       };
+      guardian_claim_code: {
+        Args: { p_claim_id: string };
+        Returns: {
+          benefit: Json;
+          claim_id: string;
+          expires_at: string;
+          offer_ends_at: string;
+          offer_open_ended: boolean;
+          offer_version_id: string;
+          pet_id: string;
+          pet_name: string;
+          pet_photo_path: string;
+          redeem_code: string;
+          tier_applied: string;
+        }[];
+      };
       guardianship_invitation_by_token: {
         Args: { p_token: string };
         Returns: {
@@ -8186,6 +8244,7 @@ export type Database = {
           website_url: string;
         }[];
       };
+      mark_claim_redeemed: { Args: { p_claim_id: string }; Returns: string };
       mark_pet_health_item_entered_in_error: {
         Args: { p_item_id: string; p_kind: string };
         Returns: {
@@ -8325,7 +8384,6 @@ export type Database = {
           commitment_id: string;
           days_left: number;
           ends_on: string;
-          held_minor: number;
           monthly_cap_minor: number;
           offer_id: string;
           offer_title: string;

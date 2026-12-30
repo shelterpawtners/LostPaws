@@ -106,7 +106,7 @@ const limitChoices: Record<ClaimLimitChoice, { label: string; hint?: string }> =
       label: "Once per pet",
       hint: "A Guardian with two pets can use it twice",
     },
-    unlimited: { label: "Unlimited", hint: "No limit on claims" },
+    unlimited: { label: "Unlimited", hint: "No limit on uses" },
     custom: {
       label: "Set my own limits",
       hint: "Per Guardian, per pet or a total",
@@ -1164,8 +1164,8 @@ export function StructuredOfferForm({
                     )
                   )}
                   <p className="rewardHelp">
-                    You can change this later. Codes already claimed stay valid,
-                    and every past claim still counts toward a new limit.
+                    You can change this later. Offers already used still count
+                    toward a new limit.
                   </p>
                 </fieldset>
                 <div className="rewardCopyField">
@@ -1312,6 +1312,11 @@ export function StructuredOfferForm({
                             />
                           </Field>
                         ))}
+                      <p>
+                        The total counts offers used. A claim does not reserve
+                        one. Limits per Guardian and per pet also count codes
+                        that are still open.
+                      </p>
                     </fieldset>
                     <Field label="Details (optional)">
                       <textarea

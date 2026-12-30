@@ -166,6 +166,13 @@ export async function mockBackend(
     // The counter page lists recent redemptions for those who may reverse them.
     if (method === "POST" && path === "/rest/v1/rpc/business_redemptions")
       return json(route, []);
+    // Manage offers and the counter page read use counts and claimed offers.
+    if (
+      method === "POST" &&
+      (path === "/rest/v1/rpc/business_offer_counts" ||
+        path === "/rest/v1/rpc/business_offer_claims")
+    )
+      return json(route, []);
     // The administration page counts each month's redemptions (issue 607).
     if (method === "POST" && path === "/rest/v1/rpc/monthly_redemption_report")
       return json(route, []);

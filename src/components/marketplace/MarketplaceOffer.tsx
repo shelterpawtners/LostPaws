@@ -29,7 +29,7 @@ import { OfferClaimLimits } from "../OfferClaimLimits";
 import { GuardianPrices } from "../OfferPrices";
 import { useOfferPrices, type OfferPrice } from "../../lib/offer-price";
 import { FormStatus } from "../FormStatus";
-import { ReissueCode } from "../ReissueCode";
+import { OfferCode } from "../OfferCode";
 import { ShopAddressList } from "../ShopAddress";
 import {
   isInStore,
@@ -44,6 +44,8 @@ import { Button, PoweredBy } from "../../design/ui";
 import { usePublishedPartnerIds } from "../../lib/partner-directory";
 
 const certifiedOnly = "Certified shelter pets only";
+const notReserved =
+  "A claim does not reserve one. The first customers to use their code get the offer.";
 
 /** The business name opens its public profile when one is published. */
 function OfferProvider({
@@ -208,10 +210,12 @@ function CodeDisplay({
   claim,
   businessName,
   addresses,
+  limited,
 }: {
   claim: StructuredClaim;
   businessName: string;
   addresses: PublicShopAddress[];
+  limited: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const code = useRef<HTMLElement>(null);
@@ -251,10 +255,8 @@ function CodeDisplay({
       <h2 id="offer-code-heading" ref={heading} tabIndex={-1}>
         Your private code
       </h2>
-      <p>
-        This code is shown once. Copy it before leaving this page. If you lose
-        it, come back to this offer for a new one.
-      </p>
+      <p>You can open this code again here any time before you use it.</p>
+      {limited && <p>{notReserved}</p>}
       <p>
         <strong>
           {claim.tier_applied === "certified"
@@ -354,7 +356,7 @@ const accountReasons: Record<string, string> = {
 };
 
 const limits: Record<string, string> = {
-  availability: "This offer has reached its availability limit.",
+  availability: "Every one of these offers has been used.",
   per_guardian: "You have reached your claim limit for this offer.",
   per_pet: "This pet has reached its claim limit for this offer.",
   pledge_budget:
@@ -527,7 +529,7 @@ function ClaimPanel({
     revision,
   ]);
 
-  // Claims already made and not used yet: their code may be lost.
+  // Claims already made and not used yet: their code can be opened again.
   useEffect(() => {
     // Never show one account's claims to the next.
     setOpenClaims([]);
@@ -616,9 +618,9 @@ function ClaimPanel({
         ) {
           refreshPreview(structuredClaimError(refusal.message, refusal.hint));
         } else {
-          const limited = structuredClaimError(refusal.message);
+          const limited = structuredClaimError(refusal.message, refusal.hint);
           // Someone took the last one, or another device used the allowance.
-          if (/limit/.test(limited)) {
+          if (/limit|has been used/.test(limited)) {
             refreshPreview();
           }
           setError(limited);
@@ -648,6 +650,7 @@ function ClaimPanel({
         claim={claim}
         businessName={offer.business_name}
         addresses={addresses}
+        limited={offer.availability_limit != null}
       />
     );
   if (!claimUserId || recoverySession)
@@ -663,7 +666,7 @@ function ClaimPanel({
           {recoverySession
             ? "Complete password reset"
             : soldOut
-              ? "All claimed"
+              ? "All used"
               : exclusive
                 ? "Sign in to check eligibility"
                 : "Get my code"}
@@ -703,7 +706,7 @@ function ClaimPanel({
       {openClaims.length > 0 && (
         <section aria-labelledby="market-open-claims-heading">
           <h2 id="market-open-claims-heading">You have a code to use</h2>
-          <p>Lost it? Get a new one for the same claim.</p>
+          <p>You can open your code here any time.</p>
           <ul className="marketUnavailablePets">
             {openClaims.map((row) => (
               <li key={row.claim_id}>
@@ -713,7 +716,7 @@ function ClaimPanel({
                   {row.available_until &&
                     ` · Use by ${new Date(row.available_until).toLocaleDateString()}`}
                 </p>
-                <ReissueCode
+                <OfferCode
                   claimId={row.claim_id}
                   offerTitle={
                     row.pet_name
@@ -828,6 +831,11 @@ function ClaimPanel({
         )}
       {notice && <FormStatus message={notice} />}
       {error && <FormStatus message={error} isError />}
+      {offer.availability_limit != null && <p>{notReserved}</p>}
+      <p>
+        The business sees your first name
+        {forPet ? ", last initial and pet’s name." : " and last initial."}
+      </p>
       <StickyAction>
         <Button
           type="button"

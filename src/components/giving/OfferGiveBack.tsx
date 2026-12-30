@@ -92,7 +92,7 @@ export function OfferGiveBackBlock({ view }: { view: OfferGiveBackView }) {
       {view.recipient.path ? (
         <p className="offerGiveBackShelter">
           <Link to={view.recipient.path}>
-            Meet {view.recipient.name}, the shelter this reward supports
+            Meet {view.recipient.name}, this reward’s backup shelter or rescue
           </Link>
         </p>
       ) : null}

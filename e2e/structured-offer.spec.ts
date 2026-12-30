@@ -84,7 +84,7 @@ async function install(
     endedLegacyRow = false,
     listedOffers,
     listedRewards,
-    listedRemaining,
+    listedCounts,
     refuseCreateOnce = false,
     createDelay,
     locations = [shopLocation],
@@ -103,7 +103,12 @@ async function install(
       }
     >;
     listedRewards?: { offer_version_id: string; reward_form: string }[];
-    listedRemaining?: { offer_id: string; remaining_quantity: number }[];
+    listedCounts?: {
+      offer_id: string;
+      claimed_count: number;
+      redeemed_count: number;
+      remaining_count: number;
+    }[];
     refuseCreateOnce?: boolean;
     createDelay?: Promise<void>;
     locations?: (typeof shopLocation)[];
@@ -309,9 +314,9 @@ async function install(
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
     const args = route.request().postDataJSON();
-    if (resource === "public_structured_offers" && listedRemaining) {
+    if (resource === "business_offer_counts") {
       expect(args).toEqual({ p_organization_id: org.id });
-      await json(route, listedRemaining);
+      await json(route, listedCounts ?? []);
       return true;
     }
     if (resource === "public_structured_offers") {
@@ -1124,10 +1129,10 @@ for (const width of [390, 768, 1280]) {
     const event = page.getByLabel("Event (optional)");
     await destination.fill("https://example.com/reward");
     await event.selectOption({ label: "Adoption fair" });
-    const guardianLimit = page.getByLabel("Claims per Guardian (optional)");
-    const totalLimit = page.getByLabel("Total claims available (optional)");
+    const guardianLimit = page.getByLabel("Uses per Guardian (optional)");
+    const totalLimit = page.getByLabel("Total uses available (optional)");
     // A People offer belongs to the account, so it has no per-pet limit.
-    await expect(page.getByLabel("Claims per pet (optional)")).toHaveCount(0);
+    await expect(page.getByLabel("Uses per pet (optional)")).toHaveCount(0);
     await guardianLimit.fill("2");
     await totalLimit.fill("20");
     await page.getByRole("button", { name: "Save and preview" }).click();
@@ -1152,7 +1157,7 @@ for (const width of [390, 768, 1280]) {
     ).toBeVisible();
     await expect(
       preview.getByRole("region", { name: "Claim limits" }),
-    ).toContainText("Claims per Guardian 2");
+    ).toContainText("Uses per Guardian 2");
     expect(
       await form.evaluate(
         (element) => element.scrollWidth <= element.clientWidth,
@@ -1339,7 +1344,14 @@ for (const width of [390, 768, 1280]) {
       listedRewards: [
         { offer_version_id: versionId, reward_form: "certified_only" },
       ],
-      listedRemaining: [{ offer_id: offerId, remaining_quantity: 12 }],
+      listedCounts: [
+        {
+          offer_id: offerId,
+          claimed_count: 11,
+          redeemed_count: 8,
+          remaining_count: 12,
+        },
+      ],
     });
     await page.goto(path);
     const row = page
@@ -1356,6 +1368,8 @@ for (const width of [390, 768, 1280]) {
       "Pets",
       "Certified shelter pets only",
       "Limit per Guardian: 1",
+      "11 claimed",
+      "8 used",
       "12 of 20 left",
     ])
       await expect(row.getByText(fact, { exact: true })).toBeVisible();
@@ -1582,11 +1596,11 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
   });
   await limit.getByRole("radio", { name: "Set my own limits" }).check();
   await reviewOffer(page);
-  await page.getByLabel("Claims per Guardian (optional)").fill("1.5");
+  await page.getByLabel("Uses per Guardian (optional)").fill("1.5");
   const sent = fixture.requests.length;
   await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "Claims per Guardian must be a whole number",
+    "Uses per Guardian must be a whole number",
   );
   expect(fixture.requests).toHaveLength(sent);
   await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -1711,7 +1725,7 @@ test("a shop with a live offer and no address is asked for it", async ({
         scopes: [{ scope_kind: "all" }],
       },
     ],
-    listedRemaining: [],
+    listedCounts: [],
   });
   await page.goto(path);
   await expect(

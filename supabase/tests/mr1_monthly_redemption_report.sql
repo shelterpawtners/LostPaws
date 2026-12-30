@@ -4,7 +4,7 @@
 -- staff (member) 10..07, another shop's owner 10..03.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(34);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -100,21 +100,35 @@ select ok(not has_function_privilege('anon', 'public.monthly_redemption_report(d
 
 -- The cutoff itself, across a year end and a clock change.
 set local role postgres;
-select is(private.redemption_reversal_deadline('2026-12-31 23:30-05'), '2027-01-06 00:00-05'::timestamptz, 'December closes at midnight after January 5');
-select is(private.redemption_reversal_deadline('2026-02-10 12:00-05'), '2026-03-06 00:00-05'::timestamptz, 'February closes after March 5');
-select is(private.redemption_reversal_deadline('2026-10-31 23:30-04'), '2026-11-06 00:00-05'::timestamptz, 'the clock change keeps Detroit midnight');
+select is(private.redemption_month_close('2026-12-31 23:30-05'), '2027-01-06 00:00-05'::timestamptz, 'December closes at midnight after January 5');
+select is(private.redemption_month_close('2026-02-10 12:00-05'), '2026-03-06 00:00-05'::timestamptz, 'February closes after March 5');
+select is(private.redemption_month_close('2026-10-31 23:30-04'), '2026-11-06 00:00-05'::timestamptz, 'the clock change keeps Detroit midnight');
+-- A shop can reverse for 30 days after the day of the redemption (#607).
+select is(private.redemption_reversal_deadline('2026-12-01 00:10-05'), '2027-01-01 00:00-05'::timestamptz, 'December 1 can be reversed through December 31');
+select is(private.redemption_reversal_deadline('2026-01-31 23:50-05'), '2026-03-03 00:00-05'::timestamptz, 'January 31 can be reversed through March 2');
+select is(private.redemption_reversal_deadline('2026-10-20 12:00-04'), '2026-11-20 00:00-05'::timestamptz, 'the clock change keeps Detroit midnight for reversals too');
 
 -- Reversing.
 insert into t select 'old', pg_temp.redeem('offer', '2026-03-05 12:00-05');
 insert into t select 'new', pg_temp.redeem('offer', now());
+insert into t select 'day30', pg_temp.redeem('offer', (((now() at time zone 'America/Detroit')::date - 30)::timestamp + interval '10 minutes') at time zone 'America/Detroit');
+insert into t select 'day31', pg_temp.redeem('offer', (((now() at time zone 'America/Detroit')::date - 31)::timestamp + interval '23 hours') at time zone 'America/Detroit');
 set local role authenticated;
 select pg_temp.act(6);
 select is((select can_reverse || ' ' || reversible_through from public.business_redemptions(100) where redemption_id = pg_temp.id('old')),
-  'false 2026-04-05', 'the shop list says the time has passed');
+  'false 2026-04-04', 'the shop list says the time has passed');
 select ok((select can_reverse from public.business_redemptions(100) where redemption_id = pg_temp.id('new')), 'and that a new one can be reversed');
+select ok((select can_reverse from public.business_redemptions(100) where redemption_id = pg_temp.id('day30')), 'as can one from 30 days ago');
+select is((select can_reverse from public.business_redemptions(100) where redemption_id = pg_temp.id('day31')), false, 'but not one from 31 days ago');
+select throws_ok($$select public.reverse_redemption(pg_temp.id('day31'), 'Full refund')$$, '23514', 'The time to reverse this redemption has passed',
+  'day 31 is refused');
+set local role postgres;
+delete from public.redemption_events where redemption_id in (pg_temp.id('day30'), pg_temp.id('day31'));
+delete from public.redemptions where id in (pg_temp.id('day30'), pg_temp.id('day31'));
+set local role authenticated;
 select throws_ok($$select public.reverse_redemption(pg_temp.id('old'), 'Full refund')$$, '23514', 'The time to reverse this redemption has passed',
-  'the shop cannot reverse after the cutoff');
-select lives_ok($$select public.reverse_redemption(pg_temp.id('new'), 'Full refund')$$, 'the shop reverses before the cutoff');
+  'the shop cannot reverse after 30 days');
+select lives_ok($$select public.reverse_redemption(pg_temp.id('new'), 'Full refund')$$, 'the shop reverses within 30 days');
 select pg_temp.act(5);
 select throws_ok($$select public.reverse_redemption(pg_temp.id('old'), ' ')$$, '22023', 'Give a reason of 3 to 300 characters', 'an administrator also needs a reason');
 select lives_ok($$select public.reverse_redemption(pg_temp.id('old'), 'Full refund, shop called')$$, 'an administrator reverses after the cutoff');

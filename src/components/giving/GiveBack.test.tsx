@@ -50,7 +50,7 @@ describe("offer to shelter link (GB-3, issue 695)", () => {
       </MemoryRouter>,
     );
     expect(html).toContain(
-      "Meet Royal Oak Civic Foundation, the shelter this reward supports",
+      "Meet Royal Oak Civic Foundation, this reward’s backup shelter or rescue",
     );
   });
 

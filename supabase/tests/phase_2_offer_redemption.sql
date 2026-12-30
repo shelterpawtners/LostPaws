@@ -78,7 +78,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001'
 with c as (select * from public.claim_structured_offer((select offer_id from t where k='one'), '30000000-0000-0000-0000-000000000001')) update t set claim_id=c.claim_id,code=c.redeem_code from c where k='one';
 select is((select status from public.offer_claims where id=(select claim_id from t where k='one')),'claimed','claim is distinct from utilization');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
-select throws_ok($$select * from public.claim_structured_offer((select offer_id from t where k='one'), '30000000-0000-0000-0000-000000000002')$$,'23514','Offer inventory is no longer available','finite inventory cannot oversubscribe');
+select lives_ok($$select * from public.claim_structured_offer((select offer_id from t where k='one'), '30000000-0000-0000-0000-000000000002')$$,'a claim reserves nothing, so a second Guardian can claim too');
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000006',true);
 select is((select count(*) from public.validate_redemption_code((select code from t where k='one')))::bigint,0::bigint,'cross-Partner code validation reveals nothing');

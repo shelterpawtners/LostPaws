@@ -136,6 +136,11 @@ for (const width of [390, 768, 1280]) {
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();
       expect(audit.violations).toEqual([]);
+      await expect(
+        panel.getByText(
+          "The business sees your first name, last initial and pet’s name.",
+        ),
+      ).toBeVisible();
       const claim = panel.getByRole("button", { name: "Get my code" });
       await claim.click();
       await expect(panel.getByText(/Review the updated details/)).toBeVisible();
@@ -235,16 +240,22 @@ for (const width of [390, 768, 1280]) {
     await page.goto("/offers/structured/" + offer);
     const panel = page.getByRole("region", { name: "Claim this offer" });
     await expect(page.getByText("1 of 20 left")).toBeVisible();
-    await expect(page.getByText("Claims per Guardian")).toBeVisible();
-    await expect(page.getByText("Claims per pet")).toHaveCount(0);
+    await expect(page.getByText("Uses per Guardian")).toBeVisible();
+    await expect(page.getByText("Uses per pet")).toHaveCount(0);
+    await expect(
+      panel.getByText("A claim does not reserve one.", { exact: false }),
+    ).toBeVisible();
+    await expect(
+      panel.getByText("The business sees your first name and last initial."),
+    ).toBeVisible();
     const claim = panel.getByRole("button", { name: "Get my code" });
     await expect(claim).toBeEnabled();
     await expect(panel.getByRole("radio")).toHaveCount(0);
     await claim.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByText("All claimed").first()).toBeVisible();
+    await expect(page.getByText("All used").first()).toBeVisible();
     await expect(
-      panel.getByText("This offer has reached its availability limit.").first(),
+      panel.getByText("Every one of these offers has been used.").first(),
     ).toBeVisible();
     expect(attempts).toEqual([
       expect.objectContaining({ p_pet_id: null, p_expected_tier: "certified" }),

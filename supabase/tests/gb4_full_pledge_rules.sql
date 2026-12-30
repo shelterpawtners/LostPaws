@@ -1,9 +1,9 @@
--- GB-4 (#583, #607): the pledge switch, D-055 full pledges with a held budget,
+-- GB-4 (#583, #607): the pledge switch, D-055 full pledges against a budget of redemptions,
 -- monthly statements and D-056 paid pledges. Synthetic data; all rolled back.
 -- Personas (seed): Guardian 10..01, admin 10..05, shop owner 10..06.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(45);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -41,7 +41,7 @@ begin
   insert into t select p_k, public.confirm_redemption((select code from t where k = p_claim));
 end $$;
 create function pg_temp.budget(p_pledge text) returns text language sql as $$
-  select concat_ws(' ', used_minor, held_minor, remaining_minor, budget_state)
+  select concat_ws(' ', used_minor, remaining_minor, budget_state)
   from public.partner_giveback_pledges('4b040000-0000-4000-8000-000000000001') where commitment_id = pg_temp.id(p_pledge) $$;
 create function pg_temp.pledged(p_redemption text) returns text language sql security definer as $$
   select string_agg(amount_minor || ' ' || status, ',') from public.donation_intents where redemption_id = pg_temp.id(p_redemption) $$;
@@ -88,76 +88,67 @@ insert into private.giveback_pledge_switch(pledges_open, reason) values (true, '
 set local role authenticated;
 select is(public.set_partner_contribution_commitment_state(pg_temp.id('pledge_a'), 'active', 'QA'), 'active', 'approved pledges can be activated');
 
--- D-055: each code holds a full pledge ------------------------------------------------------------
-select is(pg_temp.budget('pledge_a'), '0 0 2500 open', 'the whole budget is free');
+-- D-055 and #607: the budget counts redemptions, and a used code records a full pledge -------------
+select is(pg_temp.budget('pledge_a'), '0 2500 open', 'the whole budget is free');
 select pg_temp.act(1);
-select pg_temp.claim('one', 'a');
+select pg_temp.claim(k, 'a') from unnest(array['one', 'two', 'three']) k;
 select pg_temp.act(6);
-select is(pg_temp.budget('pledge_a'), '0 1000 1500 open', 'a claimed code holds a full pledge');
+select is(pg_temp.budget('pledge_a'), '0 2500 open', 'three claimed codes hold none of it');
+select pg_temp.use('one_used', 'one');
+select is(pg_temp.pledged('one_used'), '1000 accrued', 'a used code records its full pledge');
+select is(pg_temp.budget('pledge_a'), '1000 1500 open', 'and uses the budget');
+select pg_temp.use('two_used', 'two');
+select is(pg_temp.budget('pledge_a'), '2000 500 paused', 'with $5 left, the offer pauses');
+select throws_ok($$select * from public.validate_redemption_code((select code from t where k = 'three'))$$, '23514',
+  'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.', 'the third code is refused at the check');
+-- A redemption that got past the check in another way is refused as a whole.
+set local role postgres;
+create function pg_temp.direct() returns void language sql as $$
+  insert into public.redemptions(claim_id, offer_id, offer_version_id, guardian_id, partner_organization_id, status, confirmed_at, confirmed_by)
+  select c.id, c.offer_id, c.offer_version_id, c.guardian_id, '4b040000-0000-4000-8000-000000000001', 'confirmed', now(), '10000000-0000-0000-0000-000000000006'
+  from public.offer_claims c where c.id = pg_temp.id('three') $$;
+select throws_ok($$select pg_temp.direct()$$, '23514', 'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.', 'the record of the redemption refuses it too, so none exists without its pledge');
+set local role authenticated;
 select pg_temp.act(1);
-select pg_temp.claim('two', 'a');
-select throws_ok($$select pg_temp.claim('three', 'a')$$, '23514', 'Offer paused: this month''s shelter pledge budget is used up',
-  'with $5 left, a third $10 claim is refused');
+select throws_ok($$select pg_temp.claim('four', 'a')$$, '23514', 'Offer paused: this month''s shelter pledge budget is used up', 'new claims stop');
 select results_eq($$select claimable, limit_reached from public.preview_offer_claim(pg_temp.id('a'))$$,
   $$values (false, 'pledge_budget'::text)$$, 'the preview says why');
 select ok((select claimable from public.preview_offer_claim(pg_temp.id('b'))), 'an offer without a pledge is not paused');
+
+-- The pledge is the one in force when the code is used.
 select pg_temp.act(6);
-select is(pg_temp.budget('pledge_a'), '0 2000 500 paused', 'the business sees the pause');
-select pg_temp.use('one_used', 'one');
-select is(pg_temp.pledged('one_used'), '1000 accrued', 'a used code records its full pledge');
-select is(pg_temp.budget('pledge_a'), '1000 1000 500 paused', 'which moves from held to used');
-
--- A code keeps its pledge after the business ends it.
 select is(public.set_partner_contribution_commitment_state(pg_temp.id('pledge_a'), 'ended', 'QA'), 'ended', 'the business ends the pledge');
-select pg_temp.use('two_used', 'two');
-select is(pg_temp.pledged('two_used'), '1000 accrued', 'an issued code still records its full pledge');
+select pg_temp.use('three_used', 'three');
+select is(pg_temp.pledged('three_used'), null, 'the waiting code then works and pledges nothing');
 
--- One business-wide budget shared by two offers; expired codes release it.
+-- One business-wide budget shared by two offers; a reversal in the same month gives its share back.
 select pg_temp.pledge('wide', null);
 select public.set_partner_contribution_commitment_state(pg_temp.id('wide'), 'active', 'QA');
 select pg_temp.act(1);
 select pg_temp.claim('wide_a', 'a');
 select pg_temp.claim('wide_b', 'b');
-select throws_ok($$select pg_temp.claim('wide_c', 'b')$$, '23514', 'Offer paused: this month''s shelter pledge budget is used up', 'offers share a business-wide budget');
-set local role postgres;
-update public.offer_claims set expires_at = now() - interval '2 minutes' where id = pg_temp.id('wide_b');
-set local role authenticated;
-select lives_ok($$select pg_temp.claim('wide_c', 'b')$$, 'an expired code gives its budget back');
+select pg_temp.claim('wide_c', 'b');
+select pg_temp.act(6);
+select pg_temp.use('wide_a_used', 'wide_a');
+select pg_temp.use('wide_b_used', 'wide_b');
+select throws_ok($$select pg_temp.use('x', 'wide_c')$$, '23514', 'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.', 'offers share a business-wide budget');
+select public.reverse_redemption(pg_temp.id('wide_b_used'), 'Rang up twice');
+select is(pg_temp.budget('wide'), '1000 1500 open', 'a reversal this month frees its share');
 
--- A suspended recipient gets nothing new, even for a held code.
+-- A suspended recipient gets nothing new.
 select pg_temp.act(5);
 select public.record_giveback_recipient(pg_temp.id('shelter'), '{"public_name":"GB4 Shelter Fund","ein":"38-0000000","eligibility_status":"suspended",
   "authorization_reference":"QA","ag_registration_checked_on":"2026-12-01"}');
 select pg_temp.act(6);
-select pg_temp.use('wide_a_used', 'wide_a');
-select is(pg_temp.pledged('wide_a_used'), null, 'a suspended recipient receives no pledge');
+select pg_temp.use('wide_c_used', 'wide_c');
+select is(pg_temp.pledged('wide_c_used'), null, 'a suspended recipient receives no pledge');
 select pg_temp.act(5);
 select public.record_giveback_recipient(pg_temp.id('shelter'), '{"public_name":"GB4 Shelter Fund","ein":"38-0000000","eligibility_status":"eligible",
   "authorization_reference":"QA","ag_registration_checked_on":"2026-12-01"}');
 select pg_temp.act(6);
-select pg_temp.use('wide_c_used', 'wide_c');
-select is(pg_temp.pledged('wide_c_used'), '1000 accrued', 'pledges resume once it is authorized again');
-
--- 80 percent of the budget.
-select public.set_partner_contribution_commitment_state(pg_temp.id('wide'), 'ended', 'QA');
-insert into t select 'big', public.create_partner_giveback_commitment('4b040000-0000-4000-8000-000000000001', jsonb_build_object(
-  'donation_recipient_id', pg_temp.id('shelter'), 'amount_minor', '100', 'monthly_cap_minor', '500', 'starts_on', pg_temp.today(), 'ends_on', pg_temp.today() + 90));
-select public.set_partner_contribution_commitment_state(pg_temp.id('big'), 'active', 'QA');
-select pg_temp.act(1);
-select pg_temp.claim('w' || n, 'a') from generate_series(1, 3) n;
-select pg_temp.act(6);
-select is(pg_temp.budget('big'), '0 300 200 open', 'no warning at 60 percent');
-select pg_temp.act(1);
-select pg_temp.claim('w4', 'a');
-select pg_temp.act(6);
-select is(pg_temp.budget('big'), '0 400 100 warning', 'a warning at 80 percent, while one more full pledge still fits');
-select pg_temp.act(1);
-select lives_ok($$select pg_temp.claim('w5', 'a')$$, 'the exact last pledge can be claimed');
-select pg_temp.act(6);
-select is(pg_temp.budget('big'), '0 500 0 paused', 'then the offer pauses');
 
 -- D-056 -------------------------------------------------------------------------------------------
--- Three pledges of $10 so far: one_used, two_used and wide_c_used. Two are paid.
+-- Three pledges of $10 so far: one_used, two_used and wide_a_used. Two are paid.
 create function pg_temp.statement() returns text language sql as $$
   select concat_ws(' ', settlement_status, statement_minor, outstanding_minor)
   from public.partner_giveback_statement('4b040000-0000-4000-8000-000000000001', pg_temp.today()) $$;
@@ -170,7 +161,7 @@ create temp table o as select null::text k, null::uuid id, 0 n where false;
 grant all on o to authenticated;
 set local role postgres;
 insert into o select t.k, t.id, row_number() over (order by di.id) from public.donation_intents di join t on t.id = di.redemption_id
-  where t.k in ('one_used', 'two_used', 'wide_c_used');
+  where t.k in ('one_used', 'two_used', 'wide_a_used');
 set local role authenticated;
 select lives_ok($$select public.reverse_redemption((select id from o where n = 1), 'Full refund')$$, 'a redemption with a paid pledge can be reversed');
 select is(pg_temp.pledged((select k from o where n = 1)), '1000 accrued', 'the shelter keeps the paid pledge');
@@ -183,9 +174,30 @@ select is(pg_temp.statement(), 'due 2000 0', 'and comes off the statement');
 set local role postgres;
 select is((select count(*)::integer from private.audit_events a join public.donation_intents di on di.id = a.target_id
   where a.action = 'partner_contribution.kept_after_refund' and di.redemption_id = (select id from o where n = 1)), 1, 'keeping a pledge is audited');
-select ok(exists(select 1 from public.donation_intents) and not exists(
-  select 1 from public.donation_intents di join private.offer_claim_pledges p on p.commitment_id = di.commitment_id
-  join public.redemptions r on r.id = di.redemption_id and r.claim_id = p.claim_id where di.amount_minor <> p.amount_minor), 'no partial pledge exists');
+select ok(not exists(select 1 from public.donation_intents di join public.partner_contribution_commitments c on c.id = di.commitment_id
+  where c.partner_organization_id = '4b040000-0000-4000-8000-000000000001' and di.amount_minor <> c.amount_minor), 'no partial pledge exists');
+
+-- 80 percent of the budget, and the $1 minimum.
+set local role authenticated;
+select public.set_partner_contribution_commitment_state(pg_temp.id('wide'), 'ended', 'QA');
+create function pg_temp.dollar(p_amount text) returns uuid language sql as $$ select public.create_partner_giveback_commitment('4b040000-0000-4000-8000-000000000001',
+  jsonb_build_object('donation_recipient_id', pg_temp.id('shelter'), 'amount_minor', p_amount, 'monthly_cap_minor', '500', 'starts_on', pg_temp.today(),
+    'ends_on', pg_temp.today() + 90)) $$;
+select throws_ok($$select pg_temp.dollar('99')$$, '23514', 'The smallest pledge is $1 for each redeemed reward', '99 cents is refused');
+insert into t select 'big', pg_temp.dollar('100');
+select public.set_partner_contribution_commitment_state(pg_temp.id('big'), 'active', 'QA');
+select pg_temp.act(1);
+select pg_temp.claim('w' || n, 'a') from generate_series(1, 5) n;
+select pg_temp.act(6);
+select pg_temp.use('w' || n || '_used', 'w' || n) from generate_series(1, 3) n;
+select is(pg_temp.budget('big'), '300 200 open', 'no warning at 60 percent');
+select pg_temp.use('w4_used', 'w4');
+select is(pg_temp.budget('big'), '400 100 warning', 'a warning at 80 percent, while one more full pledge still fits');
+select lives_ok($$select pg_temp.use('w5_used', 'w5')$$, 'the exact last pledge can be used');
+select is(pg_temp.budget('big'), '500 0 paused', 'then the offer pauses');
+set local role postgres;
+select throws_ok($$update public.partner_contribution_commitments set amount_minor = 99 where id = pg_temp.id('big')$$, '23514', null, 'the table itself refuses less than $1');
+select throws_ok($$update public.donation_intents set amount_minor = 99 where redemption_id = pg_temp.id('w5_used')$$, '23514', null, 'also for a recorded pledge');
 
 -- Deferred constraints never fire in a rolled-back test, so force them.
 select lives_ok($$set constraints all immediate$$, 'every deferred check passes');

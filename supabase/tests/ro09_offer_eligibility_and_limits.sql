@@ -5,7 +5,7 @@
 -- Pets of B: Elm (no record). C has no pet.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(51);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -143,7 +143,7 @@ set local role authenticated;
 select pg_temp.act(1);
 insert into t_codes select 'total1', redeem_code from public.claim_structured_offer(pg_temp.o('total'), pg_temp.pet(1));
 set local role anon;
-select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 1, 'a claim lowers the quantity');
+select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 2, 'a claim does not lower the quantity');
 
 -- Limits hold across published versions ------------------------------------------------------------
 set local role authenticated;
@@ -152,21 +152,59 @@ select pg_temp.revise('perpet', '{"title":"RO09 perpet v2"}');
 select pg_temp.revise('account', '{"title":"RO09 account v2"}');
 select pg_temp.revise('total', '{"title":"RO09 total v2"}');
 select is((select version_number from public.public_structured_offers() where offer_id = pg_temp.o('total')), 2, 'the revision is live');
-select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 1, 'a revision does not refill the quantity');
+select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 2, 'an unused claim holds nothing after a revision either');
 select pg_temp.act(1);
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('perpet'), pg_temp.pet(1))$$,
   '23514', 'Per-pet claim limit reached', 'a revision does not reset the per-pet limit');
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('account'), pg_temp.pet(2))$$,
   '23514', 'Per-user claim limit reached', 'a revision does not reset the account limit');
 select pg_temp.act(2);
-select lives_ok($$select * from public.claim_structured_offer(pg_temp.o('total'), pg_temp.pet(5))$$, 'the last one is claimed');
+insert into t_codes select 'total2', redeem_code from public.claim_structured_offer(pg_temp.o('total'), pg_temp.pet(5));
+insert into t_codes select 'total3', redeem_code from public.claim_structured_offer(pg_temp.o('total'), pg_temp.pet(5));
+
+-- First come, first served at the counter (#607).
+create function pg_temp.use(p_k text) returns uuid language plpgsql as $$
+begin
+  perform * from public.validate_redemption_code((select code from t_codes where k = p_k));
+  return public.confirm_redemption((select code from t_codes where k = p_k));
+end $$;
+select pg_temp.act(6);
+select results_eq($$select claimed_count, redeemed_count, remaining_count from public.business_offer_counts('2d090000-0000-4000-8000-000000000001')
+  where offer_id = pg_temp.o('total')$$, $$values (3, 0, 2)$$, 'the business sees three codes out for two uses');
+insert into t_ids select 'use2', pg_temp.use('total2');
+select ok((select count(*) = 1 from public.validate_redemption_code((select code from t_codes where k = 'total1'))), 'the second code passes the check while one use is left');
+insert into t_ids select 'use3', pg_temp.use('total3');
+select results_eq($$select claimed_count, redeemed_count, remaining_count from public.business_offer_counts('2d090000-0000-4000-8000-000000000001')
+  where offer_id = pg_temp.o('total')$$, $$values (3, 2, 0)$$, 'then every use is gone');
+select throws_ok($$select * from public.validate_redemption_code((select code from t_codes where k = 'total1'))$$, '23514',
+  'Every use of this offer is gone, so this code cannot be used. Do not give the reward.', 'the third code is refused at the check');
+select throws_ok($$select public.confirm_redemption((select code from t_codes where k = 'total1'))$$, '23514',
+  'Every use of this offer is gone, so this code cannot be used. Do not give the reward.', 'and at the confirmation, though it passed an earlier check');
+select pg_temp.act(2);
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('total'), pg_temp.pet(5))$$,
-  '23514', 'Offer inventory is no longer available', 'nothing is left after two claims on two versions');
-select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 0, 'a sold-out offer shows zero');
+  '23514', 'Offer inventory is no longer available', 'nothing is left to claim');
+select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 0, 'a used-up offer shows zero');
 select pg_temp.act(6);
 select pg_temp.revise('total', '{"availability_limit":1}');
 select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 0,
-  'a limit below what is already claimed shows zero, never less');
+  'a limit below what is already used shows zero, never less');
+select pg_temp.revise('total', '{"availability_limit":2}');
+select public.reverse_redemption(pg_temp.o('use3'), 'Rang up twice');
+select is((select remaining_quantity from public.public_structured_offers() where offer_id = pg_temp.o('total')), 1, 'a reversal gives the use back');
+select lives_ok($$select pg_temp.use('total1')$$, 'and the waiting code works');
+
+-- Expired and reversed codes give a personal allowance back.
+select pg_temp.act(1);
+set local role postgres;
+update public.offer_claims set expires_at = now() - interval '1 minute' where offer_id = pg_temp.o('perpet') and pet_id = pg_temp.pet(1);
+set local role authenticated;
+select lives_ok($$select * from public.claim_structured_offer(pg_temp.o('perpet'), pg_temp.pet(1))$$, 'an expired code gives the pet its allowance back');
+select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('perpet'), pg_temp.pet(1))$$,
+  '23514', 'Per-pet claim limit reached', 'once');
+select pg_temp.act(3);
+select throws_ok($$select * from public.business_offer_counts('2d090000-0000-4000-8000-000000000001')$$, '42501', 'Not authorized', 'other people cannot read the counts');
+select ok(not has_function_privilege('anon', 'public.business_offer_counts(uuid)', 'EXECUTE'), 'nor can visitors');
+select pg_temp.act(6);
 
 -- Earlier claims keep their rights -----------------------------------------------------------------
 select results_eq($$select tier_applied, status from public.validate_redemption_code((select code from t_codes where k = 'account1'))$$,

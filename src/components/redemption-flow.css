@@ -30,6 +30,18 @@
   margin: 0;
 }
 
+/* The one message staff wait for: large, dark and boxed. */
+.redemptionStatus.is-done {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-success-fill);
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .redemptionStatus:empty {
   position: absolute;
 }
@@ -65,6 +77,11 @@
 .redemptionPunch .scmPunch__slot {
   flex: none;
   width: 3rem;
+}
+
+/* Keep the burst off the message below. */
+.redemptionPunch .scmBurst {
+  width: 145%;
 }
 
 .redemptionPunch p {

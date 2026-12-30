@@ -20,6 +20,7 @@ export const giveBackComingSoon = "Donations coming soon";
 
 /** Matches the database limits in create_partner_giveback_commitment. */
 export const giveBackLimits = {
+  minAmountMinor: 100,
   maxAmountMinor: 100_000,
   maxCapMinor: 1_000_000,
   maxDays: 366,
@@ -98,7 +99,7 @@ export function giveBackDisclosure(facts: GiveBackFacts) {
     : facts.recipientName;
   const lead = `${giveBackHeadline(facts)}, from ${giveBackDateRange(facts.startsOn, facts.endsOn)}.`;
   const body =
-    `The gift is paid monthly to ${facts.givingPartnerName}, recommended for the ${recipient}, which has agreed to take part. ` +
+    `The gift is paid monthly to ${facts.givingPartnerName}, recommended for the shelter on the pet’s ShelterCARD, or for the ${recipient}, which has agreed to take part, when the card has none. ` +
     "Your purchase and your discount are not donations. " +
     "ShelterPawtners does not handle or keep any of this money. " +
     `Status: Pledged · Paid to ${facts.givingPartnerName} · Granted · Confirmed by the recipient.`;
@@ -116,6 +117,8 @@ const forbidden = [/100\s*%/i, /tax[-\s]?deductible/i, /\bgoes to\b/i];
 export function giveBackCopyProblems(text: string) {
   return forbidden.filter((pattern) => pattern.test(text)).map(String);
 }
+
+export const smallestPledge = "The smallest pledge is $1 for each reward.";
 
 export type GiveBackInput = {
   amount: string;
@@ -147,10 +150,15 @@ export function parseGiveBack(
   if (!input.amount.trim() && !input.cap.trim() && !input.recipientId)
     return { ok: true, terms: null };
   const amount = toHundredths(input.amount.replace(/^\$/, ""));
-  if (amount === null || amount < 1 || amount > giveBackLimits.maxAmountMinor)
+  if (amount !== null && amount < giveBackLimits.minAmountMinor)
     return {
       ok: false,
-      problem: "Enter an amount per reward from $0.01 to $1,000.",
+      problem: `${smallestPledge} Enter $1 or more.`,
+    };
+  if (amount === null || amount > giveBackLimits.maxAmountMinor)
+    return {
+      ok: false,
+      problem: "Enter an amount per reward from $1 to $1,000.",
     };
   const cap = toHundredths(input.cap.replace(/^\$/, ""));
   if (cap === null || cap < amount || cap > giveBackLimits.maxCapMinor)
@@ -296,9 +304,10 @@ export function pledgeImpactLine({
   const rewards =
     rewardsPerMonth === 1 ? "1 reward" : `${rewardsPerMonth} rewards`;
   const total = formatUsdMinor(capped);
+  const line = `At ${rewards} a month, about ${total} a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to ${recipientName} when a card has none.`;
   return capped < uncapped
-    ? `At ${rewards} a month, about ${total} a month pledged to ${recipientName}. At your monthly cap, the offer pauses.`
-    : `At ${rewards} a month, about ${total} a month pledged to ${recipientName}.`;
+    ? `${line} At your monthly cap, the offer pauses.`
+    : line;
 }
 
 export type ShelterDonationInput = {
@@ -356,11 +365,10 @@ export function parseShelterDonation(
       problem: "Enter a percentage from 2% to 100% of the typical sale.",
     };
   const amount = pledgeAmountMinor(typical, bps);
-  if (amount < 1)
+  if (amount < giveBackLimits.minAmountMinor)
     return {
       ok: false,
-      problem:
-        "That is less than a cent per reward. Choose a bigger percentage.",
+      problem: `${smallestPledge} Choose a bigger percentage.`,
     };
   if (amount > giveBackLimits.maxAmountMinor)
     return {
@@ -423,16 +431,15 @@ export type PartnerPledge = {
   days_left: number;
   recipient_name: string;
   used_minor: number;
-  held_minor: number;
   remaining_minor: number;
-  /** warning: 80% used or held. paused: no room for one more full pledge. */
+  /** warning: 80% used. paused: no room for one more full pledge. */
   budget_state: "open" | "warning" | "paused";
 };
 
-/** "This month: $20 used, $10 held for claimed codes, $30 of $60 left." */
+/** "This month: $20 used, $40 of $60 left." */
 export function pledgeBudgetLine(pledge: PartnerPledge) {
   const usd = (minor: number) => formatUsdMinor(Number(minor));
-  return `This month: ${usd(pledge.used_minor)} used, ${usd(pledge.held_minor)} held for claimed codes, ${usd(pledge.remaining_minor)} of ${usd(pledge.monthly_cap_minor)} left.`;
+  return `This month: ${usd(pledge.used_minor)} used, ${usd(pledge.remaining_minor)} of ${usd(pledge.monthly_cap_minor)} left.`;
 }
 
 /** "Jun 15, 2027". */

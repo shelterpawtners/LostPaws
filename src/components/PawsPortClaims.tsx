@@ -6,7 +6,7 @@ import { displayOfferDate } from "../lib/structured-offer";
 import { supabase } from "../lib/supabase";
 import { BusinessIdentity } from "./marketplace/BusinessIdentity";
 import { LoadingState } from "./LoadingState";
-import { ReissueCode } from "./ReissueCode";
+import { OfferCode } from "./OfferCode";
 import { ShopAddressList } from "./ShopAddress";
 import {
   isInStore,
@@ -105,7 +105,7 @@ function ClaimCard({
         <ShopAddressList name={claim.business_name} addresses={addresses} />
       )}
       {claim.display_state === "claimed" && (
-        <ReissueCode claimId={claim.claim_id} offerTitle={claim.offer_title} />
+        <OfferCode claimId={claim.claim_id} offerTitle={claim.offer_title} />
       )}
       <details>
         <summary>As claimed</summary>

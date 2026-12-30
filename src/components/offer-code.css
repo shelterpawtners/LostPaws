@@ -1,22 +1,21 @@
-.reissueCode,
-.reissueCodeAsk {
+.offerCode {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
   min-width: 0;
 }
 
-.reissueCodeActions {
+.offerCodeActions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.reissueCode p {
+.offerCode p {
   margin: 0;
 }
 
-.reissueCode code {
+.offerCode code {
   overflow-wrap: anywhere;
   font-size: var(--text-2xl);
   line-height: var(--text-2xl--line-height);
@@ -24,6 +23,6 @@
   letter-spacing: 0.06em;
 }
 
-.reissueCodeResult:empty {
+.offerCodeResult:empty {
   position: absolute;
 }

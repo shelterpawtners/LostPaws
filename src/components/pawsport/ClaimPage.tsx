@@ -1,9 +1,8 @@
 /**
  * /pets/:petId/offers/:claimCode (issue 558, P4): the claimed offer a
  * pet profile offer stamp opens. Read from `pawsport_claim`: active Guardians,
- * own claims only. The private redemption code is shown once at claim time
- * and is never stored readable, so this page shows the claim code as a
- * reference only and offers a new code when the first one is lost. Businesses keep using /redeem/:code.
+ * own claims only. The claim code shown here is a reference. The private
+ * redemption code is opened on request. Businesses keep using /redeem/:code.
  */
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -13,7 +12,7 @@ import { Badge, Button, type BadgeTone } from "../../design/ui";
 import { benefitDescription } from "../../lib/offer-benefits";
 import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
-import { ReissueCode } from "../ReissueCode";
+import { OfferCode } from "../OfferCode";
 import { formatDate } from "./pawsport-record";
 import { BusinessIdentity } from "../marketplace/BusinessIdentity";
 import { ShopAddressList } from "../ShopAddress";
@@ -50,7 +49,7 @@ function date(value?: string | null) {
 function statusNote(claim: Claim) {
   switch (claim.display_state) {
     case "claimed":
-      return "To use this offer, show the business the private code you saw when you claimed it.";
+      return "To use this offer, show the business your code. You can open it here any time.";
     case "redeemed":
       return `The business confirmed this offer${claim.redeemed_at ? ` on ${date(claim.redeemed_at)}` : ""}.`;
     case "expired":
@@ -185,15 +184,14 @@ export function ClaimPage() {
       {addresses.length > 0 && (
         <ShopAddressList name={claim.business_name} addresses={addresses} />
       )}
-      {claim.display_state === "claimed" && (
-        <div>
-          <p>Lost your private code? Get a new one.</p>
-          <ReissueCode
-            key={claim.claim_id}
-            claimId={claim.claim_id}
-            offerTitle={claim.offer_title}
-          />
-        </div>
+      {(claim.display_state === "claimed" ||
+        claim.display_state === "redeemed") && (
+        <OfferCode
+          key={claim.claim_id}
+          claimId={claim.claim_id}
+          offerTitle={claim.offer_title}
+          used={claim.display_state === "redeemed"}
+        />
       )}
 
       <dl className="ppClaimFacts">

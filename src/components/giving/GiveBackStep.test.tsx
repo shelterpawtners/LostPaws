@@ -81,7 +81,7 @@ describe("GiveBackFields", () => {
       cap: "60",
     });
     expect(html).toContain(
-      "At 20 rewards a month, about $60 a month pledged to Royal Oak Civic Foundation.",
+      "At 20 rewards a month, about $60 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to Royal Oak Civic Foundation when a card has none.",
     );
   });
 
@@ -160,7 +160,7 @@ describe("the default shelter (GB-3, issue 695)", () => {
       recipientId: "rocf",
       recipientMode: "default",
     });
-    expect(html).toContain("Which shelter receives this reward’s donation?");
+    expect(html).toContain("Backup shelter for a pet whose card has none");
     expect(html).toContain(
       "Your default: Royal Oak Civic Foundation for the Royal Oak Animal Shelter",
     );
