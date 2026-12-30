@@ -1812,3 +1812,14 @@ header .guardianAccountPanel {
   border-radius: var(--radius-panel);
   background: var(--color-surface-inverse);
 }
+
+/* Links inside agreement text and the terms page must look like links (#607). */
+.check a,
+.providerAgreement a,
+.infoPage p a {
+  text-decoration: underline;
+}
+
+.providerAgreement {
+  font-size: 0.875rem;
+}
