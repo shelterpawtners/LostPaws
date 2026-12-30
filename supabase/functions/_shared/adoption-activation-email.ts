@@ -81,7 +81,7 @@ export function activationInviteEmail(input: ActivationInviteInput) {
 
   const p = (line: string) => `<p>${escapeHtml(line)}</p>`;
   const html = [
-    '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#13213b">',
+    '<div style="font-family:Manrope,'Segoe UI',system-ui,sans-serif;font-size:16px;line-height:1.5;color:#13213b">',
     p(greeting),
     ...before.map(p),
     `<p><a href="${escapeHtml(input.acceptUrl)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#7e3fc9;color:#ffffff;font-weight:bold;text-decoration:none">${escapeHtml(button)}</a></p>`,
