@@ -14,7 +14,7 @@ export const partnerTypes = [
   {
     id: "local_business",
     label: "Local business",
-    copy: "Restaurants, shops and services near you.",
+    copy: "Restaurants, services and other Pawtners near you.",
     kind: "rave_vendor",
     category: "community_business",
     offersFirst: true,

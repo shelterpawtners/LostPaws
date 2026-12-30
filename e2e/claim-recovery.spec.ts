@@ -263,7 +263,7 @@ for (const width of widths) {
       report.getByRole("row", { name: "Synthetic Diner 30 2 0 28" }),
     ).toBeVisible();
     await expect(report).toContainText(
-      "Shops can reverse through Jan 5, 2027.",
+      "Pawtners can reverse through Jan 5, 2027.",
     );
     const download = page.waitForEvent("download");
     await report.getByRole("button", { name: "Download CSV" }).click();

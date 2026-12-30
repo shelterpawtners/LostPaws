@@ -282,7 +282,7 @@ test("a business checks and shows its address in its profile", async ({
     page.getByText("Guardians can’t see the street address yet."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Check and show address" }).click();
-  const form = page.getByRole("group", { name: "Shop address" });
+  const form = page.getByRole("group", { name: "Pawtner address" });
   await expect(form.getByLabel("Street address")).toHaveValue("9 Home Rd");
   await form.getByLabel("Street address").fill("215 S Main St");
   await form.getByLabel("ZIP code").fill("480");

@@ -1386,7 +1386,7 @@ export function StructuredOfferForm({
             className="panel structuredOfferPanel"
             aria-labelledby="offer-address-title"
           >
-            <h3 id="offer-address-title">Where is your shop?</h3>
+            <h3 id="offer-address-title">Where is your Pawtner location?</h3>
             <p>
               Guardians see this address on your offers. Add it to publish an
               in-store offer.
