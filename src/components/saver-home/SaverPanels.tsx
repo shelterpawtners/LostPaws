@@ -274,7 +274,7 @@ export function PetsPanel({
             <div className="saverActions">
               <Button to="/pets/new">Set up your pet</Button>
               <Button variant="secondary" to="/royal-oak/book">
-                See the Royal Oak offer book
+                See the Royal Oak Offer Rewards Book
               </Button>
             </div>
           </div>
@@ -331,11 +331,11 @@ export function PetsPanel({
               </Button>
               {certified ? (
                 <Button variant="secondary" to={`/pets/${pet.id}/book`}>
-                  {pet.name}’s ShelterCARD book
+                  {pet.name}’s Offer Rewards Book
                 </Button>
               ) : (
                 <Button variant="secondary" to="/royal-oak/book">
-                  See the Royal Oak offer book
+                  See the Royal Oak Offer Rewards Book
                 </Button>
               )}
             </div>

@@ -166,7 +166,7 @@ for (const width of [390, 768, 1280] as const) {
     await expect(coupons.first()).toContainText("Dog bath and brush");
     await expect(
       page.getByRole("link", {
-        name: "See every offer in the ShelterCARD Book",
+        name: "See every offer in the Offer Rewards Book",
       }),
     ).toHaveAttribute("href", "/royal-oak/book#offers");
 

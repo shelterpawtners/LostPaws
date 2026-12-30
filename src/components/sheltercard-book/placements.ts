@@ -1,7 +1,7 @@
 import type { Placement } from "../../lib/sheltercard-book";
 
 /**
- * Sponsored (paid) placements in the ShelterCARD book (issue 610, OD-003 as
+ * Sponsored (paid) placements in the Offer Rewards Book (issue 610, OD-003 as
  * amended 2026-12-15). Static and owner-placed by hand: no auction, no
  * billing and no admin UI in v1. Each entry needs the owner's approval link.
  *

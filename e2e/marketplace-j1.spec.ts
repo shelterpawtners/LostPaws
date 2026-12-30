@@ -711,8 +711,10 @@ test("filter sheet keyboard, persisted audience, and search refinement", async (
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
-  await page.getByRole("radio", { name: "For Pets" }).press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
+  await page.getByRole("radio", { name: "For your pet" }).press("ArrowRight");
+  await expect(
+    page.getByRole("radio", { name: "For Human Guardians" }),
+  ).toBeChecked();
   await expect(page).toHaveURL(/channel=rave$/);
   await expect(
     page.getByRole("heading", { name: "$5 off one festival tote" }),
@@ -722,11 +724,15 @@ test("filter sheet keyboard, persisted audience, and search refinement", async (
   await page.getByText("All offers", { exact: true }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
-  await page.getByText("For Pets", { exact: true }).click();
-  await page.getByText("For People", { exact: true }).click();
+  await expect(
+    page.getByRole("radio", { name: "For Human Guardians" }),
+  ).toBeChecked();
+  await page.getByText("For your pet", { exact: true }).click();
+  await page.getByText("For Human Guardians", { exact: true }).click();
   await page.goto("/marketplace");
-  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "For Human Guardians" }),
+  ).toBeChecked();
 });
 test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty state", async ({
   page,
@@ -754,7 +760,9 @@ test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty st
   options.initialFailure = false;
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(
-    page.getByRole("heading", { name: "No current offers for people" }),
+    page.getByRole("heading", {
+      name: "No current offers for Human Guardians",
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "List your business" }),
@@ -1128,7 +1136,7 @@ for (const width of [390, 768, 1280]) {
       page.getByRole("complementary", { name: "About Marketplace listings" }),
     ).toContainText("Businesses provide the advertised savings");
     const people = page
-      .locator(".marketChannel label", { hasText: "For People" })
+      .locator(".marketChannel label", { hasText: "For Human Guardians" })
       .locator("span");
     expect(
       await people.evaluate((el) => {
@@ -1194,7 +1202,9 @@ for (const width of [390, 768, 1280]) {
     await install(page, { empty: true });
     await page.goto("/marketplace?channel=rave");
     await expect(
-      page.getByRole("heading", { name: "No current offers for people" }),
+      page.getByRole("heading", {
+        name: "No current offers for Human Guardians",
+      }),
     ).toBeVisible();
     await capture("empty");
     await install(page, { claimError: "Per-user claim limit reached" });

@@ -100,7 +100,7 @@ export type PersonaLanding = {
 };
 
 const michigan =
-  "Sign up from anywhere in the United States. Our current focus is Metro Detroit and the state of Michigan.";
+  "Sign up from anywhere in the United States. Michigan in 2027, expanding in 2028. Sign up now.";
 
 const signupLandings: PersonaLanding[] = [
   {
@@ -307,7 +307,7 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         q: "Where is it available?",
-        a: "Shelters and rescues nationwide can register. Our current focus is Metro Detroit and the state of Michigan.",
+        a: "Shelters and rescues nationwide can register. Michigan in 2027, expanding in 2028. Sign up now.",
       },
     ],
     closing: {
@@ -404,7 +404,7 @@ const signupLandings: PersonaLanding[] = [
       },
       {
         q: "Where is it available?",
-        a: "Businesses nationwide can join. Our current focus is Metro Detroit and the state of Michigan.",
+        a: "Businesses nationwide can join. Michigan in 2027, expanding in 2028. Sign up now.",
       },
     ],
     closing: {
@@ -680,7 +680,7 @@ const resourceLandings: PersonaLanding[] = [
       {
         icon: "store",
         title: "Local first",
-        body: "Our current focus is Metro Detroit and the state of Michigan, and the platform is built to work nationwide.",
+        body: "Michigan in 2027, expanding in 2028. Sign up now. The platform is built to work nationwide.",
       },
     ],
     example: {
