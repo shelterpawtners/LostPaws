@@ -69,6 +69,7 @@ select is(pg_temp.publish('during'), 'published', 'new offers go live during the
 reset role;
 set local session_replication_role = replica;
 update private.business_terms_versions set notice_ends_at = now() - interval '1 minute' where version = 'test-two';
+update private.organization_terms_acceptances set accepted_at = now() - interval '31 days' where organization_id = pg_temp.id('shop');
 set local session_replication_role = origin;
 set local role authenticated;
 select pg_temp.draft('after');

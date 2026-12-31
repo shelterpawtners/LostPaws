@@ -177,6 +177,9 @@ select results_eq($$select amount_minor, recipient_name, giving_partner_name fro
   $$values (100::bigint, null::text, 'Every.org'::text)$$, 'the public page names no shelter when the Guardian picks');
 
 -- Ending a pledge never frees a code from it.
+set local role postgres;
+-- One transaction has one clock: the pledge ended earlier has to be the older one.
+update public.partner_contribution_commitments set created_at = created_at - interval '1 hour' where offer_id = pg_temp.id('new') and status = 'ended';
 set local role authenticated;
 select pg_temp.act(1);
 select pg_temp.claim('late', 'new', 'plain');
