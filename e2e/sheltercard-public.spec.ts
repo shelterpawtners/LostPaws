@@ -270,7 +270,9 @@ for (const width of [390, 768, 1280] as const) {
     const facts = page.locator(".scPublic__facts");
     await expect(facts).toContainText("About 2023");
     await expect(facts).toContainText("Synthetic County Animal Shelter");
-    await expect(page.locator(".scPublic")).toContainText("[Placeholder:");
+    await expect(page.locator(".scPublic")).toContainText(
+      "This page does not show health information.",
+    );
     await expect(page.locator(".scPublic")).not.toContainText("Adopted from");
 
     await page.getByRole("button", { name: "Share Biscuit" }).click();

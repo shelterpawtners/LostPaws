@@ -745,8 +745,3 @@
   border-radius: var(--radius-lg);
   font: inherit;
 }
-
-.scAdopt__placeholder {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}

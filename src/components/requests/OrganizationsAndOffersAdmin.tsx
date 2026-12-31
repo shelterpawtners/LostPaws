@@ -18,16 +18,6 @@ import {
 import { ReasonedActions, type Choice } from "../workspace";
 import "./requests.css";
 
-type SupportTicket = {
-  id: string;
-  reference_code: string;
-  category: string;
-  severity: string;
-  status: string;
-  subject: string;
-  description: string;
-  created_at: string;
-};
 type Filter = "waiting" | "active" | "suspended" | "rejected";
 
 const pageSize = 50;
@@ -562,73 +552,6 @@ function Organizations({
         </p>
       )}
     </Group>
-  );
-}
-
-export function SupportRequests() {
-  const [rows, setRows] = useState<SupportTicket[]>();
-  const [problem, setProblem] = useState("");
-  useEffect(() => {
-    let current = true;
-    void supabase
-      ?.from("support_tickets")
-      .select(
-        "id,reference_code,category,severity,status,subject,description,created_at",
-      )
-      .not("status", "in", "(resolved,closed)")
-      .order("severity")
-      .order("created_at")
-      .limit(100)
-      .then(({ data, error }) => {
-        if (!current) return;
-        if (error) setProblem("Support requests could not be loaded.");
-        else setRows((data as SupportTicket[]) ?? []);
-      });
-    return () => {
-      current = false;
-    };
-  }, []);
-  return (
-    <div className="panel requestQueue">
-      <Group
-        level="h2"
-        anchor="admin-support"
-        title="Open support requests"
-        help="Most urgent first, then oldest. This list is read only."
-        problem={problem}
-      >
-        {!rows && !problem && <p>Loading support requests…</p>}
-        {rows?.length === 0 && <p>No open support requests.</p>}
-        {!!rows?.length && (
-          <ul className="requestList">
-            {rows.map((row) => (
-              <li key={row.id} className="requestItem">
-                <div className="requestItemHead">
-                  <h3>{row.subject}</h3>
-                  <Badge
-                    tone={
-                      row.severity === "p0" || row.severity === "p1"
-                        ? "danger"
-                        : "info"
-                    }
-                  >
-                    {row.severity.toUpperCase()} · {words(row.status)}
-                  </Badge>
-                </div>
-                <Facts
-                  items={[
-                    ["Reference", row.reference_code],
-                    ["About", words(row.category)],
-                    ["Sent", requestDate(row.created_at)],
-                  ]}
-                />
-                <p className="requestText">{row.description}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Group>
-    </div>
   );
 }
 
