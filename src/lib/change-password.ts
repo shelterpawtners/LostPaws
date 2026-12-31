@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { botCheckMessage } from "./bot-check";
 
 export const minPasswordLength = 8;
 
@@ -17,6 +18,8 @@ export function mayHaveNoPassword(user: Pick<User, "app_metadata">) {
 }
 
 function checkFailure(code?: string, status?: number) {
+  const refused = botCheckMessage({ code });
+  if (refused) return refused;
   if (code === "invalid_credentials")
     return "That current password isn't right. Try again, or use the email link below.";
   if (status === 429 || code === "over_request_rate_limit")
@@ -45,12 +48,14 @@ export async function changePassword({
   email,
   current,
   next,
+  captchaToken,
 }: {
   client: Pick<SupabaseClient, "auth">;
   checker: Pick<SupabaseClient, "auth">;
   email: string;
   current: string;
   next: string;
+  captchaToken?: string;
 }): Promise<ChangePasswordResult> {
   if (next.length < minPasswordLength)
     return {
@@ -63,6 +68,7 @@ export async function changePassword({
     const check = await checker.auth.signInWithPassword({
       email,
       password: current,
+      ...(captchaToken && { options: { captchaToken } }),
     });
     if (check.error)
       return {

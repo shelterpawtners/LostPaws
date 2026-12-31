@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button } from "../../design/ui";
 import { passwordRecoveryRedirectUrl } from "../../lib/auth-recovery";
+import { botCheckMessage, useBotCheck } from "../../lib/bot-check";
 import { supabase } from "../../lib/supabase";
 import { requestDate } from "../requests/OrganizationAccessRequests";
 import "../requests/requests.css";
@@ -130,19 +131,25 @@ function PasswordReset({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const { botCheckRef, getBotToken } = useBotCheck("admin-reset");
   const email = row.email;
   if (!email) return null;
   async function send(to: string) {
     setBusy(true);
     setProblem("");
+    const captchaToken = await getBotToken();
     const { error } = await supabase!.auth.resetPasswordForEmail(to, {
+      captchaToken,
       redirectTo: passwordRecoveryRedirectUrl(
         location.origin,
         import.meta.env.BASE_URL,
       ),
     });
     setBusy(false);
-    if (error) return setProblem("The email could not be sent.");
+    if (error)
+      return setProblem(
+        botCheckMessage(error) ?? "The email could not be sent.",
+      );
     setAsking(false);
     onDone("Password reset email requested.");
   }
@@ -150,6 +157,7 @@ function PasswordReset({
     <div className="reasonedForm">
       {asking && <p>Send a password reset email to {email}?</p>}
       {problem && <p role="alert">{problem}</p>}
+      <div ref={botCheckRef} />
       <div className="reasonedActions">
         <Button
           type="button"
