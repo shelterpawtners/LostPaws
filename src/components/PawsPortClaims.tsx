@@ -16,9 +16,29 @@ import {
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 
 type Claim =
-  Database["public"]["Functions"]["pawsport_offer_history"]["Returns"][number];
+  Database["public"]["Functions"]["pawsport_offer_history"]["Returns"][number] & {
+    marked_by_business?: boolean;
+  };
 
 const pageSize = 25;
+
+/**
+ * Which redeemed claims the business marked used from its own list, without
+ * the Guardian's code. The Guardian is told, and can say it wasn't them.
+ */
+async function markedByBusiness(claims: Claim[]): Promise<Set<string>> {
+  const ids = claims
+    .filter((claim) => claim.display_state === "redeemed")
+    .map((claim) => claim.claim_id);
+  if (!supabase || !ids.length) return new Set();
+  const { data } = await supabase
+    .from("redemptions")
+    .select("claim_id")
+    .in("claim_id", ids)
+    .eq("status", "confirmed")
+    .eq("verification_method", "claimed_list");
+  return new Set((data ?? []).map((row) => row.claim_id));
+}
 
 const claimStatus: Record<string, string> = {
   claimed: "Claimed",
@@ -93,6 +113,12 @@ function ClaimCard({
       {redeemed && claim.redeemed_at && (
         <p className="pawsPortClaimDate">
           Redeemed {displayOfferDate(claim.redeemed_at, "Date unavailable")}
+        </p>
+      )}
+      {redeemed && claim.marked_by_business && (
+        <p className="pawsPortClaimDate">
+          {claim.business_name} marked this used without your code.{" "}
+          <a href="/support?topic=offer-use">Not you? Tell us</a>
         </p>
       )}
       {claim.display_state === "claimed" && claim.available_until && (
@@ -206,7 +232,12 @@ function ClaimHistory({
         p_before_claim_id: before?.claim_id,
       });
       if (error) throw error;
-      return data ?? [];
+      const rows: Claim[] = data ?? [];
+      const marked = await markedByBusiness(rows);
+      return rows.map((row) => ({
+        ...row,
+        marked_by_business: marked.has(row.claim_id),
+      }));
     },
     [petId],
   );

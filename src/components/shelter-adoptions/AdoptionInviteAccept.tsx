@@ -47,11 +47,22 @@ const gone = {
     title: "Your shelter needs to check this one",
     lead: "This pet may already be linked to another account, so nothing was added. Contact your shelter.",
   },
+  review: {
+    title: "We need to check this one",
+    lead: "You’re signed in with a different account than your shelter expected, so nothing was added yet. Contact your shelter, or write to adoptions@shelterpawtners.com. Once it’s approved, open the same link again.",
+  },
   declined: {
     title: "Thanks for letting us know",
     lead: "Nothing was added to your account, and your shelter will see that this wasn’t your pet.",
   },
 } as const;
+
+/** Who accepted needs a look; the pet itself is fine. */
+const reviewReasons = new Set([
+  "email_mismatch",
+  "shelter_member",
+  "recorder_is_invitee",
+]);
 
 /** The adopter opens the link in the shelter's invitation email. */
 export function AdoptionInviteAccept({
@@ -121,7 +132,12 @@ export function AdoptionInviteAccept({
     });
     setBusy(false);
     const row = data?.[0] as
-      { result: string; pet_id: string | null } | undefined;
+      | {
+          result: string;
+          pet_id: string | null;
+          conflict_reason: string | null;
+        }
+      | undefined;
     if (error || !row)
       return setError("That didn’t work. Check your connection and try again.");
     if (
@@ -134,7 +150,10 @@ export function AdoptionInviteAccept({
         state: { adoptionConfirmed: true },
       });
     }
-    if (row.result === "conflict") return end("conflict");
+    if (row.result === "conflict")
+      return end(
+        reviewReasons.has(row.conflict_reason ?? "") ? "review" : "conflict",
+      );
     end(row.result === "expired" ? "expired" : "closed");
   }
 

@@ -139,6 +139,18 @@ describe("ShelterCARD card model", () => {
     expect(model?.photoSrc).toBeUndefined();
   });
 
+  it("says adopted only when the check says so", () => {
+    const adopted = (value?: boolean) => {
+      const card = toPublicCard({ ...row, adopted: value });
+      return "model" in card ? card.model.adopted : undefined;
+    };
+    expect([adopted(true), adopted(false), adopted()]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
   it("never reads a surprise as a pass", () => {
     expect(toPublicCard(undefined).status).toBe("unknown");
     expect(toPublicCard({ ...row, status: "unknown" }).status).toBe("unknown");

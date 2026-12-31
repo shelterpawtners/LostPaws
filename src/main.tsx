@@ -182,6 +182,11 @@ const AdoptionInviteAccept = lazyPage(() =>
     (m) => m.AdoptionInviteAccept,
   ),
 );
+const StopAdoptionEmail = lazyPage(() =>
+  import("./components/shelter-adoptions/StopAdoptionEmail").then(
+    (m) => m.StopAdoptionEmail,
+  ),
+);
 const ClaimPage = lazyPage(() =>
   import("./components/pawsport/ClaimPage").then((m) => m.ClaimPage),
 );
@@ -2763,6 +2768,15 @@ function ShelterAdoptionsRoute() {
     </Page>
   );
 }
+function StopAdoptionEmailRoute() {
+  return (
+    <Page>
+      <section className="section shell">
+        <StopAdoptionEmail />
+      </section>
+    </Page>
+  );
+}
 function AdoptionInviteRoute() {
   const { session, loading, signingOut } = useAuth();
   return (
@@ -3233,6 +3247,10 @@ function App() {
         />
         <Route path="/adopted" element={<AdoptionCodeRoute />} />
         <Route path="/adopted/invite" element={<AdoptionInviteRoute />} />
+        <Route
+          path="/adopted/stop-email"
+          element={<StopAdoptionEmailRoute />}
+        />
         <Route
           path="/shelter/adoptions"
           element={
