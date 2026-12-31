@@ -12,11 +12,13 @@ import {
 } from "../../lib/shelter-organizations";
 import { ShelterWorkspace } from "../shelter-dashboard/ShelterWorkspace";
 import { PetMoves } from "./PetMoves";
+import { StartShelterReturn } from "./StartShelterReturn";
 
 /** Shelter staff: pets coming back, or going to a new Guardian (issue 607). */
 export function ShelterReturnsPage({ userId }: { userId: string }) {
   const [orgs, setOrgs] = useState<ShelterOrg[] | null>();
   const [orgId, setOrgId] = useState("");
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -64,7 +66,16 @@ export function ShelterReturnsPage({ userId }: { userId: string }) {
             </select>
           </Field>
         )}
-        {orgId && <PetMoves key={orgId} shelterId={orgId} />}
+        {orgId && (
+          <>
+            <StartShelterReturn
+              key={`start-${orgId}`}
+              shelterId={orgId}
+              onStarted={() => setRound((n) => n + 1)}
+            />
+            <PetMoves key={`${orgId}-${round}`} shelterId={orgId} />
+          </>
+        )}
       </div>
     </ShelterWorkspace>
   );

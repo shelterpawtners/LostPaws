@@ -1,4 +1,4 @@
--- L5 (#607): answering, submitting, disputes, suspensions and who may do each.
+-- L5 (#607): answering, submitting, disputes, late reports and who may do each.
 -- Synthetic data only; everything is rolled back.
 -- Personas (seed): Guardian 10..01, admin 10..05, shop owner 10..06, counter
 -- staff (member) 10..07, another shop's owner 10..03.
@@ -84,7 +84,7 @@ select ok(not has_function_privilege('anon', f, 'EXECUTE'), 'signed out cannot r
   'public.business_month_reports(uuid)', 'public.business_month_report_lines(uuid,date)',
   'public.answer_business_report_line(uuid,uuid,text,text)', 'public.submit_business_month_report(uuid,date)',
   'public.platform_business_report_queue()', 'public.platform_resolve_report_dispute(uuid,text,text)',
-  'public.platform_lift_business_suspension(uuid,date,text)', 'public.platform_run_business_report_clock()']) f;
+  'public.platform_run_business_report_clock()']) f;
 select ok(not has_function_privilege('authenticated', f, 'EXECUTE'), 'no client can run ' || f) from unnest(array[
   'private.br_report_rows(uuid,date)', 'private.br_run_clock(date)']) f;
 select ok(not has_table_privilege(r, 'public.business_report_events', p), r || ' has no ' || p || ' on the events table')
@@ -116,7 +116,6 @@ begin
   perform pg_temp.act(p_n);
   return next throws_ok('select * from public.platform_business_report_queue()', '42501', null, p_who || ' cannot see the queue');
   return next throws_ok($q$select public.platform_resolve_report_dispute(pg_temp.id('a'), 'rejected', 'note')$q$, '42501', null, p_who || ' cannot resolve');
-  return next throws_ok($q$select public.platform_lift_business_suspension(pg_temp.shop(), '2026-12-01', 'note')$q$, '42501', null, p_who || ' cannot lift');
   return next throws_ok('select public.platform_run_business_report_clock()', '42501', null, p_who || ' cannot run the clock');
 end $$;
 select pg_temp.not_admin(6, 'a business owner');
@@ -168,45 +167,27 @@ select private.br_run_clock('2027-03-01');
 select is(pg_temp.events(pg_temp.shop(), 'reminder_due') || ' ' || pg_temp.events(pg_temp.shop(), 'warning_due'), '0 0',
   'a submitted report gets no reminder or warning');
 
--- Pending suspension, cleared by a complete report after day 45 ---------------------------------------
-select private.br_run_clock('2027-03-25');  -- day 52 of the January report
-select pg_temp.today('2027-03-25');
+-- A late report: listed for the administrator from day 46, cleared by submitting it -------------------
+select private.br_run_clock('2027-03-19');
+select pg_temp.today('2027-03-18');  -- day 45 of the January report
 set local role authenticated;
 select pg_temp.act(5);
-select is((select string_agg(state, ',') from public.platform_business_report_queue()
-  where organization_id = pg_temp.shop() and item_kind = 'suspension' and month = '2027-01-01'), 'pending', 'the queue shows the pending suspension');
+create function pg_temp.late() returns text language sql as $$
+  select string_agg(state, ',') from public.platform_business_report_queue()
+  where organization_id = pg_temp.shop() and item_kind = 'late_report' and month = '2027-01-01' $$;
+select is(pg_temp.late(), null, 'day 45: not in the queue');
+select pg_temp.today('2027-03-19');
+select is(pg_temp.late(), 'late', 'day 46: the queue shows the late report');
 select pg_temp.act(6);
 select pg_temp.answer('n', 'confirmed');
-select public.submit_business_month_report(pg_temp.shop(), '2027-01-01');
-set local role postgres;
-select pg_temp.delivered(pg_temp.shop(), '2027-01-01');
-select private.br_run_clock('2027-03-26');
-select is(pg_temp.events(pg_temp.shop(), 'suspended', '2027-01-01'), '0', 'a complete report after day 45 clears the pending suspension');
-
--- A suspension, lifted by a complete report, or by Jim with a note ------------------------------------
-select pg_temp.delivered(pg_temp.other());
-select private.br_run_clock('2027-02-16');
-select pg_temp.redeem('j', 'offer', '2027-02-09 12:00-05');
-select pg_temp.delivered(pg_temp.shop(), '2027-02-01');
-select private.br_run_clock('2027-04-20');
-select pg_temp.today('2027-04-20');
-set local role authenticated;
+select lives_ok($$select public.submit_business_month_report(pg_temp.shop(), '2027-01-01')$$, 'the business can still send it');
+select is((select state from public.business_month_reports(pg_temp.shop()) where month = '2027-01-01'), 'submitted', 'and it shows as submitted');
 select pg_temp.act(5);
-select throws_ok($$select public.platform_lift_business_suspension(pg_temp.other(), '2026-12-01', ' ')$$, '22023', null, 'lifting needs a note');
-select lives_ok($$select public.platform_lift_business_suspension(pg_temp.other(), '2026-12-01', 'Spoke with the owner')$$, 'an administrator lifts it with a note');
-select throws_ok($$select public.platform_lift_business_suspension(pg_temp.other(), '2026-12-01', 'again')$$, 'P0002', null, 'there is nothing left to lift');
+select is(pg_temp.late(), null, 'then it leaves the queue');
 set local role postgres;
-select private.br_run_clock('2027-04-21');
-select is(split_part(pg_temp.events(pg_temp.other(), 'suspended'), ':', 1) || ' ' || split_part(pg_temp.events(pg_temp.other(), 'suspension_lifted'), ':', 1),
-  '1 1', 'a lifted suspension is not applied again');
-set local role authenticated;
-select pg_temp.act(6);
-select is((select state from public.business_month_reports(pg_temp.shop()) where month = '2027-02-01'), 'suspended', 'the shop sees it is suspended');
-select pg_temp.answer('j', 'confirmed');
-select public.submit_business_month_report(pg_temp.shop(), '2027-02-01');
-select is((select state from public.business_month_reports(pg_temp.shop()) where month = '2027-02-01'), 'submitted', 'a complete report lifts the suspension');
-set local role postgres;
-select is(split_part(pg_temp.events(pg_temp.shop(), 'suspension_lifted', '2027-02-01'), ':', 1), '1', 'and the lift is recorded');
+select is((select status from public.organizations where id = pg_temp.shop()), 'active', 'the business was never suspended');
+select private.br_run_clock('2027-04-20');
+select is(pg_temp.events(pg_temp.shop(), 'late_notice_due', '2027-01-01'), '1:46', 'a submitted report gets no further notice');
 
 -- Append only ----------------------------------------------------------------------------------------
 select throws_ok($$update public.business_report_events set note = 'x' where organization_id = pg_temp.shop()$$, '55000', null, 'events cannot be edited');

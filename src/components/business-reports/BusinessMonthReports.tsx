@@ -14,8 +14,6 @@ const STATE_LABEL: Record<ReportState, string> = {
   open: "Response due",
   warning_due: "No response, late warning",
   late: "30 days past due",
-  suspension_pending: "Suspension pending",
-  suspended: "Suspended",
   submitted: "Submitted",
 };
 

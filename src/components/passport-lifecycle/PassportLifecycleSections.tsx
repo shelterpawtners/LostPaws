@@ -23,12 +23,14 @@ export function PassportLifecycleSections({
   const { hash } = useLocation();
   const disclosure = useRef<HTMLDetailsElement>(null);
   const showEvidence = hash === "#passport-evidence";
-  const [started, setStarted] = useState(showEvidence);
+  // A link to either section opens the group it sits in.
+  const linked = showEvidence || hash === "#pet-move";
+  const [started, setStarted] = useState(linked);
   useEffect(() => {
-    if (!showEvidence || !disclosure.current) return;
+    if (!linked || !disclosure.current) return;
     disclosure.current.open = true;
     setStarted(true);
-  }, [showEvidence]);
+  }, [linked]);
   return (
     <details
       className="gfAccordion passportLifecycle"

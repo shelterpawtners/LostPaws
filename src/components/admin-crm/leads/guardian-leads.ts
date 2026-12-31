@@ -49,8 +49,8 @@ export function parseDays(text: string): number[] | null {
   const days = parts.map(Number);
   const fine =
     parts.every((part) => /^\d+$/.test(part)) &&
-    days.length <= 6 &&
-    days.every((day) => day >= 1 && day <= 89) &&
+    days.length <= 29 &&
+    days.every((day) => day >= 1 && day <= 365) &&
     new Set(days).size === days.length;
   return fine ? days.sort((a, b) => a - b) : null;
 }

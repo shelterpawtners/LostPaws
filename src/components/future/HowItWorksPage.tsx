@@ -69,7 +69,8 @@ const sections: OutlineSection[] = [
     summary:
       "One passport per pet keeps key details in one place, controlled by the Guardian.",
     items: [
-      "Pet profile, adoption record and Shelter Report Card in one view",
+      "Pet profile and adoption record in one view",
+      "Shelter Report Card alongside them (planned)",
       "Guardian decides who can see what",
       "Clinical history stays private and out of marketing",
     ],
@@ -88,6 +89,7 @@ const sections: OutlineSection[] = [
   {
     heading: "5. Giving back to shelters",
     icon: HandHeart,
+    planned: true,
     summary:
       "Planned: a way for partner activity to support the shelters that made the adoption possible.",
     items: [
@@ -102,7 +104,7 @@ const sections: OutlineSection[] = [
     summary: "Each role has its own path and only sees what it needs.",
     items: [
       "Guardians: adopt, confirm, keep a pet profile and use eligible offers. Core access is free",
-      "Shelters: confirm adoptions, share Report Card details and follow outcomes",
+      "Shelters: confirm adoptions. Sharing Report Card details and following outcomes are planned",
       "Pet business partners: publish adoption-exclusive offers and track redemptions",
     ],
   },
@@ -115,7 +117,7 @@ export function HowItWorksPage() {
         eyebrow="How it works"
         title="From adoption to lifelong rewards"
         lead="ShelterPawtners connects Guardians, shelters and pet business partners around one verified adoption, so adopting a shelter pet can come with real, clearly stated benefits."
-        status="Planned"
+        status={null}
         sections={sections}
         primary={{ label: "Create a free account", to: "/register" }}
         secondary={{ label: "Browse the Marketplace", to: "/marketplace" }}

@@ -224,7 +224,9 @@ No function here names a Guardian or a pet.
 
 - **`stop_adoption_invitation_email(p_token text)`** → `stopped` or `unavailable`. Anyone holding an emailed link, signed in or not.
 - **`platform_review_adoption_activation(p_activation_id uuid, p_decision text, p_note text)`** → `(activation_id, status)`. Administrators only, never for their own acceptance. For `recorder_is_invitee`, `shelter_member` and `email_mismatch`.
-- **New refusals.** `send_adoption_activation`: `23514`, hints `daily_email_limit` and `email_opted_out`. Pet and adopter names with a web or email address: `22023`, hint `plain_name`.
+- **New refusals.** `send_adoption_activation`: `23514`, hints `daily_email_limit`, `yearly_email_limit` (30 in 12 months per address) and `email_opted_out`. Pet and adopter names with a web or email address: `22023`, hint `plain_name`.
+- **`platform_stop_adopter_email(p_activation_id uuid)`** → `boolean` (true when new) and **`platform_remove_adopter_details(p_activation_id uuid)`** → `integer` (adoptions changed). Administrators only, when the person asks. Migration `20270103100000`; see [CL-07](../data/ADOPTION-ACTIVATION-CL-07.md).
+- **`purge_adoption_activations`** only expires old invitations. Nothing is removed because of age.
 - **`public_partner_profile_details` and `public_partner_directory`** return the city and ZIP code only once the business confirmed its address. State is always returned.
 - **`public_sheltercard`** adds `adopted`: false while the pet is still in the shelter.
 - **Offers marked used from the list** (`verification_method` `claimed_list`) are named as such in the Guardian's offer history, with a link to report one.
@@ -664,13 +666,13 @@ Platform administrators only; anyone else gets `42501`. Lists are newest first, 
 
 ## Leads, sign-ups, shelter dashboard, returns and month reports (#607 L1 to L5)
 
-Full signatures are in migrations `20270102100000` to `20270102600000`.
+Full signatures are in migrations `20270102100000` to `20270102600000`, `20270103200000` and `20270103210000`.
 
 - **Guardian leads** (administrators): `platform_guardian_leads`, `platform_set_guardian_lead`, notes and settings. One lead per activation. Name and email stay on the activation and leave with its 90-day removal. Reminder settings are off and nothing sends.
 - **Sign-ups** (administrators): `platform_signup_totals`, `platform_signups`. `record_offer_open(p_offer_id)` keeps member, offer and times only.
 - **Shelter dashboard** (that shelter's staff, administrators): `shelter_dashboard_counts`, `_items`, `_report`, `_report_rows`. No adopter details. A pet that came back counts as in care, and its completed adoption stays in reports.
-- **Returns and rehoming:** `start_pet_move` (primary Guardian), `confirm_pet_move` (the original shelter), `close_pet_move`, `list_pet_moves`, `pet_custody_history`, fosters. Confirming ends every Guardian's access and open codes. A new Guardian still needs paperwork, invitation and acceptance.
-- **Month reports:** `business_month_reports`, `answer_business_report_line`, `submit_business_month_report`; administrators use `platform_business_report_queue`. Reminders and warnings are recorded only. A suspension needs a delivered warning, which nothing records.
+- **Returns and rehoming:** `start_pet_move` (primary Guardian), `confirm_pet_move` (the original shelter), `close_pet_move`, `list_pet_moves`, `pet_custody_history`, fosters. A return the shelter starts (`shelter_start_pet_return`) needs `agree_pet_return` by the primary Guardian, or `platform_decide_pet_return` by an administrator with a note after seven days; until then `confirm_pet_move` answers `23514`, hint `consent_needed`. Confirming ends every Guardian's access and open codes. A new Guardian still needs paperwork, invitation and acceptance.
+- **Month reports:** `business_month_reports`, `answer_business_report_line`, `submit_business_month_report`; administrators use `platform_business_report_queue`. Reminders, warnings and the day 37 and day 46 notices are recorded only. A late report never suspends a business, and no fee exists (D-060).
 
 Pages: `/shelter/dashboard`, `/shelter/returns`, `/business/reports`, and `/administration?page=` `leads`, `signups`, `moves`, `disputes`.
 

@@ -95,7 +95,7 @@ export function CareNetworkPage() {
         to: "/register?type=petbiz",
       }}
       related={[
-        { label: "Digital Pet Passport", to: "/passport" },
+        { label: "ShelterCARD profile", to: "/passport" },
         { label: "Discounted Marketplace", to: "/marketplace" },
         { label: "Learn", to: "/learn" },
         { label: "Support", to: "/support" },

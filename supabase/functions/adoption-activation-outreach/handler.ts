@@ -1,11 +1,12 @@
 // CL-07 (#607 S2) adoption invitation worker. One POST runs one batch:
-//   1. purge_adoption_activations: expire old invitations and apply retention
+//   1. purge_adoption_activations: expire old invitations, removing no data
 //      (runs even when email is not configured);
-//   2. claim_adoption_activation_deliveries: queued invitations, the one
-//      reminder and retries, each with a fresh single-use link;
+//   2. claim_adoption_activation_deliveries: queued invitations, reminders and
+//      retries, each with a fresh single-use link. It also queues the scheduled
+//      reminders, when an administrator has switched them on;
 //   3. complete_adoption_activation_delivery: record each result.
-// The shelter queues the invitation and the reminder (send_adoption_activation);
-// this worker only sends what is queued. Called by a scheduler with the
+// The shelter queues the invitation and its own reminder
+// (send_adoption_activation); this worker only sends what is queued. Called by a scheduler with the
 // x-adoption-invite-secret header (verify_jwt = false). With no email provider
 // or site origin configured it claims and sends nothing and says so.
 // Responses and logs never carry tokens, links, names or email addresses.
@@ -103,7 +104,7 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
       return json({ error: "Unauthorized" }, 401);
     }
 
-    // 1. Retention and expiry do not depend on email being configured.
+    // 1. Expiry does not depend on email being configured.
     const purged = await deps.serviceRpc("purge_adoption_activations", {});
     if (purged.error) return unavailable("adoption_invite_purge_failed");
     const retention = Array.isArray(purged.data) ? purged.data[0] : null;

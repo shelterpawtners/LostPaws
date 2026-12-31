@@ -101,29 +101,34 @@ select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '3:0,7,21', 'day 21: t
 select is(pg_temp.r('2027-01-30'), '29 warning_due', 'day 29: not officially late');
 select is(pg_temp.r('2027-01-31'), '30 late', 'day 30: officially late');
 select is(pg_temp.events(pg_temp.shop(), 'warning_delivered'), '0', 'recording it as due does not mark it delivered');
-select is(pg_temp.r('2027-02-15'), '45 late', 'day 45: the business keeps the whole day');
-select is(pg_temp.r('2027-02-16'), '46 suspension_pending', 'day 46: suspension pending');
+select private.br_run_clock('2027-02-06');
+select is(pg_temp.events(pg_temp.shop(), 'late_notice_due'), '0', 'day 36: no late notice yet');
+select private.br_run_clock('2027-02-07');
+select private.br_run_clock('2027-02-15');
+select is(pg_temp.events(pg_temp.shop(), 'late_notice_due'), '1:37', 'day 37: the first late notice, once');
+select is((select next_due_on from private.br_report_rows(pg_temp.shop(), '2027-02-07') where month = '2026-12-01'), '2027-02-16'::date,
+  'the next thing due is day 46');
 select private.br_run_clock('2027-02-16');
 select private.br_run_clock('2027-03-20');
-select is(pg_temp.events(pg_temp.shop(), 'suspended'), '0', 'no suspension without a delivered warning');
-select is(pg_temp.r('2027-03-20'), '78 suspension_pending', 'it stays pending');
+select is(pg_temp.events(pg_temp.shop(), 'late_notice_due'), '2:37,46', 'day 46: the official late notice, once');
+select is(pg_temp.r('2027-02-16'), '46 late', 'day 46: late, and nothing more');
+select is(pg_temp.r('2027-03-20'), '78 late', 'it stays late');
+select is((select next_due_on from private.br_report_rows(pg_temp.shop(), '2027-02-16') where month = '2026-12-01'), null, 'nothing falls due after day 46');
 
--- A delivered warning (nothing in the product can write one yet).
+-- A late report never suspends the business, even after a delivered warning.
 select pg_temp.delivered(pg_temp.shop());
-select private.br_run_clock('2027-02-15');
-select is(pg_temp.events(pg_temp.shop(), 'suspended'), '0', 'a delivered warning does not suspend before day 46');
-select private.br_run_clock('2027-02-16');
-select private.br_run_clock('2027-02-17');
-select is(split_part(pg_temp.events(pg_temp.shop(), 'suspended'), ':', 1), '1', 'with a delivered warning, day 46 suspends once');
-select is(pg_temp.r('2027-02-16'), '46 suspended', 'and the report says so');
-select is(pg_temp.events(pg_temp.other(), 'suspended'), '0', 'one business''s warning suspends nobody else');
+select private.br_run_clock('2027-03-21');
+select is(pg_temp.r('2027-03-21'), '79 late', 'a delivered warning changes nothing');
+select is((select status from public.organizations where id = pg_temp.shop()), 'active', 'the business stays active');
+select is((select status from public.offers where id = pg_temp.id('offer')), 'active', 'and its offer keeps running');
+select throws_ok($$insert into public.business_report_events(organization_id, month, kind) values (pg_temp.shop(), '2026-12-01', 'suspended')$$,
+  '23514', null, 'a suspension for a late report cannot be recorded');
 -- One test transaction cannot race itself, so this checks the two guards: the
 -- shared lock and the one-row-per-step index.
 select ok(pg_get_functiondef(f::regprocedure) ~ 'pg_advisory_xact_lock', f || ' takes the report lock')
-  from unnest(array['private.br_run_clock(date)', 'public.submit_business_month_report(uuid,date)',
-    'public.platform_lift_business_suspension(uuid,date,text)']) f;
-select throws_ok($$insert into public.business_report_events(organization_id, month, kind) values (pg_temp.shop(), '2026-12-01', 'suspended')$$,
-  '23505', null, 'a second suspension row for the month is refused');
+  from unnest(array['private.br_run_clock(date)', 'public.submit_business_month_report(uuid,date)']) f;
+select throws_ok($$insert into public.business_report_events(organization_id, month, kind, step_day) values (pg_temp.shop(), '2026-12-01', 'late_notice_due', 46)$$,
+  '23505', null, 'a second notice row for the same step is refused');
 
 -- A late first run records only the newest step. February is a short month and
 -- the clocks change on 2027-03-14.
@@ -132,11 +137,13 @@ select is(pg_temp.r('2027-03-01', '2027-02-01', pg_temp.other()), '0 open', 'Feb
 select private.br_run_clock('2027-03-30');
 select is(pg_temp.events(pg_temp.other(), 'reminder_due', '2027-02-01'), '1:21', 'a late run records only the newest reminder');
 select is(pg_temp.r('2027-03-31', '2027-02-01', pg_temp.other()), '30 late', 'day 30 after the clock change');
-select is(pg_temp.r('2027-04-16', '2027-02-01', pg_temp.other()), '46 suspension_pending', 'day 46 after the clock change');
+select is(pg_temp.r('2027-04-16', '2027-02-01', pg_temp.other()), '46 late', 'day 46 after the clock change');
 select pg_temp.redeem('mar', 'offer2', '2027-03-15 12:00-04');
 select private.br_run_clock('2027-05-03');  -- day 32 of the March report
 select is(pg_temp.events(pg_temp.other(), 'reminder_due', '2027-03-01'), '1:21', 'a first run after day 30 records the final reminder');
 select is(split_part(pg_temp.events(pg_temp.other(), 'warning_due', '2027-03-01'), ':', 1), '1', 'and the late warning');
+select private.br_run_clock('2027-05-17');  -- day 46 of the March report
+select is(pg_temp.events(pg_temp.other(), 'late_notice_due', '2027-03-01'), '1:46', 'a first late run on day 46 records only the official notice');
 
 select * from finish();
 rollback;

@@ -14,7 +14,7 @@ export function AccessibilityPage() {
       eyebrow="Accessibility"
       title="Accessibility statement"
       lead="ShelterPawtners should work for every Guardian, shelter and business partner, whatever device, input method or assistive technology they use. This outline describes the statement we plan to publish and the standard we are working toward."
-      status="Planned"
+      status={null}
       sections={[
         {
           heading: "Our commitment",
@@ -71,6 +71,7 @@ export function AccessibilityPage() {
         {
           heading: "Known limitations",
           icon: AlertTriangle,
+          planned: true,
           summary:
             "We will list known issues here honestly, with planned fixes, once a full review is complete.",
           items: [

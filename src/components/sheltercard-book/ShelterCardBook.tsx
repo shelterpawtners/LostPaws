@@ -29,8 +29,10 @@ import {
   speciesNote,
   type BookFilter,
 } from "../../lib/sheltercard-book";
+import { toShelterCard } from "../../lib/sheltercard-card";
 import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
+import { useGuardianName, useShelterPagePath } from "../sheltercard/card-hooks";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { BookContents, BookTurns, type BookPage } from "./BookNav";
 import { BookBackCover, BookCover } from "./BookCover";
@@ -241,10 +243,14 @@ export function ShelterCardBook({
   );
 
   const name = pet?.identity.name;
-  // `edition` is the server's word that a verified adoption stands behind this pet.
-  const adopted =
-    pet?.edition === "certified" &&
-    Boolean(pet.certification && !pet.certification.revoked);
+  // A certified pet's card is the book's covers; "certified" is the server's
+  // word that a verified adoption stands behind it.
+  const guardianName = useGuardianName();
+  const model = pet
+    ? toShelterCard(pet, { guardianName, photoSrc: photo })
+    : undefined;
+  const card = model?.status === "certified" ? model : undefined;
+  const shelterPage = useShelterPagePath(pet?.petId ?? "", card?.code);
   const pages: BookPage[] = [
     { key: "cover", label: "Cover", to: pathname },
     ...(pet
@@ -252,7 +258,7 @@ export function ShelterCardBook({
       : []),
     { key: "front", label: "Front page", to: `${pathname}#front` },
     { key: "offers", label: "Offers", to: `${pathname}#offers` },
-    ...(adopted
+    ...(card
       ? [{ key: "back", label: "Back cover", to: `${pathname}#back` }]
       : []),
   ];
@@ -330,6 +336,7 @@ export function ShelterCardBook({
         return (
           <BookCover
             pet={pet}
+            card={card}
             edition={edition}
             openTo={(next ?? pages[1]).to}
           />
@@ -348,7 +355,9 @@ export function ShelterCardBook({
           />
         );
       case "back":
-        return pet ? <BookBackCover pet={pet} /> : null;
+        return card ? (
+          <BookBackCover card={card} shelterPage={shelterPage} />
+        ) : null;
       default:
         return (
           <div className="scbOffers">

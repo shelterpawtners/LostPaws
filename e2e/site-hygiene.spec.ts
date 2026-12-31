@@ -295,7 +295,7 @@ test.describe("Digital Shelter Report Card", () => {
         name: "Find your shelter listing",
       });
       const passport = report.getByRole("link", {
-        name: "Learn about the Digital Pet Passport",
+        name: "Learn about the ShelterCARD profile",
       });
       await expect(report.locator(".sp-btn--primary")).toHaveCount(1);
       await expect(listing).toHaveAttribute("href", "/shelters");

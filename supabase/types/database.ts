@@ -7538,6 +7538,13 @@ export type Database = {
         };
         Returns: number;
       };
+      agree_pet_return: {
+        Args: { p_move_id: string };
+        Returns: {
+          changed: boolean;
+          move_id: string;
+        }[];
+      };
       approve_shelter_contact: {
         Args: {
           p_match_kind: string;
@@ -8350,10 +8357,14 @@ export type Database = {
       list_pet_moves: {
         Args: { p_shelter_organization_id?: string };
         Returns: {
+          can_agree: boolean;
           can_close: boolean;
           can_confirm: boolean;
+          can_decide: boolean;
           can_review: boolean;
+          consent_state: string;
           decided_at: string;
+          decision_opens_at: string;
           move_id: string;
           move_kind: string;
           move_status: string;
@@ -8870,6 +8881,13 @@ export type Database = {
         Returns: {
           status: string;
           user_id: string;
+        }[];
+      };
+      platform_decide_pet_return: {
+        Args: { p_decision: string; p_move_id: string; p_note: string };
+        Returns: {
+          move_id: string;
+          move_status: string;
         }[];
       };
       platform_held_offers: {

@@ -1287,3 +1287,68 @@ for (const [width, extension] of [
       /^adoption-evidence\./,
     );
   });
+
+test("the Guardian answers a return the shelter started, from their home", async ({
+  page,
+}) => {
+  let agreed = false;
+  const answers: unknown[] = [];
+  await install(page, fixture(), async (route) => {
+    if (rpc(route, "list_pet_moves"))
+      await json(route, [
+        {
+          move_id: reportId,
+          pet_id: petId,
+          pet_name: "Pepper",
+          move_kind: "return",
+          move_status: "requested",
+          started_side: "shelter",
+          shelter_name: "Synthetic Shelter",
+          reason: "Found as a stray",
+          new_guardian_name: null,
+          new_guardian_email: null,
+          requested_at: now,
+          decided_at: null,
+          can_confirm: false,
+          can_close: true,
+          can_review: false,
+          consent_state: agreed ? "agreed" : "waiting",
+          can_agree: !agreed,
+          can_decide: false,
+          decision_opens_at: agreed ? null : now,
+        },
+      ]);
+    else if (rpc(route, "agree_pet_return")) {
+      answers.push(route.request().postDataJSON());
+      agreed = true;
+      await json(route, []);
+    } else return false;
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto("/dashboard");
+  await expect(
+    page.getByText(/Synthetic Shelter started a return for Pepper/),
+  ).toBeVisible();
+  if (process.env.CRM_SHOTS)
+    await page.screenshot({
+      path: `${process.env.CRM_SHOTS}/guardian-home-390.png`,
+      fullPage: true,
+    });
+  await page.getByRole("link", { name: "Answer for Pepper" }).click();
+  const section = page.getByRole("region", { name: "Return or rehome" });
+  await expect(section.getByText("Waiting for your answer")).toBeVisible();
+  await expect(
+    section.getByRole("heading", { name: "Return or rehome" }),
+  ).toBeFocused();
+  await expect(
+    section.getByRole("button", { name: "Don’t agree: Pepper" }),
+  ).toBeVisible();
+  if (process.env.CRM_SHOTS)
+    await section.screenshot({
+      path: `${process.env.CRM_SHOTS}/guardian-answer-390.png`,
+    });
+  await section.getByRole("button", { name: "Agree to the return" }).click();
+  await expect(section.getByText("The Guardian agreed.")).toBeVisible();
+  expect(answers).toEqual([{ p_move_id: reportId }]);
+});

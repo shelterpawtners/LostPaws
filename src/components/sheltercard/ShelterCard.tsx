@@ -185,6 +185,11 @@ export function ShelterCardFront({
           ))}
         </div>
       )}
+      {/* `adopted` is only ever false on the public view of a pet still in the
+          shelter; the seal says "Adopted", so it stays off there. */}
+      {model.status === "certified" && model.adopted !== false && (
+        <CertifiedSeal compact className="scFront__seal" />
+      )}
     </div>
   );
 }

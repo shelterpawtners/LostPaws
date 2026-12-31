@@ -20,15 +20,21 @@ describe("Guardian leads", () => {
 
   it("reads the proposed reminder days in order", () => {
     expect(parseDays("60, 3,10,30")).toEqual([3, 10, 30, 60]);
-    expect(parseDays("75")).toEqual([75]);
+    expect(parseDays("365")).toEqual([365]);
   });
 
-  it.each(["", "0", "90", "3, 3", "1,2,3,4,5,6,7", "-1", "2.5", "3,"])(
-    "refuses the days %j",
-    (text) => {
-      expect(parseDays(text)).toBeNull();
-    },
-  );
+  it.each([
+    "",
+    "0",
+    "366",
+    "3, 3",
+    Array.from({ length: 30 }, (_, i) => i + 1).join(),
+    "-1",
+    "2.5",
+    "3,",
+  ])("refuses the days %j", (text) => {
+    expect(parseDays(text)).toBeNull();
+  });
 
   it("says reminders are off before anything has loaded", () => {
     const markup = renderToStaticMarkup(<GuardianLeads />);

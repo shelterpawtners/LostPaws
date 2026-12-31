@@ -251,12 +251,16 @@ for (const width of [390, 768, 1280]) {
       }),
     ).toBeVisible();
     const cover = page.getByRole("region", { name: "Cover" });
+    // The cover is the ShelterCARD's own front, with the small seal.
+    const cardFront = cover.getByRole("region", {
+      name: "Biscuit’s ShelterCARD, front",
+    });
+    await expect(cardFront).toContainText("Adopted from");
     await expect(
-      cover.getByRole("heading", { name: "Biscuit’s ShelterCARD" }),
+      cardFront.getByRole("img", { name: "ShelterCARD" }),
     ).toBeVisible();
-    await expect(cover).toContainText("SP0006100");
     await expect(
-      cover.getByRole("img", {
+      cardFront.getByRole("img", {
         name: "Seal of certification: Certified Adopted Shelter Pet",
       }),
     ).toBeVisible();

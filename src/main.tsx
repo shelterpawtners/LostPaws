@@ -2040,42 +2040,6 @@ function LegalPlaceholderPage({
     </Page>
   );
 }
-function AppFoundation({ title, copy }: { title: string; copy: string }) {
-  return (
-    <Page>
-      <section className="dashboardHero">
-        <div className="shell dashboardTitle">
-          <div>
-            <span className="eyebrow">Phase 1 foundation</span>
-            <h1>{title}</h1>
-            <p>{copy}</p>
-          </div>
-        </div>
-      </section>
-      <section className="section shell">
-        <nav className="appNav" aria-label="Account sections">
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/my-pets">My Pets</Link>
-          <Link to="/savings">Savings</Link>
-          <Link to="/community">Community</Link>
-          <Link to="/business">Business</Link>
-          <Link to="/offers">Offers</Link>
-          <Link to="/locations">Locations</Link>
-          <Link to="/adoptions">Adoptions</Link>
-          <Link to="/transfers">Transfers</Link>
-          <Link to="/administration">Administration</Link>
-        </nav>
-        <div className="panel">
-          <h2>Foundation ready</h2>
-          <p>
-            This route is connected to the shared authenticated shell. Its
-            complete workflow belongs to a later approved phase.
-          </p>
-        </div>
-      </section>
-    </Page>
-  );
-}
 function Login() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
@@ -3470,58 +3434,24 @@ function App() {
             </Page>
           }
         />
+        {/* Retired placeholder pages (issue 845). vercel.json redirects
+            them too; these cover links followed inside the app. */}
         {[
-          [
-            "/my-pets",
-            "My Pets",
-            "Manage pet identity and guardianship foundations.",
-          ],
-          [
-            "/savings",
-            "Savings",
-            "Review future claims, redemptions, and tracked value.",
-          ],
-          [
-            "/community",
-            "Community",
-            "Connect without granting access to private pet profile data.",
-          ],
-          [
-            "/business",
-            "Business",
-            "Manage organization details and memberships.",
-          ],
-          [
-            "/offers",
-            "Offers",
-            "Prepare campaigns with immutable published versions.",
-          ],
-          [
-            "/locations",
-            "Locations",
-            "Manage physical, online, service-area, regional, and national reach.",
-          ],
-          [
-            "/adoptions",
-            "Adoptions",
-            "Prepare shelter-confirmed adoption workflows.",
-          ],
-          [
-            "/transfers",
-            "Transfers",
-            "Prepare secure, expiring shelter transfer flows.",
-          ],
-        ].map(([path, title, copy]) => (
+          "/my-pets",
+          "/savings",
+          "/community",
+          "/offers",
+          "/locations",
+          "/adoptions",
+          "/transfers",
+        ].map((path) => (
           <Route
             key={path}
             path={path}
-            element={
-              <Protected>
-                <AppFoundation title={title} copy={copy} />
-              </Protected>
-            }
+            element={<Navigate to="/dashboard" replace />}
           />
         ))}
+        <Route path="/rave-vendors" element={<Navigate to="/rave" replace />} />
         <Route
           path="/shelter-report-card"
           element={

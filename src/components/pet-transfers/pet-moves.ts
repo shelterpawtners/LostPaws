@@ -23,6 +23,12 @@ export type PetMove = {
   can_confirm: boolean;
   can_close: boolean;
   can_review: boolean;
+  /** Only for a return the shelter started; null for any other move. */
+  consent_state: "waiting" | "agreed" | "approved" | null;
+  can_agree: boolean;
+  /** An administrator may decide: the Guardian did not answer in time. */
+  can_decide: boolean;
+  decision_opens_at: string | null;
 };
 
 export const moveKind: Record<PetMove["move_kind"], string> = {
@@ -41,6 +47,14 @@ export const moveStatus: Record<PetMove["move_status"], string> = {
   ended: "Certified status ended",
 };
 
+export function moveLabel(move: PetMove): string {
+  if (move.move_status !== "requested" || move.consent_state !== "waiting")
+    return moveStatus[move.move_status];
+  return move.can_agree
+    ? "Waiting for your answer"
+    : "Waiting for the Guardian";
+}
+
 type RpcError = { code?: string; message?: string; hint?: string } | null;
 
 export function petMoveError(error: RpcError): string {
@@ -55,6 +69,10 @@ export function petMoveError(error: RpcError): string {
       return "No shelter has confirmed this pet’s adoption.";
     case "pet_not_active":
       return "This pet’s record is not active.";
+    case "consent_needed":
+      return "The Guardian has not agreed to this return yet.";
+    case "answer_time":
+      return "The Guardian still has time to answer.";
     case "newer_adoption":
       return "This pet already has a newer verified adoption.";
   }
