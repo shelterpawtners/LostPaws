@@ -91,3 +91,25 @@
 .claimPauses {
   margin-block: 1rem;
 }
+
+.termsChanges {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.termsChanges li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.termsChanges ins {
+  text-decoration: none;
+}

@@ -10,6 +10,7 @@ import {
 } from "../lib/business-catalog";
 import { resolveDefaultOrgId } from "../lib/organization-selection";
 import { structuredOfferPath } from "../lib/structured-offer";
+import { BusinessTermsUpdateNotice } from "./BusinessTermsUpdate";
 import {
   PledgesEndingNotice,
   usePartnerPledges,
@@ -31,6 +32,7 @@ function BusinessAlerts({ organizationId }: { organizationId: string }) {
   const pledges = usePartnerPledges(organizationId);
   return (
     <>
+      <BusinessTermsUpdateNotice organizationId={organizationId} />
       <RewardRuleNotice organizationId={organizationId} />
       <PledgesEndingNotice pledges={pledges ?? []} />
     </>

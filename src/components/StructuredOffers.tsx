@@ -137,21 +137,19 @@ export function StructuredOffers({ userId }: { userId: string }) {
               ))}
             </select>
           </Field>
-          {!live && (
-            <BusinessTermsStep
-              key={`terms-${org.id}`}
-              organizationId={org.id}
-              onStatus={(status) => {
-                if (status !== "active") return;
-                setAccount({
-                  ...account,
-                  orgs: account.orgs.map((item) =>
-                    item.id === org.id ? { ...item, status: "active" } : item,
-                  ),
-                });
-              }}
-            />
-          )}
+          <BusinessTermsStep
+            key={`terms-${org.id}`}
+            organizationId={org.id}
+            onStatus={(status) => {
+              if (live || status !== "active") return;
+              setAccount({
+                ...account,
+                orgs: account.orgs.map((item) =>
+                  item.id === org.id ? { ...item, status: "active" } : item,
+                ),
+              });
+            }}
+          />
           <BusinessOffers
             key={org.id}
             organizationId={org.id}

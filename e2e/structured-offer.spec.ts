@@ -350,7 +350,11 @@ async function install(
       );
       return true;
     }
-    if (resource === "offer_reward_rule_notices") {
+    // Read on every offers page; the list below tracks what the form saves.
+    if (
+      resource === "offer_reward_rule_notices" ||
+      resource === "business_terms_status"
+    ) {
       await json(route, []);
       return true;
     }

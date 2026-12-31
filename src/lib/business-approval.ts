@@ -17,6 +17,8 @@ export type BusinessTermsStatus = Nullable<
   | "terms_body"
   | "accepted_version"
   | "accepted_at"
+  | "accepted_body"
+  | "signature_due_at"
 >;
 export type OfferHold = Nullable<
   Row<"organization_offer_holds">,

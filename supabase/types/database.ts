@@ -7647,9 +7647,11 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: {
           accepted_at: string;
+          accepted_body: string;
           accepted_version: string;
           can_accept: boolean;
           organization_status: string;
+          signature_due_at: string;
           terms_body: string;
           terms_published: boolean;
           terms_title: string;
@@ -8096,6 +8098,12 @@ export type Database = {
       };
       decline_adoption_activation: {
         Args: { p_token: string };
+        Returns: {
+          result: string;
+        }[];
+      };
+      decline_adoption_signup_code: {
+        Args: { p_code: string };
         Returns: {
           result: string;
         }[];

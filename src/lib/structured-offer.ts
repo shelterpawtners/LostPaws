@@ -262,13 +262,15 @@ export function offerOperationFailure(error: unknown) {
             ? problem.message
             : "hint" in problem && problem.hint === "pledge_required"
               ? pledgeRequired
-              : "hint" in problem && problem.hint === "shop_address_missing"
-                ? "Add your Pawtner address, then publish. Guardians need it to find you."
-                : "message" in problem &&
-                    problem.message ===
-                      "A demo event cannot be linked to a live offer"
-                  ? "Choose a published event available to this offer, or clear the event."
-                  : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
+              : "hint" in problem && problem.hint === "terms_signature_needed"
+                ? "The business terms changed. An owner needs to accept them before a new offer goes live. Your draft is saved."
+                : "hint" in problem && problem.hint === "shop_address_missing"
+                  ? "Add your Pawtner address, then publish. Guardians need it to find you."
+                  : "message" in problem &&
+                      problem.message ===
+                        "A demo event cannot be linked to a live offer"
+                    ? "Choose a published event available to this offer, or clear the event."
+                    : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
         issues,
       };
     default:
