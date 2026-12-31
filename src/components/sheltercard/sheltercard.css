@@ -702,7 +702,7 @@
   color: var(--color-ink-muted);
 }
 
-/* "I'm adoptable" (#607 S6). */
+/* "I'm adoptable" (issue 607 S6). */
 .scAdopt__head h1 {
   margin: 0 0 calc(var(--spacing) * 2);
   font-family: var(--font-display);

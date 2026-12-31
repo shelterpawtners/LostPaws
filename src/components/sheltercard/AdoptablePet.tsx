@@ -1,5 +1,5 @@
 /**
- * "I'm adoptable" (#607 S6): the public card page of a pet its shelter is
+ * "I'm adoptable" (issue 607 S6): the public card page of a pet its shelter is
  * offering for adoption, with a link to share. No photo yet, so the pet's
  * ShelterCARD is the picture. No contact, microchip or health details.
  */
