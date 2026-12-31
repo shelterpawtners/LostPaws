@@ -21,7 +21,9 @@ import {
   type ReminderSettings,
 } from "./guardian-leads";
 
-const isOpen = (lead: Lead) => openStages.includes(lead.stage);
+const isOpen = (lead: Lead) =>
+  openStages.includes(lead.stage) ||
+  (lead.stage === "expired" && !lead.contact_removed);
 const isDue = (lead: Lead) =>
   isOpen(lead) && !!lead.next_follow_up_on && lead.next_follow_up_on <= today();
 
@@ -104,7 +106,10 @@ function FollowUpForm({ lead, onSaved }: { lead: Lead; onSaved: () => void }) {
           value={stage}
           onChange={(e) => setStage(e.currentTarget.value as LeadStage)}
         >
-          {(["new", "contacted", "declined"] as const).map((value) => (
+          {(lead.stage === "expired"
+            ? (["expired", "declined"] as const)
+            : (["new", "contacted", "declined"] as const)
+          ).map((value) => (
             <option key={value} value={value}>
               {stageText[value]}
             </option>

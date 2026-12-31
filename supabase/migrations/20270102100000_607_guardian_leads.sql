@@ -120,7 +120,9 @@ begin
     v_next := null;
   end if;
 
-  if v_stage not in ('new', 'contacted') then
+  -- An expired link is still followed up until the contact details are removed.
+  if v_stage not in ('new', 'contacted')
+     and not (v_stage = 'expired' and new.status = 'expired' and new.contact_cleared_at is null) then
     v_next := null;
   end if;
 
@@ -174,7 +176,7 @@ declare
   v_old private.guardian_leads;
   v_new private.guardian_leads;
 begin
-  if p_stage is null or p_stage not in ('new', 'contacted', 'declined') then
+  if p_stage is null or p_stage not in ('new', 'contacted', 'declined', 'expired') then
     raise exception 'Choose new, contacted or declined' using errcode = '22023';
   end if;
   if p_stage = 'declined' and p_next_follow_up_on is not null then
@@ -187,8 +189,13 @@ begin
   if not found then
     raise exception 'Lead not found' using errcode = 'P0002';
   end if;
-  if v_old.stage in ('joined', 'opted_out', 'expired') or v_status = 'declined' or v_cleared is not null then
+  if v_old.stage in ('joined', 'opted_out') or v_status in ('declined', 'withdrawn', 'purged') or v_cleared is not null then
     raise exception 'This lead is closed' using errcode = '55000';
+  end if;
+  -- Expired comes from the invitation: it is never chosen, and only Declined replaces it.
+  if (v_old.stage = 'expired') is distinct from (p_stage = 'expired')
+     and not (v_old.stage = 'expired' and p_stage = 'declined') then
+    raise exception 'An expired lead stays Expired or becomes Declined' using errcode = '22023';
   end if;
   if p_next_follow_up_on is distinct from v_old.next_follow_up_on and p_next_follow_up_on < private.crm_today() then
     raise exception 'Choose today or a later follow-up date' using errcode = '22023';
@@ -295,7 +302,7 @@ begin
     and (p_shelter_organization_id is null or l.shelter_organization_id = p_shelter_organization_id)
     and (p_activation_id is null or l.activation_id = p_activation_id)
     and (not coalesce(p_due_only, false)
-         or (l.stage in ('new', 'contacted') and l.next_follow_up_on <= private.crm_today()))
+         or (l.stage in ('new', 'contacted', 'expired') and l.next_follow_up_on <= private.crm_today()))
   order by l.next_follow_up_on nulls last, l.created_at desc, l.activation_id
   limit greatest(1, least(coalesce(p_limit, 50), 100)) offset greatest(0, coalesce(p_offset, 0));
 end $$;
@@ -361,8 +368,8 @@ begin
   select q.activation_id, q.shelter_organization_id, q.days, q.reminder_day, q.shelter_alert
   from (
     select l.activation_id, l.shelter_organization_id, d.days,
-           case when a.status = 'invited' and (a.expires_at is null or a.expires_at > now())
-             then (select max(r) from unnest(s.reminder_days) r where r <= d.days) end as reminder_day,
+           -- Links last 30 days, so a later reminder needs a fresh link from whoever sends it.
+           (select max(r) from unnest(s.reminder_days) r where r <= d.days) as reminder_day,
            d.days >= s.shelter_alert_day as shelter_alert
     from private.guardian_lead_reminder_settings s
     join private.guardian_leads l on l.stage in ('new', 'contacted', 'expired')

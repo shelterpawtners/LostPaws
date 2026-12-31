@@ -189,6 +189,26 @@ select is((select count(*)::int from information_schema.columns where table_sche
            and column_name ~ 'name|email|phone'), 0, 'the lead row has no name, email or phone column');
 select throws_ok($$update private.guardian_lead_notes set body = 'rewritten'$$, null, null, 'notes are append-only');
 
+-- 5b. An expired link is still followed up until the 90-day removal ----------------------------------------
+set local role authenticated;
+select pg_temp.as_user('05');
+select lives_ok(format($$select * from public.platform_set_guardian_lead(%L, 'contacted', (now() at time zone 'America/Detroit')::date)$$, pg_temp.act('quiet')), 'a follow-up is planned while the link is open');
+reset role;
+update private.adoption_activations set status = 'expired', invited_at = now() - interval '61 days', expires_at = now() - interval '31 days'
+where id = pg_temp.act('quiet');
+set constraints all immediate;
+set local role authenticated;
+select pg_temp.as_user('05');
+select is(pg_temp.lead('quiet') ->> 'stage', 'expired', 'an expired link shows as Expired');
+select ok(pg_temp.lead('quiet') ->> 'next_follow_up_on' is not null, 'the planned follow-up is kept');
+select ok(exists (select 1 from public.platform_guardian_leads(p_due_only => true) where activation_id = pg_temp.act('quiet')), 'and it is due for follow-up');
+select lives_ok(format($$select * from public.platform_set_guardian_lead(%L, 'expired', null)$$, pg_temp.act('quiet')), 'the follow-up can be changed');
+select throws_ok(format($$select * from public.platform_set_guardian_lead(%L, 'contacted', null)$$, pg_temp.act('quiet')), '22023', null, 'an expired lead is not reopened by hand');
+select lives_ok($$select * from public.platform_set_guardian_lead_settings(array[3, 10, 30, 60], 75, true)$$, 'reminders are switched on for this check');
+select is((select reminder_day from public.platform_guardian_lead_reminder_queue() where activation_id = pg_temp.act('quiet')), 60, 'the day-60 reminder can become due');
+select lives_ok($$select * from public.platform_set_guardian_lead_settings(array[3, 10, 30, 60], 75, false)$$, 'and off again');
+reset role;
+
 -- 6. The 90-day removal -------------------------------------------------------------------------------------
 update private.adoption_activations set expires_at = now() - interval '1 day', created_at = now() - interval '91 days'
 where id = pg_temp.act('quiet');
