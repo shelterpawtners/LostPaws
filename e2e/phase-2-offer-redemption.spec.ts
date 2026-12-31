@@ -304,7 +304,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       .selectOption("new_to_business");
 
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Mark as used" }).click();
+    await page
+      .getByRole("button", { name: "Mark as used", exact: true })
+      .click();
     const status = page.locator(".redemptionStatus");
     await expect(status).toContainText("Marked as used");
     await expect(status).toContainText("not a verified savings total");
