@@ -4,6 +4,7 @@
  * are downloaded, never linked.
  */
 import { useEffect, useState } from "react";
+import { imageDataUrl } from "./image-data-url";
 import { supabase } from "./supabase";
 
 const BUCKET = "shelter-pet-photos";
@@ -66,24 +67,22 @@ export async function removePetPhoto(path: string) {
   await supabase!.storage.from(BUCKET).remove([path]);
 }
 
-/** A local URL for the photo: undefined while loading, null if unavailable. */
+/** The photo as an address to show: undefined while loading, null if unavailable. */
 export function usePetPhoto(path: string | null | undefined) {
   const [photo, setPhoto] = useState<{ path: string; url: string | null }>();
   useEffect(() => {
     if (!supabase || !path) return;
     let current = true;
-    let url: string | null = null;
     void supabase.storage
       .from(BUCKET)
       .download(path)
-      .then(({ data }) => {
-        if (!current) return;
-        url = data && URL.createObjectURL(data);
-        setPhoto({ path, url });
+      .then(({ data }) => data && imageDataUrl(data))
+      .catch(() => null)
+      .then((url) => {
+        if (current) setPhoto({ path, url });
       });
     return () => {
       current = false;
-      if (url) URL.revokeObjectURL(url);
     };
   }, [path]);
   if (!path) return null;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Camera } from "lucide-react";
 import { Button, Field, PageHeader } from "../design/ui";
+import { imageDataUrl } from "../lib/image-data-url";
 import { supabase } from "../lib/supabase";
 import { FormStatus } from "./FormStatus";
 import { GuardianAdoptionVerification } from "./GuardianAdoptionVerification";
@@ -87,9 +88,18 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
   const firstStep = useRef(true);
 
   useEffect(() => {
-    if (!photoPreview) return;
-    return () => URL.revokeObjectURL(photoPreview);
-  }, [photoPreview]);
+    if (!photo) return;
+    let current = true;
+    imageDataUrl(photo).then(
+      (url) => current && setPhotoPreview(url),
+      () => {
+        // No preview; the photo's name still shows.
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [photo]);
 
   // Moving between steps keeps the page, so move focus to the new title.
   useEffect(() => {
@@ -207,10 +217,10 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
           </select>
         </Field>
         <label className="gfPhotoPicker">
-          {photoPreview.startsWith("blob:") ? (
+          {photo && photoPreview.startsWith("data:image/") ? (
             <img
               className="gfPhotoPreview"
-              src={photoPreview.replace(/[^\w:/.-]/g, "")}
+              src={photoPreview.replace(/[^\w:/.;,+=-]/g, "")}
               alt=""
             />
           ) : (
@@ -223,8 +233,8 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
             capture="environment"
             onChange={(event) => {
               const file = event.target.files?.[0] || null;
+              setPhotoPreview("");
               setPhoto(file);
-              setPhotoPreview(file ? URL.createObjectURL(file) : "");
             }}
           />
         </label>
