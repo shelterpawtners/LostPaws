@@ -163,6 +163,10 @@ async function install(page: Page) {
       await json(route, [{ open_claims: 1, redeemed: 2, expired: 0 }]);
       return true;
     }
+    if (method === "POST" && rpc === "public_city_offer_ids") {
+      await json(route, []);
+      return true;
+    }
     if (method === "POST" && rpc === "public_community_programs") {
       await json(route, [
         { program_id: programId, slug: "royal-oak", name: "Royal Oak" },

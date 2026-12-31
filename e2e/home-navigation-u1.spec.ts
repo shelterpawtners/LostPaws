@@ -339,6 +339,16 @@ async function installRoleFixtures(
       });
       return;
     }
+    // The pet directory and direct offers are switched off (issue 862).
+    if (/\/rpc\/(pet_directory|direct_offers)_open$/.test(url.pathname)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: "false",
+      });
+      return;
+    }
     if (url.pathname === "/auth/v1/token") {
       account = accounts.find(
         (candidate) => candidate.email === request.postDataJSON().email,

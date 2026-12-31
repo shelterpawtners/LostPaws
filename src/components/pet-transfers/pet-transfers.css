@@ -30,3 +30,17 @@
   width: 1.25rem;
   height: 1.25rem;
 }
+.custodyHistory {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.custodyHistory li {
+  display: grid;
+  gap: 0.125rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid currentColor;
+  overflow-wrap: anywhere;
+}

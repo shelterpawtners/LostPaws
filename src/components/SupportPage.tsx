@@ -7,11 +7,17 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
 import "./SupportPage.css";
 
+// Every case type support_tickets accepts, in the order members are likely to
+// need them. Administrators see the same types (admin-crm/support/cases.ts).
 const categoryLabels: Record<string, string> = {
   bug: "Something is broken",
   account_auth: "Account or sign-in",
+  card_use: "Using my ShelterCARD",
   marketplace_offer: "Billing or offers",
-  privacy_safety: "Privacy or data",
+  adoption_verification: "Proof of adoption",
+  pledge_donation: "Pledges or donations",
+  privacy_safety: "Privacy or safety",
+  ui_accessibility: "Accessibility",
   suggestion: "Feedback or an idea",
   other: "Something else",
 };
