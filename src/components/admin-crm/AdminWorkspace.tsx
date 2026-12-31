@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { GiveBackSettlementReport } from "../giving/GiveBackSettlementReport";
+import { ClaimReviewAdmin } from "../requests/ClaimReviewAdmin";
+import { OrganizationAccessRequests } from "../requests/OrganizationAccessRequests";
+import { SupportRequests } from "../requests/OrganizationsAndOffersAdmin";
+import { StoreRequestsAdmin } from "../requests/StoreRequestsAdmin";
 import { WorkspaceShell } from "../workspace";
+import "./admin-crm.css";
 import { AdoptionsWorkspace } from "./AdoptionsWorkspace";
 import { OffersWorkspace } from "./OffersWorkspace";
 import { PartnersWorkspace } from "./PartnersWorkspace";
@@ -14,7 +20,32 @@ const pages = [
   { id: "transactions", label: "Transactions" },
   { id: "adoptions", label: "Adoptions" },
   { id: "savers", label: "Shelter Savers" },
+  { id: "claims", label: "Claims" },
+  { id: "access", label: "Access" },
+  { id: "store", label: "Store" },
+  { id: "support", label: "Support" },
+  { id: "reports", label: "Reports" },
 ];
+
+/** Links saved while these tools were sections of the work queues page. */
+const oldAnchors: Record<string, string> = {
+  "#claim-review": "claims",
+  "#access-requests-admin": "access",
+  "#store-requests": "store",
+  "#admin-support": "support",
+  "#give-back-report": "reports",
+};
+
+const tools: Record<string, { title: string; body: ReactNode }> = {
+  claims: { title: "Claims", body: <ClaimReviewAdmin /> },
+  access: {
+    title: "Access",
+    body: <OrganizationAccessRequests scope="admin" />,
+  },
+  store: { title: "Store", body: <StoreRequestsAdmin /> },
+  support: { title: "Support", body: <SupportRequests /> },
+  reports: { title: "Reports", body: <GiveBackSettlementReport /> },
+};
 
 /**
  * The founder's menu. The queues are the page Administration always had and
@@ -28,8 +59,11 @@ export function AdminWorkspace({
   children: ReactNode;
 }) {
   const [params, setParams] = useSearchParams();
-  const asked = pages.find((p) => p.id === params.get("page"))?.id;
+  const { hash } = useLocation();
+  const asked =
+    pages.find((p) => p.id === params.get("page"))?.id ?? oldAnchors[hash];
   const page = (admin && asked) || "queues";
+  const tool = tools[page];
   return (
     <WorkspaceShell
       label="Administration pages"
@@ -48,6 +82,11 @@ export function AdminWorkspace({
         <AdoptionsWorkspace />
       ) : page === "savers" ? (
         <SaversWorkspace />
+      ) : tool ? (
+        <div className="section adminTool">
+          <h1 className="workspacePageTitle">{tool.title}</h1>
+          {tool.body}
+        </div>
       ) : (
         children
       )}

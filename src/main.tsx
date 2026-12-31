@@ -135,7 +135,6 @@ import {
   QaBanner,
 } from "./components/AdminQaMode";
 import { BrandLockup, Button, Field } from "./design/ui";
-import { GiveBackSettlementReport } from "./components/giving/GiveBackSettlementReport";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { TermsPage } from "./components/TermsPage";
@@ -310,16 +309,6 @@ const AdminWaitingCounts = lazyPage(() =>
 const AdoptionConfirmationsAdmin = lazyPage(() =>
   import("./components/requests/AdoptionConfirmationsAdmin").then(
     (m) => m.AdoptionConfirmationsAdmin,
-  ),
-);
-const ClaimReviewAdmin = lazyPage(() =>
-  import("./components/requests/ClaimReviewAdmin").then(
-    (m) => m.ClaimReviewAdmin,
-  ),
-);
-const StoreRequestsAdmin = lazyPage(() =>
-  import("./components/requests/StoreRequestsAdmin").then(
-    (m) => m.StoreRequestsAdmin,
   ),
 );
 const SupportPage = lazyPage(() =>
@@ -2818,7 +2807,10 @@ function AdministrationRoute() {
     !!session && userId === session.user.id && roles.includes("platform_admin");
   return (
     <Page>
-      <AdminWorkspace admin={platformAdmin}>
+      <AdminWorkspace
+        key={session?.user.id ?? "signed-out"}
+        admin={platformAdmin}
+      >
         {session && (
           <AdminPetReviews key={session.user.id} userId={session.user.id}>
             <AdminWaitingCounts />
@@ -2828,19 +2820,6 @@ function AdministrationRoute() {
         {platformAdmin && (
           <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
         )}
-        {platformAdmin && (
-          <ClaimReviewAdmin key={`claims-${session.user.id}`} />
-        )}
-        {platformAdmin && (
-          <OrganizationAccessRequests
-            key={`access-${session.user.id}`}
-            scope="admin"
-          />
-        )}
-        {platformAdmin && (
-          <StoreRequestsAdmin key={`store-${session.user.id}`} />
-        )}
-        {session && <GiveBackSettlementReport />}
       </AdminWorkspace>
     </Page>
   );

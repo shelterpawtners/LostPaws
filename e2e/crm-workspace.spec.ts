@@ -588,3 +588,49 @@ for (const width of [390, 768, 1280]) {
     ).toBeFocused();
   });
 }
+
+for (const width of [390, 768, 1280]) {
+  test(`the other admin tools are menu pages at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await install(page);
+    await page.goto("/administration");
+    const menu = page.getByRole("navigation", { name: "Administration pages" });
+    for (const [item, heading] of [
+      ["Claims", "Listing claims"],
+      ["Access", "Access requests"],
+      ["Store", "Store requests"],
+      ["Support", "Open support requests"],
+      ["Reports", "Monthly redemptions"],
+    ]) {
+      await menu.getByRole("button", { name: item, exact: true }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: item }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: heading }),
+      ).toBeVisible();
+      await sound(page);
+      await shot(page, `${item.toLowerCase()}-${width}`);
+    }
+    // Links saved while these were sections of the queues page.
+    for (const [anchor, item] of [
+      ["claim-review", "Claims"],
+      ["store-requests", "Store"],
+      ["admin-support", "Support"],
+    ]) {
+      await page.goto(`/administration#${anchor}`);
+      await expect(
+        page.getByRole("heading", { level: 1, name: item }),
+      ).toBeVisible();
+    }
+    // The waiting counts open the page the work is on.
+    await menu.getByRole("button", { name: "Work queues" }).click();
+    await page
+      .getByRole("navigation", { name: "Waiting on you" })
+      .getByRole("link", { name: /support request/ })
+      .click();
+    await expect(page).toHaveURL(/page=support/);
+  });
+}

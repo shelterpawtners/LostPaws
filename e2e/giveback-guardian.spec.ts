@@ -9,6 +9,7 @@ import {
   json,
   mockBackend,
   requireInterceptedConfig,
+  userId,
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
@@ -60,14 +61,16 @@ const statement = [
   },
 ];
 
-async function install(page: Page, { flag = true } = {}) {
+async function install(page: Page, { flag = true, admin = false } = {}) {
   const calls: string[] = [];
   if (flag)
     await page.addInitScript(() => localStorage.setItem("sp-qa-giving", "on"));
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
     if (path.startsWith("/rest/v1/rpc/")) calls.push(name);
-    if (name === "public_structured_offers") {
+    if (admin && name === "user_roles") {
+      await json(route, [{ role_code: "platform_admin", user_id: userId }]);
+    } else if (name === "public_structured_offers") {
       await json(route, [
         {
           offer_id: offer,
@@ -156,8 +159,8 @@ for (const width of [390, 1280]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await install(page);
-    await page.goto("/administration");
+    await install(page, { admin: true });
+    await page.goto("/administration?page=reports");
     const report = page.getByRole("region", { name: "Give-back settlement" });
     const table = report.getByRole("table", {
       name: "Monthly give-back statement",

@@ -574,7 +574,6 @@ for (const width of [390, 768, 1280]) {
         .getByRole("heading", { level: 4 })
         .first(),
     ).toHaveText(organization.public_name);
-    await expect(panel).toContainText("I cannot sign in at the counter");
     await expect(panel).toContainText(
       "Remove phone numbers from the offer text.",
     );
@@ -647,5 +646,14 @@ for (const width of [390, 768, 1280]) {
     await expect(shop).toContainText(
       "codes already claimed stop working at the counter",
     );
+
+    // Support requests have their own page in the menu.
+    await page
+      .getByRole("navigation", { name: "Administration pages" })
+      .getByRole("button", { name: "Support" })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Open support requests" }),
+    ).toContainText("I cannot sign in at the counter");
   });
 }
