@@ -6,6 +6,11 @@ import {
   type ShelterPet,
 } from "../../lib/shelter-pets";
 import { Facts, ReasonedActions } from "../workspace";
+import {
+  evidenceAccept,
+  evidenceFileError,
+} from "../../lib/passport-lifecycle";
+import { AdoptionPaperwork, savePaperwork } from "./AdoptionPaperwork";
 import { SignupCodeCard } from "./SignupCodeCard";
 import { day, run, today } from "./shared";
 
@@ -43,6 +48,7 @@ function NameForm({ pet, onDone }: { pet: ShelterPet; onDone: Done }) {
   const [email, setEmail] = useState("");
   const [date, setDate] = useState(today);
   const [consent, setConsent] = useState(false);
+  const [paperwork, setPaperwork] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -53,6 +59,9 @@ function NameForm({ pet, onDone }: { pet: ShelterPet; onDone: Done }) {
       (event.nativeEvent as SubmitEvent).submitter?.dataset.send === "email";
     if (!name.trim() || !email.trim() || !date)
       return setError("Add the Guardian’s name, email and adoption date.");
+    if (!paperwork) return setError("Choose the adoption paperwork.");
+    const fileProblem = evidenceFileError(paperwork);
+    if (fileProblem) return setError(fileProblem);
     if (!consent)
       return setError("Confirm the Guardian asked for this invitation.");
     setBusy(true);
@@ -73,6 +82,15 @@ function NameForm({ pet, onDone }: { pet: ShelterPet; onDone: Done }) {
     if (named.row.status === "conflict") {
       setBusy(false);
       return void onDone("Saved, but this adoption needs review.");
+    }
+    const upload = await savePaperwork(
+      pet.shelter_organization_id,
+      named.row.activation_id,
+      paperwork,
+    );
+    if (upload) {
+      setBusy(false);
+      return void onDone(`Guardian saved. ${upload}`);
     }
     const sent = await run(
       byEmail ? "send_adoption_activation" : "issue_adoption_signup_code",
@@ -131,6 +149,17 @@ function NameForm({ pet, onDone }: { pet: ShelterPet; onDone: Done }) {
             onChange={(e) => setDate(e.target.value)}
           />
         </Field>
+        <Field
+          label="Adoption paperwork"
+          help="PDF, JPEG or PNG, up to 10 MB. Your shelter’s staff and ShelterPawtners administrators can open it."
+        >
+          <input
+            type="file"
+            required
+            accept={evidenceAccept}
+            onChange={(e) => setPaperwork(e.target.files?.[0] ?? null)}
+          />
+        </Field>
       </fieldset>
       <label className="adoptionForm__consent">
         <input
@@ -183,6 +212,8 @@ function Waiting({
   const [email, setEmail] = useState(pet.adopter_email ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Codes and invitations need the paperwork first.
+  const [ready, setReady] = useState(false);
   const codeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (qr) codeRef.current?.focus();
@@ -233,6 +264,11 @@ function Waiting({
           ["Adoption date", pet.adoption_date && day(pet.adoption_date)],
         ]}
       />
+      <AdoptionPaperwork
+        shelterId={pet.shelter_organization_id}
+        activationId={id}
+        onReady={setReady}
+      />
       {qr && pet.signup_code && (
         <div ref={codeRef} tabIndex={-1} className="adoptedPet__panel">
           <SignupCodeCard
@@ -255,7 +291,7 @@ function Waiting({
               {qr ? "Hide QR code" : "Show QR code"}
             </Button>
           )}
-          {pet.can_issue_code && (
+          {ready && pet.can_issue_code && (
             <Button
               variant={pet.signup_code ? "ghost" : "primary"}
               size="sm"
@@ -274,7 +310,7 @@ function Waiting({
               {pet.signup_code ? "Replace code" : "Get sign-up code"}
             </Button>
           )}
-          {emailInvitesEnabled && pet.can_send && (
+          {ready && emailInvitesEnabled && pet.can_send && (
             <Button
               variant="secondary"
               size="sm"
@@ -290,7 +326,7 @@ function Waiting({
               {status === "email_failed" ? "Try email again" : "Send invite"}
             </Button>
           )}
-          {emailInvitesEnabled && pet.can_remind && (
+          {ready && emailInvitesEnabled && pet.can_remind && (
             <Button
               variant="secondary"
               size="sm"

@@ -98,7 +98,8 @@ export type LifecycleRpcName =
   | "review_pet_death_report"
   | "submit_adoption_evidence"
   | "review_adoption_evidence"
-  | "review_shelter_confirmation";
+  | "review_shelter_confirmation"
+  | "platform_record_shelter_confirmation";
 export type LifecycleRpcArgs<Name extends LifecycleRpcName> =
   Functions[Name]["Args"];
 type LifecycleResult<Name extends LifecycleRpcName> =
@@ -228,7 +229,10 @@ export function listDeathReports(page: number): Promise<DeathReport[]> {
 export type NamedAdoptionEvidence = AdoptionEvidence & {
   pet_name?: string | null;
   guardian_name?: string | null;
+  proof?: AdoptionProof;
 };
+/** The shelter's confirmation that counts, and what is still missing. */
+export type AdoptionProof = Functions["platform_adoption_proof"]["Returns"][0];
 /** Pending evidence with the names the reviewer needs. Without the names the
  * card still works from the pet reference. */
 export async function listAdoptionEvidence(
@@ -241,9 +245,11 @@ export async function listAdoptionEvidence(
     page,
   );
   if (!rows.length) return rows;
-  const { data } = await client().rpc("platform_adoption_review_names", {
-    p_review_ids: rows.map(({ id }) => id),
-  });
+  const ids = { p_review_ids: rows.map(({ id }) => id) };
+  const [{ data }, proofs] = await Promise.all([
+    client().rpc("platform_adoption_review_names", ids),
+    client().rpc("platform_adoption_proof", ids),
+  ]);
   const names = (data ??
     []) as Functions["platform_adoption_review_names"]["Returns"];
   return rows.map((row) => {
@@ -252,6 +258,9 @@ export async function listAdoptionEvidence(
       ...row,
       pet_name: name?.pet_name,
       guardian_name: name?.guardian_name,
+      proof: ((proofs.data ?? []) as AdoptionProof[]).find(
+        ({ review_id }) => review_id === row.id,
+      ),
     };
   });
 }
@@ -289,9 +298,10 @@ export function evidenceFileError(file: Pick<File, "type" | "size">) {
   return "";
 }
 
-export async function uploadAdoptionEvidence(userId: string, file: File) {
+/** folder: a Guardian's own id, or shelter/{shelter}/{adoption}. */
+export async function uploadAdoptionEvidence(folder: string, file: File) {
   const extension = evidenceTypes[file.type as keyof typeof evidenceTypes];
-  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+  const path = `${folder}/${crypto.randomUUID()}.${extension}`;
   unwrap(
     await client()
       .storage.from(evidenceBucket)

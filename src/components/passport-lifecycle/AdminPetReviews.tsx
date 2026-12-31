@@ -22,6 +22,7 @@ import {
   listShelterConfirmations,
   ShelterConfirmationReview,
 } from "./ShelterConfirmationReview";
+import { ShelterConfirmationRecord } from "./ShelterConfirmationRecord";
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
@@ -326,6 +327,12 @@ function EvidenceReview({
         <p>No evidence file was submitted.</p>
       )}
       <ActionFeedback action={download} />
+      <ShelterConfirmationRecord
+        reviewId={evidence.id}
+        proof={evidence.proof}
+        reviewed={reviewed}
+        reload={reload}
+      />
       <ReviewForm
         reload={reload}
         save={async (decision, date, note) => {

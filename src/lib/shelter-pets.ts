@@ -153,6 +153,8 @@ export function shelterPetErrorMessage(
   if (error.code === "23505" || error.hint === "animal_id_in_use")
     return "Another pet already has this shelter animal ID.";
   switch (error.hint) {
+    case "paperwork_needed":
+      return "Upload the adoption paperwork first.";
     case "certify_first":
       return "Certify the pet’s current details first.";
     case "guardian_already_named":

@@ -92,9 +92,10 @@ export function AdoptionConfirmationsAdmin() {
         Adoption confirmations
       </h2>
       <p>
-        No email is sent automatically, so contact each shelter yourself. A
-        reply by phone or email does not verify an adoption: ask the Guardian to
-        upload the papers, such as a shelter letter.
+        No email is sent automatically, so contact each shelter yourself. An
+        adoption needs both the paperwork and the shelter’s confirmation: ask
+        the Guardian to upload the papers, then record what the shelter told you
+        beside them.
       </p>
       <p role="status" aria-live="polite" className="requestQueueStatus">
         {status}
