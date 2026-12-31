@@ -8,6 +8,10 @@ import {
   requireInterceptedConfig,
   resetBlocked,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 // Issue 598: Guardian sign-up gets the same short, find-first entry as
 // shelters (#597) and Pawtners (#588). Every backend call is answered here;
@@ -230,6 +234,21 @@ test.describe("Guardian sign-up (issue 598)", () => {
       ).toHaveCount(1);
     });
   }
+
+  test("a chosen photo previews under the site's content policy", async ({
+    page,
+  }) => {
+    await install(page);
+    await applySitePolicy(page);
+    await page.goto("/onboarding/guardian");
+    await page.getByLabel(/Add a photo/).setInputFiles({
+      name: "biscuit.png",
+      mimeType: "image/png",
+      buffer: await page.screenshot(),
+    });
+    await expect(page.getByText("biscuit.png")).toBeVisible();
+    await expectImageLoads(page.locator(".gfPhotoPreview"));
+  });
 
   test("a failed save is announced and can be retried", async ({ page }) => {
     await mockBackend(page, async (route, path) => {

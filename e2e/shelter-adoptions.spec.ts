@@ -9,6 +9,10 @@ import {
   resetBlocked,
   type Handler,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 // issue 607 S3: the shelter's pet grid and five-step flow, and the adopter's code
 // page (W-052). Synthetic data only.
@@ -323,6 +327,7 @@ test("staff add, change and remove a pet's photo", async ({ page }) => {
     } else return false;
     return true;
   });
+  await applySitePolicy(page);
   await page.goto(`/shelter/adoptions?record=${shelterPetId}`);
   await page.locator("summary", { hasText: "Add pet" }).click();
   const input = page.getByLabel("Photo of Pepper");
@@ -339,7 +344,7 @@ test("staff add, change and remove a pet's photo", async ({ page }) => {
   await expect(
     page.getByText("Photo saved. Certify the pet again."),
   ).toBeVisible();
-  await expect(page.getByAltText("Pepper’s photo")).toBeVisible();
+  await expectImageLoads(page.getByAltText("Pepper’s photo"));
   expect(uploads[0]).toMatch(
     new RegExp(`^${orgId}/${shelterPetId}/[0-9a-f-]{36}\\.jpg$`),
   );
