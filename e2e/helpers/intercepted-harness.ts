@@ -212,6 +212,9 @@ export async function mockBackend(
       return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/public_community_programs")
       return json(route, []);
+    // Community pages also list offers from businesses in their city (#845).
+    if (method === "POST" && path === "/rest/v1/rpc/public_city_offer_ids")
+      return json(route, []);
     // Community pages look up their local shelter in the directory.
     if (method === "POST" && path === "/rest/v1/rpc/public_directory_listings")
       return json(route, []);

@@ -15,7 +15,7 @@ const rocf = {
   designation: "for the Royal Oak Animal Shelter",
 };
 const off = initialDonationState("2026-12-01");
-const on: ShelterDonationState = { ...off, on: "on" };
+const on: ShelterDonationState = off;
 
 function render(
   recipients: (typeof rocf)[] | null | undefined,
@@ -32,31 +32,40 @@ function render(
 }
 
 describe("GiveBackFields", () => {
-  it("says donations are coming soon when no recipient has agreed", () => {
-    const html = render([]);
-    expect(html).toContain("Shelter donation");
-    expect(html).toContain("Donations coming soon");
-    expect(html).not.toContain("<select");
+  it("still takes a pledge when no recipient has agreed or the list fails", () => {
+    for (const recipients of [[], null]) {
+      const html = render(recipients);
+      expect(html).toContain("Shelter pledge");
+      expect(html).toContain('name="giveTypical"');
+      expect(html).toContain("Let the Guardian pick");
+    }
+    expect(render(null)).toContain("We couldn’t load the list");
   });
 
-  it("offers a safe way on when recipients cannot load", () => {
-    expect(render(null)).toContain("add a shelter donation later");
-  });
-
-  it("is optional: off by default, with no fields until turned on", () => {
-    const html = render([rocf]);
-    expect(html).toContain("Pledge a shelter donation with this reward");
-    expect(html).not.toContain('name="giveTypical"');
-    expect(html).toContain("Skipping this step doesn’t change your reward.");
-  });
-
-  it("uses the owner's paired invitation, both sentences together", () => {
+  it("is required: no switch to skip it", () => {
     const html = render([rocf]);
     expect(html).toContain(
-      "We value donations to local shelters, and we invite every Pawtner to add one to each offer they create. Offers marked Gives back pledge a gift to a local rescue.",
+      "Every offer carries a pledge to a shelter, $1 or more each time it is used.",
     );
-    expect(html).not.toMatch(
-      /every (offer|Pawtner offer) includes a gift|every purchase supports a shelter/i,
+    expect(html).not.toMatch(/type="checkbox"|optional|skipping/i);
+  });
+
+  it("offers a Hero pledge of $5 or 5%, whichever is more", () => {
+    expect(render([rocf])).toContain("$5 or 5%, whichever is more");
+    const hero = render([rocf], { ...on, typicalSale: "60", choice: "hero" });
+    expect(hero).toContain("$5.00 per reward");
+    expect(hero).toContain("This is a Hero Pawtner pledge");
+    expect(render([rocf], { ...on, typicalSale: "150" })).toContain(
+      "This is a Hero Pawtner pledge",
+    );
+    expect(render([rocf], { ...on, typicalSale: "60" })).not.toContain(
+      "This is a Hero Pawtner pledge",
+    );
+  });
+
+  it("explains the $1 minimum on a small sale", () => {
+    expect(render([rocf], { ...on, typicalSale: "15" })).toContain(
+      "5% of this sale is less than $1, so you pledge the $1 minimum.",
     );
   });
 
@@ -68,7 +77,7 @@ describe("GiveBackFields", () => {
     expect(html).toContain('checked="" value="500"');
     expect(html).toContain("Suggested");
     expect(html).toContain(
-      '<option value="" selected="">Choose a shelter or rescue</option>',
+      '<option value="" selected="">Let the Guardian pick</option>',
     );
     expect(html).not.toContain("What Guardians will read");
   });
@@ -99,7 +108,9 @@ describe("GiveBackFields", () => {
     expect(html).toContain(
       "Pledged. Collection starts when the rescue confirms.",
     );
-    expect(html).toContain("Saved as $3.00 for each reward used (5% of $60).");
+    expect(html).toContain(
+      "Saved as $3.00 for each reward used, from 5% of a $60 sale.",
+    );
     expect(html).not.toMatch(/donated|tax[- ]deductible/i);
   });
 

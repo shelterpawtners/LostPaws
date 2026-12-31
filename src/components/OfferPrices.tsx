@@ -140,9 +140,11 @@ export function PawtnerDealPreview({
         />
       )}
       <p className="rewardHelp">
-        Estimates from your own prices, before tax. Your pledge goes to the
-        shelter on the pet’s ShelterCARD, or to your chosen shelter if the card
-        has none.
+        Estimates from your own prices, before tax. The Guardian pays you, and
+        you handle sales tax as on any other sale. Your pledge goes to the
+        shelter on the pet’s ShelterCARD. If the card has none, it goes to your
+        chosen shelter or the one the Guardian picks. The fee goes to Shelter
+        Pawtners.
       </p>
     </div>
   );

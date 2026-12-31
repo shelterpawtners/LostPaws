@@ -7,11 +7,13 @@ import {
   formatPercentBps,
   formatUsdCents,
   givingFirst,
+  heroChoice,
   latestPledgeEnd,
   parsePercentBps,
   parseShelterDonation,
   pledgeAmountMinor,
   pledgeImpactLine,
+  pledgeProblem,
   pledgesEndingSoon,
   pledgeSummary,
   pledgeTiles,
@@ -20,7 +22,6 @@ import {
 } from "./giveback";
 
 const base: ShelterDonationInput = {
-  on: "on",
   typicalSale: "60",
   choice: "500",
   customPercent: "",
@@ -68,6 +69,7 @@ describe("tile maths", () => {
         ends_on: "2027-05-31",
         pledge_percent_bps: 500,
         typical_sale_minor: 6000,
+        pledge_level: "standard",
       },
     });
     expect(
@@ -75,8 +77,8 @@ describe("tile maths", () => {
     ).toMatchObject({ ok: true, terms: { amount_minor: 6253 } });
   });
 
-  it("is optional: off saves nothing, whatever else is filled", () => {
-    expect(parseShelterDonation({ ...base, on: "" })).toEqual({
+  it("asks for nothing only when a running pledge covers the offer", () => {
+    expect(parseShelterDonation({ ...base, covered: "on" })).toEqual({
       ok: true,
       terms: null,
     });
@@ -90,10 +92,17 @@ describe("tile maths", () => {
     expect(parseShelterDonation({ ...base, typicalSale: "10000.01" }).ok).toBe(
       false,
     );
-    expect(parseShelterDonation({ ...base, recipientId: "" })).toEqual({
-      ok: false,
-      problem: "Choose the shelter or rescue.",
+  });
+
+  it("lets the Guardian pick when the business names no shelter", () => {
+    const parsed = parseShelterDonation({ ...base, recipientId: "" });
+    expect(parsed).toMatchObject({
+      ok: true,
+      terms: { recipient_by_guardian: true },
     });
+    expect(parsed.ok && parsed.terms).not.toHaveProperty(
+      "donation_recipient_id",
+    );
   });
 });
 
@@ -160,7 +169,7 @@ describe("cap and end-date rules", () => {
     ).toBe(true);
     expect(parseShelterDonation({ ...base, endsOn: "2027-12-03" })).toEqual({
       ok: false,
-      problem: "A give-back runs for at most one year.",
+      problem: "A pledge runs for at most one year.",
     });
     expect(parseShelterDonation({ ...base, endsOn: "2026-11-30" }).ok).toBe(
       false,
@@ -193,6 +202,21 @@ describe("impact line", () => {
       }),
     ).toBe(
       "At 30 rewards a month, about $48 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to Royal Oak Animal Shelter when a card has none. At your monthly cap, the offer pauses.",
+    );
+  });
+});
+
+describe("when the Guardian picks", () => {
+  it("says so in the impact line", () => {
+    expect(
+      pledgeImpactLine({
+        rewardsPerMonth: 1,
+        amountMinor: 100,
+        monthlyCapMinor: null,
+        recipientName: null,
+      }),
+    ).toBe(
+      "At 1 reward a month, about $1 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to the shelter the Guardian picks when a card has none.",
     );
   });
 });
@@ -252,17 +276,54 @@ describe("pledges ending soon", () => {
   });
 });
 
-describe("the $1 smallest pledge", () => {
-  it("refuses a percentage that comes to less than $1", () => {
-    expect(
-      parseShelterDonation({ ...base, typicalSale: "40", choice: "200" }),
-    ).toEqual({
-      ok: false,
-      problem:
-        "The smallest pledge is $1 for each reward. Choose a bigger percentage.",
+describe("the $1 smallest pledge and the Hero pledge (D-061, D-062)", () => {
+  const terms = (typicalSale: string, choice: string, customPercent = "") => {
+    const parsed = parseShelterDonation({
+      ...base,
+      typicalSale,
+      choice,
+      customPercent,
+      cap: "500",
     });
+    return parsed.ok && parsed.terms
+      ? [parsed.terms.amount_minor, parsed.terms.pledge_level]
+      : parsed;
+  };
+
+  it("raises a small percentage to $1", () => {
+    expect(terms("15", "500")).toEqual([100, "standard"]);
+    expect(terms("40", "200")).toEqual([100, "standard"]);
+    expect(terms("60", "200")).toEqual([120, "standard"]);
+  });
+
+  it("pledges $5 or 5% as a Hero, whichever is more", () => {
+    expect(terms("15", heroChoice)).toEqual([500, "hero"]);
+    expect(terms("100", heroChoice)).toEqual([500, "hero"]);
+    expect(terms("150", heroChoice)).toEqual([750, "hero"]);
+  });
+
+  it("counts any pledge that meets the Hero rule, and no other", () => {
+    expect(terms("60", "1000")).toEqual([600, "hero"]);
+    expect(terms("150", "500")).toEqual([750, "hero"]);
+    expect(terms("60", "500")).toEqual([300, "standard"]);
+    expect(terms("1000", "200")).toEqual([2000, "standard"]);
+  });
+});
+
+describe("a refused pledge", () => {
+  it("is explained in plain words", () => {
+    expect(pledgeProblem({ code: "23514", hint: "pledge_required" })).toMatch(
+      /can’t see the offer without one/,
+    );
     expect(
-      parseShelterDonation({ ...base, typicalSale: "50", choice: "200" }),
-    ).toMatchObject({ ok: true, terms: { amount_minor: 100 } });
+      pledgeProblem({
+        code: "23514",
+        message: "Shelter pledges are not open yet",
+      }),
+    ).toBe("Shelter pledges are not open yet.");
+    expect(pledgeProblem({ code: "42501", message: "x" })).toMatch(
+      /owner or administrator/,
+    );
+    expect(pledgeProblem({ message: "secret detail" })).not.toContain("secret");
   });
 });

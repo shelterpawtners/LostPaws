@@ -847,7 +847,10 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     await mockBackend(
       page,
       async (route, path, method) => {
-        if (method !== "POST" || !path.endsWith("/public_community_programs"))
+        if (
+          method !== "POST" ||
+          !/\/public_(community_programs|city_offer_ids)$/.test(path)
+        )
           return false;
         await json(route, []);
         return true;

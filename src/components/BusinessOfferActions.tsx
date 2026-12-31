@@ -1,4 +1,4 @@
-import { Badge, Button, Card } from "../design/ui";
+import { Badge, Button, Card, Notice } from "../design/ui";
 import type { BadgeTone } from "../design/ui/Badge";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,8 +10,9 @@ import { OfferHistory } from "./OfferHistory";
 import { MediaUpload } from "./MediaUpload";
 import { OfferMedia } from "./marketplace/OfferMedia";
 import { OfferPledge } from "./giving/PartnerPledges";
-import type { PartnerPledge } from "../lib/giveback";
-import { certifiedOnlyLabel } from "../lib/structured-offer";
+import { OfferPledgeDialog } from "./giving/OfferPledgeDialog";
+import { givingCommitmentsEnabled, type PartnerPledge } from "../lib/giveback";
+import { certifiedOnlyLabel, pledgeRequired } from "../lib/structured-offer";
 import { appliedClaimLimits, remainingLabel } from "../lib/offer-claim-limits";
 
 const endDate = new Intl.DateTimeFormat(undefined, {
@@ -94,10 +95,15 @@ export function BusinessOfferActions({
   revise,
   changeStatus,
   pledge,
+  pledgeMissing = false,
+  onPledged,
 }: {
   offer: ManagedOffer;
   /** The shelter donation pledge on this offer, when giving is on (issue 583). */
   pledge?: PartnerPledge;
+  /** Pledges were read and none covers this offer (issue 607). */
+  pledgeMissing?: boolean;
+  onPledged?: () => void;
   organizationId: string;
   businessName: string;
   activeSides: MarketSide[];
@@ -195,6 +201,21 @@ export function BusinessOfferActions({
     limits.per_guardian_limit != null ||
     limits.per_pet_limit != null ||
     total != null;
+  const needsPledge = pledgeMissing && !!published && !ended;
+  const pledgeButton = givingCommitmentsEnabled &&
+    canWrite &&
+    published &&
+    !ended && (
+      <OfferPledgeDialog
+        offerId={offer.id}
+        offerTitle={title}
+        organizationId={organizationId}
+        businessName={businessName}
+        running={!!pledge}
+        disabled={busy}
+        onSaved={onPledged}
+      />
+    );
   const viewButton = published && (
     <Button
       type="button"
@@ -230,6 +251,12 @@ export function BusinessOfferActions({
           </Badge>
         )}
       </div>
+      {needsPledge && (
+        <Notice tone="warning" role="note">
+          <p>{pledgeRequired}</p>
+          {pledgeButton}
+        </Notice>
+      )}
       <div className="managedOfferButtons">
         {draft && !ended && (
           <Button
@@ -297,6 +324,7 @@ export function BusinessOfferActions({
           {pledge && !ended && <OfferPledge pledge={pledge} />}
           <div className="managedOfferButtons">
             {hasEditor && viewButton}
+            {!needsPledge && pledgeButton}
             {canWrite && canUseSide && (draft || current) && (
               <Button
                 type="button"
