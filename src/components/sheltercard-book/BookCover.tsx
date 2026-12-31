@@ -1,7 +1,7 @@
-import { BadgeCheck } from "lucide-react";
 import { Button } from "../../design/ui";
 import { ShelterCertifiedStamp } from "../pawsport/PawsPortBook";
 import type { PetRecord } from "../pawsport/pawsport-record";
+import { CertifiedSeal } from "./CertifiedSeal";
 
 /** The cover is the card: navy cloth, a spine and the Shelter Certified patch. */
 export function BookCover({
@@ -66,18 +66,23 @@ export function BookCover({
 }
 
 /**
- * The back cover: the certified adopted mark, and nothing from the adoption
- * papers. Only for a pet the server reports as certified (a verified adoption).
+ * The back cover: the gold certification seal with the pet's name, shelter and
+ * certificate number, and nothing from the adoption papers. Only for a pet the
+ * server reports as certified (a verified adoption).
  */
-export function BookBackCover({ name }: { name: string }) {
+export function BookBackCover({ pet }: { pet: PetRecord }) {
+  const cert = pet.certification;
   return (
     <div className="scbCover">
       <div className="scbCoverBody scbBackBody">
-        <p className="scbPatch scbAdoptedMark">
-          <BadgeCheck aria-hidden="true" />
-          <span>Certified Adopted Shelter Pet</span>
-        </p>
-        <p className="scbCoverNo">{name}</p>
+        <CertifiedSeal />
+        <p className="scbBackName">{pet.identity.name}</p>
+        {cert?.shelter && <p>Adopted from {cert.shelter}</p>}
+        {cert && (
+          <p>
+            Certificate <span className="scbMono">{cert.code}</span>
+          </p>
+        )}
       </div>
     </div>
   );

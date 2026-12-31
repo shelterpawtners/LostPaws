@@ -474,7 +474,11 @@ for (const width of [390, 1280]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/pets/${petId}/book#back`);
     const back = page.getByRole("region", { name: "Back cover" });
-    await expect(back).toContainText("Certified Adopted Shelter Pet");
+    await expect(
+      back.getByRole("img", { name: "Certified Adopted Shelter Pet seal" }),
+    ).toBeVisible();
+    await expect(back).toContainText("Synthetic County Animal Shelter");
+    await expect(back).toContainText("SC-6100-BOOK");
     await expectNoOverflow(page);
     await expectAccessible(page);
     await page.screenshot({ path: info.outputPath(`${width}-back-cover.png`) });
@@ -495,7 +499,7 @@ test("no back cover without a verified adoption", async ({ page }) => {
   await expect(contents.getByRole("link", { name: "Back cover" })).toHaveCount(
     0,
   );
-  await expect(page.locator(".scb")).not.toContainText(
-    "Certified Adopted Shelter Pet",
-  );
+  await expect(
+    page.getByRole("img", { name: "Certified Adopted Shelter Pet seal" }),
+  ).toHaveCount(0);
 });

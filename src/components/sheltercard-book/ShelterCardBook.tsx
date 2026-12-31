@@ -348,7 +348,7 @@ export function ShelterCardBook({
           />
         );
       case "back":
-        return <BookBackCover name={name!} />;
+        return pet ? <BookBackCover pet={pet} /> : null;
       default:
         return (
           <div className="scbOffers">
