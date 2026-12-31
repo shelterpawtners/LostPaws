@@ -65,6 +65,8 @@ export function petMoveError(error: RpcError): string {
       return "A move is already waiting for this pet.";
     case "not_open":
       return "Someone already answered this move. Reload to see it.";
+    case "not_current_guardian":
+      return "This pet has no Guardian account to ask yet.";
     case "no_shelter":
       return "No shelter has confirmed this pet’s adoption.";
     case "pet_not_active":

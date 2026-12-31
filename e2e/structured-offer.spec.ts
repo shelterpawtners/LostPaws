@@ -313,6 +313,9 @@ async function install(
       }
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
+    // The harness answers the pet directory switches (issue 862).
+    if (resource === "pet_directory_open" || resource === "direct_offers_open")
+      return false;
     const args = route.request().postDataJSON();
     if (resource === "business_offer_counts") {
       expect(args).toEqual({ p_organization_id: org.id });

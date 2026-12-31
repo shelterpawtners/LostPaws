@@ -26,7 +26,7 @@ const sections: OutlineSection[] = [
       "For Guardians and shelters working through adoption verification.",
     items: [
       "Email adoptions@shelterpawtners.com",
-      "Help linking a verified shelter adoption to your Digital Pet Passport",
+      "Help linking a verified shelter adoption to your pet profile",
       "Questions about ShelterCARD eligibility",
       "Shelter staff questions about the planned Digital Shelter Report Card",
     ],

@@ -541,13 +541,13 @@ const resourceLandings: PersonaLanding[] = [
     },
     label: "Veterinary practices",
     title: "Help Guardians arrive at each visit prepared.",
-    lead: "Guardians can keep their own notes and questions about a pet in a Digital Pet Passport. Your practice keeps using its own approved systems for clinical records.",
+    lead: "Guardians can keep their own notes and questions about a pet in its pet profile. Your practice keeps using its own approved systems for clinical records.",
     primary: conversationCta("care"),
-    secondary: { label: "Read about the Passport", to: "/passport" },
+    secondary: { label: "Read about the ShelterCARD profile", to: "/passport" },
     teaser: {
       headline: "Families can bring their own notes to each visit.",
       points: [
-        "Guardians keep their own pet notes in a Passport",
+        "Guardians keep their own pet notes in a pet profile",
         "Clinical records stay in your own systems",
         "Guardian-controlled sharing is planned, not live",
       ],
@@ -557,7 +557,7 @@ const resourceLandings: PersonaLanding[] = [
       {
         icon: "passport",
         title: "Guardians bring their own notes",
-        body: "Families can keep care details and questions about their pet in a Passport that they control, and refer to them at a visit.",
+        body: "Families can keep care details and questions about their pet in a pet profile that they control, and refer to them at a visit.",
       },
       {
         icon: "check",
@@ -572,7 +572,7 @@ const resourceLandings: PersonaLanding[] = [
       {
         icon: "leash",
         title: "Planned: sharing you can rely on",
-        body: "Letting a Guardian choose to share selected Passport details with a practice is planned. It is not available today.",
+        body: "Letting a Guardian choose to share selected pet profile details with a practice is planned. It is not available today.",
       },
     ],
     example: {
@@ -582,7 +582,7 @@ const resourceLandings: PersonaLanding[] = [
       moments: [
         {
           who: "Guardian",
-          what: "Keeps notes and questions in the Passport between visits.",
+          what: "Keeps notes and questions in the pet profile between visits.",
         },
         {
           who: "Practice",
@@ -602,7 +602,7 @@ const resourceLandings: PersonaLanding[] = [
     stepsTitle: "How to take part today",
     steps: [
       {
-        title: "Read about the Passport",
+        title: "Read about the ShelterCARD profile",
         body: "See what Guardians can keep and what stays private by default.",
       },
       {
@@ -633,7 +633,7 @@ const resourceLandings: PersonaLanding[] = [
       },
     ],
     closing: {
-      title: "Tell us what your practice needs from a Passport.",
+      title: "Tell us what your practice needs from a pet profile.",
       body: "Start with a conversation. We will say plainly what exists today and what is planned.",
     },
     notice: noSignup,
@@ -795,7 +795,7 @@ const resourceLandings: PersonaLanding[] = [
         },
         {
           who: "Guardian",
-          what: "Sees the confirmed adoption in the Passport without re-entering it.",
+          what: "Sees the confirmed adoption in the pet profile without re-entering it.",
         },
       ],
       note: "Example only. No integration or public API is available today.",

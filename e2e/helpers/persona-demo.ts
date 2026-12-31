@@ -261,6 +261,7 @@ const harnessRpcs = new Set([
   "public_partner_directory",
   "offer_standard_prices",
   "public_community_programs",
+  "public_city_offer_ids",
   "public_directory_listing_profile",
   "public_directory_listing_page",
 ]);
@@ -346,7 +347,8 @@ export async function installPersonaDemo(page: Page, persona: PersonaDemo) {
       }
       if (path.startsWith("/rest/v1/rpc/")) {
         const name = path.split("/").at(-1) ?? "";
-        if (harnessRpcs.has(name)) return false;
+        if (harnessRpcs.has(name) || name === "pet_directory_open")
+          return false;
         if (name === "public_structured_offers") {
           await json(route, persona.offers);
           return true;

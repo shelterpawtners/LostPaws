@@ -19,6 +19,7 @@ import {
 import type { PublicEvent } from "../../lib/events";
 import { givingCommitmentsEnabled } from "../../lib/giveback";
 import type { PublicStructuredOffer } from "../../lib/marketplace-offers";
+import { fetchCommunityOffers } from "../../lib/community-offers";
 import { supabase } from "../../lib/supabase";
 
 export type CommunityProgram =
@@ -147,18 +148,13 @@ export function useCommunityShelter(community: CommunityIdentity | null) {
   });
 }
 
-/** ShelterCARD offers published to this community's program. */
-export function useCommunityOffers(programId: string | null | undefined) {
+/** Live offers from businesses in this city or in its program. */
+export function useCommunityOffers(community: CommunityIdentity) {
+  const { city, state } = community;
+  const programId = community.program?.program_id;
   return useRead<PublicStructuredOffer[]>(
-    programId ? `offers:${programId}` : null,
-    async () => {
-      if (!supabase || !programId) return [];
-      const { data, error } = await supabase.rpc("public_structured_offers", {
-        p_community_id: programId,
-      });
-      if (error) throw error;
-      return (data ?? []) as PublicStructuredOffer[];
-    },
+    `offers:${city}:${state}:${programId ?? ""}`,
+    () => fetchCommunityOffers({ city, state, programId }),
   );
 }
 

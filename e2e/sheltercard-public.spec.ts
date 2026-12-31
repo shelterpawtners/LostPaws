@@ -131,6 +131,10 @@ async function install(
           ]);
         return true;
       }
+      if (path === "/rest/v1/rpc/public_city_offer_ids") {
+        await json(route, []);
+        return true;
+      }
       if (path === "/rest/v1/rpc/public_structured_offers") {
         await json(route, offers);
         return true;

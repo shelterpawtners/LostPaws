@@ -11,6 +11,7 @@ import {
   shelterRepliedLabel,
 } from "./GuardianAdoptionVerification";
 import { PetMediaGallery } from "./PetMediaGallery";
+import { PetDirectorySettings } from "./pet-directory/PetDirectorySettings";
 import { PassportLifecycleSections } from "./passport-lifecycle/PassportLifecycleSections";
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 import "./guardian-forms.css";
@@ -704,6 +705,11 @@ export function GuardianPetPassport({
                 petId={pet.id}
                 canEdit={canEdit}
                 onPrimaryPhoto={setPrimaryPhoto}
+              />
+              <PetDirectorySettings
+                key={pet.id}
+                petId={pet.id}
+                photoVersion={primaryPhoto.split("?")[0]}
               />
               <div className="gfChecklist" id="pawsport-sharing">
                 <details className="gfAccordion">

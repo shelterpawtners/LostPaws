@@ -49,7 +49,7 @@ const sections: OutlineSection[] = [
     heading: "Clinical history stays private",
     icon: LockKeyhole,
     summary:
-      "Health records in the Digital Pet Passport belong to the Guardian's control.",
+      "Health records in a pet profile belong to the Guardian's control.",
     items: [
       "Providers see clinical details only when the Guardian shares them",
       "Sharing is per provider and can be withdrawn",
