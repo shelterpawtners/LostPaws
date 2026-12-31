@@ -50,10 +50,13 @@ language sql stable security definer set search_path = '' as $$
     where u.deleted_at is null
   )
   select a.id, nullif(btrim(p.full_name), ''), a.email, a.created_at,
+         -- An invitation is how they arrived only when it came before the account.
          case
-           when exists (select 1 from private.adoption_activations x where x.accepted_by = a.id) then 'adoption_invitation'
+           when exists (select 1 from private.adoption_activations x
+                        where x.accepted_by = a.id and x.created_at <= a.created_at) then 'adoption_invitation'
            when exists (select 1 from public.guardianship_invitations i
-                        where i.responded_by = a.id and i.status = 'accepted' and not i.is_demo) then 'guardian_invitation'
+                        where i.responded_by = a.id and i.status = 'accepted' and not i.is_demo
+                          and i.created_at <= a.created_at) then 'guardian_invitation'
            when a.raw_user_meta_data->>'onboarding_type' in ('shelter', 'petbiz', 'rave_vendor')
              then a.raw_user_meta_data->>'onboarding_type'
            else 'guardian'

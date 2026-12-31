@@ -226,6 +226,20 @@ reset role;
 select is((select count(*)::int from auth.users where id = pg_temp.id('unconfirmed') and banned_until is null and deleted_at is null), 1,
   'and their account is untouched');
 
+-- An invitation counts as how they arrived only when it came before the account.
+reset role;
+insert into public.guardianships(pet_id, guardian_id, relationship, status, started_at, start_reason)
+values (pg_temp.id('pet'), pg_temp.id('quiet'), 'co_guardian', 'active', now(), 'onboarding');
+insert into public.guardianship_invitations(pet_id, invitation_kind, invited_by, inviter_guardianship_id, status, created_at, expires_at, responded_by, responded_at, resulting_guardianship_id)
+select a.pet_id, 'co_guardian', a.guardian_id, a.id, 'accepted', now(), now() + interval '7 days', b.guardian_id, now(), b.id
+from public.guardianships a join public.guardianships b on b.pet_id = a.pet_id and b.guardian_id = pg_temp.id('quiet')
+where a.pet_id = pg_temp.id('pet') and a.guardian_id = pg_temp.id('petted');
+select is((select r.arrived_as from private.l2_signup_rows() r where r.member_id = pg_temp.id('quiet')), 'guardian',
+  'a member invited after joining did not arrive by invitation');
+update auth.users set created_at = now() + interval '1 second' where id = pg_temp.id('quiet');
+select is((select r.arrived_as from private.l2_signup_rows() r where r.member_id = pg_temp.id('quiet')), 'guardian_invitation',
+  'a member invited before joining did');
+
 -- A revoked administrator loses access.
 update public.user_roles set revoked_at = now() where user_id = '10000000-0000-0000-0000-000000000005' and role_code = 'platform_admin';
 set local role authenticated;
