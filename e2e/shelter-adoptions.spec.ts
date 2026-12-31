@@ -419,6 +419,10 @@ for (const width of [390, 768, 1280]) {
       p_shelter_pet_id: shelterPetId,
       p_adoptable: true,
     });
+    await page.locator("summary", { hasText: "Advertise" }).click();
+    await expect(
+      page.getByRole("link", { name: "View and share" }),
+    ).toHaveAttribute("href", /\/verify\/SC-ABCD-2345$/);
 
     // Step 5 opens: name the Guardian. Consent is required, email stays off.
     await page.getByLabel("Guardian’s name").fill("Pat Adopter");

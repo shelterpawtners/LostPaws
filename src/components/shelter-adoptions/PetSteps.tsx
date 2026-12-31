@@ -128,6 +128,11 @@ export function PetSteps({
           {(pet.pet_status === "draft" || advertised) && pet.can_edit && (
             <Advertise
               adoptable={advertised}
+              page={
+                advertised && pet.certificate_code && !pet.needs_recertify
+                  ? `/verify/${pet.certificate_code}`
+                  : undefined
+              }
               blocked={!advertised && !pet.can_set_adoptable}
               run={() =>
                 command(
@@ -188,17 +193,25 @@ export function PetSteps({
 
 function Advertise({
   adoptable,
+  page,
   blocked,
   run,
   onError,
 }: {
   adoptable: boolean;
+  /** The pet's public page, while it is shown. */
+  page?: string;
   blocked: boolean;
   run: () => Promise<string | undefined>;
   onError: Done;
 }) {
   return (
     <div className="adoptedPet__actions">
+      {page && (
+        <Button size="sm" to={page}>
+          View and share
+        </Button>
+      )}
       <Button
         size="sm"
         variant={adoptable ? "secondary" : "primary"}
