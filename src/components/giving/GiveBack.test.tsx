@@ -11,6 +11,8 @@ import {
 } from "./GiveBackSettlementReport";
 
 const row = {
+  partner_organization_id: "p1",
+  donation_recipient_id: "r1",
   partner_name: "Main Street Pet Supply",
   amount_minor: 100,
   monthly_cap_minor: 10000,
@@ -84,6 +86,8 @@ describe("Pawtner totals", () => {
 describe("settlement report", () => {
   const rows: SettlementRow[] = [
     {
+      partner_organization_id: "p2",
+      donation_recipient_id: "r1",
       partner_name: 'Main "Street"',
       recipient_name: "Royal Oak Civic Foundation",
       recipient_designation: null,
@@ -97,6 +101,8 @@ describe("settlement report", () => {
       outstanding_minor: 2000,
     },
     {
+      partner_organization_id: "p1",
+      donation_recipient_id: "r1",
       partner_name: "Cafe",
       recipient_name: "Royal Oak Civic Foundation",
       recipient_designation: null,

@@ -787,3 +787,57 @@ p.givingFirstNotice {
 .pledgeShelterChoice p {
   margin: 0;
 }
+
+/* Issue 607: a business's monthly pledge statement and its payments. */
+.pledgeStatement {
+  max-width: 46rem;
+  margin-top: 2rem;
+  color: var(--color-ink);
+}
+.pledgeStatementRow {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.pledgeStatementRow :is(h3, p, dl, dd),
+.pledgePayments p {
+  margin: 0;
+}
+.pledgeStatementRow dl {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+}
+.pledgeStatementRow dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pledgeStatementRow dd {
+  font-weight: 700;
+}
+.pledgePaymentForm {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+}
+.pledgePaymentActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pledgePayments {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.pledgePayments li {
+  display: grid;
+  gap: 0.5rem;
+}

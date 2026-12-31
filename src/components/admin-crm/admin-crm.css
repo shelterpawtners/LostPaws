@@ -77,3 +77,7 @@
     min-width: 5rem;
   }
 }
+/* The one button above a list keeps clear of the saved views. */
+.crmAdd {
+  margin-bottom: 0.75rem;
+}
