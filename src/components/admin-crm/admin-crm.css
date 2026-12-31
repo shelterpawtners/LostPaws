@@ -53,3 +53,12 @@
 .crmProof p:empty {
   display: none;
 }
+.crmListTitle {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-lg);
+}
+/* Short names stay whole; only a name longer than its column breaks. */
+.workspace .recordGrid td .recordGrid__name {
+  overflow-wrap: break-word;
+  word-break: normal;
+}

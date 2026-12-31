@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Badge, Button } from "../../design/ui";
 import { passwordRecoveryRedirectUrl } from "../../lib/auth-recovery";
 import { botCheckMessage, useBotCheck } from "../../lib/bot-check";
@@ -205,7 +206,9 @@ export function SaverPets({ memberId }: { memberId: string }) {
         {rows?.map((pet) => (
           <li key={pet.pet_id}>
             <p>
-              <b>{pet.pet_name || "Unnamed pet"}</b>{" "}
+              <Link to={`?page=pets&record=${pet.pet_id}`}>
+                {pet.pet_name || "Unnamed pet"}
+              </Link>{" "}
               {pet.certificate_code ? (
                 <Badge tone="success">ShelterCARD</Badge>
               ) : (
@@ -295,12 +298,10 @@ export function SaversWorkspace() {
               {
                 id: "claims",
                 label: "Claims",
-                // The list passes any filter to platform_transactions; only
-                // its type names the partner and offer ones.
                 panel: (
                   <TransactionList
                     key={record.member_id}
-                    {...({ p_member_id: record.member_id } as object)}
+                    p_member_id={record.member_id}
                   />
                 ),
               },

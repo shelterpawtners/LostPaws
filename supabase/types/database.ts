@@ -9069,6 +9069,43 @@ export type Database = {
           total_count: number;
         }[];
       };
+      platform_pet_record: { Args: { p_pet_id: string }; Returns: Json };
+      platform_pets: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_pet_id?: string;
+          p_query?: string;
+        };
+        Returns: {
+          adoption_state: string;
+          breed: string;
+          card_issued_at: string;
+          card_state: string;
+          case_count: number;
+          certificate_code: string;
+          claimed_count: number;
+          created_at: string;
+          guardian_count: number;
+          guardian_email: string;
+          guardian_id: string;
+          guardian_name: string;
+          home: string;
+          life_status: string;
+          look_reasons: string[];
+          open_case_count: number;
+          pet_id: string;
+          pet_name: string;
+          record_status: string;
+          redeemed_count: number;
+          reversed_count: number;
+          sex: string;
+          shelter_name: string;
+          shelter_organization_id: string;
+          species: string;
+          total_count: number;
+        }[];
+      };
       platform_record_shelter_confirmation: {
         Args: {
           p_adoption_date?: string;
@@ -9180,6 +9217,7 @@ export type Database = {
           p_offer_id?: string;
           p_offset?: number;
           p_organization_id?: string;
+          p_pet_id?: string;
           p_state?: string;
           p_to?: string;
         };
