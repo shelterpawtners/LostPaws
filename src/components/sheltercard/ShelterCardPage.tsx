@@ -15,6 +15,8 @@ import {
   toShelterCard,
 } from "../../lib/sheltercard-card";
 import { supabase } from "../../lib/supabase";
+import { loadCardShelterPage } from "../../lib/card-shelter-page";
+import { directoryListingPath } from "../DirectoryListingDetail";
 import { LoadingState } from "../LoadingState";
 import { NewPunch, useNewPunch } from "../sheltercard-motion/NewPunch";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
@@ -115,6 +117,24 @@ export function PetShelterCardPage() {
     [record, guardianName, photo],
   );
 
+  const code = model?.status === "certified" ? model.code : undefined;
+  const [shelterPage, setShelterPage] = useState<string>();
+  useEffect(() => {
+    setShelterPage(undefined);
+    if (!code) return;
+    let current = true;
+    void loadCardShelterPage(petId, code)
+      .then((listingId) => {
+        if (current && listingId)
+          setShelterPage(directoryListingPath(listingId));
+      })
+      // The card stands without the link.
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [petId, code]);
+
   const newPunch = useNewPunch(
     petId,
     model?.status === "certified" ? model.redeemed : undefined,
@@ -174,6 +194,7 @@ export function PetShelterCardPage() {
       <NewPunch redeemed={model.redeemed} play={newPunch}>
         <ShelterCard
           model={model}
+          shelterPage={{ href: shelterPage }}
           qrValue={
             model.code
               ? cardQrUrl(

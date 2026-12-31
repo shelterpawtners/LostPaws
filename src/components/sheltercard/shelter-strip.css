@@ -1,0 +1,18 @@
+/* The shelter strip's link to the shelter's published page (issue 699). The
+   whole name-and-line block is the link, so it is easy to tap on a phone. */
+.scBack__shelter--link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 4px);
+}
+
+.scBack__shelter.scBack__shelter--link span {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.scBack__shelter--link:focus-visible {
+  outline: 2px solid var(--color-focus, currentColor);
+  outline-offset: 2px;
+}
