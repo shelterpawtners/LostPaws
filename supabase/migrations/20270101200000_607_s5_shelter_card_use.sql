@@ -645,7 +645,88 @@ begin
 end $$;
 
 -------------------------------------------------------------------------------
--- 5. Grants
+-- 5. The administrator's transactions, with the shelter that holds a claim
+-------------------------------------------------------------------------------
+-- As 20270101100000, plus the last two columns. member_id is null on them.
+drop function public.platform_transactions(uuid, uuid, uuid, text, date, date, integer, integer);
+create function public.platform_transactions(p_organization_id uuid default null, p_offer_id uuid default null,
+                                             p_member_id uuid default null, p_state text default null,
+                                             p_from date default null, p_to date default null,
+                                             p_limit integer default 50, p_offset integer default 0)
+returns table(claim_id uuid, redemption_id uuid, offer_id uuid, offer_title text, organization_id uuid, business_name text,
+              member_id uuid, member_name text, pet_id uuid, pet_name text, tier_applied text,
+              state text, claimed_at timestamptz, expires_at timestamptz,
+              redeemed_at timestamptz, redeemed_by_name text, redemption_method text,
+              retail_amount_minor bigint, paid_amount_minor bigint, currency_code text,
+              reversed_at timestamptz, reversal_reason text, can_reverse boolean, total_count bigint,
+              shelter_organization_id uuid, shelter_name text)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  perform private.cl04_require_admin();
+  if p_state is not null and p_state not in ('claimed', 'redeemed', 'reversed', 'disputed', 'expired', 'cancelled') then
+    raise exception 'Unknown transaction state' using errcode = '22023';
+  end if;
+  return query
+  with listed as (
+    select c.id, c.offer_id, c.guardian_id, c.shelter_organization_id, c.pet_id, c.claimed_at, least(c.expires_at, v.ends_at) as closes_at,
+           v.title, g.id as org_id, g.public_name,
+           r.id as redemption_id, r.status as redemption_status, r.confirmed_at, r.confirmed_by, r.verification_method,
+           r.retail_amount_minor, r.paid_amount_minor, r.currency_code,
+           case
+             when r.status = 'confirmed' then 'redeemed'
+             when r.status in ('reversed', 'disputed') then r.status
+             when c.status = 'utilized' then 'redeemed'
+             when c.status = 'cancelled' then 'cancelled'
+             when c.status in ('expired', 'no_show') then 'expired'
+             when least(c.expires_at, v.ends_at) <= now() then 'expired'
+             else 'claimed'
+           end as state
+    from public.offer_claims c
+    join public.offers o on o.id = c.offer_id
+    join public.organizations g on g.id = o.organization_id
+    join public.offer_versions v on v.id = c.offer_version_id
+    left join lateral (
+      select x.* from public.redemptions x where x.claim_id = c.id and x.status <> 'pending'
+      order by x.created_at desc, x.id desc limit 1) r on true
+    where not c.is_demo and private.crm_is_partner(g)
+      and (p_organization_id is null or g.id = p_organization_id)
+      and (p_offer_id is null or c.offer_id = p_offer_id)
+      and (p_member_id is null or c.guardian_id = p_member_id)
+      -- Whole days in Detroit, both ends included, by the day of the claim.
+      and (p_from is null or c.claimed_at >= p_from::timestamp at time zone 'America/Detroit')
+      and (p_to is null or c.claimed_at < (p_to + 1)::timestamp at time zone 'America/Detroit')
+  ), page as (
+    select l.*, count(*) over () as total from listed l
+    where p_state is null or l.state = p_state
+    order by l.claimed_at desc, l.id
+    limit greatest(1, least(coalesce(p_limit, 50), 100)) offset greatest(0, coalesce(p_offset, 0))
+  )
+  select l.id, l.redemption_id, l.offer_id, l.title, l.org_id, l.public_name,
+         l.guardian_id, nullif(btrim(m.full_name), ''), l.pet_id, t.name, e.tier_applied,
+         l.state, l.claimed_at, l.closes_at,
+         l.confirmed_at, nullif(btrim(s.full_name), ''), l.verification_method,
+         l.retail_amount_minor, l.paid_amount_minor, l.currency_code::text,
+         ev.created_at, ev.reason, coalesce(l.redemption_status = 'confirmed', false), l.total,
+         l.shelter_organization_id, h.public_name
+  from page l
+  left join public.profiles m on m.id = l.guardian_id
+  left join public.organizations h on h.id = l.shelter_organization_id
+  left join public.pets t on t.id = l.pet_id
+  left join public.profiles s on s.id = l.confirmed_by
+  left join public.offer_claim_evidence_snapshots e on e.claim_id = l.id
+  left join lateral (
+    select x.created_at, x.reason from public.redemption_events x
+    where x.redemption_id = l.redemption_id and x.event_type = 'reversed' order by x.id desc limit 1) ev on true
+  order by l.claimed_at desc, l.id;
+end $$;
+comment on function public.platform_transactions(uuid, uuid, uuid, text, date, date, integer, integer) is
+  '#607: every claim and its redemption for an administrator, newest first, at most 100 a page. Never returns a code.';
+revoke all on function public.platform_transactions(uuid, uuid, uuid, text, date, date, integer, integer) from public, anon;
+grant execute on function public.platform_transactions(uuid, uuid, uuid, text, date, date, integer, integer) to authenticated;
+
+-------------------------------------------------------------------------------
+-- 6. Grants
 -------------------------------------------------------------------------------
 do $$
 declare

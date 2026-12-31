@@ -160,6 +160,12 @@ select pg_temp.claim('last1', 'Rex', 'Last one'), pg_temp.claim('last2', 'Bella'
 select isnt(pg_temp.use('last1'), null, 'the first code takes the last use');
 select throws_ok($$select pg_temp.use('last2')$$, '23514', null, 'the second is refused at the counter');
 
+-- The administrator sees the shelter as the holder.
+select pg_temp.act(5);
+select is((select row(x.member_id, x.member_name, x.shelter_name, x.state)::text from public.platform_transactions('5e500000-0000-4000-8000-000000000003') x
+    where x.claim_id = pg_temp.id('rex1')), '(,,"S5 Humane Society",redeemed)', 'the administrator sees which shelter used it');
+select pg_temp.act(6);
+
 -- 6. A reversal gives the allowance back --------------------------------------------------------
 select lives_ok($$select public.reverse_redemption((select id from public.redemptions where claim_id = pg_temp.id('bella1')), 'Wrong pet')$$, 'the business reverses');
 select pg_temp.act(4);
