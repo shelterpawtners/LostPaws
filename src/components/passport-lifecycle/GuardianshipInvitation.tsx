@@ -97,7 +97,7 @@ function InvitationResponse({ token }: { token: string }) {
             : "Invitation accepted.",
         petId: reply.pet_id,
       });
-    }, data?.invitation_kind === "primary_transfer");
+    });
   }
 
   if (outcome)

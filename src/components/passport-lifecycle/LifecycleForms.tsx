@@ -1,10 +1,10 @@
 import { Button } from "../../design/ui";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { actionError, copyReview } from "../../lib/passport-lifecycle";
+import { actionError } from "../../lib/passport-lifecycle";
 import { FormStatus } from "../FormStatus";
 
-export function useLifecycleAction(permission: string, reviewCopy = false) {
+export function useLifecycleAction(permission: string) {
   const running = useRef(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState({
@@ -19,16 +19,13 @@ export function useLifecycleAction(permission: string, reviewCopy = false) {
 
   function problem(message: string) {
     setResult({
-      message: reviewCopy ? copyReview(message) : message,
+      message,
       isError: true,
       stale: false,
     });
   }
 
-  async function run(
-    action: () => Promise<string | void>,
-    markRefusalForCopyReview = false,
-  ) {
+  async function run(action: () => Promise<string | void>) {
     if (running.current) return;
     running.current = true;
     setPending(true);
@@ -37,7 +34,7 @@ export function useLifecycleAction(permission: string, reviewCopy = false) {
       const message = await action();
       if (message)
         setResult({
-          message: reviewCopy ? copyReview(message) : message,
+          message,
           isError: false,
           stale: false,
         });
@@ -45,11 +42,6 @@ export function useLifecycleAction(permission: string, reviewCopy = false) {
       const refusal = actionError(error, permission);
       setResult({
         ...refusal,
-        message:
-          reviewCopy ||
-          (markRefusalForCopyReview && /deceased/i.test(refusal.message))
-            ? copyReview(refusal.message)
-            : refusal.message,
         isError: true,
       });
     } finally {
@@ -64,11 +56,11 @@ export function useLifecycleAction(permission: string, reviewCopy = false) {
 export function ActionFeedback({
   action,
   reload,
-  reviewCopy = false,
+  reloadLabel = "Reload details",
 }: {
   action: ReturnType<typeof useLifecycleAction>;
   reload?: () => void;
-  reviewCopy?: boolean;
+  reloadLabel?: string;
 }) {
   return (
     <>
@@ -85,7 +77,7 @@ export function ActionFeedback({
             reload();
           }}
         >
-          {reviewCopy ? copyReview("Reload report") : "Reload details"}
+          {reloadLabel}
         </Button>
       )}
     </>
@@ -99,7 +91,6 @@ export function ConfirmAction({
   onConfirm,
   pending,
   contextId,
-  reviewCopy = false,
 }: {
   label: string;
   children: ReactNode;
@@ -107,7 +98,6 @@ export function ConfirmAction({
   onConfirm: () => void;
   pending: boolean;
   contextId?: string;
-  reviewCopy?: boolean;
 }) {
   const disclosure = useRef<HTMLDetailsElement>(null);
   return (
@@ -134,7 +124,7 @@ export function ConfirmAction({
             details.querySelector("summary")?.focus();
           }}
         >
-          {reviewCopy ? copyReview("Cancel") : "Cancel"}
+          Cancel
         </Button>
       </div>
     </details>
