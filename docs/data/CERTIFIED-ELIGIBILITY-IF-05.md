@@ -48,6 +48,8 @@ The shelter path emails whatever address the Guardian typed in. A Guardian could
 
 **Recommended: B.** Known shelters certify immediately. Unknown contacts cost one administrator review, which the evidence queue already provides. This needs a small "approved shelter contact" list (build item, not a decision about data already held).
 
+**Updated by the founder, 2026-12-31 (#607).** E1 and E2 now work together: every route needs both the adoption paperwork and the shelter's or rescue's confirmation, and an administrator approves the Guardian route. See [INTERFACES](../engineering/INTERFACES.md#607-adoption-paperwork-and-shelter-confirmation). Adoptions verified earlier keep their status.
+
 ### E3. Freshness
 
 - **A. No expiry.** An adoption is a historical fact; errors are handled by revocation (E6).

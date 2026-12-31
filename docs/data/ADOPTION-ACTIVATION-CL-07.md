@@ -45,6 +45,8 @@ Today a Guardian starts verification and the shelter confirms. Activation revers
 | `accept_adoption_activation(p_token, p_link_existing_pet_id uuid = null)`                           | the invitee (signed in)      | One transaction: create the pet **or** link the invitee's existing pet (only after the invitee confirms the match), create the primary guardianship, the external identifier and the verified adoption record with its `shelter_record` source; audit; `accepted` |
 | `decline_adoption_activation(p_token)`, `withdraw_adoption_activation(p_activation_id, p_reason)`   | invitee / shelter            | Terminal states                                                                                                                                                                                                                                                   |
 
+**Paperwork (#607).** Before the invitation or sign-up code goes out, the shelter uploads the adoption paperwork; its own record is its confirmation. See [INTERFACES](../engineering/INTERFACES.md#607-adoption-paperwork-and-shelter-confirmation).
+
 ## Conflict handling
 
 | Case                                                                     | Result                                                                                                        |
