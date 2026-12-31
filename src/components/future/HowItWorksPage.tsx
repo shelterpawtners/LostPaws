@@ -67,7 +67,7 @@ const sections: OutlineSection[] = [
     heading: "3. ShelterCARD and the pet profile",
     icon: IdCard,
     summary:
-      "One passport per pet keeps key details in one place, controlled by the Guardian.",
+      "One pet profile per pet keeps key details in one place, controlled by the Guardian.",
     items: [
       "Pet profile and adoption record in one view",
       "Shelter Report Card alongside them (planned)",

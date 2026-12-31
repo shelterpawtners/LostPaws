@@ -13,9 +13,9 @@ const sections: OutlineSection[] = [
     heading: "Report a lost pet from the pet profile",
     icon: PawPrint,
     summary:
-      "A Guardian starts a lost-pet report from the pet's Digital Pet Passport, so the photo, description and identifiers are already filled in.",
+      "A Guardian starts a lost-pet report from the pet's profile, so the photo, description and identifiers are already filled in.",
     items: [
-      "Choose which Passport details appear on the public alert",
+      "Choose which pet profile details appear on the public alert",
       "Add when and roughly where the pet was last seen",
       "Mark the pet as home again with one action, which closes the alert",
     ],
@@ -78,7 +78,7 @@ export function LostFoundPage() {
     <FutureOutline
       eyebrow="Lost and found"
       title="Help lost pets get home"
-      lead="LostPaws lost and found alerts are planned to connect Guardians, finders and shelters quickly, using the pet's Passport while keeping people's locations private."
+      lead="LostPaws lost and found alerts are planned to connect Guardians, finders and shelters quickly, using the pet's profile while keeping people's locations private."
       status="Planned"
       sections={sections}
       primary={{ label: "Create a free pet profile", to: "/register" }}

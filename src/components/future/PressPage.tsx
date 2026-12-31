@@ -30,7 +30,7 @@ export function PressPage() {
             "A boilerplate description that press can quote without editing.",
           items: [
             "ShelterPawtners partners with businesses to reward shelter adoption and help end avoidable shelter euthanasia.",
-            "Guardians who adopt from a shelter keep one Digital Pet Passport for their pet, with access to the core platform free.",
+            "Guardians who adopt from a shelter keep one profile for their pet, with access to the core platform free.",
             "Verified shelter adoption is planned to unlock adoption-exclusive offers in a Certified Shelter Pet marketplace, subject to availability and terms.",
             "Short, medium and long versions of this description are planned.",
           ],
