@@ -194,7 +194,7 @@ if [[ "${#changed_files[@]}" -gt 0 && "${product_change}" == "false" && "${workf
 fi
 
 requires_web_ci=false
-if [[ "${web}" == "true" || "${dependency}" == "true" || "${workflow}" == "true" || "${e2e}" == "true" || "${unknown}" == "true" ]]; then
+if [[ "${web}" == "true" || "${dependency}" == "true" || "${workflow}" == "true" || "${e2e}" == "true" || "${deployment}" == "true" || "${unknown}" == "true" ]]; then
   requires_web_ci=true
 fi
 

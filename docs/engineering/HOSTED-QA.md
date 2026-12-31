@@ -52,29 +52,16 @@ PLAYWRIGHT_SUPABASE_PUBLISHABLE_KEY=<publishable-key> \
 npm run test:e2e:hosted
 ```
 
-GitHub's **Hosted QA** workflow runs on:
+GitHub's **Hosted QA** workflow is manual only (`workflow_dispatch`). Start it from the Actions tab or with `gh workflow run hosted-qa.yml` when a release needs hosted evidence. It tests `qa_url` if given, otherwise `QA_BASE_URL`.
 
-- pull requests targeting `main`;
-- manual `workflow_dispatch`.
-
-The heavy hosted browser suite is still cost-controlled. On a PR it runs only when:
-
-- the change-impact classifier requires Hosted QA;
-- the PR carries `<!-- ai-active-build-pr -->`;
-- `docs/AI-HANDOFF.md` declares `STATUS: READY_FOR_ACCEPTANCE`;
-- `SAFE_TO_CONTINUE: YES`;
-- `OWNER_DECISION_REQUIRED: NO`.
-
-Routine docs/tooling changes therefore do not start the full hosted browser suite.
-
-The workflow resolves the relevant Vercel PR preview when frontend artifacts changed and falls back to `https://lost-paws-one.vercel.app` only when an existing deployment is intentionally valid. Configure repository variables `QA_BASE_URL`, `QA_SUPABASE_URL`, and `QA_SUPABASE_PUBLISHABLE_KEY`, plus these GitHub Actions **secrets** (never repository variables or source code):
+Configure repository variables `QA_BASE_URL`, `QA_SUPABASE_URL`, and `QA_SUPABASE_PUBLISHABLE_KEY`, plus these GitHub Actions **secrets** (never repository variables or source code):
 
 - `QA_PLATFORM_ADMIN_EMAIL` / `QA_PLATFORM_ADMIN_PASSWORD`: authorized platform-admin login used to exercise server-side QA functions.
 - `QA_NON_ADMIN_EMAIL` / `QA_NON_ADMIN_PASSWORD`: ordinary account used to prove `/admin-qa` rejects non-admins.
 - `QA_GUARDIAN_EMAIL` / `QA_GUARDIAN_PASSWORD`: hosted deterministic Guardian login if the configured suite requires explicit credentials.
 - `QA_PARTNER_EMAIL` / `QA_PARTNER_PASSWORD`: hosted deterministic Partner login if the configured suite requires explicit credentials.
 
-The workflow fails before browser execution if a required acceptance authorization, target URL, or required credential is missing. Select `full_browser_audit` on a manual run to execute the broader practical Issue #5 browser suite. Persona QA remains the targeted deterministic lower-level gate for local disposable Supabase reset, pgTAP, and direct database setup.
+The workflow fails before browser execution if the target URL or a required credential is missing. Select `full_browser_audit` on a manual run to execute the broader practical Issue #5 browser suite. Persona QA remains the targeted deterministic lower-level gate for local disposable Supabase reset, pgTAP, and direct database setup.
 
 ## Normal acceptance flow
 
