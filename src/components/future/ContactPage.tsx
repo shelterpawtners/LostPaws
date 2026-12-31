@@ -3,7 +3,6 @@ import {
   Clock,
   HeartHandshake,
   Mail,
-  MessageSquareText,
   ShieldCheck,
 } from "lucide-react";
 import { FutureOutline, type OutlineSection } from "./FutureOutline";
@@ -44,19 +43,6 @@ const sections: OutlineSection[] = [
     ],
   },
   {
-    heading: "Planned contact form",
-    icon: MessageSquareText,
-    planned: true,
-    summary:
-      "A short form that routes your message to the right team. Not built yet.",
-    items: [
-      "Choose a topic: general, adoption support or pet business",
-      "Ask only for what is needed to reply: name, email and message",
-      "Keyboard and screen-reader friendly, with clear error messages",
-      "A confirmation on screen after you send",
-    ],
-  },
-  {
     heading: "Response goals",
     icon: Clock,
     summary:
@@ -84,7 +70,7 @@ export function ContactPage() {
     <FutureOutline
       eyebrow="Contact"
       title="Reach the right ShelterPawtners team"
-      lead="Contact cards for general questions, adoption support and pet businesses, plus a planned contact form that routes your message to the right people."
+      lead="Email addresses for general questions, adoption support and pet businesses."
       status={null}
       sections={sections}
       primary={{ label: "Get support", to: "/support" }}

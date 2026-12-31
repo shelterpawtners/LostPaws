@@ -114,7 +114,7 @@ const signupLandings: PersonaLanding[] = [
     },
     label: "Pet Guardians",
     title: "Your ShelterCARD: card, pet profile and offers in one.",
-    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Adopted Shelter Pet Seal (CASPS). It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. A personalized discount booklet is coming soon. Already have a shelter pet? You can start today.",
+    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Adopted Shelter Pet Seal (CASPS). It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. Already have a shelter pet? You can start today.",
     primary: {
       label: "Create my free Guardian account",
       to: accountRegistrationPath("guardian"),

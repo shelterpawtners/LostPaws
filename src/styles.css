@@ -980,6 +980,10 @@ select:focus {
   max-width: 600px;
 }
 /* Informational pages: the shared page width, prose at a readable measure. */
+/* Keeps "(c)" in a numbered clause from turning into the copyright sign. */
+.infoPage {
+  font-variant-ligatures: none;
+}
 .infoPage h1 {
   max-width: 20ch;
   margin: 5px 0;

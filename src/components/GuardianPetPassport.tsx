@@ -350,7 +350,7 @@ export function GuardianPetPassport({
               </Badge>
               <p>
                 {[
-                  pet.species,
+                  pet.species.charAt(0).toUpperCase() + pet.species.slice(1),
                   pet.breed,
                   pet.birth_date ? "Born " + pet.birth_date : null,
                 ]
@@ -365,7 +365,8 @@ export function GuardianPetPassport({
                   className={buttonClass({ variant: "secondary" })}
                   to={`/pets/${pet.id}/pawsport`}
                 >
-                  <BookOpen aria-hidden="true" /> Open {pet.name}’s profile
+                  <BookOpen aria-hidden="true" /> View {pet.name}’s profile as a
+                  book
                 </Link>
               </p>
               {certified && (
