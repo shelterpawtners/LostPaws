@@ -75,6 +75,20 @@
   display: block;
 }
 
+.adoptionPaperCard .petMediaImageWrap img {
+  object-fit: contain;
+}
+
+.adoptionPaperCard__file {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted-text);
+  font-weight: 700;
+}
+
 .petMediaPrimary {
   position: absolute;
   left: 10px;

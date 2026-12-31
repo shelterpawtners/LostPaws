@@ -1142,3 +1142,86 @@ test("a waiting adoption request promises a follow-up and offers the upload", as
     page.getByRole("heading", { name: "Adoption evidence" }),
   ).toBeFocused();
 });
+
+const pixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+for (const [width, extension] of [
+  [390, "jpg"],
+  [1280, "pdf"],
+] as const)
+  test(`the adoption paper sits beside the main photo at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const paperPath = `shelter/${guardianId}/${inviteId}/${evidenceId}.${extension}`;
+    const photo = (n: number, primary: boolean) => ({
+      id: `3600000${n}-0000-4000-8000-000000000311`,
+      media_type: "image",
+      storage_bucket: null,
+      storage_path: null,
+      external_url: `data:image/png;base64,${pixel.toString("base64")}`,
+      external_permalink: null,
+      caption: null,
+      alt_text: `Photo ${n}`,
+      sort_order: n,
+      is_primary: primary,
+      provenance_code: "guardian_entered",
+      captured_at: null,
+      created_at: now,
+    });
+    await install(page, fixture(), async (route, path, method) => {
+      if (path.endsWith("/rpc/my_adoption_paper")) {
+        expect(route.request().postDataJSON()).toEqual({ p_pet_id: petId });
+        await json(route, [
+          {
+            paper_path: paperPath,
+            adoption_date: "2025-01-02",
+            shelter_name: "County Shelter",
+          },
+        ]);
+      } else if (method === "GET" && path.endsWith("/pet_media")) {
+        await json(route, [photo(1, true), photo(2, false)]);
+      } else if (
+        method === "GET" &&
+        path.endsWith(`/adoption-evidence/${paperPath}`)
+      ) {
+        await route.fulfill({
+          status: 200,
+          contentType: extension === "pdf" ? "application/pdf" : "image/png",
+          headers: { "access-control-allow-origin": "*" },
+          body: extension === "pdf" ? "%PDF-fixture" : pixel,
+        });
+      } else return false;
+      return true;
+    });
+    await page.goto(petPath);
+    const cards = page.getByLabel("Pet photo gallery").getByRole("article");
+    await expect(cards).toHaveCount(3);
+    // Right after the primary photo, before the others.
+    const paper = cards.nth(1);
+    await expect(paper).toHaveAccessibleName("Adoption paper");
+    await expect(paper.getByText("Private")).toBeVisible();
+    await expect(paper.getByText("County Shelter · Jan 2, 2025")).toBeVisible();
+    if (extension === "pdf") await expect(paper.getByText("PDF")).toBeVisible();
+    else
+      await expect(
+        paper.getByRole("img", { name: "Adoption paper" }),
+      ).toHaveAttribute("src", /^data:image\/png/);
+    await expect(paper.getByRole("button", { name: /primary/i })).toHaveCount(
+      0,
+    );
+    const results = await new AxeBuilder({ page })
+      .include(".petMediaPanel")
+      .analyze();
+    expect(results.violations).toEqual([]);
+    await page
+      .locator(".petMediaPanel")
+      .screenshot({ path: test.info().outputPath("adoption-paper.png") });
+    const downloaded = page.waitForEvent("download");
+    await paper.getByRole("button", { name: "Download paper" }).click();
+    expect((await downloaded).suggestedFilename()).toMatch(
+      /^adoption-evidence\./,
+    );
+  });

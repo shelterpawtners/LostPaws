@@ -102,7 +102,10 @@ for (const method of ["email PIN", "manual review"] as const) {
             postal_code: zip,
             city: "Royal Oak",
             state_province: "MI",
-            public_email: emailPin ? `adopt@fern-${suffix}.test` : null,
+            // Without a code, the claimant's own email must be the listed one.
+            public_email: emailPin
+              ? `adopt@fern-${suffix}.test`
+              : credentials.email,
           },
         });
         if (listing.error || !listing.data) {

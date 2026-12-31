@@ -1,5 +1,5 @@
 import { buttonClass } from "../design/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   ChevronLeft,
@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
+import { AdoptionPaperCard, useAdoptionPaper } from "./AdoptionPaperCard";
 import { LoadingState } from "./LoadingState";
 import "../guardian-social.css";
 
@@ -56,6 +57,7 @@ export function PetMediaGallery({
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState("");
+  const paper = useAdoptionPaper(petId, session?.user.id);
 
   const loadMedia = useCallback(async () => {
     if (!db || !session || !petId) {
@@ -255,6 +257,13 @@ export function PetMediaGallery({
     await loadMedia();
   }
 
+  // The adoption paper sits beside the main photo.
+  const paperAfter = Math.max(
+    media.findIndex((item) => item.is_primary),
+    0,
+  );
+  const paperCard = paper && <AdoptionPaperCard paper={paper} />;
+
   return (
     <section
       className="panel petMediaPanel"
@@ -304,81 +313,87 @@ export function PetMediaGallery({
       ) : media.length ? (
         <div className="petMediaGrid" aria-label="Pet photo gallery">
           {media.map((item, index) => (
-            <article className="petMediaCard" key={item.id}>
-              <div className="petMediaImageWrap">
-                <img
-                  src={item.displayUrl}
-                  alt={item.alt_text || item.caption || "Pet photo"}
-                  loading="lazy"
-                />
-                {item.is_primary && (
-                  <span className="petMediaPrimary">
-                    <Star /> Primary
-                  </span>
-                )}
-              </div>
-              {item.caption && <p>{item.caption}</p>}
-              <small>
-                {item.provenance_code === "external_import"
-                  ? "Imported photo"
-                  : item.provenance_code === "shelter_entered" ||
-                      item.provenance_code === "shelter_verified"
-                    ? "Shelter photo"
-                    : "Guardian photo"}
-              </small>
-              {canEdit && (
-                <div className="petMediaActions">
-                  {!item.is_primary && (
+            <Fragment key={item.id}>
+              <article className="petMediaCard">
+                <div className="petMediaImageWrap">
+                  <img
+                    src={item.displayUrl}
+                    alt={item.alt_text || item.caption || "Pet photo"}
+                    loading="lazy"
+                  />
+                  {item.is_primary && (
+                    <span className="petMediaPrimary">
+                      <Star /> Primary
+                    </span>
+                  )}
+                </div>
+                {item.caption && <p>{item.caption}</p>}
+                <small>
+                  {item.provenance_code === "external_import"
+                    ? "Imported photo"
+                    : item.provenance_code === "shelter_entered" ||
+                        item.provenance_code === "shelter_verified"
+                      ? "Shelter photo"
+                      : "Guardian photo"}
+                </small>
+                {canEdit && (
+                  <div className="petMediaActions">
+                    {!item.is_primary && (
+                      <button
+                        type="button"
+                        className="textButton"
+                        onClick={() => void makePrimary(item.id)}
+                      >
+                        Make primary
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="textButton"
-                      onClick={() => void makePrimary(item.id)}
+                      className="iconButton"
+                      onClick={() => void move(index, -1)}
+                      disabled={index === 0}
+                      aria-label={`Move photo ${index + 1} earlier`}
                     >
-                      Make primary
+                      <ChevronLeft />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="iconButton"
-                    onClick={() => void move(index, -1)}
-                    disabled={index === 0}
-                    aria-label={`Move photo ${index + 1} earlier`}
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <button
-                    type="button"
-                    className="iconButton"
-                    onClick={() => void move(index, 1)}
-                    disabled={index === media.length - 1}
-                    aria-label={`Move photo ${index + 1} later`}
-                  >
-                    <ChevronRight />
-                  </button>
-                  <button
-                    type="button"
-                    className="iconButton"
-                    onClick={() => void removePhoto(item)}
-                    aria-label={`Remove photo ${index + 1}`}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-              )}
-            </article>
+                    <button
+                      type="button"
+                      className="iconButton"
+                      onClick={() => void move(index, 1)}
+                      disabled={index === media.length - 1}
+                      aria-label={`Move photo ${index + 1} later`}
+                    >
+                      <ChevronRight />
+                    </button>
+                    <button
+                      type="button"
+                      className="iconButton"
+                      onClick={() => void removePhoto(item)}
+                      aria-label={`Remove photo ${index + 1}`}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                )}
+              </article>
+              {index === paperAfter && paperCard}
+            </Fragment>
           ))}
         </div>
       ) : (
-        <div className="petMediaEmpty">
-          <ImagePlus />
-          <div>
-            <b>Add the photos people recognize fastest.</b>
-            <p>
-              Start with a clear face or full-body photo. You can keep up to 5
-              and choose the primary profile image.
-            </p>
+        <>
+          <div className="petMediaEmpty">
+            <ImagePlus />
+            <div>
+              <b>Add the photos people recognize fastest.</b>
+              <p>
+                Start with a clear face or full-body photo. You can keep up to 5
+                and choose the primary profile image.
+              </p>
+            </div>
           </div>
-        </div>
+          {paper && <div className="petMediaGrid">{paperCard}</div>}
+        </>
       )}
       <p role="status" aria-live="polite" aria-atomic="true">
         {status}

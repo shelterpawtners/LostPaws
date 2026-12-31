@@ -159,6 +159,7 @@ export async function mockBackend(
         "platform_held_offers",
         "platform_adoption_review_names",
         "platform_adoption_proof",
+        "my_adoption_paper",
         "platform_adoption_confirmations",
         "claim_review_queue",
       ].some((name) => path === `/rest/v1/rpc/${name}`)

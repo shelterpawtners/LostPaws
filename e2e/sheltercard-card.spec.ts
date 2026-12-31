@@ -375,3 +375,16 @@ for (const [title, listings, linked] of [
     else await expect(links).toHaveCount(0);
   });
 }
+
+test("the card's shelter strip text meets 7:1", async ({ page }) => {
+  await install(page, "active");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/pets/${petId}/card`);
+  await expect(page.getByTestId("sheltercard")).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .include(".scBack__strip")
+    .withRules(["color-contrast-enhanced"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
