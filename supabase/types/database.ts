@@ -8474,6 +8474,14 @@ export type Database = {
           reversed_count: number;
         }[];
       };
+      my_adoption_paper: {
+        Args: { p_pet_id: string };
+        Returns: {
+          adoption_date: string;
+          paper_path: string;
+          shelter_name: string;
+        }[];
+      };
       name_shelter_pet_guardian: {
         Args: { p_guardian: Json; p_shelter_pet_id: string };
         Returns: {

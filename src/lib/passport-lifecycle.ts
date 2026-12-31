@@ -1,3 +1,4 @@
+import { imageDataUrl } from "./image-data-url";
 import type { Database, Tables } from "../../supabase/types/database";
 import { supabase } from "./supabase";
 
@@ -308,6 +309,14 @@ export async function uploadAdoptionEvidence(folder: string, file: File) {
       .upload(path, file, { upsert: false }),
   );
   return path;
+}
+
+export async function adoptionPaperPreview(path: string) {
+  const file = unwrap(
+    await client().storage.from(evidenceBucket).download(path),
+  );
+  if (!file?.type.startsWith("image/")) throw new Error("Not an image");
+  return imageDataUrl(file);
 }
 
 export async function downloadAdoptionEvidence(path: string) {
