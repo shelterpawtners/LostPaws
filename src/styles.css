@@ -629,14 +629,30 @@ nav > a:not(.btn, .sp-btn):hover {
   color: var(--muted);
   line-height: 1.65;
 }
-.signup form {
+.signup form,
+.checkEmail {
   padding: 45px;
   display: grid;
   gap: 16px;
 }
+.checkEmail {
+  align-content: center;
+}
+.checkEmail > :is(h2, p) {
+  margin: 0;
+}
+.checkEmail > svg {
+  width: 45px;
+  height: 45px;
+  color: var(--color-purple-market);
+}
+.checkEmail strong {
+  overflow-wrap: anywhere;
+}
 /* Standalone form links ("Forgot your password?", "Choose an account type")
    measured 18px tall; they are navigation, not inline prose. */
-.signup form > a {
+.signup form > a,
+.checkEmail > a {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -1512,7 +1528,8 @@ footer {
     position: static;
   }
   .signup aside,
-  .signup form {
+  .signup form,
+  .checkEmail {
     padding: 30px;
   }
   .raveHero {
