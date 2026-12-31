@@ -5,7 +5,7 @@
  * This file holds the only reference data that has no table yet (the city's own
  * resource links) and the pure helpers the page and its tests share.
  */
-import { givingCommitmentsEnabled } from "./giveback";
+import { givingCommitmentsEnabled, pledgePayeeNote } from "./giveback";
 import { shelterInitials } from "./sheltercard-card";
 
 export type CityLink = {
@@ -222,7 +222,7 @@ export function howWeHelp(city: string) {
       title: "The shelter stays in the story",
       body: `The shelter confirms the adoption, and that record stays with the pet. ${
         givingCommitmentsEnabled
-          ? "Each time an offer is used, the business also pledges a gift to a shelter. It goes to the shelter on the pet’s ShelterCARD, or to one the business or the Guardian picks when the card has none."
+          ? `Each time an offer is used, the business also pledges a gift to a shelter. It goes to the shelter on the pet’s ShelterCARD, or to one the business or the Guardian picks when the card has none. ${pledgePayeeNote}`
           : "Businesses will also be able to pledge a gift to a named local shelter each time their offer is used. Donations are coming soon."
       }`,
     },

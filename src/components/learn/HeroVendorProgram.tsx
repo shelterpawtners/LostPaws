@@ -10,6 +10,7 @@ import {
   Store,
   TrendingUp,
 } from "lucide-react";
+import { pledgePayeeNote } from "../../lib/giveback";
 import "./Learn.css";
 import "./HeroVendor.css";
 
@@ -107,7 +108,7 @@ export function HeroVendorProgram() {
             <li>
               When a Guardian redeems it, your pledge goes to the shelter on the
               pet’s ShelterCARD, or to your chosen local shelter if the card has
-              none.
+              none. {pledgePayeeNote}
             </li>
           </ol>
           <p>We plan to use a third-party provider to handle the money.</p>
