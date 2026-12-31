@@ -152,6 +152,13 @@ select is(pg_temp.counter(pg_temp.code('first')), 1, 'and so does the open code'
 select pg_temp.act(4);
 select is(pg_temp.refusal($$select * from public.confirm_pet_move(pg_temp.id('return1'))$$), '23514/not_open', 'a refused move cannot be confirmed afterwards');
 
+-- The first Guardian's home details.
+reset role;
+insert into public.pet_profile_details(pet_id, city, postal_code, sitter_notes, updated_by)
+values (pg_temp.pet('Rex'), 'Royal Oak', '48067', 'Key under the mat', '10000000-0000-0000-0000-000000000001')
+on conflict (pet_id) do update set city = excluded.city, postal_code = excluded.postal_code, sitter_notes = excluded.sitter_notes;
+set local role authenticated;
+
 -- 4. A confirmed return ------------------------------------------------------------------------------------------
 select pg_temp.act(1);
 insert into t(k, id) select 'return2', pg_temp.move('Rex', 'return');
@@ -170,7 +177,8 @@ select throws_ok($$select public.pawsport_view(pg_temp.pet('Rex'))$$, '42501', n
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.id('offer'), pg_temp.pet('Rex'))$$, '42501', null, 'or claim with the card');
 select throws_ok($$select pg_temp.move('Rex', 'return')$$, '42501', null, 'or start another move');
 select throws_ok($$select * from public.create_guardianship_invitation(pg_temp.pet('Rex'), 'primary_transfer')$$, '42501', null, 'or hand the pet on');
-select is((select count(redeem_code)::integer from public.guardian_claim_code(pg_temp.id('first'))), 0, 'or get the code back');
+-- ro09b lets the holder open their own ended code; it is dead at the counter and shows no pet.
+select is((select row(c.pet_name, c.pet_photo_path)::text from public.guardian_claim_code(pg_temp.id('first')) c), '(,)', 'their old claim no longer shows the pet');
 select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('first'))$$, null, null, 'or a new one');
 reset role;
 update t set id = (select s.id from private.shelter_pets s where s.pet_id = t.pet_id and s.custody_status = 'in_care') where k = 'Rex';
@@ -214,6 +222,11 @@ select is((select count(*)::integer from public.adoption_evidence_reviews) + (se
 select ok(not exists (select 1 from public.list_pet_moves() m where to_jsonb(m)::text ~* 'Pat Adopter|adopter-l4|Allergies|10000000-0000-0000-0000-000000000001'),
   'or the first Guardian''s return');
 select ok(not exists (select 1 from public.pet_guardian_events e where to_jsonb(e)::text ~* 'Pat Adopter|adopter-l4|Allergies'), 'or its reason in the pet''s events');
+select ok(not exists (select 1 from public.pet_profile_details d where to_jsonb(d)::text ~* 'Royal Oak|48067|under the mat|10000000-0000-0000-0000-000000000001'),
+  'or the first Guardian''s area and home notes');
+select ok(not (public.pawsport_view(pg_temp.pet('Rex'))::text ~* 'Royal Oak|48067|under the mat|Pat Adopter|10000000-0000-0000-0000-000000000001'), 'on the pet''s record either');
+select is((select count(*)::integer from public.guardianships where guardian_id <> '10000000-0000-0000-0000-000000000002'), 0, 'or who the earlier Guardians were');
+select is((select count(*)::integer from public.pet_guardian_events e where to_jsonb(e)::text ~ '10000000-0000-0000-0000-000000000001'), 0, 'in the pet''s events too');
 select pg_temp.act(1);
 select throws_ok($$select * from public.pet_custody_history(pg_temp.pet('Rex'))$$, '42501', null, 'a past Guardian does not follow the pet');
 reset role;
