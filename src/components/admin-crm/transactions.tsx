@@ -145,10 +145,12 @@ export function useTransactions(args: Record<string, unknown> = {}) {
   return { rows, problem, load };
 }
 
-/** The transactions of one partner or offer, stacked for any width. */
+/** The transactions of one partner, offer, member or pet, for any width. */
 export function TransactionList(filter: {
   p_organization_id?: string;
   p_offer_id?: string;
+  p_member_id?: string;
+  p_pet_id?: string;
 }) {
   const { rows, problem, load } = useTransactions(filter);
   const [status, setStatus] = useState("");

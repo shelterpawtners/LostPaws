@@ -15,6 +15,7 @@ import { AdoptionsWorkspace } from "./AdoptionsWorkspace";
 import { GuardianLeads } from "./leads/GuardianLeads";
 import { OffersWorkspace } from "./OffersWorkspace";
 import { PartnersWorkspace } from "./PartnersWorkspace";
+import { PetsWorkspace } from "./pets/PetsWorkspace";
 import { SaversWorkspace } from "./SaversWorkspace";
 import { SignupsWorkspace } from "./signups/SignupsWorkspace";
 import { TransactionsWorkspace } from "./TransactionsWorkspace";
@@ -24,6 +25,7 @@ const pages = [
   { id: "partners", label: "Partners" },
   { id: "offers", label: "Offers" },
   { id: "transactions", label: "Transactions" },
+  { id: "pets", label: "Pets" },
   { id: "adoptions", label: "Adoptions" },
   { id: "leads", label: "Guardian leads" },
   { id: "moves", label: "Returns and rehoming" },
@@ -95,6 +97,8 @@ export function AdminWorkspace({
         <OffersWorkspace />
       ) : page === "transactions" ? (
         <TransactionsWorkspace />
+      ) : page === "pets" ? (
+        <PetsWorkspace />
       ) : page === "adoptions" ? (
         <AdoptionsWorkspace />
       ) : page === "savers" ? (

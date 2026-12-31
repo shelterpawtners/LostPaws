@@ -160,12 +160,7 @@ function SignupList({
               {
                 id: "claims",
                 label: "Claims",
-                // Same pass-through as the Shelter Savers record.
-                panel: (
-                  <TransactionList
-                    {...({ p_member_id: record.member_id } as object)}
-                  />
-                ),
+                panel: <TransactionList p_member_id={record.member_id} />,
               },
             ]}
           />
