@@ -14,12 +14,14 @@ import type { RpcResult } from "../adoption-verification-outreach/handler.ts";
 import {
   type ActivationInviteDeps,
   createActivationInviteHandler,
+  inviteIdempotencyKey,
 } from "./handler.ts";
 
 const SECRET = "s".repeat(40);
 const TOKEN = "a".repeat(64);
 const ORIGIN = "https://app.example.test";
-const LINK = `${ORIGIN}/adopted/invite?token=${TOKEN}`;
+const LINK = `${ORIGIN}/adopted/invite#token=${TOKEN}`;
+const STOP = `${ORIGIN}/adopted/stop-email#token=${TOKEN}`;
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -98,10 +100,11 @@ describe("adoption invitation email", () => {
     shelterName: "Royal Oak Test Shelter",
     petName: "Biscuit",
     acceptUrl: LINK,
+    stopUrl: STOP,
     expiresAt: "2027-01-29T17:00:00Z",
   };
 
-  it("names shelter and pet, with one button, the expiry and a not-you line", () => {
+  it("names shelter and pet, with one button, a stop link, the expiry and a not-you line", () => {
     const email = activationInviteEmail(input);
     expect(email.subject).toBe(
       "Royal Oak Test Shelter invites you to claim Biscuit's ShelterCARD",
@@ -112,9 +115,11 @@ describe("adoption invitation email", () => {
     expect(email.text).toContain(LINK);
     expect(email.text).toContain("expires on January 29, 2027");
     expect(email.text).toContain("Not you, or did you not adopt Biscuit?");
-    expect(email.text.match(/https?:\/\//g)).toHaveLength(1);
-    expect(email.html.match(/<a /g)).toHaveLength(1);
+    expect(email.text).toContain(STOP);
+    expect(email.text.match(/https?:\/\//g)).toHaveLength(2);
+    expect(email.html.match(/<a /g)).toHaveLength(2);
     expect(email.html).toContain(`href="${LINK}"`);
+    expect(email.html).toContain(`href="${STOP}"`);
     expect(`${email.subject} ${email.text}`).not.toMatch(/[‒–—―!]/);
     expect(CONSENT_WORDING_STATUS).toBe("pending_attorney_review");
   });
@@ -130,7 +135,7 @@ describe("adoption invitation email", () => {
       ...input,
       petName: '<a href="https://evil.example">Rex</a>\r\nBcc: x',
     });
-    expect(email.html.match(/<a /g)).toHaveLength(1);
+    expect(email.html.match(/<a /g)).toHaveLength(2);
     expect(email.html).toContain("&lt;a href=&quot;");
     expect(email.subject).not.toMatch(/[\r\n]/);
   });
@@ -199,7 +204,7 @@ describe("adoption invitation handler", () => {
         to: "adopter@example.test",
         text: expect.stringContaining(LINK),
         html: expect.stringContaining(LINK),
-        idempotencyKey: `adoption-invite-${row().delivery_id}-${row().lease_token}`,
+        idempotencyKey: await inviteIdempotencyKey(row()),
       }),
     );
     expect(calls[2].args).toEqual({
@@ -212,6 +217,15 @@ describe("adoption invitation handler", () => {
       expect(body).not.toContain(secret);
       expect(JSON.stringify(logs)).not.toContain(secret);
     }
+  });
+
+  it("keeps one duplicate-check key per link, whatever the lease", async () => {
+    const key = await inviteIdempotencyKey(row());
+    expect(await inviteIdempotencyKey(row({ lease_token: "other" }))).toBe(key);
+    expect(
+      await inviteIdempotencyKey(row({ invitation_token: "b".repeat(64) })),
+    ).not.toBe(key);
+    expect(key).not.toContain(TOKEN);
   });
 
   it("records a failed send with the provider error code", async () => {

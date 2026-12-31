@@ -223,7 +223,7 @@ select is(pg_temp.claim('juno'), 1, 'a new invitation goes out');
 select is((select email from t_tok where k = 'juno'), 'right@example.invalid', 'to the corrected address');
 set local role authenticated;
 select pg_temp.as_user('04');
-select is((select status from public.correct_adoption_adopter(pg_temp.act('juno'), 'third@example.invalid')), 'staged', 'corrected while the mailer holds it');
+select is((select status from public.correct_adoption_adopter(pg_temp.act('juno'), 'guardian-b@example.invalid')), 'staged', 'corrected while the mailer holds it');
 set local role service_role;
 select is(pg_temp.done('juno', true), 'stale_lease', 'the mailer''s late report changes nothing');
 set local role authenticated;

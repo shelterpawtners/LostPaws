@@ -14,9 +14,17 @@ export function consentLine(shelter: string) {
   return `${shelter} gave ShelterPawtners your name and email address so we could send this invitation. We use them only for the invitation and one reminder.`;
 }
 
-/** The accept page (built by #607 packet S4) reads the token from `token`. */
+/**
+ * The accept page reads the token after `#`, like Guardian invitations: a
+ * browser never sends that part, so the link stays out of server logs.
+ */
 export function acceptInviteUrl(origin: string, token: string) {
-  return `${origin}/adopted/invite?token=${encodeURIComponent(token)}`;
+  return `${origin}/adopted/invite#token=${encodeURIComponent(token)}`;
+}
+
+/** Stops all adoption invitation email to this address, without signing in. */
+export function stopEmailUrl(origin: string, token: string) {
+  return `${origin}/adopted/stop-email#token=${encodeURIComponent(token)}`;
 }
 
 export interface ActivationInviteInput {
@@ -25,6 +33,7 @@ export interface ActivationInviteInput {
   shelterName: string;
   petName: string;
   acceptUrl: string;
+  stopUrl: string;
   expiresAt: string;
 }
 
@@ -72,11 +81,15 @@ export function activationInviteEmail(input: ActivationInviteInput) {
     "ShelterPawtners",
   ];
 
+  // Pending wording, like the consent line (CONSENT_WORDING_STATUS).
+  const stop = "Stop emailing me about adoptions";
+
   const text = [
     greeting,
     ...before,
     `${button}:\n${input.acceptUrl}`,
     ...after,
+    `${stop}:\n${input.stopUrl}`,
   ].join("\n\n");
 
   const p = (line: string) => `<p>${escapeHtml(line)}</p>`;
@@ -86,6 +99,7 @@ export function activationInviteEmail(input: ActivationInviteInput) {
     ...before.map(p),
     `<p><a href="${escapeHtml(input.acceptUrl)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#7e3fc9;color:#ffffff;font-weight:bold;text-decoration:none">${escapeHtml(button)}</a></p>`,
     ...after.map(p),
+    `<p><a href="${escapeHtml(input.stopUrl)}">${escapeHtml(stop)}</a></p>`,
     "</div>",
   ].join("\n");
 
