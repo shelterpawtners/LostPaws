@@ -18,6 +18,11 @@ export const givingCommitmentsEnabled =
 
 export const giveBackComingSoon = "Donations coming soon";
 
+/** The short public line: a pledge on every offer once pledges are on (D-062). */
+export const pledgeTagline = givingCommitmentsEnabled
+  ? "Every offer carries a shelter pledge"
+  : giveBackComingSoon;
+
 /** Matches the database limits in create_partner_giveback_commitment. */
 export const giveBackLimits = {
   minAmountMinor: 100,
