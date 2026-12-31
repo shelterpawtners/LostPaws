@@ -3,6 +3,7 @@
 .petMoves__card,
 .petMoves__confirm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .petMoves {
@@ -11,6 +12,7 @@
 .petMoves p,
 .petMoves h2 {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .petMoves__card,
 .petMoves__confirm {

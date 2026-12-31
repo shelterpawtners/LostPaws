@@ -50,6 +50,10 @@ begin
   select result into v_result from public.accept_adoption_signup_code(v_code);
   return v_result;
 end $$;
+-- The paper of the adoption this person accepted. They may open that one, and no earlier one.
+create function pg_temp.own_paper(p_k text, p_n integer) returns text language sql security definer as $$
+  select a.paperwork_path from private.adoption_activations a where a.resulting_pet_id = (select pet_id from t where k = p_k)
+    and a.status = 'accepted' and a.accepted_by = ('10000000-0000-0000-0000-00000000000' || p_n)::uuid $$;
 create function pg_temp.verified(p_k text) returns integer language sql security definer as $$
   select count(*)::integer from public.pet_adoption_records r where r.pet_id = (select pet_id from t where k = p_k) and r.record_status = 'verified' $$;
 create function pg_temp.current_guardian(p_k text) returns uuid language sql security definer as $$
@@ -217,7 +221,8 @@ select is((select count(*)::integer || '/' || max(step_no) filter (where is_curr
 select ok(not exists (select 1 from t_history h where to_jsonb(h)::text ~* 'Pat|adopter-l4|Allergies|10000000-0000-0000-0000-000000000001'),
   'the history does not name the first adopter or repeat their reason');
 select is((select count(*)::integer from public.offer_claims), 0, 'the second Guardian sees no earlier offers');
-select is((select count(*)::integer from public.adoption_evidence_reviews) + (select count(*)::integer from storage.objects where bucket_id = 'adoption-evidence'), 0,
+select is((select count(*)::integer from public.adoption_evidence_reviews) + (select count(*)::integer from storage.objects where bucket_id = 'adoption-evidence'
+  and name is distinct from pg_temp.own_paper('Rex', 2)), 0,
   'or earlier paperwork');
 select ok(not exists (select 1 from public.list_pet_moves() m where to_jsonb(m)::text ~* 'Pat Adopter|adopter-l4|Allergies|10000000-0000-0000-0000-000000000001'),
   'or the first Guardian''s return');
