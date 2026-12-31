@@ -322,6 +322,53 @@
   margin: 0;
 }
 
+/* Offers staff use for a pet in their care (issue 607 S5). */
+.petOffers,
+.petOffers section,
+.petOffer {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.petOffers {
+  gap: 1.5rem;
+}
+.petOffers :is(h3, h4, p) {
+  margin: 0;
+}
+.petOffers ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.petOffer,
+.petOffer__used {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.petOffer__value {
+  font-weight: 700;
+}
+.petOffer details p + p {
+  margin-top: 0.5rem;
+}
+.petOffer .offerCodeActions .sp-btn {
+  min-height: 2.75rem;
+}
+.petOffer__used {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.petOffer__used > div {
+  min-width: 0;
+}
+
 /* Printing a code prints only the code card. */
 @media print {
   body:has(.signupCode) * {
