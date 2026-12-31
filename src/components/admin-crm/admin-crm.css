@@ -1,0 +1,34 @@
+/* Admin CRM screens (issue 607), on top of the workspace kit. */
+.crmContactFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.crmContactFields > * {
+  flex: 1 1 10rem;
+}
+.recordPage__details .workspaceFacts dd {
+  overflow-wrap: anywhere;
+}
+.crmOfferImage {
+  display: block;
+  max-width: min(100%, 24rem);
+  height: auto;
+  border-radius: var(--radius-md);
+}
+.recordPage__details:empty {
+  display: none;
+}
+.workspace .recordGrid th button {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.workspace .sidePanel__body > .sp-badge {
+  justify-self: start;
+}
+.workspace .workspaceFacts a,
+.workspace .recordPage__details a,
+.workspace .requestPeople a {
+  text-decoration: underline;
+  color: var(--color-action-strong);
+}
