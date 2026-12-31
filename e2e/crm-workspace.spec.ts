@@ -74,11 +74,67 @@ const pet = (
 
 type Calls = { name: string; args: Record<string, unknown> }[];
 
+const offerId = "16000000-0000-4000-8000-000000000609";
+const offer = (held: boolean) => ({
+  offer_id: offerId,
+  organization_id: orgId,
+  business_name: "Main Street Pet Supply",
+  organization_status: "active",
+  title: "Ten dollars off food",
+  state: held ? "on_hold" : "live",
+  starts_at: null,
+  ends_at: "2099-01-31T12:00:00Z",
+  published_at: "2026-12-29T12:00:00Z",
+  hold_reason: held ? "Check the price" : null,
+  held_at: held ? "2026-12-30T12:00:00Z" : null,
+  held_by_name: held ? "Synthetic Founder" : null,
+  review_hold_id: null,
+  claimed_count: 1,
+  redeemed_count: 1,
+  remaining_count: null,
+  summary: "Any bag of food.",
+  details: null,
+  terms: "One per visit.",
+  redemption_instructions: "Show your code.",
+  disclosure: null,
+  destination_url: null,
+  image_path: null,
+  scope_names: ["Food"],
+  standard_benefit: null,
+  certified_benefit: null,
+  created_at: "2026-12-29T12:00:00Z",
+  total_count: 1,
+});
+const transaction = (reversed: boolean) => ({
+  claim_id: "16000000-0000-4000-8000-000000000610",
+  redemption_id: "16000000-0000-4000-8000-000000000611",
+  offer_id: offerId,
+  offer_title: "Ten dollars off food",
+  organization_id: orgId,
+  business_name: "Main Street Pet Supply",
+  member_id: userId,
+  member_name: "Pat Guardian",
+  pet_name: "Pepper",
+  state: reversed ? "reversed" : "redeemed",
+  claimed_at: "2026-12-29T12:00:00Z",
+  expires_at: null,
+  redeemed_at: "2026-12-30T12:00:00Z",
+  redeemed_by_name: "Shop Owner",
+  retail_amount_minor: 4000,
+  paid_amount_minor: 3000,
+  reversed_at: reversed ? "2026-12-31T12:00:00Z" : null,
+  reversal_reason: reversed ? "Wrong customer" : null,
+  can_reverse: !reversed,
+  total_count: 1,
+});
+
 async function install(page: Page): Promise<Calls> {
   const calls: Calls = [];
   let rescueStatus = "draft";
   let stage = "new";
   let followUp: string | null = "2026-12-01";
+  let held = false;
+  let reversed = false;
   const notes: Record<string, unknown>[] = [];
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
@@ -121,6 +177,21 @@ async function install(page: Page): Promise<Calls> {
       case "platform_set_organization_status":
         rescueStatus = "active";
         await json(route, [{ organization_id: shelterId, status: "active" }]);
+        return true;
+      case "platform_offers":
+        await json(route, [offer(held)]);
+        return true;
+      case "platform_hold_offer":
+      case "platform_release_offer_hold":
+        held = name === "platform_hold_offer";
+        await json(route, []);
+        return true;
+      case "platform_transactions":
+        await json(route, [transaction(reversed)]);
+        return true;
+      case "reverse_redemption":
+        reversed = true;
+        await json(route, []);
         return true;
       case "platform_partner_tracking":
         await json(route, [
@@ -395,6 +466,64 @@ for (const width of [390, 768, 1280]) {
     await menu.getByRole("button", { name: "Work queues" }).click();
     await menu.getByRole("button", { name: "Partners" }).click();
     await expect(search).toHaveValue("");
+  });
+
+  test(`offers and transactions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const calls = await install(page);
+    await page.goto("/administration?page=offers");
+    await page
+      .getByRole("button", { name: "Preview Ten dollars off food" })
+      .click();
+    const panel = page.getByRole("region", { name: "Ten dollars off food" });
+    await expect(panel).toContainText("One per visit.");
+    await panel.getByRole("button", { name: /^Put on hold/ }).click();
+    await panel.getByLabel("Reason").fill("Check the price");
+    await sound(page);
+    await panel.getByRole("button", { name: "Put on hold" }).click();
+    await expect(panel.getByRole("status")).toHaveText(
+      "“Ten dollars off food” is on hold.",
+    );
+    await expect(panel).toContainText("Check the price");
+    await expect(
+      panel.getByRole("button", { name: /^Release hold/ }),
+    ).toBeVisible();
+    expect(calls.find((c) => c.name === "platform_hold_offer")?.args).toEqual({
+      p_offer_id: offerId,
+      p_reason: "Check the price",
+    });
+    await shot(page, `offers-panel-${width}`);
+    await panel.getByRole("button", { name: "View record" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Ten dollars off food" }),
+    ).toBeFocused();
+    await sound(page);
+    await touchable(page);
+    await shot(page, `offers-record-${width}`);
+
+    await page.getByRole("tab", { name: "Transactions" }).click();
+    const list = page.getByRole("list", { name: "Transactions" });
+    await expect(list).toContainText("Pat Guardian");
+    await list.getByRole("button", { name: /^Reverse redemption/ }).click();
+    await list.getByLabel("Reason").fill("Wrong customer");
+    await list.getByRole("button", { name: "Reverse redemption" }).click();
+    await expect(list).toContainText("Reversed: Wrong customer");
+
+    await page
+      .getByRole("navigation", { name: "Administration pages" })
+      .getByRole("button", { name: "Transactions" })
+      .click();
+    const table = page.getByRole("table", { name: "Transactions" });
+    await expect(table).toContainText("Reversed");
+    await sound(page);
+    await touchable(page);
+    await shot(page, `transactions-${width}`);
+    await table
+      .getByRole("button", { name: "Ten dollars off food", exact: true })
+      .click();
+    await expect(page.getByRole("tabpanel")).toContainText("$30.00");
+    await sound(page);
+    await shot(page, `transactions-record-${width}`);
   });
 
   test(`shelter adoptions grid and record at ${width}px`, async ({ page }) => {

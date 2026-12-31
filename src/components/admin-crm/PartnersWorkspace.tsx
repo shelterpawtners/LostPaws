@@ -24,6 +24,8 @@ import {
 } from "../workspace";
 import { PartnerHistory, PartnerNotes } from "./PartnerActivity";
 import "./admin-crm.css";
+import { PartnerOffers } from "./PartnerOffers";
+import { TransactionList } from "./transactions";
 import { TrackingForm } from "./PartnerTracking";
 import {
   calendarDate,
@@ -273,6 +275,30 @@ export function PartnersWorkspace() {
                   />
                 ),
               },
+              ...(record.is_business
+                ? [
+                    {
+                      id: "offers",
+                      label: "Offers",
+                      panel: (
+                        <PartnerOffers
+                          key={record.organization_id}
+                          organizationId={record.organization_id}
+                        />
+                      ),
+                    },
+                    {
+                      id: "transactions",
+                      label: "Transactions",
+                      panel: (
+                        <TransactionList
+                          key={record.organization_id}
+                          p_organization_id={record.organization_id}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
               {
                 id: "people",
                 label: "People",
