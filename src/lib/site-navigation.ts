@@ -35,6 +35,8 @@ export function isHeaderGroup(item: HeaderItem): item is HeaderGroup {
   return "links" in item;
 }
 
+const petDirectoryLink: NavLinkItem = { label: "Pet directory", to: "/pets" };
+
 export const headerItems: HeaderItem[] = [
   { label: "Shelters", to: "/shelters" },
   { label: "Marketplace", to: "/marketplace" },
@@ -65,6 +67,13 @@ export const headerItems: HeaderItem[] = [
     ],
   },
 ];
+
+/** Puts the pet directory beside the business directory once it is open. */
+export function withPetDirectory(links: NavLinkItem[], open?: boolean) {
+  const at = links.findIndex((link) => link.to === "/directory");
+  if (!open || at < 0) return links;
+  return [...links.slice(0, at), petDirectoryLink, ...links.slice(at)];
+}
 
 /** Paths that mark a header group as current (aliases included). */
 export function headerGroupPaths(group: HeaderGroup): string[] {
@@ -279,6 +288,8 @@ export const siteMapGroups: SiteMapGroup[] = [
       { label: "Royal Oak Locals", to: "/royal-oak" },
       { label: "Royal Oak offer book", to: "/royal-oak/book" },
       { label: "Royal Oak Animal Shelter", to: "/royal-oak/animal-shelter" },
+      // Shown only while the pet directory is open.
+      petDirectoryLink,
       {
         label: "For volunteers and community",
         to: "/participate/volunteers-and-community",
@@ -366,10 +377,12 @@ export function visibleSiteMapGroups({
   signedIn,
   roles,
   adminQaEnabled,
+  petDirectoryOpen = false,
 }: {
   signedIn: boolean;
   roles: string[];
   adminQaEnabled: boolean;
+  petDirectoryOpen?: boolean;
 }): SiteMapGroup[] {
   const isAdmin = signedIn && roles.includes("platform_admin");
   const isBusiness = signedIn && roles.some((role) => businessRoles.has(role));
@@ -380,6 +393,14 @@ export function visibleSiteMapGroups({
       if (group.audience === "admin") return isAdmin;
       return true;
     })
+    .map((group) =>
+      petDirectoryOpen
+        ? group
+        : {
+            ...group,
+            links: group.links.filter((link) => link !== petDirectoryLink),
+          },
+    )
     .map((group) =>
       group.id === "admin" && !adminQaEnabled
         ? {
