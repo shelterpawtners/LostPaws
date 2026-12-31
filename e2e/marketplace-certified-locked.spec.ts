@@ -156,6 +156,27 @@ for (const width of [390, 768, 1280]) {
   });
 }
 
+test("on a phone the first offer leads and the notice follows it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await install(page, true, [pet(["pending"])]);
+  await page.goto("/marketplace");
+  const title = page.getByRole("heading", { name: "Certified wash" });
+  await expect(title).toBeInViewport();
+  await expect(banner(page)).toHaveCount(1);
+  const offerBox = await title.boundingBox();
+  const noticeBox = await banner(page).boundingBox();
+  expect(noticeBox?.y ?? 0).toBeGreaterThan(offerBox?.y ?? Infinity);
+  // Asking for Certified rewards brings the reason back above the offers.
+  await page
+    .getByRole("button", { name: "Certified Shelter Pet rewards" })
+    .click();
+  await expect
+    .poll(async () => (await banner(page).boundingBox())?.y ?? Infinity)
+    .toBeLessThan((await title.boundingBox())?.y ?? 0);
+});
+
 test("a Guardian with no pet yet is pointed to the adoption code", async ({
   page,
 }) => {

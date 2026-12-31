@@ -22,7 +22,7 @@ type Status =
  * failed read show nothing. Only the Guardian role sees it: shelter, Pawtner
  * and platform admin roles browse offers without an adoption to confirm.
  */
-export function CertifiedLockedNotice({ userId }: { userId?: string }) {
+export function useCertifiedLock(userId?: string, enabled = true) {
   const [sessionUserId, setSessionUserId] = useState<string | undefined>();
   const [status, setStatus] = useState<Status>({ kind: "hidden" });
   const { activeRole, rolePending } = useActiveRole();
@@ -31,7 +31,8 @@ export function CertifiedLockedNotice({ userId }: { userId?: string }) {
     !activeRole.startsWith("shelter") &&
     !activeRole.startsWith("partner") &&
     activeRole !== "platform_admin";
-  const guardianId = guardianRole ? (userId ?? sessionUserId) : undefined;
+  const guardianId =
+    enabled && guardianRole ? (userId ?? sessionUserId) : undefined;
 
   useEffect(() => {
     if (userId || !supabase) return;
@@ -88,6 +89,16 @@ export function CertifiedLockedNotice({ userId }: { userId?: string }) {
     };
   }, [guardianId]);
 
+  return status;
+}
+
+export function CertifiedLockedNotice({
+  status,
+  heading: Heading = "h2",
+}: {
+  status: Status;
+  heading?: "h2" | "h3";
+}) {
   if (status.kind !== "locked") return null;
   return (
     <aside
@@ -97,9 +108,9 @@ export function CertifiedLockedNotice({ userId }: { userId?: string }) {
     >
       <LockKeyhole aria-hidden="true" />
       <div>
-        <h2 id="certified-locked-title">
+        <Heading id="certified-locked-title">
           Certified Shelter Pet rewards are locked
-        </h2>
+        </Heading>
         <p>
           These adoption-exclusive offers open once a shelter confirms your
           pet’s adoption. Standard offers are still yours to use.
