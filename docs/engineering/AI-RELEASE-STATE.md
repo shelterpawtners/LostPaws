@@ -9,9 +9,9 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.19 (business approval and offer screening, pilot money records, public ShelterCARD page, claim codes by email) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.19 released 2026-12-30 (#778, 6c57977) by the owner's chat approval, with four migrations applied and required checks and Persona QA green. The two hosted email templates are still to be pasted. VITE_GIVING_COMMITMENTS_ENABLED stays off and the server pledge switch is off. See docs/engineering/releases/R5.19.md.
-NEXT_CHECKPOINT: Owner pastes the two email templates and reviews waiting businesses at /administration; shop addresses and the adoption confirmation queue wait on integration for the next release (#607).
+CURRENT_PHASE: R5.20 (shop addresses, standard prices, shelter pets, pledge rules and admin lists) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.20 released 2026-12-30 (#805, ba641d4) by the owner's chat approval, with eight migrations applied and required checks and Persona QA green. Signed-in production checks were not run. Pledges and adoption invitation email stay off. See docs/engineering/releases/R5.20.md.
+NEXT_CHECKPOINT: Owner runs the signed-in check, pastes the two R5.19 email templates if still open, and decides on PR #804; CRM packets continue on #607.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
