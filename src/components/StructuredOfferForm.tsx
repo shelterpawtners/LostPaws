@@ -70,6 +70,7 @@ import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
 import {
   givingCommitmentsEnabled,
   parseShelterDonation,
+  pledgeProblem,
   pledgeStatusLine,
 } from "../lib/giveback";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
@@ -512,7 +513,7 @@ export function StructuredOfferForm({
     if (await saveDraft(editor.current, true)) goTo(lastStep);
   }
 
-  /** Step 5 is optional; when the flag is on, a started give-back must be complete. */
+  /** While pledges are on, every offer needs one (D-062). */
   function giveBackProblem(form: FormData) {
     if (!givingCommitmentsEnabled) return undefined;
     const parsed = parseShelterDonation(giveBackInputFrom(form));
@@ -532,39 +533,33 @@ export function StructuredOfferForm({
   function giveBackNewDefault() {
     if (!givingCommitmentsEnabled || !editor.current) return null;
     const input = giveBackInputFrom(new FormData(editor.current));
-    return input.on === "on" && input.makeDefault === "on" && input.recipientId
+    return input.covered !== "on" &&
+      input.makeDefault === "on" &&
+      input.recipientId
       ? input.recipientId
       : null;
   }
 
-  /** After publishing, record and activate the pledge for this offer (GB-2). */
+  /**
+   * Save the pledge before publishing: an offer can't go live without one. It
+   * waits with a draft or held offer and starts when the offer goes live.
+   */
   async function saveGiveBack(
     offerId: string,
-    terms: ReturnType<typeof giveBackTerms>,
-    newDefault: string | null = null,
+    terms: NonNullable<ReturnType<typeof giveBackTerms>>,
+    newDefault: string | null,
   ) {
-    if (!terms || !supabase) return;
+    if (!supabase) throw new Error("Offer connection unavailable");
     if (newDefault)
       await supabase.rpc("set_partner_default_recipient", {
         p_organization_id: organizationId,
         p_recipient_id: newDefault,
       });
-    const created = await supabase.rpc("create_partner_giveback_commitment", {
-      p_organization_id: organizationId,
-      p_terms: { ...terms, offer_id: offerId },
+    const { error: refused } = await supabase.rpc("set_offer_pledge", {
+      p_offer_id: offerId,
+      p_terms: terms,
     });
-    const activated =
-      !created.error &&
-      (await supabase.rpc("set_partner_contribution_commitment_state", {
-        p_commitment_id: created.data,
-        p_state: "active",
-        p_reason: "Published with the reward",
-      }));
-    setGiveBackNote(
-      created.error || !activated || activated.error
-        ? "Your reward is live, but the give-back wasn’t saved. Nothing was pledged. Try again from Manage offers."
-        : `${pledgeStatusLine} Guardians see the disclosure and a “Gives back” badge with this reward.`,
-    );
+    return refused ? pledgeProblem(refused) : undefined;
   }
 
   async function advance() {
@@ -597,6 +592,17 @@ export function StructuredOfferForm({
     setBusy("publish");
     setError(undefined);
     try {
+      if (giveBack) {
+        const refused = await saveGiveBack(
+          preview.offer.offer_id,
+          giveBack,
+          giveBackDefault,
+        );
+        if (refused) {
+          setError({ stale: false, message: refused, issues: [] });
+          return;
+        }
+      }
       const versionId = draft.offer_version_id;
       const ack = await run("acknowledge_structured_offer_terms", {
         p_offer_version_id: versionId,
@@ -610,12 +616,11 @@ export function StructuredOfferForm({
         p_offer_version_id: versionId,
         p_expected_revision: ack.draft_revision,
       });
-      // A held draft is not live, so no pledge starts with it.
-      if (response.version_status !== "held")
-        await saveGiveBack(response.offer_id, giveBack, giveBackDefault);
-      else if (giveBack)
+      if (giveBack)
         setGiveBackNote(
-          "Your give-back was not saved, because the offer isn’t live. Add it from Manage offers once it is approved.",
+          response.version_status === "held"
+            ? "Your shelter pledge is saved. It starts when the offer goes live."
+            : `${pledgeStatusLine} Guardians see the disclosure and a “Gives back” badge with this reward.`,
         );
       setPublished(response);
     } catch (failed) {
@@ -1211,13 +1216,24 @@ export function StructuredOfferForm({
             <FormStep
               id="give"
               current={step}
-              title="Shelter donation (optional)"
+              title={
+                givingCommitmentsEnabled
+                  ? "Shelter pledge"
+                  : "Shelter donation (optional)"
+              }
             >
               <div className="rewardStepFields">
                 {givingCommitmentsEnabled ? (
                   <GiveBackStep
                     businessName={businessName}
                     organizationId={organizationId}
+                    offerId={preview?.offer.offer_id}
+                    typicalSale={String(
+                      formValues?.get("standardPrice") ??
+                        (initialData?.standard_price_minor
+                          ? initialData.standard_price_minor / 100
+                          : ""),
+                    )}
                   />
                 ) : (
                   <>

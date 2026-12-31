@@ -215,7 +215,7 @@ Hero Vendor copy, the `partner_contribution_commitments` basis, the business giv
 Resolution:
 PARTIAL. The direction was approved on 2026-11-25 (https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7175427307), including the corrected tax framing. The basis parameters, CPA confirmation and attorney review of the solicitation analysis are still pending. The OD-003 verified-savings gate is separate and unchanged.
 
-**Amended by D-059 (2026-12-30):** every offer carries a pledge, with a set recipient order; pledges stay off until a recipient agrees in writing (rows 5 and 6). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
+**Amended by D-059 (2026-12-30):** every offer carries a pledge, with a set recipient order; pledges stay off until a recipient agrees in writing (rows 5 and 6). See [D-059](#d-059--owner-rules-review-of-2026-12-30). [D-062](#d-062--pledges-are-part-of-the-mvp-and-every-offer-needs-one) makes the pledge required in the MVP.
 
 ### OD-008 — Staged verification and integrated commerce
 
@@ -751,7 +751,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 - No money moves before launch. After launch, a third-party provider is intended to collect online payments; in-store redemptions continue with a report and a request for the shelter donation. Nothing is built for a provider until one is chosen. (Rows 4 and 11.) No money movement: _Built._ Provider: _Decided, not built._
 - Plan all three checkouts before launch: the Shelter Pawtners store (with a built-in donation from each sale), the Shelter Saver checkout (offers, pledge and fee) and in-store redemption. Prefer a ready-made checkout. No code or provider sign-up until the owner picks. (Row 7.) _Decided, not built._
-- Every offer carries a pledge. The pledge goes to the shelter on the pet's ShelterCARD first; the business's chosen shelter applies only when the card has none; if there is neither, the Guardian is asked to pick (chat; row 6). _Decided, not built._
+- Every offer carries a pledge. The pledge goes to the shelter on the pet's ShelterCARD first; the business's chosen shelter applies only when the card has none; if there is neither, the Guardian is asked to pick (chat; row 6). _Built, switched off ([D-062](#d-062--pledges-are-part-of-the-mvp-and-every-offer-needs-one))._
 - Show three states: claimed (nothing pledged yet), redeemed (pledge owed) and received by the shelter. (Row 6.) _Decided, not built._
 - The shelter pet price is shown first and the standard pet price second. (Row 6.) _Built._
 - Interim business terms are published only after the owner approves the exact text (chat). The owner approved them on 2026-12-30 and they were published on the live database, so businesses can accept them and go live. Interim user terms are owner-approved in [#795](https://github.com/shelterpawtners/LostPaws/pull/795) to `main`, not yet merged. Pledges stay off until a recipient agrees in writing (chat; row 5). No tax-deductible claims; tax-benefit statements wait for a CPA. Pledges off and business terms published: _Built._ User terms: _Decided, not built._
@@ -830,7 +830,19 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision:** Signing up and making offers is free. Each offer has a donation pledge built into the transaction. A Hero Pawtner pledges $5 or 5% of the sale, whichever is more. This replaces the earlier optional 5% of eligible participating sales.
 - **Assumed:** The Hero pledge applies to each redeemed offer and the 5% is of what the Guardian pays.
 - **Release condition:** Public wording is written for launch. Do not release it until pledges are on, the offer breakdown shows who receives each amount and how tax is handled, and an attorney has checked "donation".
-- **Not built:** Nothing yet sets or checks a Hero pledge or awards Hero recognition automatically.
+- **Amended by D-062 (2026-12-31):** the offer form and the database now set and check a Hero pledge, on the typical sale the business enters. Hero recognition is still not awarded automatically.
+
+### D-062 — Pledges are part of the MVP, and every offer needs one
+
+- **Status:** Owner-decided 2026-12-31 in chat; the readings marked _Assumed_ are Claude's and the owner may correct them. Built on `integration`, switched off, not released. This entry approves no legal text, payment, collection, live change or release.
+- **Decision:** The shelter pledge is part of the MVP from the start, so no business is told later that it has to give. It builds the pledge and recipient order in [D-059](#d-059--owner-rules-review-of-2026-12-30) (row 6) and replaces the optional pledge in OD-007 and in [D-054](#d-054--every-account-is-free-shelter-pet-benefits-follow-the-pet).
+- **Rule:** Once pledges are on, an offer cannot go live, resume or give out codes without a pledge of at least $1 for each use. The database refuses it, not only the form.
+- **Hero:** $5 or 5% of the typical sale, whichever is more. Example: a $60 sale pledges $5.00, and a $150 sale pledges $7.50.
+- **Who receives it:** the shelter on the pet's ShelterCARD, then the business's chosen shelter, then the shelter the Guardian picks. The Guardian picks once, before getting a code, and can change it.
+- **Assumed (percentages):** A percentage is taken of the typical sale the business enters once. The counter does not record what each Guardian paid, so the pledge does not follow each receipt as [D-061](#d-061--hero-pawtner-pledge-and-launch-pledge-wording) assumed.
+- **Assumed (existing offers):** An offer already live without a pledge is hidden and gives out no new codes from the moment pledges are switched on, until the business adds one. Codes already given out still work and owe no pledge. Demo offers are exempt.
+- **Assumed (ending a pledge):** Ending a pledge hides the offer. Codes given out under it keep it.
+- **Implemented in:** migration `20270103700000` and `docs/engineering/INTERFACES.md`.
 
 ## Autonomous agent decisions (AD-)
 

@@ -142,6 +142,87 @@ for (const width of [390, 768, 1280]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`a Guardian picks the shelter once, then gets the code, at ${width}px`, async ({
+    page,
+  }) => {
+    const pet = "20000000-0000-4000-8000-000000000581";
+    let picked: unknown = null;
+    let claims = 0;
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await install(page);
+    await page.route("**/rest/v1/**", async (route) => {
+      const name = new URL(route.request().url()).pathname.split("/").at(-1);
+      if (route.request().method() === "OPTIONS") return route.fallback();
+      if (name === "guardianships")
+        return json(route, [
+          { relationship: "primary", pets: { id: pet, name: "Juniper" } },
+        ]);
+      if (name === "preview_offer_claim")
+        return json(route, [
+          {
+            pet_id: pet,
+            offer_version_id: offer,
+            tier: "standard",
+            claimable: true,
+            reason: "standard",
+            benefit,
+          },
+        ]);
+      if (name === "list_giveback_recipients")
+        return json(route, [
+          { id: "r1", public_name: "Royal Oak Rescue", designation: null },
+        ]);
+      if (name === "choose_pledge_shelter") {
+        picked = route.request().postDataJSON();
+        return json(route, null);
+      }
+      if (name === "claim_structured_offer") {
+        claims += 1;
+        return picked
+          ? json(route, [
+              {
+                claim_id: "fixture",
+                tier_applied: "standard",
+                benefit,
+                redeem_code: "K7QF-9M2X",
+                pet_name: "Juniper",
+                offer_open_ended: true,
+              },
+            ])
+          : json(
+              route,
+              {
+                code: "23514",
+                hint: "shelter_choice",
+                message: "Pick the shelter that receives this offer's pledge",
+              },
+              400,
+            );
+      }
+      return route.fallback();
+    });
+    await page.goto("/offers/structured/" + offer);
+    await page.getByRole("button", { name: "Get my code" }).click();
+    const choice = page.getByRole("region", { name: "Pick a shelter" });
+    const save = choice.getByRole("button", { name: "Save and get my code" });
+    await expect(save).toBeDisabled();
+    await choice.getByLabel("Shelter or rescue").selectOption("r1");
+    const results = await new AxeBuilder({ page })
+      .include(".pledgeShelterChoice")
+      .analyze();
+    expect(results.violations).toEqual([]);
+    await choice.screenshot({
+      path: `test-results/pledge-shelter-${width}.png`,
+    });
+    await save.click();
+    await expect(page.getByText("K7QF-9M2X").first()).toBeVisible();
+    expect(picked).toEqual({ p_recipient_id: "r1" });
+    expect(claims).toBe(2);
+  });
+}
+
 test("with the flag off, an offer asks for nothing and shows no give-back", async ({
   page,
 }) => {
