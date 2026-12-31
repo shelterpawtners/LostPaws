@@ -63,6 +63,12 @@ for (const size of sizes) {
     );
     expect(luminance(hero) - luminance(header)).toBeGreaterThan(0.8);
 
+    // And its headline is readable: dark ink on that light hero.
+    const headline = await page
+      .getByRole("heading", { level: 1 })
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(luminance(hero) - luminance(headline)).toBeGreaterThan(0.6);
+
     // The promise, Ruby's card and Book of offers, and the two main actions.
     const heroSection = page.locator(".hhHero");
     await expect(

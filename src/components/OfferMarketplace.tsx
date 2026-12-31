@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Link, useSearchParams, useParams } from "react-router-dom";
 import { BadgeCheck, LayoutGrid, List, Search } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -23,7 +29,10 @@ import {
   MarketplaceOfferCard,
   MarketplaceOfferDetail,
 } from "./marketplace/MarketplaceOffer";
-import { CertifiedLockedNotice } from "./marketplace/CertifiedLockedNotice";
+import {
+  CertifiedLockedNotice,
+  useCertifiedLock,
+} from "./marketplace/CertifiedLockedNotice";
 import {
   GivingFirstNotice,
   useGivingBackOfferIds,
@@ -47,6 +56,19 @@ import "../marketplace-premium.css";
 import "../marketplace-launch-density.css";
 
 const offerUuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const PHONE = "(max-width: 639.98px)";
+
+function usePhone() {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = window.matchMedia?.(PHONE);
+      query?.addEventListener("change", changed);
+      return () => query?.removeEventListener("change", changed);
+    },
+    () => window.matchMedia?.(PHONE).matches === true,
+    () => false,
+  );
+}
 
 function usePublicOffers(
   organizationId: string | undefined,
@@ -192,6 +214,12 @@ export function OfferMarketplace({
     setPlace("any");
   }
   const anyGiving = visible.some((offer) => givingIds.has(offer.offer_id));
+  const lock = useCertifiedLock(claimUserId, listing);
+  // On phones offers lead: the locked notice follows the first one, unless the
+  // Guardian asked for Certified rewards or there is no offer to lead with.
+  const noticeAmongOffers = usePhone() && !certifiedOnly;
+  const noticeOnTop =
+    !noticeAmongOffers || (!loading && (failed || !visible.length));
 
   const state = loading ? (
     <StateBlock
@@ -297,7 +325,7 @@ export function OfferMarketplace({
       >
         <BadgeCheck aria-hidden="true" /> Certified Shelter Pet rewards
       </button>
-      <CertifiedLockedNotice userId={claimUserId} />
+      {noticeOnTop && <CertifiedLockedNotice status={lock} />}
       {linkedEvent !== undefined && (
         <Link className="marketButton marketButtonSecondary" to="/marketplace">
           Browse all current offers
@@ -473,14 +501,18 @@ export function OfferMarketplace({
                   (view === "list" ? " marketListingGridList" : "")
                 }
               >
-                {visible.map((offer) => (
-                  <MarketplaceOfferCard
-                    key={offer.offer_id}
-                    offer={offer}
-                    givesBack={givingIds.has(offer.offer_id)}
-                    place={shopPlace(addresses.get(offer.offer_id))}
-                    price={prices.get(offer.offer_id)}
-                  />
+                {visible.map((offer, index) => (
+                  <Fragment key={offer.offer_id}>
+                    <MarketplaceOfferCard
+                      offer={offer}
+                      givesBack={givingIds.has(offer.offer_id)}
+                      place={shopPlace(addresses.get(offer.offer_id))}
+                      price={prices.get(offer.offer_id)}
+                    />
+                    {index === 0 && noticeAmongOffers && (
+                      <CertifiedLockedNotice status={lock} heading="h3" />
+                    )}
+                  </Fragment>
                 ))}
               </div>
             </section>
