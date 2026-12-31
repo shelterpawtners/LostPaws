@@ -593,7 +593,25 @@ A pet is a certified shelter pet from the moment a verified shelter enters it: t
 - **`invite_status`:** `not_sent`, `code_issued`, `sending`, `sent`, `email_failed`, `declined`, `expired`, `needs_review`, `accepted`, `withdrawn`; null when no Guardian was named.
 - **Privacy:** once a pet is adopted, `adopter_name` and `adopter_email` are null for the shelter in every list, and shown to administrators only. Health facts are returned only by `list_shelter_pets` and `certify_shelter_pet`. Do not show them to adopters or the public until the wording is legally approved.
 - **Changed:** `record_adoption_activation` now also enters the pet, or uses the one already listed with the same animal id. `list_adoption_activations(null)` returns every shelter's adoptions (pass `'conflict'` for the review queue). `invited_at` is set only when the invitation email is delivered; `can_send` stays true after a code. `pawsport_certificates.adoption_record_id` is null while the shelter holds the pet.
-- **Not here:** staff claiming offers, pledge routing, shelter photo upload, returning an adopted pet to a shelter.
+- **Not here:** shelter photo upload, returning an adopted pet to a shelter. Staff claiming offers is S5, below.
+
+## S5: shelter staff use a pet's ShelterCARD (#607)
+
+While a pet is in a verified shelter's care, that shelter's active staff claim offers for it and show the code at the counter. "Staff" is as in S1; anyone else gets `42501`, and an unknown pet or claim gives the same answer.
+
+| RPC                                                                                                                 | Returns and behaviour                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_shelter_pet_offers(p_shelter_pet_id)`                                                                         | Every open offer for pets: offer and business fields, `tier`, `benefit`, `claimable`, `reason`, `limit_reached` (`availability`, `per_pet`, `pledge_budget`) and `open_claim_id`, a code the shelter already has for this pet and offer. `reason` is the tier, or `card_not_active`, `pet_inactive`, `no_benefit` |
+| `claim_shelter_pet_offer(p_shelter_pet_id, p_offer_id, p_item_id?, p_expected_offer_version_id?, p_expected_tier?)` | As `claim_structured_offer`, with `shelter_pet_id` and `pet_name`. `23514` hints: `people_offer`, `card_not_active`, `pet_ineligible`, `availability`, `per_pet`, `pledge_budget`, `preview_changed`, or `adopted` / `withdrawn` when the pet has left                                                            |
+| `shelter_claim_code(p_claim_id)`                                                                                    | `(claim_id, redeem_code, expires_at, tier_applied, benefit, offer_title, shelter_pet_id, pet_name)`. Any active staff member opens an open code again; each opening is audited. `23514` hint `claim_closed`                                                                                                       |
+| `list_shelter_offer_claims(p_shelter_organization_id, p_shelter_pet_id?, p_limit?, p_before?, p_before_claim_id?)`  | The shelter's own claims, newest first, with `claimed_by_name` and `display_state`. No codes. They stay listed after adoption; a Guardian's claims are never here                                                                                                                                                 |
+
+- **Holder:** `offer_claims` and `redemptions` have either `guardian_id` or `shelter_organization_id`, never both. `guardian_id` is null on a shelter's claim, so join `profiles` with a left join.
+- **Limits:** the business's limits apply to each pet; a limit per Guardian counts as one per pet. What the shelter used still counts for that pet after adoption.
+- **Leaving care:** adoption or withdrawal cancels the shelter's open codes. The Guardian then claims with the same card.
+- **Counter:** the same codes and commands. A code of a shelter that is not active is refused with `23514` hint `shelter_not_active`. `business_offer_claims.guardian_name` is the shelter's name; the staff member is never shown to the business.
+- **Pledge:** goes to the shelter that holds the pet (`private.sheltercard_recipient`). Pledges are off.
+- **Not here:** offers for people, which belong to a person's account.
 
 ## Not built yet (do not depend on)
 
