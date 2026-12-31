@@ -68,7 +68,7 @@ function fosterError(error: {
   return "That didn’t save. Check your connection and try again.";
 }
 
-/** Shelter staff place a pet with a foster, and end it (#607 L4). */
+/** Shelter staff place a pet with a foster, and end it (issue 607 L4). */
 export function PetFoster({
   shelterPetId,
   petName,
