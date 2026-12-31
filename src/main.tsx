@@ -1,4 +1,4 @@
-import { isPhone } from "./lib/use-phone";
+import { isPhone, usePhone } from "./lib/use-phone";
 import {
   Fragment,
   StrictMode,
@@ -166,6 +166,13 @@ const ShelterCardPage = lazyPage(() =>
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
 );
+const MyCardRoute = lazyPage(() =>
+  import("./components/saver-home/MyCardRoute").then((m) => m.MyCardRoute),
+);
+function MyCard() {
+  const { session } = useAuth();
+  return <MyCardRoute session={session} />;
+}
 const PetShelterCardPage = lazyPage(() =>
   import("./components/sheltercard/ShelterCardPage").then(
     (m) => m.PetShelterCardPage,
@@ -828,6 +835,17 @@ function RaveMissionPage() {
     </Page>
   );
 }
+/** On a phone the pitch folds away so the form is on the first screen. */
+function SignupPitch({ children }: { children: React.ReactNode }) {
+  return usePhone() ? (
+    <details className="signupPitch">
+      <summary>What you get</summary>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
+  );
+}
 function Register() {
   const k = new URLSearchParams(useLocation().search).get(
       "type",
@@ -1006,38 +1024,40 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             : `Join as a ${partner ? `${partner.label} Pawtner` : c.title}`}
         </h1>
         <p>{c.copy}</p>
-        <SignupValue kind={c.kind} />
-        {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
-          <small>
-            <ShieldCheck /> Add your company name, then make your first offer.
-          </small>
-        )}
         {c.kind === "guardian" && (
           <small>
             <ShieldCheck /> Free for Guardians, with no payment card. Next, add
             your pet and ask your shelter to confirm the adoption.
           </small>
         )}
-        {c.kind === "shelter" && (
+        <SignupPitch>
+          <SignupValue kind={c.kind} />
+          {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
+            <small>
+              <ShieldCheck /> Add your company name, then make your first offer.
+            </small>
+          )}
+          {c.kind === "shelter" && (
+            <small>
+              <ShieldCheck /> Already listed here? You can find your page and
+              claim it next.
+            </small>
+          )}
           <small>
-            <ShieldCheck /> Already listed here? You can find your page and
-            claim it next.
+            <ShieldCheck /> One login can support multiple roles.
           </small>
-        )}
-        <small>
-          <ShieldCheck /> One login can support multiple roles.
-        </small>
-        <small className="launchFocus">
-          <MapPin />
-          <span>
-            {c.kind === "guardian"
-              ? "Sign up from anywhere in the United States."
-              : c.kind === "shelter"
-                ? "Shelters and rescues nationwide can register."
-                : "Businesses nationwide can join."}{" "}
-            Michigan in 2027, expanding in 2028. Sign up now.
-          </span>
-        </small>
+          <small className="launchFocus">
+            <MapPin />
+            <span>
+              {c.kind === "guardian"
+                ? "Sign up from anywhere in the United States."
+                : c.kind === "shelter"
+                  ? "Shelters and rescues nationwide can register."
+                  : "Businesses nationwide can join."}{" "}
+              Michigan in 2027, expanding in 2028. Sign up now.
+            </span>
+          </small>
+        </SignupPitch>
       </aside>
       {sent && db ? (
         <CheckEmail
@@ -2579,9 +2599,13 @@ function Dashboard() {
         />
       </Page>
     );
-  // On a phone with one role there is nothing to switch, so the tasks come
-  // first and the role picker follows them.
-  const pickerLast = phone && !!activeRole && roles.length === 1;
+  // On a phone the tasks come first and the role picker follows them: with one
+  // role there is nothing to switch, and a business is usually here to redeem
+  // a code or check an offer. Switching roles is still on the page, below.
+  const pickerLast =
+    phone &&
+    !!activeRole &&
+    (roles.length === 1 || mobileNavigationRole(activeRole) === "business");
   const roleIntro = (
     <p>
       Choose the role you are using today. Your login and private information
@@ -3229,6 +3253,16 @@ function App() {
             <Page>
               <PublicShelterCardPage />
             </Page>
+          }
+        />
+        <Route
+          path="/my-card"
+          element={
+            <Protected>
+              <Page>
+                <MyCard />
+              </Page>
+            </Protected>
           }
         />
         <Route

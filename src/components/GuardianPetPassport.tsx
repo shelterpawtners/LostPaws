@@ -3,7 +3,7 @@ import { Badge, Button, buttonClass, Field, PageHeader } from "../design/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
-import { BookOpen, ShieldCheck } from "lucide-react";
+import { BookOpen, PawPrint, ShieldCheck } from "lucide-react";
 import { supabase as db } from "../lib/supabase";
 import { LoadingState } from "./LoadingState";
 import {
@@ -329,15 +329,23 @@ export function GuardianPetPassport({
             data-certified={certified === true}
             id="pawsport-cover"
           >
-            <div className="passportLeadCopy">
+            {primaryPhoto ? (
               <img
-                className="pawsPortBrand"
-                src={
-                  import.meta.env.BASE_URL +
-                  "brand/ShelterPawtners/Shelter%20Pawtners%20Logo%20-%20black%20text.png"
-                }
-                alt="ShelterPawtners"
+                className="pawsPortPhoto"
+                src={primaryPhoto}
+                alt={pet.name}
               />
+            ) : (
+              <div className="pawsPortPhoto pawsPortNoPhoto">
+                <PawPrint aria-hidden="true" />
+                {canEdit ? (
+                  <a href="#pet-photos-heading">Add photo</a>
+                ) : (
+                  <span>No photo yet</span>
+                )}
+              </div>
+            )}
+            <div className="passportLeadCopy">
               <PageHeader title={pet.name} />
               <Badge tone={certified ? "brand" : "neutral"}>
                 {certified
@@ -380,13 +388,6 @@ export function GuardianPetPassport({
                 </p>
               )}
             </div>
-            {primaryPhoto && (
-              <img
-                className="pawsPortPhoto"
-                src={primaryPhoto}
-                alt={pet.name}
-              />
-            )}
           </div>
 
           <div className="pawsPortNavigation">

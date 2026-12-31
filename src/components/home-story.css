@@ -731,9 +731,9 @@
 .hhHero .spHeroLaunch svg {
   color: var(--color-link);
 }
-/* Phones: promise, then the card, then the actions. Wide: copy left, card right. */
+/* Phones: promise, then the actions, then the card. Wide: copy left, card right. */
 .hhHeroLayout {
-  grid-template-areas: "top" "book" "rest";
+  grid-template-areas: "top" "rest" "book";
   grid-template-columns: minmax(0, 1fr);
   row-gap: 1.25rem;
 }

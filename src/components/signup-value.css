@@ -67,3 +67,31 @@
   min-height: 44px;
   font-weight: 700;
 }
+
+/* Phones: the form comes first, so the heading area stays short. */
+@media (max-width: 639.98px) {
+  .signup aside {
+    padding: 1.25rem;
+  }
+  .signup aside > svg {
+    display: none;
+  }
+  .signupPitch > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .signupPitch > small {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .signupPitch .signupValueTitle {
+    display: none;
+  }
+  .signup form {
+    padding: 1.25rem;
+  }
+}
