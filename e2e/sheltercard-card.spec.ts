@@ -82,6 +82,7 @@ async function install(
   page: Page,
   status: "active" | "revoked" | "none",
   shelterPage: "published" | "unpublished" = "unpublished",
+  listings: (typeof listing)[] = [listing],
 ) {
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
@@ -93,7 +94,7 @@ async function install(
       return true;
     }
     if (path === "/rest/v1/rpc/public_directory_listings") {
-      await json(route, [listing]);
+      await json(route, listings);
       return true;
     }
     if (path === "/rest/v1/rpc/public_directory_listing") {
@@ -341,4 +342,36 @@ for (const width of [390, 820, 1280] as const) {
       }
     });
   }
+}
+
+// Two shelters can share a name. Only the listing of the organization that
+// confirmed the adoption may be linked.
+const namesake = {
+  ...listing,
+  listing_id: "30000000-0000-4000-8000-000000000700",
+  organization_id: "20000000-0000-4000-8000-000000000700",
+};
+
+for (const [title, listings, linked] of [
+  ["a namesake listed first is skipped", [namesake, listing], true],
+  ["a namesake alone gets no link", [namesake], false],
+] as const) {
+  test(`shelter strip: ${title}`, async ({ page }) => {
+    await install(page, "active", "published", [...listings]);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const read = page.waitForResponse((r) =>
+      r.url().includes(linked ? "listing_page" : "public_directory_listings"),
+    );
+    await page.goto(`/pets/${petId}/card`);
+    await read;
+    const links = page
+      .getByRole("region", { name: "Biscuit’s ShelterCARD, back" })
+      .getByRole("link", { name: /Synthetic County Animal Shelter/ });
+    if (linked)
+      await expect(links).toHaveAttribute(
+        "href",
+        new RegExp(`listing=${listingId}$`),
+      );
+    else await expect(links).toHaveCount(0);
+  });
 }
