@@ -268,6 +268,7 @@ async function install(page: Page): Promise<Calls> {
           },
         ]);
         return true;
+      case "platform_support_cases":
       case "platform_organization_members":
         await json(route, []);
         return true;
@@ -610,7 +611,6 @@ for (const width of [390, 768, 1280]) {
       ["Claims", "Listing claims"],
       ["Access", "Access requests"],
       ["Store", "Store requests"],
-      ["Support", "Open support requests"],
       ["Reports", "Monthly redemptions"],
     ]) {
       await menu.getByRole("button", { name: item, exact: true }).click();

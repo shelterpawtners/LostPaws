@@ -10,6 +10,8 @@ export type Column<T> = {
   render?: (row: T) => ReactNode;
   /** Offers a select of this column's values above the grid. */
   filter?: boolean;
+  /** The choices a row answers to, when it can have several. */
+  filterValues?: (row: T) => string[];
   /** Left out until picked under Columns. The first column is always shown. */
   optional?: boolean;
 };
@@ -50,7 +52,7 @@ export function matchRows<T>(
   return rows.filter(
     (row) =>
       columns.every(
-        (c) => !filters[c.id] || String(c.value(row)) === filters[c.id],
+        (c) => !filters[c.id] || filterValues(c, row).includes(filters[c.id]),
       ) &&
       (!needle ||
         columns.some((c) =>
@@ -59,8 +61,11 @@ export function matchRows<T>(
   );
 }
 
+const filterValues = <T>(column: Column<T>, row: T) =>
+  column.filterValues?.(row) ?? [String(column.value(row))];
+
 export function filterChoices<T>(rows: T[], column: Column<T>) {
-  return [...new Set(rows.map((row) => String(column.value(row))))]
+  return [...new Set(rows.flatMap((row) => filterValues(column, row)))]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, "en-US"));
 }
