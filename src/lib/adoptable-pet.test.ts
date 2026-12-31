@@ -8,6 +8,7 @@ const row: AdoptableRow = {
   breed: "Weimaraner mix",
   sex: "male",
   birth_year: 2023,
+  photo_path: null,
 };
 
 describe("toAdoptable", () => {

@@ -53,10 +53,10 @@ select is((select changed from public.set_shelter_pet_adoptable(pg_temp.sp(), tr
 set local role anon;
 select pg_temp.as_visitor('203.0.113.10');
 select results_eq($$select * from public.public_adoptable_pet(pg_temp.code())$$,
-  $$values ('S6 Humane Society'::text, 'Juno'::text, 'dog'::text, 'Hound mix'::text, 'female'::text, 2023)$$,
+  $$values ('S6 Humane Society'::text, 'Juno'::text, 'dog'::text, 'Hound mix'::text, 'female'::text, 2023, null::text)$$,
   'a visitor sees the certified facts, with the birth year only');
 select is((select string_agg(k, ',' order by k) from public.public_adoptable_pet(pg_temp.code()) x, jsonb_object_keys(to_jsonb(x)) k),
-  'birth_year,breed,pet_name,sex,shelter_name,species', 'and no other field');
+  'birth_year,breed,pet_name,photo_path,sex,shelter_name,species', 'and no other field');
 select is((select count(*)::integer from public.public_adoptable_pet((select pet_id::text from t_pet))), 1, 'the pet''s address works too');
 select is((select count(*)::integer from public.public_adoptable_pet('SC-2222-2222')), 0, 'nothing for an unknown code');
 
