@@ -6,6 +6,7 @@ import {
   type Deal,
   type OfferPrice,
 } from "../lib/offer-price";
+import { pledgePayeeNote } from "../lib/giveback";
 import type { PublicBenefit } from "../lib/structured-offer";
 import "./offer-prices.css";
 
@@ -143,8 +144,8 @@ export function PawtnerDealPreview({
         Estimates from your own prices, before tax. The Guardian pays you, and
         you handle sales tax as on any other sale. Your pledge goes to the
         shelter on the pet’s ShelterCARD. If the card has none, it goes to your
-        chosen shelter or the one the Guardian picks. The fee goes to Shelter
-        Pawtners.
+        chosen shelter or the one the Guardian picks. {pledgePayeeNote} The fee
+        goes to Shelter Pawtners.
       </p>
     </div>
   );

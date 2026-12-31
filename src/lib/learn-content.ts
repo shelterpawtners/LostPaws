@@ -339,7 +339,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Am I required to donate to participate as a business?",
     answer:
-      "Signing up is free, and making offers is free. Each offer has a donation pledge built into the transaction. Before you publish, the offer breakdown shows the price, the discount, the pledge, our $1 fee, what you keep, who receives each amount and where tax is collected or paid. We plan to use a third-party provider to handle the money.",
+      "Signing up is free, and making offers is free. Each offer has a donation pledge built into the transaction. Before you publish, the offer breakdown shows the price, the discount, the pledge, our $1 fee, what you keep, who receives each amount and where tax is collected or paid. If a shelter receives donations through another organization, such as a foundation, the pledge is paid to that organization for the shelter. We plan to use a third-party provider to handle the money.",
     audience: "Vendors and businesses",
   },
   {

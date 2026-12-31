@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Badge } from "../../design/ui";
+import { givingCommitmentsEnabled, pledgeTagline } from "../../lib/giveback";
 import { publicStructuredOfferPath } from "../../lib/marketplace-offers";
 import { mediaPublicUrl } from "../../lib/offer-media";
 import type { BookOffer, BookSlots } from "../../lib/sheltercard-book";
@@ -39,7 +40,7 @@ export function FrontPage({
         <h2 className="scbMastTitle">The Offer Rewards Book</h2>
         <p className="scbMastTag">
           Exclusive Shelter Pet Discounts &amp; Donations!{" "}
-          <span className="scbMuted">Donations coming soon</span>
+          <span className="scbMuted">{pledgeTagline}</span>
         </p>
         <p className="scbMuted scbSmall">
           Offers from participating Royal Oak businesses, each subject to its
@@ -95,12 +96,14 @@ export function FrontPage({
 
       <section className="scbGive" aria-labelledby="scb-give">
         <h3 id="scb-give" className="scbSubTitle">
-          Donations are coming soon
+          {givingCommitmentsEnabled
+            ? "Every offer gives back"
+            : "Donations are coming soon"}
         </h3>
         <p>
-          Soon Pawtners can choose to support a local shelter or rescue that has
-          agreed to take part. We will show only what the shelter confirms it
-          received.
+          {givingCommitmentsEnabled
+            ? "Each time an offer is used, the business pledges a gift to a shelter or rescue. We show a gift as received only when the shelter confirms it."
+            : "Soon Pawtners can choose to support a local shelter or rescue that has agreed to take part. We will show only what the shelter confirms it received."}
         </p>
       </section>
     </div>

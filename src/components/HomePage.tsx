@@ -10,6 +10,7 @@ import {
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
+import { givingCommitmentsEnabled } from "../lib/giveback";
 import "./home-value.css";
 import "./home-story.css";
 
@@ -192,7 +193,7 @@ const roles: {
     tone: "offers",
     icon: HandHeart,
     title: "Your community",
-    body: "Offers for people, like clothing and dining, from businesses that back your shelter. Shelter donations are coming soon.",
+    body: `Offers for people, like clothing and dining, from businesses that back your shelter. ${givingCommitmentsEnabled ? "Every offer carries a shelter pledge." : "Shelter donations are coming soon."}`,
     to: "/rave",
   },
 ];
