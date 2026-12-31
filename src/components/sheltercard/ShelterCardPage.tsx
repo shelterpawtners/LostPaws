@@ -19,6 +19,7 @@ import { LoadingState } from "../LoadingState";
 import { NewPunch, useNewPunch } from "../sheltercard-motion/NewPunch";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { CardOffers } from "./CardOffers";
+import { GuardianDirectOffers } from "../direct-offers/GuardianDirectOffers";
 import { useGuardianName, useShelterPagePath } from "./card-hooks";
 import { PublicShelterCard } from "./PublicShelterCard";
 import { ShelterCard } from "./ShelterCard";
@@ -134,6 +135,7 @@ export function PetShelterCardPage() {
             adoption. Nothing is needed from you right now.
           </Notice>
         )}
+        <GuardianDirectOffers petId={petId} petName={name} />
       </section>
     );
 
@@ -178,6 +180,7 @@ export function PetShelterCardPage() {
           Open {name}’s Offer Rewards Book
         </Button>
       </section>
+      <GuardianDirectOffers petId={petId} petName={name} />
       <CardOffers
         title={`Offers for ${name}`}
         species={record.identity.species}

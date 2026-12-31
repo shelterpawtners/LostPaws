@@ -347,7 +347,11 @@ export async function installPersonaDemo(page: Page, persona: PersonaDemo) {
       }
       if (path.startsWith("/rest/v1/rpc/")) {
         const name = path.split("/").at(-1) ?? "";
-        if (harnessRpcs.has(name) || name === "pet_directory_open")
+        if (
+          harnessRpcs.has(name) ||
+          name === "pet_directory_open" ||
+          name === "direct_offers_open"
+        )
           return false;
         if (name === "public_structured_offers") {
           await json(route, persona.offers);

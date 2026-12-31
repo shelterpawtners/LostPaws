@@ -233,6 +233,9 @@ async function install(
       case "decline_adoption_signup_code":
         await json(route, [{ result: "declined" }]);
         return true;
+      case "shelter_pet_fosters":
+        await json(route, []);
+        return true;
       // The pet book the adopter lands on.
       case "pawsport_view":
         await json(route, null);
@@ -317,6 +320,7 @@ test("staff add, change and remove a pet's photo", async ({ page }) => {
       ]);
     else if (path.endsWith("/list_shelter_pets"))
       await json(route, [{ ...draft, photo_path: saved }]);
+    else if (path.endsWith("/shelter_pet_fosters")) await json(route, []);
     else if (path.endsWith("/set_shelter_pet_photo")) {
       if (refuse) {
         await json(route, { code: "42501", message: "no" }, 403);
