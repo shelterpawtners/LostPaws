@@ -53,6 +53,16 @@ export const claimColumns: Column<ClaimedOffer>[] = [
   { id: "customer", label: "Customer", value: (c) => c.guardian_name ?? "" },
   { id: "pet", label: "Pet", value: (c) => c.pet_name ?? "" },
   {
+    id: "petType",
+    label: "Pet type",
+    // Typed by people, so "dog" and "Dog" are one choice.
+    value: (c) => {
+      const type = (c.pet_species ?? "").trim().toLowerCase();
+      return type.charAt(0).toUpperCase() + type.slice(1);
+    },
+    filter: true,
+  },
+  {
     id: "certified",
     label: "Certified",
     value: (c) => (c.certified ? "Yes" : "No"),

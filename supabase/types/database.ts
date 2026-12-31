@@ -7614,6 +7614,7 @@ export type Database = {
           offer_id: string;
           offer_title: string;
           pet_name: string;
+          pet_species: string;
           redeem_code: string;
           redeemed_at: string;
         }[];

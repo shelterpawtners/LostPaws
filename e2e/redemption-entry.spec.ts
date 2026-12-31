@@ -218,6 +218,7 @@ test("the business sees who claimed, and a code only once it is used", async ({
           claim_id: "claim-open",
           guardian_name: "Jamie R.",
           pet_name: "Biscuit",
+          pet_species: "dog",
           ...(marked.length
             ? { display_state: "redeemed", redeem_code: "M4TT-8XPL" }
             : { display_state: "claimed" }),
