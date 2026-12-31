@@ -74,9 +74,9 @@ export function ShelterReportCardPage() {
           How the record would carry forward
         </h2>
         <p>
-          The report card would become part of the pet’s Digital Pet Passport
-          when an authorized shelter staff member records the adoption and the
-          Guardian accepts the handover.
+          The report card would become part of the pet’s profile when an
+          authorized shelter staff member records the adoption and the Guardian
+          accepts the handover.
         </p>
         <p>
           The plan keeps the shelter’s observations labeled with their source.
