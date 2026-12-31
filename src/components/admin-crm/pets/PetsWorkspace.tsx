@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../../../design/ui";
 import { priceText } from "../../../lib/offer-price";
@@ -21,6 +21,9 @@ import {
 } from "../../workspace";
 import "../admin-crm.css";
 import { loadAll } from "../load-all";
+import { label, typeText } from "../support/cases";
+import { statusBadge } from "../support/MemberCases";
+import { OpenCase } from "../support/OpenCase";
 import { TransactionList } from "../transactions";
 import {
   adoptionText,
@@ -225,21 +228,29 @@ const period = (from: string, to: string | null) =>
     ? `${requestDate(from)} to ${requestDate(to)}`
     : `Since ${requestDate(from)}`;
 
-function Issues({ record }: { record: AdminPetRecord }) {
+function Issues({
+  pet,
+  record,
+  onChanged,
+}: {
+  pet: AdminPet;
+  record: AdminPetRecord;
+  onChanged: () => void;
+}) {
+  const [status, setStatus] = useState("");
   const cases = (about: (kind: string) => boolean): Entry[] =>
     record.cases
       .filter((c) => about(c.about))
       .map((c) => {
-        const open = c.status !== "resolved" && c.status !== "closed";
         return {
           key: c.ticket_id,
-          title: c.subject,
-          badge: (
-            <Badge tone={open ? "warning" : "success"}>{words(c.status)}</Badge>
+          title: (
+            <Link to={`?page=support&record=${c.ticket_id}`}>{c.subject}</Link>
           ),
+          badge: statusBadge(c.status),
           lines: [
             c.reference,
-            words(c.category),
+            label(typeText, c.category),
             c.about === "card" && "About a use of the card",
             c.reporter_name && `From ${c.reporter_name}`,
             requestDate(c.created_at),
@@ -248,6 +259,20 @@ function Issues({ record }: { record: AdminPetRecord }) {
       });
   return (
     <div className="requestGroup">
+      <p role="status" aria-live="polite" className="requestQueueStatus">
+        {status}
+      </p>
+      {pet.guardian_id && (
+        <OpenCase
+          memberId={pet.guardian_id}
+          memberName={guardian(pet)}
+          petId={pet.pet_id}
+          onOpened={(message) => {
+            setStatus(message);
+            onChanged();
+          }}
+        />
+      )}
       <Entries
         title="Support cases about this pet"
         empty="No support cases about this pet or its card."
@@ -403,18 +428,27 @@ function Pledges({ record }: { record: AdminPetRecord }) {
   );
 }
 
-function PetRecord({ pet, onBack }: { pet: AdminPet; onBack: () => void }) {
+function PetRecord({
+  pet,
+  onBack,
+  onChanged,
+}: {
+  pet: AdminPet;
+  onBack: () => void;
+  onChanged: () => void;
+}) {
   const [record, setRecord] = useState<AdminPetRecord>();
   const [problem, setProblem] = useState("");
-  useEffect(() => {
-    void supabase!
-      .rpc("platform_pet_record", { p_pet_id: pet.pet_id })
-      .then(({ data, error }) => {
-        if (error || !data)
-          setProblem("This pet’s record could not be loaded.");
-        else setRecord(data as AdminPetRecord);
-      });
+  const load = useCallback(async () => {
+    const { data, error } = await supabase!.rpc("platform_pet_record", {
+      p_pet_id: pet.pet_id,
+    });
+    if (error || !data) setProblem("This pet’s record could not be loaded.");
+    else setRecord(data as AdminPetRecord);
   }, [pet.pet_id]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const panel = (body: (loaded: AdminPetRecord) => ReactNode) =>
     record ? (
       body(record)
@@ -438,7 +472,16 @@ function PetRecord({ pet, onBack }: { pet: AdminPet; onBack: () => void }) {
         {
           id: "issues",
           label: "Issues",
-          panel: panel((loaded) => <Issues record={loaded} />),
+          panel: panel((loaded) => (
+            <Issues
+              pet={pet}
+              record={loaded}
+              onChanged={() => {
+                void load();
+                onChanged();
+              }}
+            />
+          )),
         },
         {
           id: "use",
@@ -466,11 +509,16 @@ export function PetsWorkspace() {
   const [problem, setProblem] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recordId, setRecordId] = useRecordParam();
+  const load = useCallback(
+    () =>
+      loadAll<AdminPet>("platform_pets").then(setRows, () =>
+        setProblem("Pets could not be loaded."),
+      ),
+    [],
+  );
   useEffect(() => {
-    loadAll<AdminPet>("platform_pets").then(setRows, () =>
-      setProblem("Pets could not be loaded."),
-    );
-  }, []);
+    void load();
+  }, [load]);
   const record = rows?.find((r) => r.pet_id === recordId);
 
   return (
@@ -482,6 +530,7 @@ export function PetsWorkspace() {
             key={record.pet_id}
             pet={record}
             onBack={() => setRecordId(null)}
+            onChanged={() => void load()}
           />
         )
       }

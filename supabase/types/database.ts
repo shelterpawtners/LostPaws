@@ -8904,6 +8904,10 @@ export type Database = {
           on_hold: boolean;
         }[];
       };
+      platform_link_support_pet: {
+        Args: { p_pet_id: string; p_ticket_id: string };
+        Returns: undefined;
+      };
       platform_member_pets: {
         Args: { p_member_id: string };
         Returns: {
@@ -8984,6 +8988,17 @@ export type Database = {
           title: string;
           total_count: number;
         }[];
+      };
+      platform_open_support_case: {
+        Args: {
+          p_category: string;
+          p_description: string;
+          p_member_id: string;
+          p_pet_id?: string;
+          p_severity: string;
+          p_subject: string;
+        };
+        Returns: string;
       };
       platform_organization_members: {
         Args: { p_organization_id: string };
@@ -9209,6 +9224,53 @@ export type Database = {
           total_count: number;
         }[];
       };
+      platform_support_case_history: {
+        Args: { p_ticket_id: string };
+        Returns: {
+          author_name: string;
+          body: string;
+          created_at: string;
+          details: Json;
+          entry_id: string;
+          from_member: boolean;
+          is_internal: boolean;
+          kind: string;
+        }[];
+      };
+      platform_support_cases: {
+        Args: {
+          p_limit?: number;
+          p_member_id?: string;
+          p_offset?: number;
+          p_query?: string;
+          p_ticket_id?: string;
+        };
+        Returns: {
+          business_name: string;
+          category: string;
+          created_at: string;
+          description: string;
+          handled_at: string;
+          is_open: boolean;
+          member_email: string;
+          member_id: string;
+          member_name: string;
+          offer_title: string;
+          opened_by_admin: boolean;
+          organization_names: string[];
+          outcome: string;
+          personas: string[];
+          pet_id: string;
+          pet_name: string;
+          reference_code: string;
+          severity: string;
+          status: string;
+          subject: string;
+          ticket_id: string;
+          total_count: number;
+          updated_at: string;
+        }[];
+      };
       platform_transactions: {
         Args: {
           p_from?: string;
@@ -9248,6 +9310,23 @@ export type Database = {
           state: string;
           tier_applied: string;
           total_count: number;
+        }[];
+      };
+      platform_update_support_case: {
+        Args: {
+          p_category: string;
+          p_note?: string;
+          p_outcome?: string;
+          p_severity: string;
+          p_status: string;
+          p_ticket_id: string;
+        };
+        Returns: {
+          category: string;
+          outcome: string;
+          severity: string;
+          status: string;
+          ticket_id: string;
         }[];
       };
       preview_adoption_activation: {

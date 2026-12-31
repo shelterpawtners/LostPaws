@@ -17,6 +17,7 @@ import {
 } from "../workspace";
 import "./admin-crm.css";
 import { loadAll } from "./load-all";
+import { MemberCases } from "./support/MemberCases";
 import { TransactionList } from "./transactions";
 
 /** One row of platform_members. */
@@ -302,6 +303,17 @@ export function SaversWorkspace() {
                   <TransactionList
                     key={record.member_id}
                     p_member_id={record.member_id}
+                  />
+                ),
+              },
+              {
+                id: "support",
+                label: "Support",
+                panel: (
+                  <MemberCases
+                    key={record.member_id}
+                    memberId={record.member_id}
+                    memberName={saverName(record)}
                   />
                 ),
               },
