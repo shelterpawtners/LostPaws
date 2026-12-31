@@ -807,7 +807,7 @@ function NewPartnersAndOffers({
       <Group
         anchor="admin-new-offers"
         title="Newest offers"
-        help="Published and held offers, newest first. To stop a published offer, suspend its business."
+        help="Published and held offers, newest first. To stop one, put it on hold under Offers."
         problem={offerProblem}
       >
         {!offers && !offerProblem && <p>Loading new offers…</p>}
