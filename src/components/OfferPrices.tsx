@@ -140,7 +140,9 @@ export function PawtnerDealPreview({
         />
       )}
       <p className="rewardHelp">
-        Estimates from your own prices, before tax. Nothing is charged today.
+        Estimates from your own prices, before tax. Your pledge goes to the
+        shelter on the pet’s ShelterCARD, or to your chosen shelter if the card
+        has none.
       </p>
     </div>
   );
