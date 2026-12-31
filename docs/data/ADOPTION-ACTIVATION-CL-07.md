@@ -116,14 +116,15 @@ Decisions and assumptions in this packet:
 
 Not deployed, scheduled or configured. Going live needs the owner's approval for:
 
-| Where                    | Name                               | Value                                                                     |
-| ------------------------ | ---------------------------------- | ------------------------------------------------------------------------- |
-| Supabase function secret | `ADOPTION_INVITE_INVOKE_SECRET`    | long random string                                                        |
-| Supabase function secret | `ADOPTION_INVITE_EMAIL_PROVIDER`   | `resend`                                                                  |
-| Supabase function secret | `ADOPTION_INVITE_EMAIL_FROM`       | verified sender                                                           |
-| Supabase function secret | `ADOPTION_INVITE_REPLY_TO`         | optional                                                                  |
-| Supabase function secret | `ADOPTION_INVITE_SITE_URL`         | public `https` origin                                                     |
-| Supabase function secret | `RESEND_API_KEY`                   | shared with the other mailers                                             |
-| GitHub secret            | `ADOPTION_INVITE_INVOKE_SECRET`    | same string                                                               |
-| GitHub variable          | `ADOPTION_INVITE_FUNCTION_URL`     | deployed function URL                                                     |
-| GitHub variable          | `ADOPTION_INVITE_SCHEDULE_ENABLED` | `true` turns on the hourly run (`.github/workflows/adoption-invites.yml`) |
+| Where                    | Name                               | Value                                                                       |
+| ------------------------ | ---------------------------------- | --------------------------------------------------------------------------- |
+| Supabase function secret | `ADOPTION_INVITE_INVOKE_SECRET`    | long random string                                                          |
+| Supabase function secret | `ADOPTION_INVITE_EMAIL_PROVIDER`   | `resend`                                                                    |
+| Supabase function secret | `ADOPTION_INVITE_EMAIL_FROM`       | verified sender                                                             |
+| Supabase function secret | `ADOPTION_INVITE_REPLY_TO`         | optional                                                                    |
+| Supabase function secret | `ADOPTION_INVITE_SITE_URL`         | public `https` origin                                                       |
+| Supabase function secret | `ADOPTION_INVITE_POSTAL_ADDRESS`   | sender's postal address, printed in every email; nothing is sent without it |
+| Supabase function secret | `RESEND_API_KEY`                   | shared with the other mailers                                               |
+| GitHub secret            | `ADOPTION_INVITE_INVOKE_SECRET`    | same string                                                                 |
+| GitHub variable          | `ADOPTION_INVITE_FUNCTION_URL`     | deployed function URL                                                       |
+| GitHub variable          | `ADOPTION_INVITE_SCHEDULE_ENABLED` | `true` turns on the hourly run (`.github/workflows/adoption-invites.yml`)   |
