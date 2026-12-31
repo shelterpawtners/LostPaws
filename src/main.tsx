@@ -85,9 +85,11 @@ import {
   pathIsWithin,
   siteMapPath,
   visibleSiteMapGroups,
+  withPetDirectory,
   type HeaderGroup,
   type NavLinkItem,
 } from "./lib/site-navigation";
+import { useDirectoryOpen } from "./lib/pet-directory";
 import { PetDirectoryNotice } from "./components/pet-directory/PetDirectoryNotice";
 import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
@@ -605,6 +607,7 @@ function HeaderMenu({ group }: { group: HeaderGroup }) {
   const current = headerGroupPaths(group).some((path) =>
     pathIsWithin(location.pathname, path),
   );
+  const links = withPetDirectory(group.links, useDirectoryOpen());
   return (
     <details
       className="navGroup"
@@ -623,7 +626,7 @@ function HeaderMenu({ group }: { group: HeaderGroup }) {
     >
       <summary>{group.label}</summary>
       <div className="navGroupPanel">
-        {group.links.map((link, index) => (
+        {links.map((link, index) => (
           <Fragment key={link.to}>
             {group.divider?.before === index && (
               <span className="navGroupDivider">{group.divider.label}</span>
@@ -731,6 +734,7 @@ function FooterLink({ link }: { link: NavLinkItem }) {
   return <a href={href}>{link.label}</a>;
 }
 function Footer({ hasDock }: { hasDock: boolean }) {
+  const directoryOpen = useDirectoryOpen();
   return (
     <footer className="u1Footer" data-role-dock={hasDock || undefined}>
       {/* A div with the navigation role, not <nav>: the global nav rule in
@@ -744,7 +748,7 @@ function Footer({ hasDock }: { hasDock: boolean }) {
         {footerColumns.map((column) => (
           <div key={column.heading}>
             <span className="footHeading">{column.heading}</span>
-            {column.links.map((link) => (
+            {withPetDirectory(column.links, directoryOpen).map((link) => (
               <FooterLink key={link.label} link={link} />
             ))}
           </div>
@@ -3007,6 +3011,7 @@ function SiteMapRoute() {
   const { session, signingOut } = useAuth();
   const { roles } = useActiveRole();
   const signedIn = Boolean(session) && !signingOut;
+  const directoryOpen = useDirectoryOpen();
   return (
     <Page>
       <SiteMapPage
@@ -3014,11 +3019,17 @@ function SiteMapRoute() {
           signedIn,
           roles: signedIn ? roles : [],
           adminQaEnabled: qaEnabled,
+          petDirectoryOpen: directoryOpen,
         })}
       />
     </Page>
   );
 }
+const PetDirectoryPage = lazyPage(() =>
+  import("./components/pet-directory/PetDirectoryPage").then(
+    (m) => m.PetDirectoryPage,
+  ),
+);
 function OfferDetailRoute() {
   const { session, loading, recoverySession } = useAuth();
   return (
@@ -3159,6 +3170,14 @@ function App() {
             <Protected>
               <Onboard />
             </Protected>
+          }
+        />
+        <Route
+          path="/pets"
+          element={
+            <Page>
+              <PetDirectoryPage />
+            </Page>
           }
         />
         <Route
