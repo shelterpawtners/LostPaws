@@ -32,6 +32,9 @@ import {
   type ShelterOrg,
 } from "../../lib/shelter-organizations";
 import { supabase } from "../../lib/supabase";
+import { CustodyHistory } from "../pet-transfers/CustodyHistory";
+import { PetMoves } from "../pet-transfers/PetMoves";
+import { StartShelterReturn } from "../pet-transfers/StartShelterReturn";
 import { ShelterWorkspace } from "../shelter-dashboard/ShelterWorkspace";
 import { petFacts, PetForm, type PetFacts } from "./PetForm";
 import { PetOffers } from "./PetOffers";
@@ -131,6 +134,8 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
   const askedOrg = useSearchParams()[0].get("shelter");
   const firstOrg = useRef(askedOrg);
   const shownOrg = useRef("");
+  // Counts returns started here, so the pet's request list reloads.
+  const [returns, setReturns] = useState(0);
 
   useEffect(() => {
     if (!supabase) return setOrgs(null);
@@ -233,6 +238,10 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     [current, ...earlier].some((r) => r.shelter_pet_id === recordId),
   );
   const record = stay?.current;
+  const inCare =
+    !!record &&
+    record.pet_status !== "adopted" &&
+    record.pet_status !== "withdrawn";
 
   const history = ({ current, earlier }: NonNullable<typeof stay>) => (
     <ul aria-label="History">
@@ -377,12 +386,45 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
                     />
                   ),
                 },
-                ...(stay.earlier.length
+                ...(record.pet_status === "adopted"
+                  ? [
+                      {
+                        id: "return",
+                        label: "Return",
+                        panel: (
+                          <div className="petMovesPage">
+                            <StartShelterReturn
+                              key={record.shelter_pet_id}
+                              shelterId={orgId}
+                              pet={record}
+                              onStarted={() => setReturns((n) => n + 1)}
+                            />
+                            <PetMoves
+                              key={returns}
+                              shelterId={orgId}
+                              petId={record.pet_id}
+                              onChanged={() => void load()}
+                            />
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
+                // The database shows a shelter the custody history only while
+                // the pet is in its care; afterwards the earlier stays remain.
+                ...(inCare || stay.earlier.length
                   ? [
                       {
                         id: "history",
                         label: "History",
-                        panel: history(stay),
+                        panel: inCare ? (
+                          <CustodyHistory
+                            key={record.pet_id}
+                            petId={record.pet_id}
+                          />
+                        ) : (
+                          history(stay)
+                        ),
                       },
                     ]
                   : []),

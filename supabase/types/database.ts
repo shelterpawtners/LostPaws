@@ -9428,6 +9428,12 @@ export type Database = {
           state_province: string;
         }[];
       };
+      public_city_offer_ids: {
+        Args: { p_city: string; p_state: string };
+        Returns: {
+          offer_id: string;
+        }[];
+      };
       public_community_programs: {
         Args: { p_slug?: string };
         Returns: {
