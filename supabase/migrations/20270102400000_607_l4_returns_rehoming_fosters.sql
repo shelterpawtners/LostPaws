@@ -333,15 +333,16 @@ begin
   update private.pet_moves m
   set move_status = 'ended', decided_at = clock_timestamp(), decision_note = 'guardian_changed'
   where m.pet_id = new.pet_id and m.move_status = 'in_review';
-  update public.pet_adoption_records r set record_status = 'under_review' where r.id = v_rec.id;
-  -- Certified codes other Guardians still hold rest on the paused record.
+  -- Owner decision 2026-12-31: a pet rehomed without the shelter keeps its Certified status.
+  -- The move is logged. The existing 30-day pause after a transfer still applies, so open codes close.
   perform private.l4_close_guardian_codes(new.pet_id, null);
   select i.inviter_guardianship_id into v_from from public.guardianship_invitations i where i.id = new.invitation_id;
   insert into private.pet_moves(pet_id, move_kind, move_status, started_side, started_by, shelter_organization_id,
-                                adoption_record_id, from_guardianship_id, to_guardianship_id, is_demo)
-  values (new.pet_id, 'private_rehome', 'in_review', 'guardian',
+                                adoption_record_id, from_guardianship_id, to_guardianship_id, is_demo,
+                                decided_at, decision_note)
+  values (new.pet_id, 'private_rehome', 'kept', 'guardian',
           (select g.guardian_id from public.guardianships g where g.id = v_from),
-          v_rec.shelter_organization_id, v_rec.id, v_from, new.id, v_rec.is_demo);
+          v_rec.shelter_organization_id, v_rec.id, v_from, new.id, v_rec.is_demo, clock_timestamp(), 'status_kept');
   return null;
 end $$;
 create trigger guardianships_l4_private_rehome after insert on public.guardianships

@@ -85,7 +85,7 @@ from public.create_guardianship_invitation(pg_temp.pet('Rex'), 'primary_transfer
 select pg_temp.act(2);
 create temp table t_result on commit drop as select * from public.accept_guardianship_invitation(pg_temp.code('invite'));
 set constraints all immediate;
-select is(pg_temp.tier('Rex', 2), 'none', 'a pet handed on privately does not give the next person Certified status without a review');
+select is(pg_temp.tier('Rex', 2), 'none', 'the existing 30-day pause applies after a private hand-over');
 select ok(pg_temp.current_guardian('Rex') is not null, 'the pet always has someone responsible for it');
 
 -- Open codes follow the person who holds the pet -------------------------------------------------------
@@ -104,22 +104,16 @@ select is((select count(*)::integer from public.profiles where id = '10000000-00
 select ok(not (to_jsonb(public.pawsport_view(pg_temp.pet('Rex')))::text ~* 'Pat Adopter|adopter-l4@|555-0100|l4\.pdf|10000000-0000-0000-0000-000000000001'),
   'and the pet''s record names nobody from before') from t_moved where moved;
 
--- The review -----------------------------------------------------------------------------------------------
-create temp table t_review on commit drop as select null::uuid as move_id where false;
-grant all on t_review to authenticated;
+-- The pet keeps its Certified status ---------------------------------------------------------------------
 select pg_temp.act(5);
-insert into t_review select m.move_id from public.list_pet_moves() m where m.pet_id = pg_temp.pet('Rex') and m.move_status = 'in_review';
-select is((select count(*)::integer from t_review), 1, 'the hand-over waits for an administrator');
-select pg_temp.act(2);
-select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'keep', 'x')$$, '42501', null, 'the new Guardian cannot decide it');
-select pg_temp.act(4);
-select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'keep', 'x')$$, '42501', null, 'nor can the shelter');
-select pg_temp.act(5);
-select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'maybe', 'x')$$, '22023', null, 'an unknown decision is refused');
-select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'end', ' ')$$, '22023', null, 'a note is needed');
-select is((select move_status from public.review_private_rehome((select move_id from t_review), 'end', 'No shelter involved')), 'ended', 'the administrator ends the status');
-select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'keep', 'Second look')$$, '23514', null, 'a second administrator is refused');
-select is(pg_temp.tier('Rex', 2), 'none', 'the next person is not Certified');
+select is((select string_agg(m.move_status, ',') from public.list_pet_moves() m where m.pet_id = pg_temp.pet('Rex')), 'kept', 'the hand-over is on record and waits for nobody');
+reset role;
+select is(pg_temp.verified('Rex'), 1, 'the shelter adoption stays verified');
+update public.guardianships set started_at = now() - interval '31 days'
+where pet_id = pg_temp.pet('Rex') and guardian_id = '10000000-0000-0000-0000-000000000002' and ended_at is null;
+set local role authenticated;
+select is(pg_temp.tier('Rex', 2), 'adoption_record', 'after the pause the new Guardian has Certified benefits');
+select is(pg_temp.tier('Rex', 1), 'none', 'and the first Guardian has none');
 
 -- The submitter and administrators keep the paperwork ----------------------------------------------------
 select pg_temp.act(1);
@@ -134,7 +128,7 @@ select is((select count(*)::integer from public.guardianships where pet_id = pg_
 select ok(exists (select 1 from public.pet_adoption_records where pet_id = pg_temp.pet('Rex') and first_verification_path is not null),
   'and so does the first adoption');
 
--- A review that keeps the status ------------------------------------------------------------------------------
+-- The status stays through a private hand-over ------------------------------------------------------------------------------
 set local role authenticated;
 select pg_temp.act(4);
 insert into t(k, id, pet_id) select 'Bella', r.shelter_pet_id, r.pet_id
@@ -148,11 +142,8 @@ select throws_ok($$select * from public.confirm_pet_move((select move_id from pu
   'the new Guardian cannot confirm it as a shelter');
 select is((select count(*)::integer from public.list_pet_moves() m where m.pet_id = pg_temp.pet('Bella') and (m.reason is not null or m.new_guardian_name is not null or m.new_guardian_email is not null)), 0,
   'and reads no reason or contact on it');
-select pg_temp.act(5);
-select is((select r.move_status from public.list_pet_moves() m cross join lateral public.review_private_rehome(m.move_id, 'keep', 'Shelter agreed by phone') r
-  where m.pet_id = pg_temp.pet('Bella') and m.move_status = 'in_review'), 'kept', 'the administrator keeps the status');
 reset role;
-select is(pg_temp.verified('Bella'), 1, 'the same adoption counts again');
+select is(pg_temp.verified('Bella'), 1, 'the same adoption still stands');
 select is((select count(*)::integer from public.pawsport_certificates where pet_id = pg_temp.pet('Bella')), 1, 'on the one ShelterCARD');
 
 select * from finish();

@@ -110,16 +110,16 @@ begin
   select result into r from public.accept_guardianship_invitation(v_tok);
   return r;
 end $$;
--- P1: second private transfer while the first is under review
+-- P1: handed on privately twice
 select is(pg_temp.hand('Rex',1,2),'accepted','P1 transfer 1');
 select is(pg_temp.hand('Rex',2,3),'accepted','P1 transfer 2');
 reset role;
-select is((select g.guardian_id from private.pet_moves m join public.guardianships g on g.id=m.to_guardianship_id where m.pet_id=pg_temp.pet('Rex') and m.move_status='in_review'),
- '10000000-0000-0000-0000-000000000003'::uuid,'P1 the open review names the person who has the pet');
-insert into t(k,id) select 'rv', id from private.pet_moves where pet_id=pg_temp.pet('Rex') and move_status='in_review';
+select is((select string_agg(right(g.guardian_id::text,1), ',' order by m.requested_at) from private.pet_moves m join public.guardianships g on g.id=m.to_guardianship_id
+  where m.pet_id=pg_temp.pet('Rex') and m.move_kind='private_rehome' and m.move_status='kept'),'2,3','P1 each hand-over names the person who received the pet');
+select is(pg_temp.verified('Rex'),1,'P1 the shelter adoption stays verified');
+-- P2: an adoption that was ended still says which shelter the pet can go back to
+update public.pet_adoption_records set record_status='ended' where pet_id=pg_temp.pet('Rex');
 set local role authenticated;
-select pg_temp.act(5);
-select lives_ok($$select * from public.review_private_rehome(pg_temp.id('rv'),'end','no')$$,'P2 admin ends status');
 select pg_temp.act(3);
 select lives_ok($$select pg_temp.move('Rex','return')$$,'P2 the pet can still go back to its original shelter');
 -- P3: pending evidence of earlier Guardian approved after a private transfer
