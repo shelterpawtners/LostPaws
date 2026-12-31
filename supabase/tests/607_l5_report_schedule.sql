@@ -80,28 +80,28 @@ select is((select next_due_on from private.br_report_rows(pg_temp.shop(), '2027-
 select is((select count(*)::integer from private.br_report_rows(pg_temp.shop(), '2027-03-01') where month < '2026-12-01'), 0,
   'months before December 2026 are not reported');
 
--- Days 6 to 46.
+-- Days 0 to 46.
+select private.br_run_clock('2027-01-01');
+select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '1:0', 'day 0: the due notice');
 select private.br_run_clock('2027-01-07');
-select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '0', 'day 6: nothing is due');
+select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '1:0', 'day 6: nothing new');
 select private.br_run_clock('2027-01-08');
-select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '1:7', 'day 7: the first reminder');
 select private.br_run_clock('2027-01-08');
-select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '1:7', 'running the clock twice records it once');
+select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '2:0,7', 'day 7: one reminder, however often the clock runs');
+select private.br_run_clock('2027-01-14');
+select is(pg_temp.events(pg_temp.shop(), 'warning_due'), '0', 'day 13: no warning yet');
+select is(pg_temp.r('2027-01-14'), '13 open', 'day 13: still open');
+select is(pg_temp.r('2027-01-15'), '14 warning_due', 'day 14: late warning due');
+select private.br_run_clock('2027-01-15');
 select private.br_run_clock('2027-01-21');
-select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '1:7', 'day 20: no new reminder');
+select is(pg_temp.events(pg_temp.shop(), 'warning_due'), '1:14', 'the warning is recorded once');
+select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '2:0,7', 'day 20: no new reminder');
 select private.br_run_clock('2027-01-22');
-select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '2:7,21', 'day 21: the second reminder');
-select private.br_run_clock('2027-01-29');
-select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '3:7,21,28', 'day 28: the third reminder');
-select is(pg_temp.r('2027-01-30'), '29 open', 'day 29: still open');
-select private.br_run_clock('2027-01-30');
-select is(pg_temp.events(pg_temp.shop(), 'warning_due'), '0', 'day 29: no warning yet');
-select is(pg_temp.r('2027-01-31'), '30 warning_due', 'day 30: warning due');
-select private.br_run_clock('2027-01-31');
-select private.br_run_clock('2027-01-31');
-select is(split_part(pg_temp.events(pg_temp.shop(), 'warning_due'), ':', 1), '1', 'day 30: the warning is recorded once');
+select is(pg_temp.events(pg_temp.shop(), 'reminder_due'), '3:0,7,21', 'day 21: the final reminder');
+select is(pg_temp.r('2027-01-30'), '29 warning_due', 'day 29: not officially late');
+select is(pg_temp.r('2027-01-31'), '30 late', 'day 30: officially late');
 select is(pg_temp.events(pg_temp.shop(), 'warning_delivered'), '0', 'recording it as due does not mark it delivered');
-select is(pg_temp.r('2027-02-15'), '45 warning_due', 'day 45: the business keeps the whole day');
+select is(pg_temp.r('2027-02-15'), '45 late', 'day 45: the business keeps the whole day');
 select is(pg_temp.r('2027-02-16'), '46 suspension_pending', 'day 46: suspension pending');
 select private.br_run_clock('2027-02-16');
 select private.br_run_clock('2027-03-20');
@@ -130,13 +130,13 @@ select throws_ok($$insert into public.business_report_events(organization_id, mo
 select pg_temp.redeem('feb', 'offer2', '2027-02-28 23:30-05');
 select is(pg_temp.r('2027-03-01', '2027-02-01', pg_temp.other()), '0 open', 'February opens on March 1');
 select private.br_run_clock('2027-03-30');
-select is(pg_temp.events(pg_temp.other(), 'reminder_due', '2027-02-01'), '1:28', 'a late run records only the newest reminder');
-select is(pg_temp.r('2027-03-31', '2027-02-01', pg_temp.other()), '30 warning_due', 'day 30 after the clock change');
+select is(pg_temp.events(pg_temp.other(), 'reminder_due', '2027-02-01'), '1:21', 'a late run records only the newest reminder');
+select is(pg_temp.r('2027-03-31', '2027-02-01', pg_temp.other()), '30 late', 'day 30 after the clock change');
 select is(pg_temp.r('2027-04-16', '2027-02-01', pg_temp.other()), '46 suspension_pending', 'day 46 after the clock change');
 select pg_temp.redeem('mar', 'offer2', '2027-03-15 12:00-04');
 select private.br_run_clock('2027-05-03');  -- day 32 of the March report
-select is(pg_temp.events(pg_temp.other(), 'reminder_due', '2027-03-01'), '0', 'no reminder once the warning is due');
-select is(split_part(pg_temp.events(pg_temp.other(), 'warning_due', '2027-03-01'), ':', 1), '1', 'the warning is');
+select is(pg_temp.events(pg_temp.other(), 'reminder_due', '2027-03-01'), '1:21', 'a first run after day 30 records the final reminder');
+select is(split_part(pg_temp.events(pg_temp.other(), 'warning_due', '2027-03-01'), ':', 1), '1', 'and the late warning');
 
 select * from finish();
 rollback;

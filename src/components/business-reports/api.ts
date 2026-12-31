@@ -1,7 +1,12 @@
 /** Monthly business redemption reports (607). The rules live in the database. */
 
 export type ReportState =
-  "open" | "warning_due" | "suspension_pending" | "suspended" | "submitted";
+  | "open"
+  | "warning_due"
+  | "late"
+  | "suspension_pending"
+  | "suspended"
+  | "submitted";
 
 export type MonthReport = {
   /** First day of the reported month, YYYY-MM-DD. */

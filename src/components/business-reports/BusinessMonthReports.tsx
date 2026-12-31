@@ -11,20 +11,24 @@ import {
 import "./business-reports.css";
 
 const STATE_LABEL: Record<ReportState, string> = {
-  open: "Waiting for your report",
-  warning_due: "Overdue",
+  open: "Response due",
+  warning_due: "No response, late warning",
+  late: "30 days past due",
   suspension_pending: "Suspension pending",
   suspended: "Suspended",
   submitted: "Submitted",
 };
 
 function lineStatus(line: ReportLine) {
-  if (line.redemption_status === "reversed") return "Reversed, not counted";
-  if (line.review_outcome === "upheld") return "Dispute upheld, not counted";
-  if (line.review_outcome === "rejected") return "Dispute rejected, counted";
+  if (line.redemption_status === "reversed")
+    return "Reversed, removed from the report";
+  if (line.review_outcome === "upheld")
+    return "Dispute upheld, removed from the report";
+  if (line.review_outcome === "rejected")
+    return "Dispute rejected, stays on the report";
   if (line.answer === "disputed")
-    return `${line.is_late ? "Late dispute" : "Disputed"}, under review, not counted`;
-  return line.answer === "confirmed" ? "Confirmed" : "Not answered";
+    return `${line.is_late ? "Late dispute" : "Disputed"}, under review`;
+  return line.answer === "confirmed" ? "Confirmed" : "No response";
 }
 
 export function BusinessMonthReports({
@@ -108,9 +112,10 @@ export function BusinessMonthReports({
       )}
       {report && (
         <p role="status">
-          <strong>{STATE_LABEL[report.state]}.</strong> {report.counted_count}{" "}
-          of {report.redemption_count} redemptions counted,{" "}
-          {report.unanswered_count} not answered.
+          <strong>{STATE_LABEL[report.state]}.</strong>{" "}
+          {report.redemption_count} redemptions in the month,{" "}
+          {report.counted_count} on this report, {report.unanswered_count} with
+          no response.
           {report.submitted_at &&
             ` Submitted ${detroitDay(report.submitted_at)}.`}
         </p>

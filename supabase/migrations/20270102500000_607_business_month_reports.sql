@@ -3,8 +3,9 @@
 --
 --   * One report per business per Detroit calendar month, from December 2026.
 --     Day 0 is the 1st of the following month.
---   * Reminders due on days 7, 21 and 28; a warning due on day 30; a suspension
---     pending from day 46.
+--   * Owner schedule of 2026-12-31: due notice on day 0, reminder on day 7, late
+--     warning on day 14, final reminder on day 21, officially late from day 30.
+--     A suspension is pending from day 46.
 --   * A suspension is recorded only when a warning was delivered. Nothing sends
 --     or delivers one yet, so no real suspension can happen.
 --   * A dispute takes the redemption out of the report's count and goes to an
@@ -104,11 +105,12 @@ language sql stable set search_path = '' as $$
          when q.day > 45 and not exists (select 1 from public.business_report_events e
                           where e.organization_id = p_organization_id and e.month = q.m and e.kind = 'suspension_lifted')
            then 'suspension_pending'
-         when q.day >= 30 then 'warning_due'
+         when q.day >= 30 then 'late'
+         when q.day >= 14 then 'warning_due'
          else 'open' end,
     l.total, l.unanswered, l.disputed, l.counted, s.at,
     case when s.at is null then
-      (select min(q.opened + x.d) from unnest(array[7, 21, 28, 30, 46]) x(d) where x.d > q.day) end
+      (select min(q.opened + x.d) from unnest(array[7, 14, 21, 30, 46]) x(d) where x.d > q.day) end
   from reports q
   cross join lateral (
     select count(*)::integer total,
@@ -137,19 +139,19 @@ begin
     cross join lateral private.br_report_rows(o.org, p_today) q
     where q.state <> 'submitted'
   loop
-    if rec.day_number between 7 and 29 then
-      insert into public.business_report_events(organization_id, month, kind, step_day)
-      values (rec.org, rec.month, 'reminder_due',
-              case when rec.day_number >= 28 then 28 when rec.day_number >= 21 then 21 else 7 end)
-      on conflict do nothing;
-    elsif rec.day_number >= 30 then
-      insert into public.business_report_events(organization_id, month, kind, step_day)
-      values (rec.org, rec.month, 'warning_due', 30) on conflict do nothing;
-    else
-      continue;
-    end if;
+    -- Only the newest reminder is recorded. The late warning is never skipped.
+    insert into public.business_report_events(organization_id, month, kind, step_day)
+    values (rec.org, rec.month, 'reminder_due',
+            case when rec.day_number >= 21 then 21 when rec.day_number >= 7 then 7 else 0 end)
+    on conflict do nothing;
     get diagnostics v_rows = row_count;
     v_added := v_added + v_rows;
+    if rec.day_number >= 14 then
+      insert into public.business_report_events(organization_id, month, kind, step_day)
+      values (rec.org, rec.month, 'warning_due', 14) on conflict do nothing;
+      get diagnostics v_rows = row_count;
+      v_added := v_added + v_rows;
+    end if;
     if rec.state = 'suspension_pending' and exists (
          select 1 from public.business_report_events e
          where e.organization_id = rec.org and e.month = rec.month and e.kind = 'warning_delivered') then
