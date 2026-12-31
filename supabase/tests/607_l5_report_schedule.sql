@@ -117,6 +117,13 @@ select private.br_run_clock('2027-02-17');
 select is(split_part(pg_temp.events(pg_temp.shop(), 'suspended'), ':', 1), '1', 'with a delivered warning, day 46 suspends once');
 select is(pg_temp.r('2027-02-16'), '46 suspended', 'and the report says so');
 select is(pg_temp.events(pg_temp.other(), 'suspended'), '0', 'one business''s warning suspends nobody else');
+-- One test transaction cannot race itself, so this checks the two guards: the
+-- shared lock and the one-row-per-step index.
+select ok(pg_get_functiondef(f::regprocedure) ~ 'pg_advisory_xact_lock', f || ' takes the report lock')
+  from unnest(array['private.br_run_clock(date)', 'public.submit_business_month_report(uuid,date)',
+    'public.platform_lift_business_suspension(uuid,date,text)']) f;
+select throws_ok($$insert into public.business_report_events(organization_id, month, kind) values (pg_temp.shop(), '2026-12-01', 'suspended')$$,
+  '23505', null, 'a second suspension row for the month is refused');
 
 -- A late first run records only the newest step. February is a short month and
 -- the clocks change on 2027-03-14.
