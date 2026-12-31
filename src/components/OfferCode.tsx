@@ -18,6 +18,8 @@ export function OfferCode({
   offerTitle,
   used = false,
   onCode,
+  source = "guardian_claim_code",
+  initialCode = "",
 }: {
   claimId: string;
   offerTitle: string;
@@ -25,8 +27,12 @@ export function OfferCode({
   used?: boolean;
   /** Shows the code elsewhere instead of here. */
   onCode?: (claim: StructuredClaim) => void;
+  /** Shelter staff open the code of a pet in their care. */
+  source?: "guardian_claim_code" | "shelter_claim_code";
+  /** The code of a claim made a moment ago, shown at once. */
+  initialCode?: string;
 }) {
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(initialCode);
   const [legacy, setLegacy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -67,15 +73,16 @@ export function OfferCode({
   }
 
   async function read() {
-    const { data, error: refusal } = await supabase!.rpc(
-      "guardian_claim_code",
-      {
-        p_claim_id: claimId,
-      },
-    );
+    const { data, error: refusal } = await supabase!.rpc(source, {
+      p_claim_id: claimId,
+    });
     const claim = data?.[0] as StructuredClaim | undefined;
     if (refusal || !claim) {
-      setError(showClaimCodeError(refusal?.code));
+      setError(
+        refusal?.hint === "claim_closed"
+          ? reissueClaimError("claim_closed")
+          : showClaimCodeError(refusal?.code),
+      );
       return;
     }
     if (claim.redeem_code) show(claim);
