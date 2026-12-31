@@ -23,6 +23,8 @@ export function AdoptablePet({ pet, code }: { pet: Adoptable; code: string }) {
   const url = cardQrUrl(window.location.origin, code, import.meta.env.BASE_URL);
   const card: ShelterCardModel = {
     status: "certified",
+    // Still with the shelter, so no "Certified Adopted" seal.
+    adopted: false,
     petName: pet.name,
     shelter: pet.shelter,
     shelterInitials: shelterInitials(pet.shelter),
