@@ -265,7 +265,7 @@ No function here names a Guardian or a pet.
 - **`set_offer_pledge(p_offer_id uuid, p_terms jsonb)`** → `(commitment_id, pledge_status)`, for an owner or administrator of the business. For a draft or held offer the pledge waits (`draft`) and starts when the offer goes live. For a live or paused offer it starts at once and ends the one it replaces.
 - **Terms.** `amount_minor`, `monthly_cap_minor`, `starts_on`, `ends_on`, and either `donation_recipient_id` or `recipient_by_guardian: true`. Optional: `pledge_level` (`standard` or `hero`) and the basis, `pledge_percent_bps` with `typical_sale_minor`. With a basis, the amount is the percentage or the smallest pledge, whichever is more: $1, or $5 for `hero`, which needs at least 5% (hint `hero_minimum`).
 - **Who receives it.** The ShelterCARD's shelter, then the business's choice, then the Guardian's pick. When there is none, `claim_structured_offer` refuses with `23514`, hint `shelter_choice`. **`choose_pledge_shelter(p_recipient_id uuid)`** saves the Guardian's pick from `list_giveback_recipients` (hint `shelter_not_listed`) until they change it.
-- **Codes keep their pledge.** A code given out under a pledge that has since ended still records that pledge. A replaced pledge uses the new one.
+- **Codes keep their pledge.** The pledge that runs when a code is given out is stored with the code (`private.offer_claim_pledges`). If no pledge runs at redemption, the code records that stored one. A replaced pledge uses the new one.
 - **Changed columns.** `partner_giveback_pledges` adds `pledge_level` last, and `public_offer_giveback.recipient_name` is null when the Guardian picks.
 
 ## D6: every offer states its end
