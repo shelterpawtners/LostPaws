@@ -460,7 +460,7 @@ for (const width of [390, 768, 1280]) {
       .selectOption("onboarding");
     await page.getByLabel("Next follow-up").fill("2099-01-05");
     await sound(page);
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("region", { name: "Details" })).toContainText(
       "Onboarding",
     );

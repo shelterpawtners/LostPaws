@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { WorkspaceShell } from "../workspace";
+import { AdoptionsWorkspace } from "./AdoptionsWorkspace";
 import { OffersWorkspace } from "./OffersWorkspace";
 import { PartnersWorkspace } from "./PartnersWorkspace";
+import { SaversWorkspace } from "./SaversWorkspace";
 import { TransactionsWorkspace } from "./TransactionsWorkspace";
 
 const pages = [
@@ -10,6 +12,8 @@ const pages = [
   { id: "partners", label: "Partners" },
   { id: "offers", label: "Offers" },
   { id: "transactions", label: "Transactions" },
+  { id: "adoptions", label: "Adoptions" },
+  { id: "savers", label: "Shelter Savers" },
 ];
 
 /**
@@ -40,6 +44,10 @@ export function AdminWorkspace({
         <OffersWorkspace />
       ) : page === "transactions" ? (
         <TransactionsWorkspace />
+      ) : page === "adoptions" ? (
+        <AdoptionsWorkspace />
+      ) : page === "savers" ? (
+        <SaversWorkspace />
       ) : (
         children
       )}
