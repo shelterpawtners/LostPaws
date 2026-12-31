@@ -41,7 +41,13 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   reporter: "line",
-  metadata: { disposableJourneys: true },
+  // JOURNEY_PLEDGES=on turns on the app's pledge flag and the database switch.
+  metadata: {
+    disposableJourneys: true,
+    pledges: process.env.JOURNEY_PLEDGES ?? "off",
+    // JOURNEY_DIRECTORY=on also tries the pet directory and direct offers.
+    directory: process.env.JOURNEY_DIRECTORY ?? "off",
+  },
   use: {
     baseURL: journeyAppOrigin,
     serviceWorkers: "block",
@@ -70,6 +76,9 @@ export default defineConfig({
       // Shows the shelter's email buttons. No sender runs on this stack, so
       // full-journey.spec.ts takes the queued link instead of an email.
       VITE_ADOPTION_EMAIL_INVITES_ENABLED: "true",
+      VITE_GIVING_COMMITMENTS_ENABLED: process.env.JOURNEY_PLEDGES
+        ? "true"
+        : "false",
     },
   },
 });
