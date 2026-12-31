@@ -54,6 +54,8 @@ insert into public.guardianships(pet_id, guardian_id, relationship, status) valu
   ('$(pet a1)', '$A', 'primary', 'active'), ('$(pet b1)', '$A', 'primary', 'active'), ('$(pet b2)', '$A', 'primary', 'active'),
   ('$(pet c1)', '$B', 'primary', 'active'), ('$(pet c2)', '$B', 'primary', 'active'),
   ('$(pet d1)', '$A', 'primary', 'active'), ('$(pet d2)', '$A', 'primary', 'active'), ('$(pet e1)', '$A', 'primary', 'active');
+insert into storage.objects(bucket_id, name) values ('adoption-evidence', '$B/multi.pdf');
+insert into public.approved_shelter_contacts(match_kind, match_value, shelter_name) values ('email', 'm@example.invalid', 'Multi Rescue');
 SQL
 open_primary() { q "select guardian_id from public.guardianships where pet_id = '$1' and relationship = 'primary' and ended_at is null"; }
 
@@ -93,7 +95,8 @@ check "$(q "select count(*) from public.guardianships where pet_id = '$(pet b2)'
 # C. Shelter confirmation and administrator review at once ---------------------------------------------
 prep_c() { # pet -> prints "evidence_id request_token"
   local EV REQ TOK
-  EV=$(as $B "select evidence_review_id from public.submit_adoption_evidence('$1', 'Multi Rescue', 'adoption_contract', '2022-02-02');")
+  EV=$(as $B "select evidence_review_id from public.submit_adoption_evidence('$1', 'Multi Rescue', 'adoption_contract', '2022-02-02', '$B/multi.pdf');")
+  as $ADMIN "select changed from public.platform_record_shelter_confirmation('$EV', 'phone', 'Morgan', now(), 'Called');" >/dev/null
   REQ=$(as $B "select public.request_adoption_verification('$1', 'Multi Rescue', null, 'm@example.invalid', null, null, null, '2022-02-03');")
   TOK=$(q "select responder_token from public.issue_adoption_verification_token('$REQ')")
   q "select public.record_adoption_verification_delivery('$REQ', true)" >/dev/null
@@ -108,7 +111,7 @@ R2=$(respond "$TOK" 0)
 wait $P1
 check "$(cat /tmp/db1b_c1)/$R2" "verified/confirmed" "C1: administrator first: both verifications succeed (no deadlock)"
 check "$(q "select count(*) || '/' || bool_and(record_status = 'verified') from public.pet_adoption_records where pet_id = '$(pet c1)'")" "1/true" "C2: one canonical record"
-check "$(q "select count(*) from public.pet_adoption_record_sources where pet_id = '$(pet c1)'")" "2" "C3: with two sources"
+check "$(q "select count(*) from public.pet_adoption_record_sources where pet_id = '$(pet c1)'")" "3" "C3: with the paperwork, the recorded confirmation and the reply"
 check "$(q "select adoption_date || '/' || date_provenance_code || '/' || date_conflict from public.pet_adoption_records where pet_id = '$(pet c1)'")" "2022-02-02/platform_admin/true" "C4: the administrator date stays and the disagreement is flagged"
 read -r EV TOK <<< "$(prep_c "$(pet c2)")"
 ( respond "$TOK" 1.5 > /tmp/db1b_c2 ) &
@@ -118,7 +121,7 @@ R2=$(as $ADMIN "select review_status from public.review_adoption_evidence('$EV',
 wait $P1
 check "$(cat /tmp/db1b_c2)/$R2" "confirmed/verified" "C5: shelter first: both verifications succeed (no deadlock)"
 check "$(q "select count(*) from public.pet_adoption_records where pet_id = '$(pet c2)'")/$(q "select count(*) from public.pet_adoption_record_sources where pet_id = '$(pet c2)'")" "1/2" "C6: one canonical record with two sources"
-check "$(q "select adoption_date || '/' || date_provenance_code || '/' || first_verification_path from public.pet_adoption_records where pet_id = '$(pet c2)'")" "2022-02-02/platform_admin/shelter_confirmation" "C7: the higher-trust date replaces the shelter date"
+check "$(q "select adoption_date || '/' || date_provenance_code || '/' || first_verification_path from public.pet_adoption_records where pet_id = '$(pet c2)'")" "2022-02-02/platform_admin/administrator_evidence_review" "C7: the higher-trust date is used"
 
 # D. Death report racing a transfer ----------------------------------------------------------------------
 TR=$(invite $A "$(pet d1)" primary_transfer)

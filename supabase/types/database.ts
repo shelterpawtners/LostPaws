@@ -118,6 +118,106 @@ export type Database = {
           },
         ];
       };
+      adoption_shelter_confirmations: {
+        Row: {
+          adoption_evidence_review_id: string | null;
+          adoption_verification_request_id: string | null;
+          confirmation_source: string;
+          confirmed_at: string;
+          confirmed_by: string | null;
+          created_at: string;
+          guardian_id: string | null;
+          id: string;
+          is_demo: boolean;
+          method: string | null;
+          note: string | null;
+          pet_id: string;
+          recorded_by: string | null;
+          reported_adoption_date: string | null;
+          shelter_name: string;
+          shelter_organization_id: string | null;
+        };
+        Insert: {
+          adoption_evidence_review_id?: string | null;
+          adoption_verification_request_id?: string | null;
+          confirmation_source: string;
+          confirmed_at: string;
+          confirmed_by?: string | null;
+          created_at?: string;
+          guardian_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          method?: string | null;
+          note?: string | null;
+          pet_id: string;
+          recorded_by?: string | null;
+          reported_adoption_date?: string | null;
+          shelter_name: string;
+          shelter_organization_id?: string | null;
+        };
+        Update: {
+          adoption_evidence_review_id?: string | null;
+          adoption_verification_request_id?: string | null;
+          confirmation_source?: string;
+          confirmed_at?: string;
+          confirmed_by?: string | null;
+          created_at?: string;
+          guardian_id?: string | null;
+          id?: string;
+          is_demo?: boolean;
+          method?: string | null;
+          note?: string | null;
+          pet_id?: string;
+          recorded_by?: string | null;
+          reported_adoption_date?: string | null;
+          shelter_name?: string;
+          shelter_organization_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "adoption_shelter_confirmation_adoption_verification_reques_fkey";
+            columns: ["adoption_verification_request_id"];
+            isOneToOne: true;
+            referencedRelation: "adoption_verification_requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "adoption_shelter_confirmations_adoption_evidence_review_id_fkey";
+            columns: ["adoption_evidence_review_id"];
+            isOneToOne: true;
+            referencedRelation: "adoption_evidence_reviews";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "adoption_shelter_confirmations_guardian_id_fkey";
+            columns: ["guardian_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "adoption_shelter_confirmations_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "adoption_shelter_confirmations_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "adoption_shelter_confirmations_shelter_organization_id_fkey";
+            columns: ["shelter_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       adoption_verification_requests: {
         Row: {
           approximate_adoption_date: string | null;
@@ -7408,6 +7508,16 @@ export type Database = {
           status: string;
         }[];
       };
+      adoption_paperwork: {
+        Args: { p_activation_id: string };
+        Returns: {
+          activation_id: string;
+          can_change: boolean;
+          paperwork_path: string;
+          uploaded_at: string;
+          uploaded_by_name: string;
+        }[];
+      };
       adoption_verification_by_token: {
         Args: { p_token: string };
         Returns: {
@@ -8663,6 +8773,21 @@ export type Database = {
           shelter_website: string;
         }[];
       };
+      platform_adoption_proof: {
+        Args: { p_review_ids: string[] };
+        Returns: {
+          confirmation_source: string;
+          confirmed_at: string;
+          confirmed_by: string;
+          confirmed_shelter_name: string;
+          method: string;
+          missing: string;
+          note: string;
+          reported_adoption_date: string;
+          review_id: string;
+          shelter_name_matches: boolean;
+        }[];
+      };
       platform_adoption_review_names: {
         Args: { p_review_ids: string[] };
         Returns: {
@@ -8877,6 +9002,21 @@ export type Database = {
           organization_id: string;
           stage: string;
           total_count: number;
+        }[];
+      };
+      platform_record_shelter_confirmation: {
+        Args: {
+          p_adoption_date?: string;
+          p_confirmed_at: string;
+          p_confirmed_by: string;
+          p_evidence_review_id: string;
+          p_method: string;
+          p_note: string;
+          p_shelter_organization_id?: string;
+        };
+        Returns: {
+          changed: boolean;
+          confirmation_id: string;
         }[];
       };
       platform_record_shelter_contact: {
@@ -9675,6 +9815,15 @@ export type Database = {
           changed: boolean;
           delivery_kind: string;
           status: string;
+        }[];
+      };
+      set_adoption_paperwork: {
+        Args: { p_activation_id: string; p_path: string };
+        Returns: {
+          activation_id: string;
+          changed: boolean;
+          paperwork_path: string;
+          previous_path: string;
         }[];
       };
       set_adoption_report_card: {

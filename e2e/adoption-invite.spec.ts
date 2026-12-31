@@ -174,7 +174,8 @@ test.describe("adoption invitation (#607 S4)", () => {
       const stop = page.getByRole("button", { name: "Stop emailing me" });
       await expect(stop).toBeVisible();
       expect(bodies).toEqual([]);
-      expect(page.url()).not.toContain(token);
+      // The page drops the token just after it first renders.
+      await expect(page).not.toHaveURL(new RegExp(token));
       await checkPage(page, width, "stop-email");
       await stop.click();
       await expect(

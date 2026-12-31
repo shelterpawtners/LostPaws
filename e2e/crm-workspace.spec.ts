@@ -177,6 +177,15 @@ async function install(page: Page): Promise<Calls> {
     const args = route.request().postDataJSON() ?? {};
     calls.push({ name, args });
     switch (name) {
+      case "adoption_paperwork":
+        await json(route, [
+          {
+            paperwork_path: `shelter/${shelterId}/fixture/contract.pdf`,
+            uploaded_at: "2026-12-15T12:00:00Z",
+            can_change: true,
+          },
+        ]);
+        return true;
       case "platform_organizations":
         await json(route, [shop, partner(shelterId, { status: rescueStatus })]);
         return true;

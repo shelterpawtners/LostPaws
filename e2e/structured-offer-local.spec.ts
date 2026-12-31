@@ -68,11 +68,20 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
   );
   expect(petError).toBeNull();
   if (!petId) throw new Error("Guardian onboarding did not return a pet ID.");
+  const evidencePath = `${guardianSignIn.data.user!.id}/contract.pdf`;
+  const upload = await guardianClient.storage
+    .from("adoption-evidence")
+    .upload(
+      evidencePath,
+      new Blob(["%PDF-fixture"], { type: "application/pdf" }),
+    );
+  expect(upload.error).toBeNull();
   const evidence = await guardianClient
     .rpc("submit_adoption_evidence", {
       p_pet_id: petId,
       p_shelter_name: "Disposable fixture shelter",
       p_evidence_kind: "adoption_contract",
+      p_evidence_path: evidencePath,
     })
     .single();
   expect(evidence.error).toBeNull();
@@ -81,6 +90,17 @@ test("R4 real backend: publish, certified claim, edit history and redemption", a
     password: "Demo-only-Platform!",
   });
   expect(reviewerSignIn.error).toBeNull();
+  const confirmation = await reviewer.rpc(
+    "platform_record_shelter_confirmation",
+    {
+      p_evidence_review_id: evidence.data!.evidence_review_id,
+      p_method: "phone",
+      p_confirmed_by: "Fixture staff",
+      p_confirmed_at: new Date().toISOString(),
+      p_note: "Synthetic confirmation",
+    },
+  );
+  expect(confirmation.error).toBeNull();
   const verification = await reviewer
     .rpc("review_adoption_evidence", {
       p_evidence_review_id: evidence.data!.evidence_review_id,

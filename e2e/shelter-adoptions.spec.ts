@@ -85,6 +85,13 @@ const waiting = {
   can_withdraw_invite: true,
 };
 
+const paperworkBucket = "/storage/v1/object/adoption-evidence/";
+const paperworkFile = {
+  name: "contract.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("%PDF-fixture"),
+};
+
 type Calls = Record<string, unknown[]>;
 
 async function install(
@@ -94,16 +101,26 @@ async function install(
     initial = [],
     mockPasswordSignIn = false,
     failList = false,
+    paperwork = `shelter/${orgId}/${activationId}/file.pdf`,
   }: {
     initial?: unknown[];
     mockPasswordSignIn?: boolean;
     failList?: boolean;
+    paperwork?: string | null;
   } = {},
 ) {
   let rows = initial;
+  let paperworkPath = paperwork;
   await blockEverythingElse(page);
   const handleBackend: Handler = async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
+    if (path.startsWith(paperworkBucket)) {
+      if (method === "POST") {
+        (calls.upload ??= []).push(path.slice(paperworkBucket.length));
+        await json(route, { Key: path });
+        return true;
+      }
+    }
     const body = method === "POST" ? route.request().postDataJSON() : null;
     (calls[name] ??= []).push(body);
     if (method === "GET" && name === "organization_memberships") {
@@ -156,6 +173,19 @@ async function install(
         await json(route, [
           { activation_id: activationId, status: "staged", changed: true },
         ]);
+        return true;
+      case "adoption_paperwork":
+        await json(route, [
+          {
+            paperwork_path: paperworkPath,
+            uploaded_at: paperworkPath && "2026-12-15T12:00:00Z",
+            can_change: true,
+          },
+        ]);
+        return true;
+      case "set_adoption_paperwork":
+        paperworkPath = (body as { p_path: string }).p_path;
+        await json(route, [{ paperwork_path: paperworkPath, changed: true }]);
         return true;
       case "issue_adoption_signup_code":
         rows = [waiting];
@@ -295,7 +325,7 @@ test("staff add, change and remove a pet's photo", async ({ page }) => {
   });
   await page.goto(`/shelter/adoptions?record=${shelterPetId}`);
   await page.locator("summary", { hasText: "Add pet" }).click();
-  const input = page.locator('input[type="file"]');
+  const input = page.getByLabel("Photo of Pepper");
   const file = { name: "pet.png", mimeType: "image/png", buffer: photo };
 
   await input.setInputFiles({ ...file, buffer: Buffer.from("not a photo") });
@@ -434,6 +464,13 @@ for (const width of [390, 768, 1280]) {
       .getByRole("button", { name: "Save and get sign-up code" })
       .click();
     await expect(page.getByRole("alert")).toHaveText(
+      "Choose the adoption paperwork.",
+    );
+    await page.getByLabel("Adoption paperwork").setInputFiles(paperworkFile);
+    await page
+      .getByRole("button", { name: "Save and get sign-up code" })
+      .click();
+    await expect(page.getByRole("alert")).toHaveText(
       "Confirm the Guardian asked for this invitation.",
     );
     expect(calls.name_shelter_pet_guardian).toBeUndefined();
@@ -458,6 +495,13 @@ for (const width of [390, 768, 1280]) {
       consent_basis: "adopter_requested",
     });
     expect(calls.send_adoption_activation).toBeUndefined();
+    // The paperwork goes to this adoption's private folder before the code.
+    expect(calls.upload?.[0]).toMatch(
+      new RegExp(`^shelter/${orgId}/${activationId}/[0-9a-f-]{36}\\.pdf$`),
+    );
+    expect(calls.set_adoption_paperwork).toEqual([
+      { p_activation_id: activationId, p_path: calls.upload?.[0] },
+    ]);
     await expectNoOverflow(page);
     await expectAccessible(page, ".recordPage");
 
@@ -646,4 +690,43 @@ test("a failed list load says so without breaking the page", async ({
   );
   await expectNoOverflow(page);
   await expectAccessible(page, ".shelterAdoptions");
+});
+
+test("a named adoption without paperwork asks for it before the code", async ({
+  page,
+}) => {
+  const calls: Calls = {};
+  await page.setViewportSize({ width: 390, height: 900 });
+  await install(page, calls, {
+    initial: [{ ...waiting, invite_status: "not_sent", signup_code: null }],
+    paperwork: null,
+  });
+  await page.goto(`/shelter/adoptions?record=${shelterPetId}`);
+  await expect(
+    page.getByText(/Upload the adoption paperwork to get the sign-up code/),
+  ).toBeVisible();
+  const getCode = page.getByRole("button", { name: "Get sign-up code" });
+  await expect(getCode).toHaveCount(0);
+  const input = page.locator('input[aria-label="Adoption paperwork"]');
+  await input.setInputFiles({
+    ...paperworkFile,
+    name: "notes.txt",
+    mimeType: "text/plain",
+  });
+  await expect(page.getByRole("alert")).toHaveText(
+    "Choose a PDF, JPEG or PNG file.",
+  );
+  expect(calls.upload).toBeUndefined();
+  await input.setInputFiles(paperworkFile);
+  await expect(page.getByText("Paperwork saved.")).toBeVisible();
+  await expect(getCode).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Replace paperwork" }),
+  ).toBeVisible();
+  await expectNoOverflow(page);
+  await expectAccessible(page, ".recordPage");
+  await page.screenshot({
+    path: test.info().outputPath("paperwork.png"),
+    fullPage: true,
+  });
 });

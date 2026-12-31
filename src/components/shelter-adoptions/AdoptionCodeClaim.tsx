@@ -87,6 +87,10 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
           conflict_reason: string | null;
         }
       | undefined;
+    if (error?.hint === "paperwork_needed")
+      return setError(
+        "The shelter still has to add the adoption paperwork. Ask them, then enter your code again.",
+      );
     if (error || !row)
       return setError("That didn’t work. Check your connection and try again.");
     if (
