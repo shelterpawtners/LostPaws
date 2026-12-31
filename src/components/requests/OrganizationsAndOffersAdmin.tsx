@@ -86,7 +86,9 @@ function Group({
   problem,
   status,
   children,
+  level: Heading = "h3",
 }: {
+  level?: "h2" | "h3";
   anchor: string;
   title: string;
   help: string;
@@ -97,9 +99,9 @@ function Group({
   const id = anchor;
   return (
     <section className="requestGroup" aria-labelledby={id}>
-      <h3 id={id} tabIndex={-1}>
+      <Heading id={id} tabIndex={-1}>
         {title}
-      </h3>
+      </Heading>
       <p>{help}</p>
       <p role="status" aria-live="polite" className="requestQueueStatus">
         {status}
@@ -563,7 +565,7 @@ function Organizations({
   );
 }
 
-function SupportRequests() {
+export function SupportRequests() {
   const [rows, setRows] = useState<SupportTicket[]>();
   const [problem, setProblem] = useState("");
   useEffect(() => {
@@ -587,43 +589,46 @@ function SupportRequests() {
     };
   }, []);
   return (
-    <Group
-      anchor="admin-support"
-      title="Open support requests"
-      help="Most urgent first, then oldest. This list is read only."
-      problem={problem}
-    >
-      {!rows && !problem && <p>Loading support requests…</p>}
-      {rows?.length === 0 && <p>No open support requests.</p>}
-      {!!rows?.length && (
-        <ul className="requestList">
-          {rows.map((row) => (
-            <li key={row.id} className="requestItem">
-              <div className="requestItemHead">
-                <h4>{row.subject}</h4>
-                <Badge
-                  tone={
-                    row.severity === "p0" || row.severity === "p1"
-                      ? "danger"
-                      : "info"
-                  }
-                >
-                  {row.severity.toUpperCase()} · {words(row.status)}
-                </Badge>
-              </div>
-              <Facts
-                items={[
-                  ["Reference", row.reference_code],
-                  ["About", words(row.category)],
-                  ["Sent", requestDate(row.created_at)],
-                ]}
-              />
-              <p className="requestText">{row.description}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Group>
+    <div className="panel requestQueue">
+      <Group
+        level="h2"
+        anchor="admin-support"
+        title="Open support requests"
+        help="Most urgent first, then oldest. This list is read only."
+        problem={problem}
+      >
+        {!rows && !problem && <p>Loading support requests…</p>}
+        {rows?.length === 0 && <p>No open support requests.</p>}
+        {!!rows?.length && (
+          <ul className="requestList">
+            {rows.map((row) => (
+              <li key={row.id} className="requestItem">
+                <div className="requestItemHead">
+                  <h3>{row.subject}</h3>
+                  <Badge
+                    tone={
+                      row.severity === "p0" || row.severity === "p1"
+                        ? "danger"
+                        : "info"
+                    }
+                  >
+                    {row.severity.toUpperCase()} · {words(row.status)}
+                  </Badge>
+                </div>
+                <Facts
+                  items={[
+                    ["Reference", row.reference_code],
+                    ["About", words(row.category)],
+                    ["Sent", requestDate(row.created_at)],
+                  ]}
+                />
+                <p className="requestText">{row.description}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Group>
+    </div>
   );
 }
 
@@ -866,7 +871,6 @@ export function OrganizationsAndOffersAdmin() {
         <h2 id="orgs-and-offers">Organizations and offers</h2>
         <Organizations key={find?.at ?? 0} find={find} onChange={onChange} />
         <HeldOffers onChange={onChange} />
-        <SupportRequests />
       </section>
     </>
   );

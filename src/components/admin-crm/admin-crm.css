@@ -33,3 +33,10 @@
   text-decoration: underline;
   color: var(--color-action-strong);
 }
+
+/* Claims, Access, Store, Support and Reports: one column of panels. */
+.adminTool {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}

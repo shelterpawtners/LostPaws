@@ -171,7 +171,7 @@ for (const width of [390, 768, 1280]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     const calls = await install(page, "platform_admin");
-    await page.goto("/administration");
+    await page.goto("/administration?page=claims");
     const panel = page.getByRole("region", { name: "Listing claims" });
     const item = panel
       .getByRole("listitem")
@@ -195,6 +195,12 @@ for (const width of [390, 768, 1280]) {
     await expect(
       item.getByRole("link", { name: detail.listing_website }),
     ).toBeVisible();
+
+    // Shelter and rescue claims are checked by email, never by phone.
+    await expect(item).toContainText("Does not match the listing.");
+    await expect(
+      item.getByRole("option", { name: /Phone callback/ }),
+    ).toHaveCount(0);
 
     const download = page.waitForEvent("download");
     await item
@@ -222,10 +228,10 @@ for (const width of [390, 768, 1280]) {
     );
     await item
       .getByLabel("How you checked the claimant (needed to approve)")
-      .selectOption("phone_callback");
+      .selectOption("document_review");
     await item
       .getByLabel("Note (needed to decline)")
-      .fill("Called the listing number; director confirmed.");
+      .fill("Checked the listed address and the license.");
     await approve.focus();
     await page.keyboard.press("Enter");
     await expect(panel.getByRole("status")).toHaveText(
@@ -239,15 +245,15 @@ for (const width of [390, 768, 1280]) {
     ).toEqual({
       p_request_id: claim.request_id,
       p_decision: "approve",
-      p_verification_method: "phone_callback",
-      p_note: "Called the listing number; director confirmed.",
+      p_verification_method: "document_review",
+      p_note: "Checked the listed address and the license.",
     });
   });
 }
 
 test("declining needs a note and a confirmation", async ({ page }) => {
   const calls = await install(page, "platform_admin");
-  await page.goto("/administration");
+  await page.goto("/administration?page=claims");
   const panel = page.getByRole("region", { name: "Listing claims" });
   const item = panel
     .getByRole("listitem")
@@ -291,7 +297,7 @@ test("an already-decided claim shows the refusal and reloads the queue", async (
   const calls = await install(page, "platform_admin", {
     reviewError: "This claim is already approved",
   });
-  await page.goto("/administration");
+  await page.goto("/administration?page=claims");
   const item = page
     .getByRole("region", { name: "Listing claims" })
     .getByRole("listitem")
@@ -302,10 +308,6 @@ test("an already-decided claim shows the refusal and reloads the queue", async (
   await item
     .getByLabel("How you checked the claimant (needed to approve)")
     .selectOption("platform_known");
-  // The waiting counts read the queue too; let them finish before counting.
-  await expect(
-    page.getByRole("link", { name: /^\d+ listing claims?$/ }),
-  ).toBeVisible();
   const reads = calls.filter((c) => c.name === "claim_review_queue").length;
   await item
     .getByRole("button", { name: "Approve the claim for Synthetic Groomer" })
@@ -322,7 +324,7 @@ test("a non-admin never sees or reads the listing claim queue", async ({
   page,
 }) => {
   const calls = await install(page, "guardian");
-  await page.goto("/administration");
+  await page.goto("/administration?page=claims");
   await expect(page.locator("main")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Listing claims" }),

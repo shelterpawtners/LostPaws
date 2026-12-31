@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import "./requests.css";
 
 type Key = "adoptions" | "organizations" | "offers" | "claims" | "support";
 
-const sections: { key: Key; anchor: string; one: string; many: string }[] = [
+/** `anchor` is on this page; `page` is another page of the admin menu. */
+const sections: {
+  key: Key;
+  anchor?: string;
+  page?: string;
+  one: string;
+  many: string;
+}[] = [
   {
     key: "adoptions",
     anchor: "adoption-confirmations",
@@ -25,13 +33,13 @@ const sections: { key: Key; anchor: string; one: string; many: string }[] = [
   },
   {
     key: "claims",
-    anchor: "claim-review",
+    page: "claims",
     one: "listing claim",
     many: "listing claims",
   },
   {
     key: "support",
-    anchor: "admin-support",
+    page: "support",
     one: "support request",
     many: "support requests",
   },
@@ -100,14 +108,20 @@ export function AdminWaitingCounts() {
     >
       <b>Waiting:</b>
       <ul>
-        {sections.map(({ key, anchor, one, many }) => (
-          <li key={key}>
-            <a href={`#${anchor}`}>
-              {counts[key] === undefined ? "…" : (counts[key] ?? "?")}{" "}
-              {counts[key] === 1 ? one : many}
-            </a>
-          </li>
-        ))}
+        {sections.map(({ key, anchor, page, one, many }) => {
+          const text = `${counts[key] === undefined ? "…" : (counts[key] ?? "?")} ${
+            counts[key] === 1 ? one : many
+          }`;
+          return (
+            <li key={key}>
+              {page ? (
+                <Link to={`?page=${page}`}>{text}</Link>
+              ) : (
+                <a href={`#${anchor}`}>{text}</a>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
