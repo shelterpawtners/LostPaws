@@ -504,11 +504,11 @@ test("co-Guardian can view a verified report and leave, with primary-only action
     page.getByRole("button", { name: "Invite a co-Guardian" }),
   ).toHaveCount(0);
   await expect(
-    page.getByText("COPY REVIEW · Report a pet’s death", { exact: true }),
+    page.getByText("Report a pet’s death", { exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText("COPY REVIEW · Withdraw report", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Withdraw report", { exact: true })).toHaveCount(
+    0,
+  );
   await expect(
     page.getByText("Submit adoption evidence", { exact: true }),
   ).toHaveCount(0);
@@ -573,11 +573,11 @@ test("primary can report and withdraw with distinct dates and informational tran
   await openPassport(page);
   const life = page.getByRole("region", { name: /Life status/ });
   await life.getByText("Report a pet’s death", { exact: false }).click();
-  const date = life.getByLabel("COPY REVIEW · Date of death", { exact: true });
+  const date = life.getByLabel("Date of death", { exact: true });
   await date.fill("2019-01-01");
   await life.getByRole("button", { name: /Submit death report/ }).click();
   await expect(life.getByRole("alert")).toHaveText(
-    "COPY REVIEW · The date of death is before the pet's birth date",
+    "The date of death is before the pet's birth date",
   );
   await expect(date).toHaveValue("2019-01-01");
   await date.fill(pastDate);
@@ -590,7 +590,7 @@ test("primary can report and withdraw with distinct dates and informational tran
   await expect(page.getByText(/transfer is unavailable/)).toBeVisible();
   await life.getByText(/Withdraw report/).click();
   await life.getByRole("button", { name: /Confirm withdrawal/ }).click();
-  await expect(life.getByText("COPY REVIEW · Report withdrawn.")).toBeVisible();
+  await expect(life.getByText("Report withdrawn.")).toBeVisible();
   await expect(life.getByText(/Compassionate transition/)).toHaveCount(0);
   await expect(life.getByText(/Report a pet’s death/)).toBeVisible();
 });
@@ -924,7 +924,7 @@ test("administrator reviews both queues with required rejection notes and privat
   await deathRow.getByLabel(/Corrected date of death/).fill("2026-01-04");
   await deathRow.getByRole("button", { name: /Save review/ }).click();
   await expect(deathRow.getByRole("alert")).toHaveText(
-    "COPY REVIEW · Administrator access is required to save this review.",
+    "Administrator access is required to save this review.",
   );
   await expect(deathRow.getByLabel(/Corrected date of death/)).toHaveValue(
     "2026-01-04",
@@ -943,16 +943,14 @@ test("administrator reviews both queues with required rejection notes and privat
   await secondDeathRow.getByLabel(/Review note/).fill("   ");
   await secondDeathRow.getByRole("button", { name: /Save review/ }).click();
   await expect(secondDeathRow.getByRole("alert")).toHaveText(
-    "COPY REVIEW · Enter a note to reject this submission.",
+    "Enter a note to reject this submission.",
   );
   expect(reportsReviewed).toBe(2);
   await secondDeathRow
     .getByLabel(/Review note/)
     .fill("Could not verify the report.");
   await secondDeathRow.getByRole("button", { name: /Save review/ }).click();
-  await expect(
-    death.getByText("COPY REVIEW · Death report rejected."),
-  ).toBeVisible();
+  await expect(death.getByText("Death report rejected.")).toBeVisible();
   await expect(secondDeathRow).toHaveCount(0);
 
   const evidence = adoption

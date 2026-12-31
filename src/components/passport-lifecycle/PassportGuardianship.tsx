@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { invitationReturn } from "../../lib/guardianship-invitation-link";
 import {
-  copyReview,
   formatTime,
   lifecycleRpc,
   type CreatedInvitation,
@@ -61,7 +60,7 @@ export function PassportGuardianship({
       setShared({ ...result, kind });
       reload();
       return "Invitation link created.";
-    }, kind === "primary_transfer");
+    });
   }
 
   function end(id: string, self: boolean) {
@@ -118,9 +117,8 @@ export function PassportGuardianship({
                 </ConfirmAction>
               ) : (
                 <p>
-                  {copyReview(
-                    "A transfer is unavailable while this pet is recorded as deceased.",
-                  )}
+                  A transfer is unavailable while this pet is recorded as
+                  deceased.
                 </p>
               )}
             </div>
