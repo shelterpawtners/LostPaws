@@ -9079,6 +9079,42 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      platform_signup_totals: {
+        Args: never;
+        Returns: {
+          measure: string;
+          total: number;
+          window_days: number;
+        }[];
+      };
+      platform_signups: {
+        Args: {
+          p_days?: number;
+          p_limit?: number;
+          p_measure?: string;
+          p_member_id?: string;
+          p_offset?: number;
+        };
+        Returns: {
+          arrived_as: string;
+          city: string;
+          claimed_count: number;
+          email: string;
+          email_confirmed: boolean;
+          full_name: string;
+          joined_at: string;
+          last_active_at: string;
+          member_id: string;
+          opened_count: number;
+          pet_count: number;
+          postal_code: string;
+          profile_completed: boolean;
+          profile_missing: string[];
+          review_reasons: string[];
+          sign_up_method: string;
+          total_count: number;
+        }[];
+      };
       platform_transactions: {
         Args: {
           p_from?: string;
@@ -9478,6 +9514,10 @@ export type Database = {
       record_giveback_recipient: {
         Args: { p_recipient_id: string; p_terms: Json };
         Returns: string;
+      };
+      record_offer_open: {
+        Args: { p_offer_id: string };
+        Returns: undefined;
       };
       record_provider_check: {
         Args: {
