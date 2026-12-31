@@ -69,20 +69,28 @@ select is((select count(*)::integer from public.certify_shelter_pet(pg_temp.sp()
 select is((select pet_name from public.public_adoptable_pet(pg_temp.code())), 'Juno B', 'and shown again');
 
 -- A named Guardian takes it off the list.
-select is((select status from public.name_shelter_pet_guardian(pg_temp.sp(), jsonb_build_object(
+create temp table t_act as select activation_id as id, status from public.name_shelter_pet_guardian(pg_temp.sp(), jsonb_build_object(
   'adopter_name', 'Pat Adopter', 'adopter_email', 'adopter-s6@example.invalid',
-  'adoption_date', to_char(current_date, 'YYYY-MM-DD'), 'consent_basis', 'adopter_requested'))), 'staged', 'a Guardian is named');
+  'adoption_date', to_char(current_date, 'YYYY-MM-DD'), 'consent_basis', 'adopter_requested'));
+select is((select status from t_act), 'staged', 'a Guardian is named');
 select is(pg_temp.shown(), 0, 'nothing while waiting for the Guardian');
-reset role;
-update private.adoption_activations set status = 'withdrawn' where shelter_pet_id = pg_temp.sp();
+select is((select status from public.withdraw_adoption_activation((select id from t_act), 'Changed plans')), 'withdrawn', 'withdrawn');
 select is(pg_temp.shown(), 1, 'back when the invitation ends');
 
 -- A shelter no longer active shows nothing.
+reset role;
 update public.organizations set status = 'suspended' where id = '5a600000-0000-4000-8000-000000000001';
 select is(pg_temp.shown(), 0, 'nothing for a suspended shelter');
 update public.organizations set status = 'active' where id = '5a600000-0000-4000-8000-000000000001';
 
--- Attempt limits.
+-- Attempt limits. One caller first: audit rows cannot be removed afterwards.
+set local role anon;
+select pg_temp.as_visitor('203.0.113.30');
+select is((select sum((select count(*) from public.public_adoptable_pet('SC-2222-222' || g)))::integer from generate_series(2, 9) g), 0, 'wrong codes return nothing');
+select is((select count(*)::integer from public.public_adoptable_pet('SC-3333-3332')), 0, 'and are counted');
+select is((select count(*)::integer from public.public_adoptable_pet('SC-3333-3333')), 0, 'up to ten');
+select throws_ok($$select * from public.public_adoptable_pet(pg_temp.code())$$, 'P0001', null, 'then that caller waits, even with a real code');
+reset role;
 insert into private.audit_events(action, target_type, outcome, context)
 select 'pawsport.verify_rejected', 'pawsport_certificate', 'rejected', jsonb_build_object('caller', 'someone-else')
 from generate_series(1, 1000);
@@ -90,18 +98,8 @@ set local role anon;
 select pg_temp.as_visitor('203.0.113.20');
 select is(pg_temp.shown(), 1, 'other people''s wrong codes never block a real card');
 select throws_ok($$select * from public.public_adoptable_pet('SC-2222-2222')$$, 'P0001', null, 'the site-wide limit still stops unknown codes');
-reset role;
-delete from private.audit_events where action = 'pawsport.verify_rejected';
-set local role anon;
-select pg_temp.as_visitor('203.0.113.30');
-select is((select sum((select count(*) from public.public_adoptable_pet('SC-2222-222' || g)))::integer from generate_series(2, 9) g), 0, 'wrong codes return nothing');
-select is((select count(*)::integer from public.public_adoptable_pet('SC-3333-3332')), 0, 'and are counted');
-select is((select count(*)::integer from public.public_adoptable_pet('SC-3333-3333')), 0, 'up to ten');
-select throws_ok($$select * from public.public_adoptable_pet(pg_temp.code())$$, 'P0001', null, 'then that caller waits, even with a real code');
 
 -- Withdrawn.
-reset role;
-delete from private.audit_events where action = 'pawsport.verify_rejected';
 set local role authenticated;
 select pg_temp.as_user('04');
 select is((select pet_status from public.withdraw_shelter_pet(pg_temp.sp(), 'Moved')), 'withdrawn', 'withdrawn');
