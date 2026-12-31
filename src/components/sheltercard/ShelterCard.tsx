@@ -109,7 +109,14 @@ function ShelterBadge({
   );
 }
 
-export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
+export function ShelterCardFront({
+  model,
+  fromLabel = "Adopted from",
+}: {
+  model: ShelterCardModel;
+  /** Words before the shelter's name, where no adoption can be claimed. */
+  fromLabel?: string;
+}) {
   const edition = model.edition;
   // The adoption shelter when we know it; otherwise the edition's local shelter.
   const local = !model.shelter && edition;
@@ -128,8 +135,7 @@ export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
         {shelter && (
           <div className="scFront__from">
             <p className="scFront__fromText">
-              {local ? "Local shelter" : "Adopted from"}{" "}
-              <strong>{shelter}</strong>
+              {local ? "Local shelter" : fromLabel} <strong>{shelter}</strong>
             </p>
             {local ? (
               edition.shelterLogoSrc ? (

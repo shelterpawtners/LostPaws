@@ -70,6 +70,7 @@ async function install(
     signedIn = false,
     offersFail = false,
     limited = false,
+    listed = undefined as object | undefined,
   } = {},
 ) {
   await blockEverythingElse(page);
@@ -90,6 +91,11 @@ async function install(
             400,
           );
         else await json(route, [row]);
+        return true;
+      }
+      if (method === "POST" && path === "/rest/v1/rpc/public_adoptable_pet") {
+        expect(refs).toContain(route.request().postDataJSON().p_ref);
+        await json(route, listed ? [listed] : []);
         return true;
       }
       if (method === "POST" && path === "/rest/v1/rpc/pawsport_view") {
@@ -187,6 +193,72 @@ for (const width of [390, 768, 1280] as const) {
       mkdirSync(tourDir, { recursive: true });
       await page.screenshot({
         path: join(tourDir, `public-${width}.png`),
+        fullPage: true,
+      });
+    }
+    const axe = await new AxeBuilder({ page }).include(".scPublic").analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+}
+
+const listed = {
+  shelter_name: "Synthetic County Animal Shelter",
+  pet_name: "Biscuit",
+  species: "dog",
+  breed: "Weimaraner mix",
+  sex: "male",
+  birth_year: 2023,
+};
+
+for (const width of [390, 768, 1280] as const) {
+  test(`at ${width}px an adoptable pet has its own page and a share link`, async ({
+    page,
+  }, info) => {
+    await install(page, { listed });
+    await page.addInitScript(() => {
+      // The fallback path: no share sheet, so the link is copied.
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            document.body.dataset.copied = text;
+          },
+        },
+      });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`/verify/${code}`);
+
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "I’m Biscuit, and I’m adoptable",
+      }),
+    ).toBeInViewport();
+    const facts = page.locator(".scPublic__facts");
+    await expect(facts).toContainText("About 2023");
+    await expect(facts).toContainText("Synthetic County Animal Shelter");
+    await expect(page.locator(".scPublic")).toContainText("[Placeholder:");
+    await expect(page.locator(".scPublic")).not.toContainText("Adopted from");
+
+    await page.getByRole("button", { name: "Share Biscuit" }).click();
+    await expect(page.getByText("Link copied.")).toBeVisible();
+    expect(await page.evaluate(() => document.body.dataset.copied)).toBe(
+      `${new URL(page.url()).origin}/verify/${code}`,
+    );
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: info.outputPath(`adoptable-${width}.png`),
+      fullPage: true,
+    });
+    if (tourDir) {
+      mkdirSync(tourDir, { recursive: true });
+      await page.screenshot({
+        path: join(tourDir, `adoptable-${width}.png`),
         fullPage: true,
       });
     }
