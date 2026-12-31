@@ -418,7 +418,9 @@ test("the account default shelter is pre-selected and confirmed per reward; anot
   await where
     .getByRole("radio", { name: /A different shelter or rescue/ })
     .check();
-  await page.getByLabel("Choose the backup shelter or rescue").selectOption(other.id);
+  await page
+    .getByLabel("Choose the backup shelter or rescue")
+    .selectOption(other.id);
   await page
     .getByRole("checkbox", {
       name: "Make this my default shelter for future rewards",
