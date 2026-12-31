@@ -155,7 +155,7 @@ begin
     end if;
   elsif new.custody_status = old.custody_status and new.pet_id = old.pet_id
         and new.shelter_organization_id = old.shelter_organization_id
-        and new.custody_started_at = old.custody_started_at and new.custody_ended_at = old.custody_ended_at then
+        and new.custody_started_at = old.custody_started_at then
     return new;
   end if;
   raise exception 'Record is append-only' using errcode = '23514', hint = 'history';
@@ -278,7 +278,8 @@ end $$;
 create function private.l4_guardianship_ended() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.end_reason is distinct from 'promoted' then
+  -- Promoted: the same person goes on as primary. Server: maintenance, no move.
+  if new.end_reason not in ('promoted', 'server', 'legacy') then
     perform private.l4_close_guardian_codes(new.pet_id, new.guardian_id);
     -- Any link this person made to the pet's record stops working too.
     update private.secure_tokens t set revoked_at = clock_timestamp()
