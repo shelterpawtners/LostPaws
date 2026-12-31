@@ -7,10 +7,12 @@ import { requestDate } from "../requests/OrganizationAccessRequests";
 import "../requests/requests.css";
 import {
   Facts,
+  ReasonedActions,
   RecordList,
   RecordPage,
   RecordWorkspace,
   useRecordParam,
+  type Choice,
   type Column,
   type SavedView,
 } from "../workspace";
@@ -50,6 +52,9 @@ const conflictText: Record<string, string> = {
   existing_external_id:
     "A pet with this shelter's identifier is already recorded.",
 };
+/** The reasons an administrator can decide; the others have no decision. */
+const reviewable = ["recorder_is_invitee", "shelter_member", "email_mismatch"];
+
 const deliveryText: Record<string, string> = {
   pending: "Sending",
   sending: "Sending",
@@ -110,6 +115,9 @@ const calendar = (value: string | null) =>
 const badge = (row: Adoption) => (
   <Badge tone={tones[row.status]}>{stateText[row.status]}</Badge>
 );
+const waitingForDecision = (row: Adoption) =>
+  row.status === "conflict" && reviewable.includes(row.conflict_reason ?? "");
+
 const columns: Column<Adoption>[] = [
   { id: "pet", label: "Pet", value: petName },
   {
@@ -163,6 +171,36 @@ const views: SavedView<Adoption>[] = [
   view("expired"),
 ];
 
+function decisions(row: Adoption): Choice[] {
+  const review = (decision: "approve" | "decline") => (note: string) =>
+    supabase!.rpc("platform_review_adoption_activation", {
+      p_activation_id: row.activation_id,
+      p_decision: decision,
+      p_note: note,
+    });
+  return [
+    {
+      id: "approve",
+      label: "Approve",
+      title: `Approve the adoption of ${petName(row)}`,
+      effect:
+        "The invitation opens again, and the same person can accept it. Approve only with the adoption paperwork and confirmation from the shelter or rescue.",
+      variant: "save",
+      run: review("approve"),
+      done: "Approved. The invitation is open again.",
+    },
+    {
+      id: "decline",
+      label: "Decline",
+      title: `Decline the adoption of ${petName(row)}`,
+      effect: "The adoption is withdrawn and the invitation stops working.",
+      variant: "cancel",
+      run: review("decline"),
+      done: "Declined. The adoption is withdrawn.",
+    },
+  ];
+}
+
 const facts = (row: Adoption) => (
   <Facts
     items={[
@@ -187,10 +225,11 @@ const facts = (row: Adoption) => (
   />
 );
 
-/** Issue 607: every shelter adoption, and why any of them are on hold. */
+/** Issue 607: every shelter adoption, and the ones waiting for a decision. */
 export function AdoptionsWorkspace() {
   const [rows, setRows] = useState<Adoption[]>();
   const [problem, setProblem] = useState("");
+  const [message, setMessage] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recordId, setRecordId] = useRecordParam();
 
@@ -206,12 +245,27 @@ export function AdoptionsWorkspace() {
     void load();
   }, [load]);
 
-  const why = (row: Adoption) =>
+  const review = (row: Adoption) =>
     row.status === "conflict" && (
-      <p>
-        {conflictText[row.conflict_reason ?? ""] ??
-          "This adoption could not be completed."}
-      </p>
+      <>
+        <p>
+          {conflictText[row.conflict_reason ?? ""] ??
+            "This adoption could not be completed."}
+        </p>
+        {waitingForDecision(row) && (
+          <ReasonedActions
+            key={row.activation_id}
+            subject={petName(row)}
+            choices={decisions(row)}
+            reasonLabel="Note"
+            reasonMissing="Add a short note."
+            onDone={(done) => {
+              setMessage(done);
+              void load();
+            }}
+          />
+        )}
+      </>
     );
   const record = rows?.find((r) => r.activation_id === recordId);
 
@@ -226,7 +280,8 @@ export function AdoptionsWorkspace() {
             badge={badge(record)}
             backLabel="Back to adoptions"
             onBack={() => setRecordId(null)}
-            actions={why(record)}
+            status={message}
+            actions={review(record)}
             details={null}
             tabs={[{ id: "adoption", label: "Adoption", panel: facts(record) }]}
           />
@@ -252,12 +307,19 @@ export function AdoptionsWorkspace() {
           initialSort={{ column: "adopted", direction: "descending" }}
           emptyText="No shelter adoptions yet."
           selectedId={selectedId}
-          onSelect={setSelectedId}
-          onOpen={setRecordId}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setMessage("");
+          }}
+          onOpen={(id) => {
+            setMessage("");
+            setRecordId(id);
+          }}
+          panelStatus={message}
           panel={(row) => (
             <>
               {badge(row)}
-              {why(row)}
+              {review(row)}
               {facts(row)}
             </>
           )}
