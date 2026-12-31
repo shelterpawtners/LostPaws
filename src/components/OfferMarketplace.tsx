@@ -55,17 +55,18 @@ import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
 import "../marketplace-launch-density.css";
 
+import { isPhone, PHONE_QUERY } from "../lib/use-phone";
+
 const offerUuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const PHONE = "(max-width: 639.98px)";
 
 function usePhone() {
   return useSyncExternalStore(
     (changed) => {
-      const query = window.matchMedia?.(PHONE);
+      const query = window.matchMedia?.(PHONE_QUERY);
       query?.addEventListener("change", changed);
       return () => query?.removeEventListener("change", changed);
     },
-    () => window.matchMedia?.(PHONE).matches === true,
+    isPhone,
     () => false,
   );
 }
