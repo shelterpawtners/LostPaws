@@ -406,7 +406,7 @@ function Pledges({ record }: { record: AdminPetRecord }) {
     <div className="requestGroup">
       <Entries
         title="Shelter pledges from this card"
-        empty="No pledges recorded. Pledges are switched off."
+        empty="No pledges recorded."
         entries={record.pledges.map((p) => ({
           key: p.pledge_id,
           title: priceText(p.amount_minor),

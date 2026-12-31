@@ -257,6 +257,47 @@ No function here names a Guardian or a pet.
 - **One recipient per shelter.** An organization has one row. A card that gives only a name uses a row only when exactly one has that name; a shared name waits on its own row. `record_giveback_recipient` refuses a second row (`23514`, hint `recipient_exists`, the row's id in `details`) unless `separate_shelter` is true. **`admin_giveback_recipients()`** lists every row for platform administrators: `(recipient_id, organization_id, public_name, designation, eligibility_status, can_receive, name_shared, pledged_minor)`.
 - **Minimum.** A pledge is at least $1 (`23514`, hint `pledge_minimum`, and table constraints). A percent pledge that comes to less than $1 for one use records none.
 
+## Issue 607: every offer carries a pledge
+
+**D-062:** on `integration`, switched off; production only with founder approval. Migration `20270103700000_607_required_pledges`; apply it before deploying the app. With the pledge switch off nothing here changes an offer. Demo offers are exempt.
+
+- **Required.** With the switch on, publishing, approving a held offer and resuming refuse an offer without a pledge that covers its first day (`23514`, hint `pledge_required`). A live offer without a running pledge is left out of `public_structured_offers` and cannot be claimed; open codes still work.
+- **`set_offer_pledge(p_offer_id uuid, p_terms jsonb)`** → `(commitment_id, pledge_status)`, for an owner or administrator of the business. For a draft or held offer the pledge waits (`draft`) and starts when the offer goes live. For a live or paused offer it starts at once and ends the one it replaces.
+- **Terms.** `amount_minor`, `monthly_cap_minor`, `starts_on`, `ends_on`, and either `donation_recipient_id` or `recipient_by_guardian: true`. Optional: `pledge_level` (`standard` or `hero`) and the basis, `pledge_percent_bps` with `typical_sale_minor`. With a basis, the amount is the percentage or the smallest pledge, whichever is more: $1, or $5 for `hero`, which needs at least 5% (hint `hero_minimum`).
+- **Who receives it.** The ShelterCARD's shelter, then the business's choice, then the Guardian's pick. When there is none, `claim_structured_offer` refuses with `23514`, hint `shelter_choice`. **`choose_pledge_shelter(p_recipient_id uuid)`** saves the Guardian's pick from `list_giveback_recipients` (hint `shelter_not_listed`) until they change it.
+- **Codes keep their pledge.** The pledge that runs when a code is given out is stored with the code (`private.offer_claim_pledges`). If no pledge runs at redemption, the code records that stored one. A replaced pledge uses the new one.
+- **Changed columns.** `partner_giveback_pledges` adds `pledge_level` last, and `public_offer_giveback.recipient_name` is null when the Guardian picks.
+
+## Issue 607: double shelter pet reward and the wording check
+
+**D-059 rows 14 and 22:** on `integration`; production only with founder approval. Migration `20270103800000_607_shelter_reward_double`; apply it before deploying the app.
+
+- **Rule.** A percentage or dollar offer for both groups gives shelter pets at least twice the standard reward. A smaller one saves as a draft with the issue `shelter_reward_not_double`, and cannot be acknowledged or published.
+- **Existing offers** run until `private.offer_rule_dates.existing_offers_until`, 30 days after the migration. After that they leave `public_structured_offers` and cannot be claimed; their status does not change and open codes still work. Demo offers are exempt.
+- **`offer_reward_rule_notices(p_organization_id uuid)`** → `(offer_id, title, pauses_at, is_paused)`, the offers a business has to change, for any member (`42501` otherwise).
+- **`check_offer_wording(p_organization_id uuid, p_offer jsonb)`** → `text[]`, the reasons an unsaved offer would be held for review, for an owner, administrator or publisher. `p_offer` uses the preview's column names. Saves nothing. Publishing runs the same checks (`private.offer_review_flags`).
+
+## Issue 607: codes that cannot be used right now
+
+**D-059 rows 9 and 16:** on `integration`; production only with founder approval. Migration `20270103810000_607_claim_pause_alerts`; apply it before deploying the app.
+
+- **`my_paused_claims()`** → `(claim_id, offer_title, business_name, pet_name, reason, works_again_on, expires_at)`, the caller's open codes that the counter would refuse now. `reason` is `business_paused` or `pledge_budget`. `works_again_on` is the 1st of the next month, only when the code still works then. Read from the current state: nothing is stored or sent, and it clears by itself.
+- The business sees a low or empty pledge budget from `partner_giveback_pledges` on its home page and in Manage offers.
+
+## Issue 607: signing changed business terms
+
+**D-059 row 19:** on `integration`; production only with founder approval. Migration `20270103820000_607_terms_signing_again`; apply it before deploying the app. No terms text is written or published by it.
+
+- `business_terms_versions.notice_ends_at` is at least 30 days after publishing (a trigger sets it), null for the first version, and cannot change once published.
+- **`business_terms_status`** adds `accepted_body` (the text the business last signed, so the app can show what changed) and `signature_due_at` (null when nothing has to be signed again).
+- After that date a business that has not signed cannot publish an offer that was never live: `23514`, hint `terms_signature_needed`. Live offers, their edits and issued codes are not affected.
+
+## Issue 607: declining with a sign-up code
+
+Migration `20270103830000_607_decline_signup_code`; apply it before deploying the app.
+
+- **`decline_adoption_signup_code(p_code text)`** → `result` (`declined` or `unavailable`), for any signed-in person holding the code. The same outcome as `decline_adoption_activation`: every link and code closes, reminders stop, and the shelter sees "Adopter declined".
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.
@@ -561,6 +602,7 @@ A **program** is an organization of kind `community_program`, run by ShelterPawt
 | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `public_community_programs(p_slug?)`                                                                                | anon, authenticated                                              | `(program_id, slug, name, summary, city, state_province, postal_codes, operated_by, steward_credit, steward_organization_id, steward_has_public_profile, steward_since)`. Active, provisioned programs only. `operated_by` is always `ShelterPawtners`. `steward_credit` is the public "Run by" credit, null when no steward; `steward_organization_id` only when the steward is an active business. Royal Oak Locals: `p_slug => 'royal-oak'` |
 | `public_community_participants(p_program_id, p_market_side?)`                                                       | anon, authenticated                                              | `(organization_id, business_name, organization_type, city, state_province, logo_path, has_public_profile, has_live_offers, participating_since)`, by name, max 200. Active, non-demo businesses with active participation in an active program. `logo_path` as C2 (bucket `organization-assets`, null means initials). Link to `/partners/:organization_id` only when `has_public_profile`                                                     |
+| `public_city_offer_ids(p_city, p_state)`                                                                            | anon, authenticated                                              | `(offer_id)`: the `public_structured_offers()` rows whose business has a confirmed, non-demo address in that city. Used by community pages and the Royal Oak book                                                                                                                                                                                                                                                                              |
 | `public_structured_offers(..., p_community_id?)`                                                                    | anon, authenticated                                              | Unchanged rows; `p_community_id` keeps only offers of that program's active participants. Ending participation removes them at once                                                                                                                                                                                                                                                                                                            |
 | `request_community_participation(p_program_id, p_organization_id, p_message?)`                                      | owner/administrator of the business                              | `(relationship_id, status, changed)`. Pending; idempotent while pending or active. Business must be active and not demo (`hint` `organization_inactive`, `demo_organization`, `program_organization`, `program_unavailable`)                                                                                                                                                                                                                   |
 | `invite_community_participant(p_program_id, p_organization_id, p_message?)`                                         | program administrators (ShelterPawtners, the steward)            | `(relationship_id, status, changed)`. Pending until the business accepts                                                                                                                                                                                                                                                                                                                                                                       |
@@ -586,7 +628,7 @@ On `integration` (issue 607, owner direction 2026-12-29). A new business starts 
 
 | RPC                                                                                                                           | Who                     | Returns / behaviour                                                                                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `business_terms_status(p_organization_id)`                                                                                    | any member              | `(organization_status, terms_version, terms_title, terms_body, terms_published, can_accept, accepted_version, accepted_at)`. No row for a shelter, rescue or program                                                         |
+| `business_terms_status(p_organization_id)`                                                                                    | any member              | `(organization_status, terms_version, terms_title, terms_body, terms_published, can_accept, accepted_version, accepted_at, accepted_body, signature_due_at)`. No row for a shelter, rescue or program                        |
 | `accept_business_terms(p_organization_id, p_terms_version, p_accepted)`                                                       | an owner                | `(organization_status, accepted_version, accepted_at)`. `active`, or `submitted` when the owner has another suspended or rejected organization. Hints: `acceptance_required`, `terms_not_published`, `organization_not_open` |
 | `publish_structured_offer(...)`                                                                                               | unchanged               | `version_status` may now be `held`: nothing went live and the platform decides. The same refused draft again: `23514` hint `offer_rejected`                                                                                  |
 | `organization_offer_holds(p_organization_id)`                                                                                 | any member              | `(offer_id, offer_version_id, hold_status, reasons[], decision_reason, submitted_at)` for current drafts, `held` or `rejected`                                                                                               |
@@ -671,7 +713,7 @@ Full signatures are in migrations `20270102100000` to `20270102600000`, `2027010
 - **Guardian leads** (administrators): `platform_guardian_leads`, `platform_set_guardian_lead`, notes and settings. One lead per activation. Name and email stay on the activation and leave with its 90-day removal. Reminder settings are off and nothing sends.
 - **Sign-ups** (administrators): `platform_signup_totals`, `platform_signups`. `record_offer_open(p_offer_id)` keeps member, offer and times only.
 - **Shelter dashboard** (that shelter's staff, administrators): `shelter_dashboard_counts`, `_items`, `_report`, `_report_rows`. No adopter details. A pet that came back counts as in care, and its completed adoption stays in reports.
-- **Returns and rehoming:** `start_pet_move` (primary Guardian), `confirm_pet_move` (the original shelter), `close_pet_move`, `list_pet_moves`, `pet_custody_history`, fosters. A return the shelter starts (`shelter_start_pet_return`) needs `agree_pet_return` by the primary Guardian, or `platform_decide_pet_return` by an administrator with a note after seven days; until then `confirm_pet_move` answers `23514`, hint `consent_needed`. Confirming ends every Guardian's access and open codes. A new Guardian still needs paperwork, invitation and acceptance.
+- **Returns and rehoming:** `start_pet_move` (primary Guardian), `confirm_pet_move` (the original shelter), `close_pet_move`, `list_pet_moves`, `pet_custody_history`, fosters (`start_pet_foster`, `end_pet_foster`, and `shelter_pet_fosters(p_shelter_pet_id)` returning `(foster_id, foster_name, starts_on, ends_on, ended_on)`, newest first, to that shelter's active staff only; migration `20270103780000`). A return the shelter starts (`shelter_start_pet_return`) needs `agree_pet_return` by the primary Guardian, or `platform_decide_pet_return` by an administrator with a note after seven days; until then `confirm_pet_move` answers `23514`, hint `consent_needed`. Confirming ends every Guardian's access and open codes. A new Guardian still needs paperwork, invitation and acceptance.
 - **Month reports:** `business_month_reports`, `answer_business_report_line`, `submit_business_month_report`; administrators use `platform_business_report_queue`. Reminders, warnings and the day 37 and day 46 notices are recorded only. A late report never suspends a business, and no fee exists (D-060).
 
 Pages: `/shelter/dashboard`, `/shelter/returns`, `/business/reports`, and `/administration?page=` `leads`, `signups`, `moves`, `disputes`.
@@ -680,3 +722,51 @@ Pages: `/shelter/dashboard`, `/shelter/returns`, `/business/reports`, and `/admi
 
 - Health-record writers beyond PawsPort P1 Guardian visit entry (practice attestation, imports), a document file store and any Phase 3 UI.
 - Any reward or redemption-time use of the canonical adoption record or the transition beyond IF-05 claims (redemption honours the tier recorded at claim).
+
+## Pet directory (#862, packet 1)
+
+Off until the owner approves a release. The first opening is a reviewed SQL insert into `private.pet_directory_switch`; after that an administrator can close and reopen it. Migration `20270103500000`.
+
+**Public (anon and signed-in).** Empty while closed. Sixty pages in ten minutes for each caller, then `P0001` hint `too_many_requests`.
+
+- `pet_directory_open()` returns a boolean.
+- `public_pet_directory(p_type?, p_city?, p_limit?, p_offset?)` returns `(listing_id, pet_name, pet_type, city, place, photo_bucket, photo_path, adoptable, adopt_code, total_count)`, at most 24 a page. `pet_type` is `dog`, `cat`, `rabbit` or `other`. `pet_name` and `city` can be null. `adopt_code` is set only for an adoptable pet; its page is `/verify/{adopt_code}`.
+- `place` is `home` (the city its Guardian entered), `adopted` (the city of the shelter it came from, shown as "Adopted in ...") or `shelter`.
+- `public_pet_directory_cities()` lists the cities for the filter.
+
+**Listed:** living pets with a primary Guardian, adoptable shelter pets, and adopted pets whose adopter has no account yet (no photo). **Not listed:** demo, deceased or archived pets, an open return or rehoming, an adoption in review, an adopter who declined or asked not to be emailed, and pets hidden by a Guardian or an administrator.
+
+**Guardians.**
+
+- `my_pet_directory_settings()` lists the caller's pets with their choices, `listing_id`, `main_photo_path`, `photo_ready` and what the listing shows. It works while the directory is closed.
+- `save_pet_directory_settings(p_pet_id, p_settings)` takes `show_in_directory`, `direct_offers` and `offer_email`. Any current Guardian can turn one off; only the primary can turn one on (hint `primary_only`).
+- `set_pet_directory_photo(p_pet_id, p_photo_path, p_source_path)` returns the previous copy to remove. Re-encode the main photo as JPEG first, then upload it to `pet-directory-photos` at `{listing_id}/{uuid}.jpg`. `p_source_path` is the `main_photo_path` it was made from; `40001` hint `photo_changed` means make it again. The copy is shown only while it matches the main photo. Download it, never link it.
+- `pet_directory_notice_due()` and `mark_pet_directory_notice_seen()` drive the sign-in notice.
+
+**Administrators.** `platform_set_pet_directory_open(p_open, p_reason)` (hint `not_released` before the first opening) and `platform_set_pet_listing_hidden(p_pet_id, p_hidden, p_reason)`.
+
+**Server only.** `service_pet_directory_photos_due(p_limit?)` and `service_set_pet_directory_photo(...)`, for the one-time copy of photos uploaded earlier. `scripts/copy-pet-directory-photos.mjs` does that copy. It only counts unless given `--apply`, and needs the owner's approval and `--host` for any database that is not local. Run it before the directory opens.
+
+## Direct offers (#862, packet 4)
+
+Off until the owner approves a release. The first opening is a reviewed SQL insert into `private.direct_offer_switch`. Migration `20270103510000`. Every function needs a signed-in caller. Claims use `claim_structured_offer` as before.
+
+**The business** (`owner`, `administrator` or `publisher` sends; `member` can read).
+
+- `business_direct_offers_status(p_organization_id)` returns `(can_send, reason)`. Reasons: `closed`, `not_approved`, `terms_required`, `stopped`. The same codes come back as error hints.
+- `direct_offer_reach(p_organization_id, p_offer_id, p_target)` returns `(reached, fewer_than_five)`. `p_target` is `{"listing_id"}` for one listed pet, or `{"pet_type", "city"}` for a group; leave either out for any.
+- `send_direct_offer(p_organization_id, p_offer_id, p_target, p_request_id)` returns `(send_id, reached, fewer_than_five)`. The offer must be live and for pets. Reuse the request id when retrying. Hints: `offer_not_live`, `not_listed`, `sent_recently`, `too_many_sends` (20 a day), or the offer's own limit.
+- `business_direct_offer_sends(p_organization_id, p_limit?, p_offset?)` returns each send with `reached`, `opened`, `claimed` and `used`.
+
+**Say this on the send screen.** A pet gets one direct offer from a business in 15 days. `reached` and `opened` are null below five. A send to one pet always answers "fewer than five", so it never shows whether that pet takes offers. Word it as "We passed this on. It arrives unless the Guardian has turned offers off", not as "delivered". `reached` also counts pets that already had an offer from this business through a small send in the last 15 days.
+
+**The Guardian.** Primary and co-Guardians. `direct_offers` in the pet directory settings turns them off for a pet.
+
+- `my_direct_offers(p_pet_id?)` lists the open offers on their pets, with the benefit, `claimable` and `open_claim_id`. Call `open_direct_offer(p_delivery_id)` when one is opened.
+- `my_direct_offer_notice()` returns a row for each pet with new offers; show them as one notice. `mark_direct_offer_notice_seen()` closes it until the next day.
+- `set_direct_offers_from(p_organization_id, p_allowed)` stops or allows one business for all their pets. `my_stopped_direct_offer_businesses()` lists the stopped ones.
+- `report_direct_offer(p_delivery_id, p_reason, p_note?)` opens a support case and returns its reference. Reasons: `misleading`, `inappropriate`, `not_honored`, `too_many`, `other`.
+
+**Who gets one.** Pets with a Guardian, hidden from the directory or not, and adopted pets whose adopter has no account yet: the offer waits until the Guardian joins. Not adoptable pets, pets in an open return or rehoming, or pets that cannot use the offer. A new home does not see offers sent to the last one.
+
+**Administrators.** `platform_set_direct_offers_open(p_open, p_reason)`, `platform_set_direct_offer_business(p_organization_id, p_stopped, p_reason)` and `platform_direct_offer_businesses()`.

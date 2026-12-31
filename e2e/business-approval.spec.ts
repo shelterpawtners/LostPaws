@@ -50,6 +50,8 @@ type Shop = {
   sides?: string[];
   acceptedTo?: string;
   holds?: unknown[];
+  /** The business signed an earlier version; the date is when it has to sign again. */
+  signAgainBy?: string;
 };
 
 async function installShop(page: Page, shop: Shop = {}) {
@@ -140,8 +142,13 @@ async function installShop(page: Page, shop: Shop = {}) {
             terms_published: published,
             can_accept:
               published && !accepted && (shop.role ?? "owner") === "owner",
-            accepted_version: accepted,
-            accepted_at: accepted && "2026-12-30T12:00:00Z",
+            accepted_version: accepted ?? (shop.signAgainBy ? "2026-12" : null),
+            accepted_at:
+              accepted || shop.signAgainBy ? "2026-12-30T12:00:00Z" : null,
+            accepted_body: shop.signAgainBy
+              ? "Synthetic terms for this test.\n\nOffers must be accurate."
+              : null,
+            signature_due_at: accepted ? null : (shop.signAgainBy ?? null),
           },
         ]);
         return true;
@@ -155,6 +162,10 @@ async function installShop(page: Page, shop: Shop = {}) {
             accepted_at: "2026-12-30T12:00:00Z",
           },
         ]);
+        return true;
+      case "offer_reward_rule_notices":
+      case "check_offer_wording":
+        await json(route, []);
         return true;
       case "organization_offer_holds":
         await json(route, shop.holds ?? []);
@@ -256,6 +267,59 @@ for (const width of [390, 768, 1280]) {
     });
   });
 }
+
+for (const width of [390, 1280])
+  test(`a live business sees what changed and signs again at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const calls = await installShop(page, {
+      status: "active",
+      sides: ["pets"],
+      signAgainBy: "2099-01-30T17:00:00Z",
+    });
+    await page.goto("/partner/offers");
+    const panel = page.getByRole("region", {
+      name: "The business terms changed",
+    });
+    await expect(panel).toContainText("Sign by January 30, 2099.");
+    await expect(panel.getByRole("listitem")).toHaveText([
+      "RemovedOffers must be accurate.",
+      "AddedOffers must be accurate, and the business honors the codes it issues.",
+    ]);
+    await expect(
+      page.getByRole("button", { name: "Create structured offer" }),
+    ).toBeVisible();
+    await panel.getByRole("button", { name: "Accept the new terms" }).click();
+    await expect(panel.getByRole("alert")).toHaveText(
+      "Tick the box to accept the new terms.",
+    );
+    await sound(page, ".businessTerms");
+    await shot(page, `terms-changed-${width}`);
+    await panel.getByRole("checkbox").check();
+    await panel.getByRole("button", { name: "Accept the new terms" }).click();
+    await expect(page.getByText("You signed the new terms")).toBeVisible();
+    expect(
+      calls.find(({ name }) => name === "accept_business_terms")?.args,
+    ).toMatchObject({ p_terms_version: "2027-01", p_accepted: true });
+  });
+
+test("staff of a live business are told an owner signs the new terms", async ({
+  page,
+}) => {
+  await installShop(page, {
+    status: "active",
+    role: "publisher",
+    sides: ["pets"],
+    signAgainBy: "2026-01-01T17:00:00Z",
+  });
+  await page.goto("/partner/offers");
+  const panel = page.getByRole("region", {
+    name: "The business terms changed",
+  });
+  await expect(panel).toContainText("New offers wait until an owner signs.");
+  await expect(panel.getByRole("button")).toHaveCount(0);
+});
 
 test("terms that are not ready keep the business waiting", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

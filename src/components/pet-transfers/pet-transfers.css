@@ -30,3 +30,27 @@
   width: 1.25rem;
   height: 1.25rem;
 }
+.petFoster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 32rem;
+}
+.petFoster p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.custodyHistory {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.custodyHistory li {
+  display: grid;
+  gap: 0.125rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid currentColor;
+  overflow-wrap: anywhere;
+}

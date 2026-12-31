@@ -118,6 +118,7 @@ type Options = {
   empty?: boolean;
   roles?: string[];
   historyDown?: () => boolean;
+  paused?: Record<string, unknown>[];
   /** Changes to the stored profile and private details. */
   profile?: Record<string, unknown>;
   privateDetails?: Record<string, unknown> | null;
@@ -138,6 +139,8 @@ async function open(page: Page, path: string, options: Options = {}) {
     } else if (name === "pawsport_offer_history") {
       if (historyDown?.()) await json(route, { message: "offline" }, 500);
       else await json(route, empty ? [] : claims);
+    } else if (name === "my_paused_claims") {
+      await json(route, options.paused ?? []);
     } else if (name === "guardian_activity_feed") {
       await json(route, empty ? [] : feed);
     } else if (
@@ -596,4 +599,51 @@ test.describe("Guardian home (#746 G1)", () => {
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByLabel("ZIP code", { exact: true })).toBeVisible();
   });
+
+  for (const width of [390, 1280])
+    test(`names the codes that can't be used right now at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, "/dashboard", {
+        paused: [
+          {
+            claim_id: "c1",
+            offer_title: "Dinner for two",
+            business_name: "Test Diner",
+            pet_name: null,
+            reason: "pledge_budget",
+            works_again_on: "2027-01-01",
+            expires_at: "2027-01-20T12:00:00Z",
+          },
+          {
+            claim_id: "c2",
+            offer_title: "Bath day",
+            business_name: "Test Groomer",
+            pet_name: "Biscuit",
+            reason: "business_paused",
+            works_again_on: null,
+            expires_at: "2027-01-20T12:00:00Z",
+          },
+        ],
+      });
+      const notice = page
+        .getByRole("status")
+        .filter({ hasText: "2 of your offers can’t be used right now" });
+      await expect(notice).toContainText("Your code works again on January 1.");
+      await expect(notice).toContainText(
+        "Test Groomer is paused on Shelter Pawtners",
+      );
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      if (process.env.SHOTS)
+        await page.screenshot({
+          path: `${process.env.SHOTS}/guardian-paused-${width}.png`,
+        });
+    });
 });

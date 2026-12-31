@@ -339,6 +339,16 @@ async function installRoleFixtures(
       });
       return;
     }
+    // The pet directory and direct offers are switched off (issue 862).
+    if (/\/rpc\/(pet_directory|direct_offers)_open$/.test(url.pathname)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: "false",
+      });
+      return;
+    }
     if (url.pathname === "/auth/v1/token") {
       account = accounts.find(
         (candidate) => candidate.email === request.postDataJSON().email,
@@ -391,6 +401,7 @@ async function installRoleFixtures(
         "/rest/v1/events",
         "/rest/v1/rpc/guardian_activity_feed",
         "/rest/v1/rpc/pawsport_offer_history",
+        "/rest/v1/rpc/my_paused_claims",
         "/rest/v1/rpc/get_guardian_profile",
         "/rest/v1/rpc/public_structured_offers",
         "/rest/v1/rpc/organization_access_request_queue",

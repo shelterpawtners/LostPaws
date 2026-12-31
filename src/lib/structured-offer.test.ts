@@ -85,7 +85,7 @@ describe("structured offer form", () => {
         "percent_off",
       ),
     ).toMatchObject({
-      error: expect.stringContaining("greater certified value"),
+      error: expect.stringContaining("at least double"),
     });
   });
 

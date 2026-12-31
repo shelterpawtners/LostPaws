@@ -89,7 +89,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Decide whether to pursue Hero Pawtner recognition",
-        body: "Businesses that commit a share of eligible participating sales to shelter support can qualify for RAVE Shelter Hero Pawtner recognition. Standard Pawtners are welcome and lose nothing by not participating.",
+        body: "Every offer carries a pledge to a shelter. Businesses that pledge $5 or 5% of the sale, whichever is more, on each redeemed offer can qualify for RAVE Shelter Hero Pawtner recognition.",
       },
     ],
     related: ["listing-an-offer", "hero-vendor", "events"],
@@ -219,7 +219,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Decide on Hero Pawtner now or later",
-        body: "Committing 5% or more of eligible sales to a shelter is optional and can be added at any time — it is not required to publish a standard offer.",
+        body: "Every offer carries a pledge to a shelter. A Hero Pawtner pledges more: $5 or 5% of the sale, whichever is more, on each redeemed offer.",
       },
       {
         heading: "Publish, then keep it current",
@@ -261,12 +261,11 @@ export const learnArticles: LearnArticle[] = [
     slug: "hero-vendor",
     title: "RAVE Shelter Hero Pawtner",
     audience: "Vendors and businesses",
-    summary:
-      "Recognition for businesses committing 5% or more of eligible participating sales to shelter support.",
+    summary: "Every offer helps a shelter. Hero Pawtners give more.",
     steps: [
       {
         heading: "The commitment",
-        body: "Hero Pawtner recognition is for businesses committing at least 5% of eligible participating sales to a qualified shelter or rescue of their choice.",
+        body: "Every offer has a donation pledge built into the transaction. Hero Pawtner recognition is for businesses pledging $5 or 5% of the sale, whichever is more, on each redeemed offer.",
       },
       {
         heading: "What recognition includes",
@@ -274,7 +273,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Standard Pawtners keep everything else",
-        body: "Registration, listings, offers, events, and a public profile are free either way. Hero recognition is an incentive, never a gate on participating.",
+        body: "Registration, listings, offers, events, and a public profile are free either way. Each redeemed offer carries a pledge. Hero recognition is an incentive, never a gate on participating.",
       },
     ],
     related: ["vendors", "giving"],
@@ -340,13 +339,13 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Am I required to donate to participate as a business?",
     answer:
-      "No. Standard Pawtners can register, publish offers, list events, and build a profile without any contribution. Contributing 5% or more of eligible participating sales is what qualifies a business for Hero Pawtner recognition.",
+      "Signing up is free, and making offers is free. Each offer has a donation pledge built into the transaction. Before you publish, the offer breakdown shows the price, the discount, the pledge, our $1 fee, what you keep, who receives each amount and where tax is collected or paid. If a shelter receives donations through another organization, such as a foundation, the pledge is paid to that organization for the shelter. We plan to use a third-party provider to handle the money.",
     audience: "Vendors and businesses",
   },
   {
-    question: "How is 'eligible participating sales' defined?",
+    question: "How does a business become a Hero Pawtner?",
     answer:
-      "The precise basis, including how discounts, refunds, shipping, taxes, and processor fees are treated, is still being finalized and will be documented before any automated money movement exists.",
+      "By pledging $5 or 5% of the sale, whichever is more, on each redeemed offer. How refunds and sales tax change the 5% is still being finalized.",
     audience: "Vendors and businesses",
   },
   {

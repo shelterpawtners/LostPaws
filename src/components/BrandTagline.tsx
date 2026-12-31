@@ -1,3 +1,4 @@
+import { pledgeTagline } from "../lib/giveback";
 import "./brand-tagline.css";
 
 /**
@@ -8,7 +9,7 @@ export function BrandTagline() {
   return (
     <p className="brandTagline">
       <strong>Exclusive Shelter Pet Discounts &amp; Donations!</strong>
-      <span>Donations coming soon · powered by ShelterCARD</span>
+      <span>{pledgeTagline} · powered by ShelterCARD</span>
     </p>
   );
 }

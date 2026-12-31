@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   communityCardModel,
   communityPath,
@@ -164,4 +164,19 @@ it("community copy makes no figure claims and no unclaimed-shelter claims", () =
   // The shelter is named on the card; the copy never says it joined.
   const shelterLines = howWeHelp("Royal Oak")[2].body;
   expect(shelterLines).not.toMatch(bannedUnclaimedWords);
+});
+
+it("states the pledge once pledges are on", async () => {
+  vi.stubEnv("VITE_GIVING_COMMITMENTS_ENABLED", "true");
+  vi.resetModules();
+  const { howWeHelp: on } = await import("./communities");
+  const { pledgeTagline } = await import("./giveback");
+  const copy = on("Royal Oak")
+    .map((item) => item.body)
+    .join(" ");
+  expect(copy).not.toContain("coming soon");
+  expect(copy).toContain("the business also pledges a gift to a shelter");
+  expect(pledgeTagline).toBe("Every offer carries a shelter pledge");
+  vi.unstubAllEnvs();
+  vi.resetModules();
 });

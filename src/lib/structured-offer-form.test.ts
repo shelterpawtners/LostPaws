@@ -106,13 +106,13 @@ describe("stepProblem", () => {
         form: form({}),
       }),
     ).toBe("Choose what everyone else gets.");
-    // The shelter pet Guardian value must be bigger.
+    // The shelter pet Guardian value must be at least double.
     expect(
       stepProblem("reward", {
         ...base,
         form: form({ standardValue: "20", certifiedValue: "10" }),
       }),
-    ).toMatch(/greater certified value/);
+    ).toMatch(/at least double/);
     const values = {
       standardValue: "10",
       certifiedValue: "20",

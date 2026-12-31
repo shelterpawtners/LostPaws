@@ -1,6 +1,6 @@
 // Pawtner give-back (issue 581, GB 1A–6A). Pure helpers: the default-off flag, whole-cent
 // input parsing and the one approved 5A disclosure. Nothing here moves money.
-import { toHundredths } from "./structured-offer";
+import { pledgeRequired, toHundredths } from "./structured-offer";
 
 /** Local QA only: a dev server (never a production build) may turn it on per browser. */
 function devPreviewOn() {
@@ -18,9 +18,21 @@ export const givingCommitmentsEnabled =
 
 export const giveBackComingSoon = "Donations coming soon";
 
+/** The short public line: a pledge on every offer once pledges are on (D-062). */
+export const pledgeTagline = givingCommitmentsEnabled
+  ? "Every offer carries a shelter pledge"
+  : giveBackComingSoon;
+
+/** Owner, 2026-12-31: a pledge follows the shelter's donations to whoever accepts them. */
+export const pledgePayeeNote =
+  "If a shelter receives donations through another organization, such as a foundation, the pledge is paid to that organization for the shelter.";
+
 /** Matches the database limits in create_partner_giveback_commitment. */
 export const giveBackLimits = {
   minAmountMinor: 100,
+  /** D-061: a Hero pledge is $5 or 5% of the sale, whichever is more. */
+  heroAmountMinor: 500,
+  heroBps: 500,
   maxAmountMinor: 100_000,
   maxCapMinor: 1_000_000,
   maxDays: 366,
@@ -33,7 +45,8 @@ export type GiveBackFacts = {
   monthlyCapMinor: number;
   startsOn: string; // YYYY-MM-DD, Detroit calendar date
   endsOn: string; // YYYY-MM-DD, inclusive
-  recipientName: string;
+  /** null when the Guardian picks the shelter for a pet whose card has none. */
+  recipientName: string | null;
   recipientDesignation: string | null;
   givingPartnerName: string;
 };
@@ -94,12 +107,13 @@ export function giveBackHeadline(
 
 /** The approved 5A disclosure, split into its bold lead and the rest. */
 export function giveBackDisclosure(facts: GiveBackFacts) {
-  const recipient = facts.recipientDesignation
-    ? `${facts.recipientName} ${facts.recipientDesignation}`
-    : facts.recipientName;
+  const fallback = facts.recipientName
+    ? `for the ${[facts.recipientName, facts.recipientDesignation].filter(Boolean).join(" ")}, which has agreed to take part, when the card has none`
+    : "for the shelter the Guardian picks from our list when the card has none";
   const lead = `${giveBackHeadline(facts)}, from ${giveBackDateRange(facts.startsOn, facts.endsOn)}.`;
   const body =
-    `The gift is paid monthly to ${facts.givingPartnerName}, recommended for the shelter on the pet’s ShelterCARD, or for the ${recipient}, which has agreed to take part, when the card has none. ` +
+    `The gift is paid monthly to ${facts.givingPartnerName}, recommended for the shelter on the pet’s ShelterCARD, or ${fallback}. ` +
+    `${pledgePayeeNote} ` +
     "Your purchase and your discount are not donations. " +
     "ShelterPawtners does not handle or keep any of this money. " +
     `Status: Pledged · Paid to ${facts.givingPartnerName} · Granted · Confirmed by the recipient.`;
@@ -123,15 +137,16 @@ export const smallestPledge = "The smallest pledge is $1 for each reward.";
 export type GiveBackInput = {
   amount: string;
   cap: string;
+  /** Empty when the Guardian picks. */
   recipientId: string;
-  /** "on" to save this recipient as the account default (GB-3, issue 695). Optional. */
-  makeDefault?: string;
   startsOn: string;
   endsOn: string;
 };
 
-export type GiveBackTerms = {
-  donation_recipient_id: string;
+/** The business's chosen shelter, or the Guardian's pick. Never both. */
+export type GiveBackTerms = (
+  { donation_recipient_id: string } | { recipient_by_guardian: true }
+) & {
   amount_minor: number;
   monthly_cap_minor: number;
   starts_on: string;
@@ -143,12 +158,10 @@ function dayNumber(day: string) {
   return Date.UTC(year, month - 1, d) / 86_400_000;
 }
 
-/** Validate the builder step. An empty amount means "no give-back" (the step is optional). */
+/** Check the amount, cap, shelter and dates of a pledge. Every offer needs one (D-062). */
 export function parseGiveBack(
   input: GiveBackInput,
-): { ok: true; terms: GiveBackTerms | null } | { ok: false; problem: string } {
-  if (!input.amount.trim() && !input.cap.trim() && !input.recipientId)
-    return { ok: true, terms: null };
+): { ok: true; terms: GiveBackTerms } | { ok: false; problem: string } {
   const amount = toHundredths(input.amount.replace(/^\$/, ""));
   if (amount !== null && amount < giveBackLimits.minAmountMinor)
     return {
@@ -167,8 +180,6 @@ export function parseGiveBack(
       problem:
         "Enter a monthly cap at least the amount per reward, up to $10,000.",
     };
-  if (!input.recipientId)
-    return { ok: false, problem: "Choose who receives the gift." };
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(input.startsOn) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(input.endsOn)
@@ -181,11 +192,13 @@ export function parseGiveBack(
       problem: "The end date must be on or after the start date.",
     };
   if (days > giveBackLimits.maxDays)
-    return { ok: false, problem: "A give-back runs for at most one year." };
+    return { ok: false, problem: "A pledge runs for at most one year." };
   return {
     ok: true,
     terms: {
-      donation_recipient_id: input.recipientId,
+      ...(input.recipientId
+        ? { donation_recipient_id: input.recipientId }
+        : { recipient_by_guardian: true as const }),
       amount_minor: amount,
       monthly_cap_minor: cap,
       starts_on: input.startsOn,
@@ -228,6 +241,26 @@ export function pledgeAmountMinor(typicalSaleMinor: number, bps: number) {
   if (!Number.isSafeInteger(typicalSaleMinor) || !Number.isSafeInteger(bps))
     throw new Error("Whole numbers only");
   return Math.floor((typicalSaleMinor * bps + 5_000) / 10_000);
+}
+
+/** What one use pledges: the percentage, or $1 (Hero: $5) when that is more. */
+export function pledgeFor(
+  typicalSaleMinor: number,
+  choice: Pick<ShelterDonationInput, "choice" | "customPercent">,
+) {
+  const bps = chosenBps(choice);
+  if (bps === null) return null;
+  const share = pledgeAmountMinor(typicalSaleMinor, bps);
+  const amount = Math.max(
+    share,
+    choice.choice === heroChoice
+      ? giveBackLimits.heroAmountMinor
+      : giveBackLimits.minAmountMinor,
+  );
+  // Any pledge that meets the Hero rule counts, whichever tile it came from.
+  const hero =
+    bps >= giveBackLimits.heroBps && amount >= giveBackLimits.heroAmountMinor;
+  return { amount, bps, hero, raised: amount > share };
 }
 
 /** "5", "7.5" or "7.25%" to basis points; null when not a percentage. */
@@ -293,7 +326,8 @@ export function pledgeImpactLine({
   rewardsPerMonth: number;
   amountMinor: number;
   monthlyCapMinor: number | null;
-  recipientName: string;
+  /** null when the Guardian picks. */
+  recipientName: string | null;
 }) {
   const uncapped = amountMinor * rewardsPerMonth;
   // D-055: only full pledges count, so the cap rounds down to whole pledges.
@@ -304,20 +338,24 @@ export function pledgeImpactLine({
   const rewards =
     rewardsPerMonth === 1 ? "1 reward" : `${rewardsPerMonth} rewards`;
   const total = formatUsdMinor(capped);
-  const line = `At ${rewards} a month, about ${total} a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to ${recipientName} when a card has none.`;
+  const line = `At ${rewards} a month, about ${total} a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to ${recipientName ?? "the shelter the Guardian picks"} when a card has none.`;
   return capped < uncapped
     ? `${line} At your monthly cap, the offer pauses.`
     : line;
 }
 
+/** The Hero Pawtner tile: $5 or 5%, whichever is more. */
+export const heroChoice = "hero";
+
 export type ShelterDonationInput = {
-  /** "on" when the business chose to add a shelter donation. */
-  on: string;
+  /** "on" when a pledge already covers this offer, so there is none to set here. */
+  covered?: string;
   typicalSale: string;
-  /** "200", "500", "1000" or "custom". */
+  /** "200", "500", "1000", "hero" or "custom". */
   choice: string;
   customPercent: string;
   cap: string;
+  /** Empty when the Guardian picks. */
   recipientId: string;
   /** "on" to save this recipient as the account default (GB-3, issue 695). Optional. */
   makeDefault?: string;
@@ -328,6 +366,7 @@ export type ShelterDonationInput = {
 export type ShelterDonationTerms = GiveBackTerms & {
   pledge_percent_bps: number;
   typical_sale_minor: number;
+  pledge_level: "standard" | "hero";
 };
 
 /** Typical sale in cents, or null. Accepts "$1,250.50". */
@@ -340,17 +379,18 @@ export function chosenBps(
   input: Pick<ShelterDonationInput, "choice" | "customPercent">,
 ) {
   if (input.choice === "custom") return parsePercentBps(input.customPercent);
+  if (input.choice === heroChoice) return giveBackLimits.heroBps;
   const bps = Number(input.choice);
   return (pledgeTiles as readonly number[]).includes(bps) ? bps : null;
 }
 
-/** Validate the Shelter donation step. Off means no pledge (the step is optional). */
+/** Validate the Shelter pledge step. null means a running pledge already covers the offer. */
 export function parseShelterDonation(
   input: ShelterDonationInput,
 ):
   | { ok: true; terms: ShelterDonationTerms | null }
   | { ok: false; problem: string } {
-  if (input.on !== "on") return { ok: true, terms: null };
+  if (input.covered === "on") return { ok: true, terms: null };
   const typical = parseTypicalSale(input.typicalSale);
   if (
     typical === null ||
@@ -358,26 +398,23 @@ export function parseShelterDonation(
     typical > pledgeLimits.maxTypicalMinor
   )
     return { ok: false, problem: "Enter a typical sale from $1 to $10,000." };
-  const bps = chosenBps(input);
-  if (bps === null || bps < pledgeLimits.minBps || bps > pledgeLimits.maxBps)
+  const pledge = pledgeFor(typical, input);
+  if (
+    !pledge ||
+    pledge.bps < pledgeLimits.minBps ||
+    pledge.bps > pledgeLimits.maxBps
+  )
     return {
       ok: false,
       problem: "Enter a percentage from 2% to 100% of the typical sale.",
     };
-  const amount = pledgeAmountMinor(typical, bps);
-  if (amount < giveBackLimits.minAmountMinor)
-    return {
-      ok: false,
-      problem: `${smallestPledge} Choose a bigger percentage.`,
-    };
+  const { amount, bps, hero } = pledge;
   if (amount > giveBackLimits.maxAmountMinor)
     return {
       ok: false,
       problem:
         "That is more than $1,000 per reward, the most one pledge can be. Choose a smaller percentage.",
     };
-  if (!input.recipientId)
-    return { ok: false, problem: "Choose the shelter or rescue." };
   const parsed = parseGiveBack({
     amount: (amount / 100).toFixed(2),
     cap: input.cap,
@@ -386,13 +423,13 @@ export function parseShelterDonation(
     endsOn: input.endsOn,
   });
   if (!parsed.ok) return parsed;
-  if (!parsed.terms) return { ok: true, terms: null };
   return {
     ok: true,
     terms: {
       ...parsed.terms,
       pledge_percent_bps: bps,
       typical_sale_minor: typical,
+      pledge_level: hero ? "hero" : "standard",
     },
   };
 }
@@ -434,6 +471,7 @@ export type PartnerPledge = {
   remaining_minor: number;
   /** warning: 80% used. paused: no room for one more full pledge. */
   budget_state: "open" | "warning" | "paused";
+  pledge_level?: string;
 };
 
 /** "This month: $20 used, $40 of $60 left." */
@@ -469,11 +507,22 @@ export function pledgesEndingSoon(
 }
 
 /**
- * Owner wording (2026-12-16, issue 583). The two sentences always travel
- * together. Never "every offer includes a gift" or "every purchase supports
- * a shelter". Flag-gated like everything else here.
+ * Every offer carries a pledge (D-061, D-062). Never "every purchase supports a
+ * shelter": only a redeemed offer does. Flag-gated like everything else here.
  */
-export const giveBackInvitation =
-  "We value donations to local shelters, and we invite every Pawtner to add one to each offer they create. Offers marked Gives back pledge a gift to a local rescue.";
-export const giveBackInvitationShort =
-  "Every offer invites a shelter gift. Look for Gives back.";
+export const pledgeIntro =
+  "Every offer carries a pledge to a shelter, $1 or more each time it is used. Making the offer is free, and you choose how much to pledge.";
+export const giveBackInvitationShort = "Every offer carries a shelter pledge.";
+
+/** Plain words for a refused pledge; the database messages are already plain. */
+export function pledgeProblem(error: {
+  code?: string;
+  hint?: string | null;
+  message?: string;
+}) {
+  if (error.hint === "pledge_required") return pledgeRequired;
+  if (error.code === "23514" && error.message) return error.message + ".";
+  if (error.code === "42501")
+    return "Only an owner or administrator can set the pledge, for a shelter that has agreed to take part.";
+  return "We couldn’t save the pledge. Check it, then try again.";
+}

@@ -4,6 +4,7 @@
  * stays on the pet's own pages, and offers stay in the one Marketplace.
  * Counts only: no dollar totals until OD-003 is decided.
  */
+import { ClaimPauseNotice } from "../ClaimPauseNotice";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -154,6 +155,7 @@ export function ShelterSaverHome({
 
   return (
     <div className="saverHome">
+      <ClaimPauseNotice />
       <div className="saverHero" data-compact={!overview}>
         <div className="shell saverHeroGrid">
           <div className="saverWho">

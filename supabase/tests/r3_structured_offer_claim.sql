@@ -41,7 +41,7 @@ select pg_temp.publish('items1', '{"title":"Toy deal","summary":"S","terms":"T",
   "benefits":{"standard":{"kind":"amount_off","amount_minor":500,"currency_code":"USD"},"certified":{"kind":"amount_off","amount_minor":1000,"currency_code":"USD"}}}');
 select pg_temp.publish('limited', '{"title":"One each","summary":"S","terms":"T","redemption_instructions":"Ask",
   "standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value","per_guardian_limit":1,
-  "benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":900}}}');
+  "benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":1000}}}');
 select pg_temp.publish('certonly', '{"title":"Adopter gift","summary":"S","terms":"T","redemption_instructions":"Ask",
   "standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"certified_only",
   "benefits":{"certified":{"kind":"free_item","reward_quantity":1,"free_item_label":"Treat"}}}');

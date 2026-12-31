@@ -6,8 +6,6 @@ create extension if not exists pgtap with schema extensions;
 select plan(26);
 
 set local role postgres;
--- Pledges are off by default (GB-4); this file tests them switched on.
-insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP');
 insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status,is_demo) values
  ('2b200000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','pet_business','pet_business','GB2 Main Street Pet Supply','active',false);
 insert into public.organization_memberships(organization_id,user_id,role,status) values
@@ -51,6 +49,11 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003'
 update gb set offer_a=pg_temp.publish_offer('2b200000-0000-0000-0000-000000000001','GB2 reward A'),
               offer_b=pg_temp.publish_offer('2b200000-0000-0000-0000-000000000001','GB2 reward B'),
               offer_c=pg_temp.publish_offer('2b200000-0000-0000-0000-000000000001','GB2 reward C');
+set local role postgres;
+-- Pledges are off by default (GB-4); this file tests them switched on. The offers
+-- above were published first: with pledges on, an offer needs a pledge to go live.
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP');
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000005',true);
 update gb set recipient=public.record_giveback_recipient(null,jsonb_build_object(
@@ -81,7 +84,7 @@ select throws_ok(format($$select public.create_partner_giveback_commitment('2b20
   'typical_sale_minor must be between 100 and 1000000 cents','a typical sale under $1 is rejected');
 select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
   pg_temp.terms((select recipient from gb),(select offer_a from gb),'301','500','6000',pg_temp.today()+10)),
-  'amount_minor must equal the typical sale times the percentage, to the cent','the amount must match 5% of $60');
+  'amount_minor must equal the typical sale times the percentage, to the cent, or the smallest pledge when that is more','the amount must match 5% of $60');
 select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
   pg_temp.terms((select recipient from gb),(select offer_a from gb),'300','500','6000',pg_temp.today()+367)),
   'A give-back runs for at most one year','the one-year end-date rule still applies');

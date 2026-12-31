@@ -4502,8 +4502,10 @@ export type Database = {
           offer_id: string | null;
           partner_organization_id: string;
           percentage_bps: number | null;
+          pledge_level: string;
           pledge_percent_bps: number | null;
           public_description: string | null;
+          recipient_by_guardian: boolean;
           starts_at: string | null;
           status: string;
           typical_sale_minor: number | null;
@@ -4525,8 +4527,10 @@ export type Database = {
           offer_id?: string | null;
           partner_organization_id: string;
           percentage_bps?: number | null;
+          pledge_level?: string;
           pledge_percent_bps?: number | null;
           public_description?: string | null;
+          recipient_by_guardian?: boolean;
           starts_at?: string | null;
           status?: string;
           typical_sale_minor?: number | null;
@@ -4548,8 +4552,10 @@ export type Database = {
           offer_id?: string | null;
           partner_organization_id?: string;
           percentage_bps?: number | null;
+          pledge_level?: string;
           pledge_percent_bps?: number | null;
           public_description?: string | null;
+          recipient_by_guardian?: boolean;
           starts_at?: string | null;
           status?: string;
           typical_sale_minor?: number | null;
@@ -7641,9 +7647,11 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: {
           accepted_at: string;
+          accepted_body: string;
           accepted_version: string;
           can_accept: boolean;
           organization_status: string;
+          signature_due_at: string;
           terms_body: string;
           terms_published: boolean;
           terms_title: string;
@@ -7670,6 +7678,14 @@ export type Database = {
           health_facts: Json;
           statement_version: string;
         }[];
+      };
+      check_offer_wording: {
+        Args: { p_offer: Json; p_organization_id: string };
+        Returns: string[];
+      };
+      choose_pledge_shelter: {
+        Args: { p_recipient_id: string };
+        Returns: undefined;
       };
       claim_adoption_activation_deliveries: {
         Args: { p_lease_seconds?: number; p_limit?: number };
@@ -8082,6 +8098,12 @@ export type Database = {
       };
       decline_adoption_activation: {
         Args: { p_token: string };
+        Returns: {
+          result: string;
+        }[];
+      };
+      decline_adoption_signup_code: {
+        Args: { p_code: string };
         Returns: {
           result: string;
         }[];
@@ -8538,6 +8560,18 @@ export type Database = {
           shelter_name: string;
         }[];
       };
+      my_paused_claims: {
+        Args: never;
+        Returns: {
+          business_name: string;
+          claim_id: string;
+          expires_at: string;
+          offer_title: string;
+          pet_name: string;
+          reason: string;
+          works_again_on: string;
+        }[];
+      };
       name_shelter_pet_guardian: {
         Args: { p_guardian: Json; p_shelter_pet_id: string };
         Returns: {
@@ -8581,6 +8615,15 @@ export type Database = {
           status: string;
           tier_applied: string;
           version_number: number;
+        }[];
+      };
+      offer_reward_rule_notices: {
+        Args: { p_organization_id: string };
+        Returns: {
+          is_paused: boolean;
+          offer_id: string;
+          pauses_at: string;
+          title: string;
         }[];
       };
       offer_shop_addresses: {
@@ -8652,6 +8695,7 @@ export type Database = {
           monthly_cap_minor: number;
           offer_id: string;
           offer_title: string;
+          pledge_level: string;
           pledge_percent_bps: number;
           recipient_name: string;
           remaining_minor: number;
@@ -9428,6 +9472,12 @@ export type Database = {
           state_province: string;
         }[];
       };
+      public_city_offer_ids: {
+        Args: { p_city: string; p_state: string };
+        Returns: {
+          offer_id: string;
+        }[];
+      };
       public_community_programs: {
         Args: { p_slug?: string };
         Returns: {
@@ -10119,6 +10169,13 @@ export type Database = {
           changed: boolean;
           listing_id: string;
           listing_status: string;
+        }[];
+      };
+      set_offer_pledge: {
+        Args: { p_offer_id: string; p_terms: Json };
+        Returns: {
+          commitment_id: string;
+          pledge_status: string;
         }[];
       };
       set_organization_market_side: {

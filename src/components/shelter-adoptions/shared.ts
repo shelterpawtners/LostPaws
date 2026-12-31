@@ -1,4 +1,7 @@
-import { shelterPetErrorMessage } from "../../lib/shelter-pets";
+import {
+  shelterPetErrorMessage,
+  type ShelterPet,
+} from "../../lib/shelter-pets";
 import { supabase } from "../../lib/supabase";
 
 export const today = () => {
@@ -21,4 +24,23 @@ export async function run<T = Record<string, unknown>>(
   const { data, error } = await supabase!.rpc(name, args);
   if (error) return { error: shelterPetErrorMessage(error) };
   return { row: (data as T[] | null)?.[0] };
+}
+
+// The database returns at most 200 rows at a time.
+const pageSize = 200;
+
+/** Every pet row of one shelter, including earlier stays of returned pets. */
+export async function loadShelterPets(orgId: string) {
+  const all: ShelterPet[] = [];
+  for (;;) {
+    const { data, error } = await supabase!.rpc("list_shelter_pets", {
+      p_shelter_organization_id: orgId,
+      p_limit: pageSize,
+      p_offset: all.length,
+    });
+    if (error) throw error;
+    const rows = (data ?? []) as ShelterPet[];
+    all.push(...rows);
+    if (rows.length < pageSize || all.length >= rows[0].total_count) return all;
+  }
 }

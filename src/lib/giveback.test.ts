@@ -44,9 +44,21 @@ describe("5A disclosure", () => {
     expect(giveBackDisclosure(facts).text).toBe(
       "Main Street Pet Supply gives $1 for each ShelterCARD reward used, up to $100 a month, from Dec 1 to Dec 31, 2026. " +
         "The gift is paid monthly to Every.org, recommended for the shelter on the pet’s ShelterCARD, or for the Royal Oak Civic Foundation for the Royal Oak Animal Shelter, which has agreed to take part, when the card has none. " +
+        "If a shelter receives donations through another organization, such as a foundation, the pledge is paid to that organization for the shelter. " +
         "Your purchase and your discount are not donations. ShelterPawtners does not handle or keep any of this money. " +
         "Status: Pledged · Paid to Every.org · Granted · Confirmed by the recipient.",
     );
+  });
+  it("names no shelter when the Guardian picks", () => {
+    const text = giveBackDisclosure({
+      ...facts,
+      recipientName: null,
+      recipientDesignation: null,
+    }).text;
+    expect(text).toContain(
+      "recommended for the shelter on the pet’s ShelterCARD, or for the shelter the Guardian picks from our list when the card has none.",
+    );
+    expect(text).not.toContain("null");
   });
   it("puts the business, amount, cap and dates in the bold lead", () => {
     expect(giveBackDisclosure(facts).lead).toBe(
@@ -73,7 +85,7 @@ describe("builder step parsing", () => {
     startsOn: "2026-12-01",
     endsOn: "2026-12-31",
   };
-  it("treats an empty step as no give-back", () => {
+  it("refuses an empty step: every offer needs a pledge", () => {
     expect(
       parseGiveBack({
         amount: "",
@@ -81,8 +93,8 @@ describe("builder step parsing", () => {
         recipientId: "",
         startsOn: "",
         endsOn: "",
-      }),
-    ).toEqual({ ok: true, terms: null });
+      }).ok,
+    ).toBe(false);
   });
   it("returns whole cents", () => {
     expect(parseGiveBack({ ...base, amount: "$1.25", cap: "25" })).toEqual({
@@ -102,10 +114,9 @@ describe("builder step parsing", () => {
       problem: "The smallest pledge is $1 for each reward. Enter $1 or more.",
     });
   });
-  it("rejects fractions of a cent, a cap below the amount and no recipient", () => {
+  it("rejects fractions of a cent, and a cap below the amount", () => {
     expect(parseGiveBack({ ...base, amount: "1.005" }).ok).toBe(false);
     expect(parseGiveBack({ ...base, amount: "5", cap: "4" }).ok).toBe(false);
-    expect(parseGiveBack({ ...base, recipientId: "" }).ok).toBe(false);
   });
   it("rejects reversed dates and runs longer than a year", () => {
     expect(parseGiveBack({ ...base, endsOn: "2026-11-30" }).ok).toBe(false);

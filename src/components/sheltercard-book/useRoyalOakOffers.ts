@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import type { PublicStructuredOffer } from "../../lib/marketplace-offers";
+import { fetchCommunityOffers } from "../../lib/community-offers";
 import { supabase } from "../../lib/supabase";
 
 export type Offers =
@@ -23,22 +24,16 @@ export function useRoyalOakOffers(attempt = 0): Offers {
           p_slug: "royal-oak",
         });
         if (program.error) throw program.error;
-        const programId = program.data?.[0]?.program_id;
-        // Until the program is switched on there is nothing to list: open the
-        // book with its empty booklet, not a connection error.
-        if (!programId) {
-          if (current) setResult({ state: "ready", offers: [] });
-          return;
-        }
-        const { data, error } = await supabase.rpc("public_structured_offers", {
-          p_community_id: programId,
-          p_market_side: "pets",
+        const offers = await fetchCommunityOffers({
+          city: "Royal Oak",
+          state: "MI",
+          programId: program.data?.[0]?.program_id,
+          marketSide: "pets",
         });
-        if (error) throw error;
         if (current)
           setResult({
             state: "ready",
-            offers: (data ?? []) as PublicStructuredOffer[],
+            offers,
           });
       } catch {
         if (current) setResult({ state: "error" });

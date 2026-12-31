@@ -110,7 +110,14 @@ grant execute on function pg_temp.publish_offer(uuid,text) to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+-- Published before pledges opened: with them open, an offer needs a pledge to go live.
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(false,'pgTAP: before opening');
+set local role authenticated;
 update g3 set offer=pg_temp.publish_offer('2b300000-0000-0000-0000-000000000001','GB3 reward');
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP: open');
+set local role authenticated;
 select is(public.set_partner_contribution_commitment_state(public.create_partner_giveback_commitment('2b300000-0000-0000-0000-000000000001',
   jsonb_build_object('donation_recipient_id',(select recipient from g3),'offer_id',(select offer from g3),'amount_minor','100','monthly_cap_minor','10000',
     'starts_on',(now() at time zone 'America/Detroit')::date,'ends_on',(now() at time zone 'America/Detroit')::date+30)),'active','GB3 QA'),
