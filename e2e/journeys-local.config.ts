@@ -46,6 +46,8 @@ export default defineConfig({
     baseURL: journeyAppOrigin,
     serviceWorkers: "block",
     launchOptions: {
+      // Set where the installed Chromium does not match this Playwright version.
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
       args: ["--host-resolver-rules=EXCLUDE 127.0.0.1, MAP * ~NOTFOUND"],
     },
   },
@@ -65,6 +67,9 @@ export default defineConfig({
       VITE_GOOGLE_AUTH_ENABLED: "false",
       VITE_FACEBOOK_AUTH_ENABLED: "false",
       VITE_ADMIN_QA_MODE_ENABLED: "false",
+      // Shows the shelter's email buttons. No sender runs on this stack, so
+      // full-journey.spec.ts takes the queued link instead of an email.
+      VITE_ADOPTION_EMAIL_INVITES_ENABLED: "true",
     },
   },
 });

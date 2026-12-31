@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { adoptionPaperwork } from "../helpers/adoption-paperwork";
 import {
   fillStructuredOffer,
   publishStructuredOffer,
@@ -212,6 +213,9 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
       .getByLabel("Guardian’s email")
       .fill(`pilot-adopter-${suffix}@example.invalid`);
     await shelter
+      .getByLabel("Adoption paperwork")
+      .setInputFiles(adoptionPaperwork);
+    await shelter
       .getByLabel("The Guardian asked for an invitation to add their pet.")
       .check();
     await shelter
@@ -257,12 +261,6 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
         .getByRole("link", { name: "Go to your dashboard" })
         .click();
       await expect(guardian).toHaveURL(/\/dashboard$/);
-      // Product gap: sign-up drops the offer, so the Guardian has to find it
-      // again. See the fixme below.
-      info.annotations.push({
-        type: "product-gap",
-        description: "Guardian sign-up does not return to the offer.",
-      });
       return { approvedUrl, cleanUrl };
     });
 
@@ -334,8 +332,3 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
   for (const page of [business, founder, shelter, guardian])
     await page.context().close();
 });
-
-// Not exercisable today: Signup in src/main.tsx honours `next` only for
-// /directory claims, and the sign-in page's account cards drop it, so a new
-// Guardian cannot be returned to the offer they started from.
-test.fixme("a new Guardian is returned to the offer after signing up", () => {});
