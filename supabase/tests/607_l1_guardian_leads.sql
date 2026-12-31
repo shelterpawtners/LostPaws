@@ -175,8 +175,14 @@ insert into t_call values
   ('select * from public.platform_guardian_lead_settings()'),
   ($$select public.platform_set_guardian_lead_settings('{1}', 2, true)$$),
   ('select * from public.platform_guardian_lead_reminder_queue()');
-select pg_temp.as_user(u), throws_ok(c.sql, '42501', null, 'user ' || u || ' is refused: ' || c.sql)
-from t_call c cross join unnest(array['02', '04', '03', '06']) u;
+select pg_temp.as_user('02');
+select throws_ok(sql, '42501', null, 'user 02 is refused: ' || sql) from t_call;
+select pg_temp.as_user('04');
+select throws_ok(sql, '42501', null, 'user 04 is refused: ' || sql) from t_call;
+select pg_temp.as_user('03');
+select throws_ok(sql, '42501', null, 'user 03 is refused: ' || sql) from t_call;
+select pg_temp.as_user('06');
+select throws_ok(sql, '42501', null, 'user 06 is refused: ' || sql) from t_call;
 set local role anon;
 select set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claim.role', 'anon', true);
 select throws_ok(sql, '42501', null, 'anonymous is refused: ' || sql) from t_call;
