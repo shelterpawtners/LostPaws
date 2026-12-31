@@ -218,10 +218,12 @@ insert into public.organization_directory_listings(id, display_name, organizatio
   select x.id::uuid, x.n, x.k, x.c, x.st, (select id from public.source_systems where code = 'manual'), 'platform_admin', '10000000-0000-0000-0000-000000000005' from (values
   ('ba100000-0000-4000-8000-000000000001', 'BA1 Claimed Shelter', 'shelter', 'Royal Oak', 'MI'),
   ('ba100000-0000-4000-8000-000000000002', 'BA1 Claimed Shop', 'pet_business', 'Royal Oak', 'MI')) x(id, n, k, c, st);
+-- A shelter claim is approved by its listed email.
+update public.organization_directory_listings set public_email = 'shelter-admin@example.invalid' where id = 'ba100000-0000-4000-8000-000000000001';
 insert into public.organization_access_requests(id, requester_id, directory_listing_id, request_type, status, reason) values
   ('ba200000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'ba100000-0000-4000-8000-000000000001', 'ownership_claim', 'pending', 'Mine'),
   ('ba200000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000002', 'ba100000-0000-4000-8000-000000000002', 'ownership_claim', 'pending', 'Mine');
-insert into t(k, v) select 'shelter', private.cl04_approve_claim('ba200000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000005', 'phone_callback');
+insert into t(k, v) select 'shelter', private.cl04_approve_claim('ba200000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000005', 'business_email_domain');
 insert into t(k, v) select 'claimed', private.cl04_approve_claim('ba200000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000005', 'phone_callback');
 set local role authenticated;
 select pg_temp.be('02');
