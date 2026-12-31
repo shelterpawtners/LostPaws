@@ -392,7 +392,7 @@
 
 .scBack__shelter span,
 .scBack__fine {
-  color: var(--color-ink-muted);
+  color: var(--color-ink); /* 7:1 on the strip; muted ink is 6.63:1 there */
 }
 
 .scBack__fine {
