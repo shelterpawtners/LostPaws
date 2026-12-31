@@ -359,7 +359,7 @@ test("keyboard: contents, Next, arrow keys inside the book, and Back", async ({
   await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#about$/);
-  await expect(page.getByText("Page 2 of 4")).toBeVisible();
+  await expect(page.getByText("Page 2 of 5")).toBeVisible();
   const contents = page.getByRole("navigation", { name: "Book contents" });
   await expect(
     contents.getByRole("link", { name: "About Biscuit" }),
@@ -371,7 +371,7 @@ test("keyboard: contents, Next, arrow keys inside the book, and Back", async ({
   ).toBeFocused();
 
   // Arrow keys turn pages only while focus is inside the book.
-  await contents.getByRole("link", { name: "Cover" }).focus();
+  await contents.getByRole("link", { name: "Cover", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/#about$/);
   await page.getByRole("region", { name: "About Biscuit" }).focus();
@@ -395,7 +395,7 @@ test("the page-turn runs only without reduced motion", async ({ page }) => {
   ).toBe("none");
   // From 900px the book is a two-page spread.
   await expect(page.locator(".scbPage")).toHaveCount(2);
-  await expect(page.getByText("Pages 3 and 4 of 4")).toBeVisible();
+  await expect(page.getByText("Pages 3 and 4 of 5")).toBeVisible();
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
@@ -464,4 +464,42 @@ test("book opens with no offers while the Royal Oak program is off", async ({
   ).toBeVisible();
   await expectAccessible(page);
   await expectNoOverflow(page);
+});
+
+for (const width of [390, 1280]) {
+  test(`back cover carries the certified adopted mark at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/pets/${petId}/book#back`);
+    const back = page.getByRole("region", { name: "Back cover" });
+    await expect(
+      back.getByRole("img", { name: "Certified Adopted Shelter Pet seal" }),
+    ).toBeVisible();
+    await expect(back).toContainText("Synthetic County Animal Shelter");
+    await expect(back).toContainText("SC-6100-BOOK");
+    await expectNoOverflow(page);
+    await expectAccessible(page);
+    await page.screenshot({ path: info.outputPath(`${width}-back-cover.png`) });
+    if (process.env.PERSONA_TOUR_DIR)
+      await page.locator(".scbBook").screenshot({
+        path: `${process.env.PERSONA_TOUR_DIR}/book-back-${width}.png`,
+      });
+  });
+}
+
+test("no back cover without a verified adoption", async ({ page }) => {
+  await page.route("**/rest/v1/rpc/pawsport_view", (route) =>
+    route.fulfill({ json: { ...view, edition: "standard" } }),
+  );
+  await page.goto(`/pets/${petId}/book#back`);
+  const contents = page.getByRole("navigation", { name: "Book contents" });
+  await expect(contents.getByRole("link", { name: "Offers" })).toBeVisible();
+  await expect(contents.getByRole("link", { name: "Back cover" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("img", { name: "Certified Adopted Shelter Pet seal" }),
+  ).toHaveCount(0);
 });
