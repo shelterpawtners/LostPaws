@@ -259,7 +259,7 @@ Every new table lives in `private` with all privileges revoked from `public`, `a
 3. Email destinations: curated `public_email`; domain mailbox on an eligible domain; refused on a shared host, a free-mail domain, a different domain or a subdomain trick (`fernsgrooming.com.evil.test`); claimant cannot supply a full address.
 4. Each manual trigger routes to `manual_required` with its code and issues nothing.
 5. Email happy path: begin → issue (service role) → confirm with the returned PIN → claim `approved`, `reviewed_by` null, `verification_method = 'email_pin'`, `draft` organization, owner membership, listing `claimed`, other pending claims `superseded`, audit rows.
-6. Shelters and rescues: correct PIN → verification `verified`, claim stays `pending` with reason `organization_type`; an administrator approves through `review_organization_claim` with the PIN result as evidence.
+6. Shelters and rescues: correct PIN → verification `verified`, claim stays `pending` with reason `organization_type`; an administrator approves through `review_organization_claim` with the PIN result as evidence. Approval itself checks the claimant's email and refuses phone methods (`20270101700000`).
 7. Wrong PIN × 5 (across resends and restarts) → `locked`; correct PIN after lock rejected; expiry (clock moved by updating `pin_expires_at`) → `expired`; email resend invalidates the earlier PIN; 60-second gap and 3-send cap.
 8. Rate limits: per-destination daily and monthly, per-claimant starts and failed entries, daily email budget → `send_budget_exhausted`.
 9. † triggers at confirm: competing claim filed after issue, and listing contact changed after issue (open verification cancelled).
