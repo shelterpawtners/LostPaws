@@ -7,6 +7,17 @@ create extension if not exists pgtap with schema extensions;
 select no_plan();
 
 set local role postgres;
+
+-- These adoptions have their paperwork; 607_adoption_paperwork_and_confirmation.sql tests that rule.
+create function pg_temp.with_paperwork() returns trigger language plpgsql security definer as $$
+begin
+  new.paperwork_path := 'shelter/' || new.shelter_organization_id || '/' || new.id || '/' || gen_random_uuid() || '.pdf';
+  new.paperwork_uploaded_at := clock_timestamp();
+  insert into storage.objects(bucket_id, name) values ('adoption-evidence', new.paperwork_path);
+  return new;
+end $$;
+create trigger t_with_paperwork before insert on private.adoption_activations
+  for each row execute function pg_temp.with_paperwork();
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, verified_at, is_demo) values
   ('5e500000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'shelter', 'shelter', 'S5 Humane Society', 'active', now(), false),
   ('5e500000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000003', 'rescue', 'rescue', 'S5 Other Rescue', 'active', now(), false),
