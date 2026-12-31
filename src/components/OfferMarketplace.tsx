@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link, useSearchParams, useParams } from "react-router-dom";
-import { BadgeCheck, LayoutGrid, List, Search } from "lucide-react";
+import { BadgeCheck, LayoutGrid, List, MapPin, Search, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { benefitDescription } from "../lib/offer-benefits";
 import {
@@ -51,6 +51,7 @@ import {
 import { isInStore, shopPlace, useOfferAddresses } from "../lib/shop-address";
 import { useOfferPrices } from "../lib/offer-price";
 import { useRecordOfferOpen } from "../lib/offer-opened";
+import { useCityOfferIds } from "../lib/city-offers";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
@@ -167,6 +168,21 @@ export function OfferMarketplace({
     else changed.delete("audience");
     setParams(changed);
   }
+  // A community page links here to show one city's businesses.
+  const {
+    place: town,
+    ids: townIds,
+    retry: retryTown,
+  } = useCityOfferIds(
+    listing ? params.get("city") : null,
+    listing ? params.get("state") : null,
+  );
+  function showEverywhere() {
+    const changed = new URLSearchParams(params);
+    changed.delete("city");
+    changed.delete("state");
+    setParams(changed);
+  }
   const givingIds = useGivingBackOfferIds(
     useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
   );
@@ -189,6 +205,10 @@ export function OfferMarketplace({
     // Disclosed placement (issue 583): giving offers first, then the chosen sort.
     const sorted = sortOffers(
       (offers ?? [])
+        .filter(
+          (offer) =>
+            !town || (townIds instanceof Set && townIds.has(offer.offer_id)),
+        )
         .filter((offer) => !certifiedOnly || !!offer.certified_benefit)
         .filter((offer) => matchesOfferFilters(offer, reward, place))
         .filter(
@@ -213,7 +233,17 @@ export function OfferMarketplace({
       certifiedOnly,
     );
     return givingFirst(sorted, givingIds);
-  }, [offers, query, sort, reward, place, certifiedOnly, givingIds]);
+  }, [
+    offers,
+    query,
+    sort,
+    reward,
+    place,
+    certifiedOnly,
+    givingIds,
+    town,
+    townIds,
+  ]);
   const narrowed = reward !== "any" || place !== "any";
   function clearFilters() {
     setQuery("");
@@ -228,16 +258,22 @@ export function OfferMarketplace({
   const noticeOnTop =
     !noticeAmongOffers || (!loading && (failed || !visible.length));
 
-  const state = loading ? (
+  const busy = loading || (!!town && townIds === undefined);
+  const broken = failed || townIds === "error";
+
+  const state = busy ? (
     <StateBlock
       state="loading"
       title={offerId ? "Loading offer…" : "Loading current offers…"}
     />
-  ) : failed ? (
+  ) : broken ? (
     <StateBlock
       state="error"
       title="We couldn’t load current offers."
-      retry={retry}
+      retry={() => {
+        if (failed) retry();
+        if (townIds === "error") retryTown();
+      }}
     />
   ) : null;
 
@@ -333,6 +369,17 @@ export function OfferMarketplace({
         <BadgeCheck aria-hidden="true" /> Certified Shelter Pet rewards
       </button>
       {noticeOnTop && <CertifiedLockedNotice status={lock} />}
+      {town && (
+        <button
+          type="button"
+          className="marketButton marketButtonSecondary marketTown"
+          onClick={showEverywhere}
+        >
+          <MapPin aria-hidden="true" /> {town.city}, {town.region}
+          <X aria-hidden="true" />
+          <span className="srOnly">. Show offers from everywhere</span>
+        </button>
+      )}
       {linkedEvent !== undefined && (
         <Link className="marketButton marketButtonSecondary" to="/marketplace">
           Browse all current offers
@@ -438,6 +485,7 @@ export function OfferMarketplace({
         <>
           <p className="marketResultCount marketCompactCount" role="status">
             {visible.length} {visible.length === 1 ? "listing" : "listings"}
+            {town && ` in ${town.city}`}
             {narrowed && " · filtered"}
           </p>
           {!offers?.length ? (
@@ -464,6 +512,23 @@ export function OfferMarketplace({
               >
                 List your business
               </Link>
+            </StateBlock>
+          ) : town &&
+            !visible.length &&
+            !certifiedOnly &&
+            !narrowed &&
+            !query.trim() ? (
+            <StateBlock
+              state="empty"
+              title={`No current offers in ${town.city} yet`}
+            >
+              <button
+                type="button"
+                className="marketButton marketButtonSecondary"
+                onClick={showEverywhere}
+              >
+                Show offers from everywhere
+              </button>
             </StateBlock>
           ) : !visible.length && certifiedOnly && !narrowed && !query.trim() ? (
             <StateBlock
