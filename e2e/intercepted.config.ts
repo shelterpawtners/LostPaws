@@ -67,6 +67,7 @@ const allSpecs = [
   "pet-directory.spec.ts",
   "direct-offers.spec.ts",
   "crm-support.spec.ts",
+  "crm-recipients.spec.ts",
   "shelter-business-pages.spec.ts",
   "shop-addresses.spec.ts",
   "persona-landing-cta-smoke.spec.ts",
