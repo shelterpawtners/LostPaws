@@ -1,4 +1,4 @@
-/** Monthly business redemption reports (#607). The rules live in the database. */
+/** Monthly business redemption reports (607). The rules live in the database. */
 
 export type ReportState =
   "open" | "warning_due" | "suspension_pending" | "suspended" | "submitted";

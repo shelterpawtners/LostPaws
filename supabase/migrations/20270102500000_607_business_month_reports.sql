@@ -32,6 +32,7 @@ create index business_report_events_redemption_idx on public.business_report_eve
 -- Each step of a report's clock happens once.
 create unique index business_report_events_once_idx on public.business_report_events(organization_id, month, kind, coalesce(step_day, -1))
   where kind in ('submitted', 'reminder_due', 'warning_due', 'suspended', 'suspension_lifted');
+-- data-api-private: public.business_report_events (read and written only through the functions below)
 alter table public.business_report_events enable row level security;
 revoke all on public.business_report_events from public, anon, authenticated;
 
