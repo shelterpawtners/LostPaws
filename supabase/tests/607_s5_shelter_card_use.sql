@@ -145,7 +145,7 @@ select is((select count(*)::integer from public.offer_claims), 0, 'staff do not 
 select pg_temp.act(6);
 select is((select to_jsonb(b) - array['claim_id', 'claimed_at', 'expires_at', 'offer_id']
     from public.business_offer_claims('5e500000-0000-4000-8000-000000000003') b where b.claim_id = pg_temp.id('rex1')),
-  '{"offer_title":"One each","guardian_name":"S5 Humane Society","pet_name":"Rex","display_state":"claimed","redeemed_at":null,"redeem_code":null,"certified":true}'::jsonb,
+  '{"offer_title":"One each","guardian_name":"S5 Humane Society","pet_name":"Rex","display_state":"claimed","redeemed_at":null,"redeem_code":null,"certified":true,"pet_species":"dog"}'::jsonb,
   'the business sees the shelter and the pet, not the staff member or the code');
 select is((select certified_shelter_pet from public.validate_redemption_code(pg_temp.code('rex1'))), true, 'the counter sees a certified shelter pet');
 select isnt(public.confirm_redemption(pg_temp.code('rex1')), null, 'and uses the code');

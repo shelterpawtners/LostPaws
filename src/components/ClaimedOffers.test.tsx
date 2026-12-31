@@ -16,6 +16,7 @@ const claim: ClaimedOffer = {
   redeemed_at: null as unknown as string,
   redeem_code: null as unknown as string,
   certified: true,
+  pet_species: "dog",
 };
 const used: ClaimedOffer = {
   ...claim,
@@ -37,6 +38,10 @@ describe("claims list", () => {
     expect(found("juniper")).toEqual(["claim-1"]);
     expect(found("bath")).toEqual(["claim-1", "claim-2"]);
     expect(found("k7qf")).toEqual(["claim-2"]);
+  });
+
+  it("is filtered by pet type, however it was typed", () => {
+    expect(found("", { petType: "Dog" })).toEqual(["claim-1", "claim-2"]);
   });
 
   it("is filtered by certified", () => {
