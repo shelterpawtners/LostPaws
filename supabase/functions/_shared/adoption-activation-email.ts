@@ -10,8 +10,8 @@ import { formatTimestamp } from "./adoption-outreach-email.ts";
  */
 export const CONSENT_WORDING_STATUS = "pending_attorney_review";
 
-export function consentLine(shelter: string) {
-  return `${shelter} gave ShelterPawtners your name and email address so we could send this invitation. We use them only for the invitation and one reminder.`;
+export function consentLine(shelter: string, pet: string) {
+  return `${shelter} gave ShelterPawtners your name and email address. We use them only to contact you about ${pet}, your ShelterCARD and what ShelterPawtners offers. You can stop these emails at any time.`;
 }
 
 /**
@@ -66,18 +66,14 @@ export function activationInviteEmail(input: ActivationInviteInput) {
 
   const greeting = name ? `Hello ${name},` : "Hello,";
   const before = [
-    ...(isReminder
-      ? [
-          "This is a reminder about an earlier invitation. We will not send another.",
-        ]
-      : []),
+    ...(isReminder ? ["This is a reminder about an earlier invitation."] : []),
     `${shelter} recorded that you adopted ${pet}. Accept the invitation to add ${pet} to your free ShelterPawtners account. You can sign in or join on the way.`,
   ];
   const button = `See ${pet}'s invitation`;
   const after = [
     `This private link works for this invitation only and expires on ${expires}. Do not forward it.`,
     `Not you, or did you not adopt ${pet}? You can ignore this email. ${pet} is not added to anyone's account unless the invitation is accepted.`,
-    consentLine(shelter),
+    consentLine(shelter, pet),
     "ShelterPawtners",
   ];
 

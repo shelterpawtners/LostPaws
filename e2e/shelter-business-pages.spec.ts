@@ -282,6 +282,25 @@ for (const width of [390, 1280]) {
     }
   });
 
+  test(`removing a lead's details takes a second tap at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const calls = await install(page, "platform_admin");
+    await page.goto("/administration?page=leads");
+    await page.getByText("Pepper").first().click();
+    await page.getByRole("button", { name: "Remove contact details" }).click();
+    await expect(page.getByText("It can’t be undone.")).toBeVisible();
+    const sent = () =>
+      calls.filter((c) => c.name.startsWith("platform_remove"));
+    expect(sent()).toEqual([]);
+    await sound(page, "admin-lead-removal");
+    await page.getByRole("button", { name: "Remove contact details" }).click();
+    await expect(page.getByText("Contact details removed.")).toBeVisible();
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].args).toEqual({ p_activation_id: petId });
+  });
+
   test(`shelter staff move between their pages at ${width}px`, async ({
     page,
   }) => {

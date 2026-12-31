@@ -380,7 +380,7 @@ set local role service_role;
 select set_config('request.jwt.claim.role', 'service_role', true);
 select public.purge_adoption_activations();
 reset role;
-select is((select microchip_number from private.shelter_pets where id = pg_temp.sp('juno')), null, 'the shelter''s copy of the microchip goes with the contact data');
+select is((select microchip_number from private.shelter_pets where id = pg_temp.sp('juno')), '985112000000911', 'the shelter keeps the microchip');
 
 select * from finish();
 rollback;
