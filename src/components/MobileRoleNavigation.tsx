@@ -13,6 +13,7 @@ import { Link, useLocation } from "react-router-dom";
 import { saverTab } from "../lib/saver-home";
 
 const guardianLinks = [
+  { label: "My card", to: "/my-card", icon: CreditCard },
   { label: "My pets", to: "/dashboard#guardian-pets", icon: PawPrint },
   { label: "Marketplace", to: "/marketplace", icon: Store },
   { label: "Community", to: "/events", icon: Users },
@@ -42,7 +43,9 @@ export function MobileRoleNavigation({
   const current =
     pathname === "/dashboard" && saverTab(search, hash) === "pets"
       ? "/dashboard#guardian-pets"
-      : pathname;
+      : /^\/pets\/[^/]+\/card$/.test(pathname)
+        ? "/my-card"
+        : pathname;
 
   return (
     <nav

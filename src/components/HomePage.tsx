@@ -61,15 +61,6 @@ export function HomePage({ petPath }: { petPath: string }) {
               shelter pet experts, here to help you save.
             </p>
           </div>
-          {/* Card slot: the demo card today. Ruby's Royal Oak ShelterCARD
-              takes this place once its component lands. */}
-          <div className="hhHeroBook" data-card-slot="hero">
-            <Suspense
-              fallback={<div className="hhBookHold" aria-hidden="true" />}
-            >
-              <HomeHeroCard />
-            </Suspense>
-          </div>
           <div className="spHeroCopy hhHeroRest">
             <div className="spHeroActions">
               {signedInGuardian ? (
@@ -91,6 +82,15 @@ export function HomePage({ petPath }: { petPath: string }) {
               2028. Sign up now. Offers come from participating businesses,
               subject to availability and each offer’s terms.
             </p>
+          </div>
+          {/* Card slot: the demo card today. Ruby's Royal Oak ShelterCARD
+              takes this place once its component lands. */}
+          <div className="hhHeroBook" data-card-slot="hero">
+            <Suspense
+              fallback={<div className="hhBookHold" aria-hidden="true" />}
+            >
+              <HomeHeroCard />
+            </Suspense>
           </div>
         </div>
       </section>

@@ -11,6 +11,7 @@ import {
   resetBlocked,
   userId,
 } from "./helpers/intercepted-harness";
+import { openFold } from "./helpers/phone-folds";
 
 const shelterId = "16000000-0000-4000-8000-000000000608";
 const secondShelterId = "16000000-0000-4000-8000-000000000609";
@@ -331,6 +332,7 @@ for (const width of [390, 1280]) {
       ["Returns and rehoming", page.getByRole("heading", { name: "Pepper" })],
       ["Report disputes", page.getByText("Not our sale")],
     ] as const) {
+      await openFold(page, "menu");
       await menu.getByRole("button", { name: label, exact: true }).click();
       await expect(proof).toBeVisible();
       await sound(page, `admin-${label.toLowerCase().replaceAll(" ", "-")}`);
@@ -339,6 +341,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByText(/suspen/i)).toHaveCount(0);
 
     // Nobody answered the shelter: the administrator decides, with a note.
+    await openFold(page, "menu");
     await menu.getByRole("button", { name: "Returns and rehoming" }).click();
     await page.getByRole("button", { name: "Approve return: Coco" }).click();
     await page.getByRole("button", { name: "Approve return" }).click();

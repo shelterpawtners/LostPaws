@@ -11,7 +11,8 @@ import {
 } from "./pet-moves";
 import "./pet-transfers.css";
 
-const day = (value: string) => new Date(value).toLocaleDateString("en-US");
+const day = (value: string) =>
+  new Date(value).toLocaleDateString("en-US", { dateStyle: "medium" });
 
 function choices(move: PetMove, asShelter: boolean): Choice[] {
   if (move.can_review)

@@ -82,6 +82,7 @@ async function checkAxe(page: Page) {
 }
 
 const guardianLinks: [string, string][] = [
+  ["My card", "/my-card"],
   ["My pets", "/dashboard#guardian-pets"],
   ["Marketplace", "/marketplace"],
   ["Community", "/events"],

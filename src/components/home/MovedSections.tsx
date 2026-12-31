@@ -300,7 +300,7 @@ export function PawsPortPreview() {
             </li>
             <li>
               <Lock aria-hidden="true" />
-              Private by default. You decide who sees what.
+              Health records and contact details stay private.
             </li>
             <li>
               <Eye aria-hidden="true" />

@@ -158,7 +158,7 @@ export function GuardianAdoptionVerification({
         : emptyShelterFields,
     );
     onSummaryChange?.(
-      latest?.status === "confirmed" && certified
+      certified
         ? "Verified"
         : latest
           ? statusLabels[latest.status] || latest.status
@@ -213,6 +213,7 @@ export function GuardianAdoptionVerification({
   const isOpen = verification ? openStates.has(verification.status) : false;
   const canStart =
     canEdit &&
+    !certified &&
     (!verification || !isOpen) &&
     verification?.status !== "confirmed";
 
@@ -224,8 +225,9 @@ export function GuardianAdoptionVerification({
       <span className="eyebrow">Adoption verification</span>
       <h2 id="adoption-verification-heading">Shelter-confirmed adoption</h2>
       <p>
-        Ask the shelter or rescue to confirm the adoption. We’ll contact your
-        shelter and update you here.
+        {certified
+          ? "This adoption is verified."
+          : "Ask the shelter or rescue to confirm the adoption. We’ll contact your shelter and update you here."}
         {canEdit && !certified && (
           <>
             {" "}

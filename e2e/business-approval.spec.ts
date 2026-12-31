@@ -12,6 +12,7 @@ import {
   resetBlocked,
   userId,
 } from "./helpers/intercepted-harness";
+import { openFold } from "./helpers/phone-folds";
 
 const orgId = "16000000-0000-4000-8000-000000000607";
 const shelterId = "16000000-0000-4000-8000-000000000608";
@@ -726,6 +727,7 @@ for (const width of [390, 768, 1280]) {
     );
 
     // Support requests have their own page in the menu.
+    await openFold(page, "menu");
     await page
       .getByRole("navigation", { name: "Administration pages" })
       .getByRole("button", { name: "Support" })

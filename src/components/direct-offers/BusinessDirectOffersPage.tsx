@@ -313,7 +313,7 @@ function SendForm({
           text: refusal
             ? sendProblem(refusal)
             : row?.fewer_than_five
-              ? "This would go to fewer than 5 pets."
+              ? "We don’t show exact counts under 5 pets."
               : `This would go to ${row?.reached ?? 0} pets.`,
         });
       });

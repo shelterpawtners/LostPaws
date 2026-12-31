@@ -189,3 +189,15 @@
 .requestItem a {
   text-decoration: underline;
 }
+
+/* Administration: queues sit close, so what is waiting is near the top. */
+.workspaceMain .panel {
+  padding: 1rem;
+}
+.workspaceMain .panel > h2 {
+  margin-block: 0 0.5rem;
+  font-size: var(--text-xl);
+}
+.workspaceMain .panel > p {
+  margin-block: 0.25rem;
+}
