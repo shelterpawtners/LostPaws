@@ -156,6 +156,10 @@ async function installShop(page: Page, shop: Shop = {}) {
           },
         ]);
         return true;
+      case "offer_reward_rule_notices":
+      case "check_offer_wording":
+        await json(route, []);
+        return true;
       case "organization_offer_holds":
         await json(route, shop.holds ?? []);
         return true;

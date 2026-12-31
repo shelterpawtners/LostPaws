@@ -30,6 +30,7 @@ import {
 import { BusinessTermsStep } from "./BusinessTermsStep";
 import { FirstOfferSetup } from "./FirstOfferSetup";
 import { OfferHoldNotices } from "./OfferHoldNotices";
+import { RewardRuleNotice } from "./RewardRuleNotice";
 import { LiveOfferAddressPrompt } from "./ShopAddressForm";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 import {
@@ -357,6 +358,7 @@ function BusinessOffers({
             </p>
           ))}
         {live && !canWrite && <p>Your role can preview saved offers.</p>}
+        <RewardRuleNotice organizationId={organizationId} version={workspace} />
         <OfferHoldNotices
           organizationId={organizationId}
           version={workspace}

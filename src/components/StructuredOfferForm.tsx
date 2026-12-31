@@ -38,6 +38,7 @@ import {
   defaultApplicability,
   defaultClaimLimitChoice,
   defaultCurrency,
+  doubleRewardHint,
   isDiscount,
   nextRewardForm,
   livePreview,
@@ -58,6 +59,7 @@ import {
   claimLimitFields,
 } from "../lib/offer-claim-limits";
 import { OfferHoldReasons } from "./OfferHoldNotices";
+import { OfferWordingCheck } from "./OfferWordingCheck";
 import { ShopAddressForm, useShopLocations } from "./ShopAddressForm";
 import {
   isConfirmedAddress,
@@ -924,7 +926,7 @@ export function StructuredOfferForm({
                       label="A smaller reward"
                       hint={
                         isDiscount(kind)
-                          ? "Shelter pet Guardians get a bigger discount"
+                          ? "Shelter pet Guardians get at least double the discount"
                           : "Shelter pet Guardians get twice as much"
                       }
                     />
@@ -986,7 +988,9 @@ export function StructuredOfferForm({
                   or rescue.{" "}
                   {reward === "certified_only"
                     ? "Only they can claim this reward."
-                    : "Their reward must be bigger than everyone else’s."}
+                    : isDiscount(kind)
+                      ? doubleRewardHint(kind, standardText)
+                      : "They get twice what everyone else gets."}
                 </p>
                 <div className="rewardCopyField">
                   <Field
@@ -1401,6 +1405,11 @@ export function StructuredOfferForm({
             <StructuredOfferPreview preview={shownLive} showIssues={false} />
           </details>
         )}
+
+        <OfferWordingCheck
+          organizationId={organizationId}
+          offer={shownLive?.offer}
+        />
 
         {step === "review" && needsAddress && (
           <section

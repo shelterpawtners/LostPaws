@@ -268,6 +268,15 @@ No function here names a Guardian or a pet.
 - **Codes keep their pledge.** A code given out under a pledge that has since ended still records that pledge. A replaced pledge uses the new one.
 - **Changed columns.** `partner_giveback_pledges` adds `pledge_level` last, and `public_offer_giveback.recipient_name` is null when the Guardian picks.
 
+## Issue 607: double shelter pet reward and the wording check
+
+**D-059 rows 14 and 22:** on `integration`; production only with founder approval. Migration `20270103800000_607_shelter_reward_double`; apply it before deploying the app.
+
+- **Rule.** A percentage or dollar offer for both groups gives shelter pets at least twice the standard reward. A smaller one saves as a draft with the issue `shelter_reward_not_double`, and cannot be acknowledged or published.
+- **Existing offers** run until `private.offer_rule_dates.existing_offers_until`, 30 days after the migration. After that they leave `public_structured_offers` and cannot be claimed; their status does not change and open codes still work. Demo offers are exempt.
+- **`offer_reward_rule_notices(p_organization_id uuid)`** → `(offer_id, title, pauses_at, is_paused)`, the offers a business has to change, for any member (`42501` otherwise).
+- **`check_offer_wording(p_organization_id uuid, p_offer jsonb)`** → `text[]`, the reasons an unsaved offer would be held for review, for an owner, administrator or publisher. `p_offer` uses the preview's column names. Saves nothing. Publishing runs the same checks (`private.offer_review_flags`).
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.

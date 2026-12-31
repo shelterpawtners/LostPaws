@@ -764,14 +764,14 @@ This is the canonical review list for implementation choices and explicit user-a
 
 - Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Collecting fees: _Decided, not built._
 - A business goes live by accepting published terms, with no founder step, and the founder has a list of new partners and offers. (Row 13.) _Built._
-- Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Decided, not built._
+- Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Built on `integration`._
 - A suspended business's claimed codes stop working until it is reinstated. _Built._ Email and message each affected Guardian with the reason, also for budget pauses. _Decided, not built._ (Row 16.)
 - A new business linked to a suspended or rejected organization is held for review, never auto-rejected. _Built for linked accounts._ Also match the same or similar email and business name. _Decided, not built._ (Row 17.)
 - Nobody goes live without accepting the terms; the founder override is removed. A help page and a chat assistant go on the backlog. (Row 18.) _Decided, not built._
 - When terms change, show what changed and ask every business to sign again, with 30 days' notice. Live offers keep running; new offers need the new signature. (Row 19.) _Decided, not built._
-- Offer limits and budgets count redemptions, not claims, first come, first served. The business sees claimed, redeemed and remaining, and the claim screen says a claim does not reserve one. (Row 20.) _Decided, not built._
+- Offer limits and budgets count redemptions, not claims, first come, first served. The business sees claimed, redeemed and remaining, and the claim screen says a claim does not reserve one. (Row 20.) _Built._
 - A Guardian's codes stay retrievable (stored encrypted) and "replace code" is removed; old codes get one new code. The business sees a code once it is redeemed. (Row 21.) _Decided, not built._ Only a business account marks an offer redeemed. _Built._
-- Where an offer covers both, the shelter pet reward is at least double the standard one; shelter-pet-only offers stay allowed. New and edited offers must comply; existing offers get 30 days to update, then pause. (Row 22.) Shelter-pet-only offers and a greater shelter reward: _Built._ The double rule: _Decided, not built._
+- Where an offer covers both, the shelter pet reward is at least double the standard one; shelter-pet-only offers stay allowed. New and edited offers must comply; existing offers get 30 days to update, then pause. (Row 22.) Shelter-pet-only offers and a greater shelter reward: _Built._ The double rule: _Built on `integration`._ The 30 days start when the rule goes live; "pause" means the offer is not listed and gives out no new codes, while codes already given out still work. A reward for everyone above 50% cannot be doubled, so it has to be lower or for shelter pets only.
 
 **Members and verification**
 

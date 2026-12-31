@@ -7677,6 +7677,10 @@ export type Database = {
           statement_version: string;
         }[];
       };
+      check_offer_wording: {
+        Args: { p_offer: Json; p_organization_id: string };
+        Returns: string[];
+      };
       choose_pledge_shelter: {
         Args: { p_recipient_id: string };
         Returns: undefined;
@@ -8591,6 +8595,15 @@ export type Database = {
           status: string;
           tier_applied: string;
           version_number: number;
+        }[];
+      };
+      offer_reward_rule_notices: {
+        Args: { p_organization_id: string };
+        Returns: {
+          is_paused: boolean;
+          offer_id: string;
+          pauses_at: string;
+          title: string;
         }[];
       };
       offer_shop_addresses: {

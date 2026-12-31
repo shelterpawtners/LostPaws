@@ -71,6 +71,8 @@ const issueMessages = {
   offer_ended: "This offer has ended.",
   end_choice_missing: "Choose an end date or No expiration.",
   standard_price_missing: "Enter the standard price.",
+  shelter_reward_not_double:
+    "Make the shelter pet reward at least double the standard one.",
   market_side_not_active: "Activate this market side before publishing.",
   scope_missing: "Select the catalog scope for this offer.",
   scope_items_empty: "Select at least one catalog item.",

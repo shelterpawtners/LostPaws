@@ -61,7 +61,7 @@ select * from public.set_structured_offer_status(pg_temp.id('paused'), 'pause');
 select pg_temp.draft('later', 'Later bath', jsonb_build_object('starts_at', now() + interval '5 days'));
 select pg_temp.publish(pg_temp.id('later-v'));
 select pg_temp.draft('draft', 'Draft bath');
-select pg_temp.draft('review', 'Big bath', '{"benefits":{"standard":{"kind":"percent_off","percent_bps":8000},"certified":{"kind":"percent_off","percent_bps":9000}}}');
+select pg_temp.draft('review', 'Big bath', '{"benefits":{"standard":{"kind":"percent_off","percent_bps":4000},"certified":{"kind":"percent_off","percent_bps":8000}}}');
 select is(pg_temp.publish(pg_temp.id('review-v')), 'held', 'an unusual reward waits for review');
 
 -- Access ------------------------------------------------------------------------------
@@ -127,7 +127,7 @@ select lives_ok($$insert into t(k, v) select 'r1', pg_temp.redeem('c1')$$, 'a co
 
 -- A flagged change of a held offer cannot be approved around the hold.
 select lives_ok(format('select * from public.save_structured_offer_draft(%L, (select draft_revision from public.offer_versions where id = %L), %L)', pg_temp.id('live-v2'), pg_temp.id('live-v2'),
-  '{"benefits":{"standard":{"kind":"percent_off","percent_bps":8000},"certified":{"kind":"percent_off","percent_bps":9000}}}'), 'the business edits the draft');
+  '{"benefits":{"standard":{"kind":"percent_off","percent_bps":4000},"certified":{"kind":"percent_off","percent_bps":8000}}}'), 'the business edits the draft');
 select is(pg_temp.publish(pg_temp.id('live-v2')), 'held', 'a flagged change goes to review');
 select pg_temp.be('05');
 select throws_ok(format('select * from public.platform_review_held_offer(%L, %L, %L)',
