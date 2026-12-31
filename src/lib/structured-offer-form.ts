@@ -120,10 +120,10 @@ function formBenefits(
       !standard ||
       !certified ||
       (kind === "percent_off" && certified > 10_000) ||
-      certified <= standard
+      certified < standard * 2
     ) {
       throw new Error(
-        "Enter a positive standard value and a greater certified value. Percentages can’t exceed 100%.",
+        "Enter a discount for everyone else, and at least double it for shelter pet Guardians. Percentages can’t exceed 100%.",
       );
     }
     return {
@@ -506,6 +506,16 @@ export function suggestMerchantTerms(form: FormData): string[] {
   if (applicability === "all_organization_locations")
     suggestions.push("Valid at all business locations.");
   return suggestions.filter((suggestion) => !terms.includes(suggestion));
+}
+
+/** The smallest shelter pet reward beside what everyone else gets (D-059 row 22). */
+export function doubleRewardHint(kind: OfferKind | "", standardText: string) {
+  const rule = "Their discount must be at least double everyone else’s";
+  const standard = toHundredths(standardText);
+  if (!isDiscount(kind) || !standard) return `${rule}.`;
+  if (kind === "percent_off" && standard > 5_000)
+    return `${rule}, so everyone else can get 50% at most.`;
+  return `${rule}: ${kind === "percent_off" ? `${(standard * 2) / 100}%` : money(standard * 2)} or more here.`;
 }
 
 /**

@@ -34,6 +34,8 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
   const [preview, setPreview] = useState<Preview | null>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [declining, setDeclining] = useState(false);
+  const [declined, setDeclined] = useState(false);
 
   async function look(value: string) {
     const normal = normalizeSignupCode(value);
@@ -112,6 +114,24 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
     setError("This code can’t be used any more. Ask your shelter for help.");
   }
 
+  async function decline() {
+    const normal = normalizeSignupCode(code);
+    if (!supabase || !normal || busy) return;
+    setBusy(true);
+    setError("");
+    const { data, error } = await supabase.rpc("decline_adoption_signup_code", {
+      p_code: normal,
+    });
+    setBusy(false);
+    if (error)
+      return setError("That didn’t work. Check your connection and try again.");
+    forgetSignupCode();
+    setPreview(undefined);
+    setDeclining(false);
+    if (data?.[0]?.result === "declined") return setDeclined(true);
+    setError("This code has already been used or replaced.");
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     void look(code);
@@ -146,6 +166,19 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
     );
   }
 
+  if (declined)
+    return (
+      <div className="adoptionClaim" role="status">
+        <PageHeader
+          title="Thanks for letting us know"
+          lead="Nothing was added to your account, and your shelter will see that this wasn’t your pet."
+        />
+        <div className="adoptionForm__actions">
+          <Button to="/dashboard">Go to your dashboard</Button>
+        </div>
+      </div>
+    );
+
   const card = preview?.report_card ? reportCardRows(preview.report_card) : [];
   const open = preview?.availability === "open";
 
@@ -169,6 +202,7 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
             onChange={(e) => {
               setCode(e.target.value);
               setPreview(undefined);
+              setDeclining(false);
             }}
           />
         </Field>
@@ -205,9 +239,40 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
               ))}
             </dl>
           )}
-          <Button onClick={() => void accept()} disabled={busy}>
-            {busy ? "Adding…" : `Add ${preview.pet_name} to my account`}
-          </Button>
+          {declining ? (
+            <div role="group" aria-labelledby="code-decline-title">
+              <h3 id="code-decline-title">Decline this adoption?</h3>
+              <p>
+                The code stops working, and your shelter will see that you
+                declined.
+              </p>
+              <div className="adoptionForm__actions">
+                <Button onClick={() => void decline()} disabled={busy}>
+                  Yes, this isn’t my pet
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setDeclining(false)}
+                  disabled={busy}
+                >
+                  Go back
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="adoptionForm__actions">
+              <Button onClick={() => void accept()} disabled={busy}>
+                {busy ? "Adding…" : `Add ${preview.pet_name} to my account`}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setDeclining(true)}
+                disabled={busy}
+              >
+                This isn’t my pet
+              </Button>
+            </div>
+          )}
         </Card>
       )}
     </div>

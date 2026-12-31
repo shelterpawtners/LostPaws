@@ -71,6 +71,8 @@ const issueMessages = {
   offer_ended: "This offer has ended.",
   end_choice_missing: "Choose an end date or No expiration.",
   standard_price_missing: "Enter the standard price.",
+  shelter_reward_not_double:
+    "Make the shelter pet reward at least double the standard one.",
   market_side_not_active: "Activate this market side before publishing.",
   scope_missing: "Select the catalog scope for this offer.",
   scope_items_empty: "Select at least one catalog item.",
@@ -260,13 +262,15 @@ export function offerOperationFailure(error: unknown) {
             ? problem.message
             : "hint" in problem && problem.hint === "pledge_required"
               ? pledgeRequired
-              : "hint" in problem && problem.hint === "shop_address_missing"
-                ? "Add your Pawtner address, then publish. Guardians need it to find you."
-                : "message" in problem &&
-                    problem.message ===
-                      "A demo event cannot be linked to a live offer"
-                  ? "Choose a published event available to this offer, or clear the event."
-                  : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
+              : "hint" in problem && problem.hint === "terms_signature_needed"
+                ? "The business terms changed. An owner needs to accept them before a new offer goes live. Your draft is saved."
+                : "hint" in problem && problem.hint === "shop_address_missing"
+                  ? "Add your Pawtner address, then publish. Guardians need it to find you."
+                  : "message" in problem &&
+                      problem.message ===
+                        "A demo event cannot be linked to a live offer"
+                    ? "Choose a published event available to this offer, or clear the event."
+                    : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
         issues,
       };
     default:

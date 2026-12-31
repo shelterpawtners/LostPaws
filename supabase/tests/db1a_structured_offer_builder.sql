@@ -214,7 +214,7 @@ insert into t_ids select 'v3', offer_version_id from public.create_structured_of
   '{"title":"Toy and bath","ends_at":"2099-01-01T00:00:00Z","summary":"Save on both","terms":"Terms","redemption_instructions":"Ask",
     "standard_price_minor":5000,"scope":{"kind":"items","item_ids":["2f000000-0000-4000-8000-000000000001","2f000000-0000-4000-8000-000000000002"]},
     "reward_form":"greater_value",
-    "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":1500}}}');
+    "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
 select throws_ok($$select * from public.save_structured_offer_draft((select v from t_ids where k = 'v3'), 0,
   '{"benefits":{"certified":{"kind":"percent_off","percent_bps":900}}}')$$,
   '23514', 'The certified percentage is greater than the standard one', 'certified must be greater than standard');
@@ -223,7 +223,7 @@ select lives_ok($$select * from public.publish_structured_offer((select v from t
 set local role anon;
 select results_eq($$select scope_item_names, standard_benefit->>'percent_bps', certified_benefit->>'percent_bps' from public.public_structured_offers()
   where offer_version_id = (select v from t_ids where k = 'v3')$$,
-  $$values (array['Bath','Toy'], '1000', '1500')$$, 'an items offer lists its item names and basis points');
+  $$values (array['Bath','Toy'], '1000', '2000')$$, 'an items offer lists its item names and basis points');
 
 set local role authenticated;
 insert into t_ids select 'v4', offer_version_id from public.create_structured_offer('2d000000-0000-4000-8000-000000000001', 'pets',

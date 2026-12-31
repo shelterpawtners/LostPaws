@@ -268,6 +268,36 @@ No function here names a Guardian or a pet.
 - **Codes keep their pledge.** The pledge that runs when a code is given out is stored with the code (`private.offer_claim_pledges`). If no pledge runs at redemption, the code records that stored one. A replaced pledge uses the new one.
 - **Changed columns.** `partner_giveback_pledges` adds `pledge_level` last, and `public_offer_giveback.recipient_name` is null when the Guardian picks.
 
+## Issue 607: double shelter pet reward and the wording check
+
+**D-059 rows 14 and 22:** on `integration`; production only with founder approval. Migration `20270103800000_607_shelter_reward_double`; apply it before deploying the app.
+
+- **Rule.** A percentage or dollar offer for both groups gives shelter pets at least twice the standard reward. A smaller one saves as a draft with the issue `shelter_reward_not_double`, and cannot be acknowledged or published.
+- **Existing offers** run until `private.offer_rule_dates.existing_offers_until`, 30 days after the migration. After that they leave `public_structured_offers` and cannot be claimed; their status does not change and open codes still work. Demo offers are exempt.
+- **`offer_reward_rule_notices(p_organization_id uuid)`** → `(offer_id, title, pauses_at, is_paused)`, the offers a business has to change, for any member (`42501` otherwise).
+- **`check_offer_wording(p_organization_id uuid, p_offer jsonb)`** → `text[]`, the reasons an unsaved offer would be held for review, for an owner, administrator or publisher. `p_offer` uses the preview's column names. Saves nothing. Publishing runs the same checks (`private.offer_review_flags`).
+
+## Issue 607: codes that cannot be used right now
+
+**D-059 rows 9 and 16:** on `integration`; production only with founder approval. Migration `20270103810000_607_claim_pause_alerts`; apply it before deploying the app.
+
+- **`my_paused_claims()`** → `(claim_id, offer_title, business_name, pet_name, reason, works_again_on, expires_at)`, the caller's open codes that the counter would refuse now. `reason` is `business_paused` or `pledge_budget`. `works_again_on` is the 1st of the next month, only when the code still works then. Read from the current state: nothing is stored or sent, and it clears by itself.
+- The business sees a low or empty pledge budget from `partner_giveback_pledges` on its home page and in Manage offers.
+
+## Issue 607: signing changed business terms
+
+**D-059 row 19:** on `integration`; production only with founder approval. Migration `20270103820000_607_terms_signing_again`; apply it before deploying the app. No terms text is written or published by it.
+
+- `business_terms_versions.notice_ends_at` is at least 30 days after publishing (a trigger sets it), null for the first version, and cannot change once published.
+- **`business_terms_status`** adds `accepted_body` (the text the business last signed, so the app can show what changed) and `signature_due_at` (null when nothing has to be signed again).
+- After that date a business that has not signed cannot publish an offer that was never live: `23514`, hint `terms_signature_needed`. Live offers, their edits and issued codes are not affected.
+
+## Issue 607: declining with a sign-up code
+
+Migration `20270103830000_607_decline_signup_code`; apply it before deploying the app.
+
+- **`decline_adoption_signup_code(p_code text)`** → `result` (`declined` or `unavailable`), for any signed-in person holding the code. The same outcome as `decline_adoption_activation`: every link and code closes, reminders stop, and the shelter sees "Adopter declined".
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.
@@ -598,7 +628,7 @@ On `integration` (issue 607, owner direction 2026-12-29). A new business starts 
 
 | RPC                                                                                                                           | Who                     | Returns / behaviour                                                                                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `business_terms_status(p_organization_id)`                                                                                    | any member              | `(organization_status, terms_version, terms_title, terms_body, terms_published, can_accept, accepted_version, accepted_at)`. No row for a shelter, rescue or program                                                         |
+| `business_terms_status(p_organization_id)`                                                                                    | any member              | `(organization_status, terms_version, terms_title, terms_body, terms_published, can_accept, accepted_version, accepted_at, accepted_body, signature_due_at)`. No row for a shelter, rescue or program                        |
 | `accept_business_terms(p_organization_id, p_terms_version, p_accepted)`                                                       | an owner                | `(organization_status, accepted_version, accepted_at)`. `active`, or `submitted` when the owner has another suspended or rejected organization. Hints: `acceptance_required`, `terms_not_published`, `organization_not_open` |
 | `publish_structured_offer(...)`                                                                                               | unchanged               | `version_status` may now be `held`: nothing went live and the platform decides. The same refused draft again: `23514` hint `offer_rejected`                                                                                  |
 | `organization_offer_holds(p_organization_id)`                                                                                 | any member              | `(offer_id, offer_version_id, hold_status, reasons[], decision_reason, submitted_at)` for current drafts, `held` or `rejected`                                                                                               |
