@@ -255,9 +255,25 @@ $$;
 create function private.l4_adoption(p_pet_id uuid) returns public.pet_adoption_records
 language sql stable security definer set search_path = '' as $$
   select r from public.pet_adoption_records r
-  where r.pet_id = p_pet_id and r.record_status in ('verified', 'under_review')
-  order by (r.record_status = 'verified') desc, r.verified_at desc limit 1
+  where r.pet_id = p_pet_id
+    -- An ended record still says which shelter the pet can go back to. A revoked one does not.
+    and (r.record_status in ('verified', 'under_review')
+         or (r.record_status = 'ended' and r.shelter_organization_id is not null))
+  order by array_position(array['verified', 'under_review', 'ended'], r.record_status::text), r.verified_at desc limit 1
 $$;
+
+-- Paperwork and shelter replies still waiting for review belong to the Guardian who
+-- sent them, so they close when the pet moves on.
+create function private.l4_close_open_proof(p_pet_id uuid, p_by uuid, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.adoption_evidence_reviews e
+  set review_status = 'rejected', reviewed_at = clock_timestamp(), reviewed_by = p_by, review_note = p_note
+  where e.pet_id = p_pet_id and e.review_status = 'pending';
+  update public.shelter_confirmation_reviews c
+  set review_status = 'rejected', reviewed_at = clock_timestamp(), reviewed_by = p_by, review_note = p_note
+  where c.pet_id = p_pet_id and c.review_status = 'pending';
+end $$;
 
 create function private.l4_reason(p_reason text) returns text
 language plpgsql immutable set search_path = '' as $$
@@ -306,11 +322,17 @@ begin
       decision_note = 'guardian_changed', new_guardian_name = null, new_guardian_email = null
   where m.pet_id = new.pet_id and m.move_status = 'requested';
   perform private.l4_clear_home_details(new.pet_id);
+  perform private.l4_close_open_proof(new.pet_id, null, 'guardian_changed');
   select r.* into v_rec from public.pet_adoption_records r
-  where r.pet_id = new.pet_id and r.record_status = 'verified' for update;
+  where r.pet_id = new.pet_id and r.record_status in ('verified', 'under_review')
+  order by (r.record_status = 'verified') desc, r.verified_at desc limit 1 for update;
   if v_rec.id is null then
     return null;
   end if;
+  -- Handed on again before the review: that review closes and a new one names the new Guardian.
+  update private.pet_moves m
+  set move_status = 'ended', decided_at = clock_timestamp(), decision_note = 'guardian_changed'
+  where m.pet_id = new.pet_id and m.move_status = 'in_review';
   update public.pet_adoption_records r set record_status = 'under_review' where r.id = v_rec.id;
   -- Certified codes other Guardians still hold rest on the paused record.
   perform private.l4_close_guardian_codes(new.pet_id, null);
@@ -526,9 +548,7 @@ begin
                                        v_g.relationship, 'ended', v_end);
   end loop;
   perform private.l4_close_guardian_codes(v_pet.id, null);
-  update public.adoption_evidence_reviews e
-  set review_status = 'rejected', reviewed_at = clock_timestamp(), reviewed_by = v_user, review_note = 'pet_' || v_end
-  where e.pet_id = v_pet.id and e.review_status = 'pending';
+  perform private.l4_close_open_proof(v_pet.id, v_user, 'pet_' || v_end);
   update private.pet_moves m
   set move_status = 'ended', decided_at = clock_timestamp(), decided_by = v_user, decision_note = 'pet_' || v_end
   where m.pet_id = v_pet.id and m.move_status = 'in_review';
@@ -905,6 +925,47 @@ create policy guardianship_invitations_read on public.guardianship_invitations f
          or responded_by = (select auth.uid())
          or private.is_platform_admin());
 
+-- As in 20270101600000, except for a reply that arrives after the pet has moved on.
+create or replace function private.adoption_keep_reply(
+  p_request_id uuid, p_adoption_date date, p_shelter_organization_id uuid, p_recorded_by uuid, p_note text
+) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_req public.adoption_verification_requests;
+  v_demo boolean;
+  v_record uuid;
+begin
+  select q.* into v_req from public.adoption_verification_requests q where q.id = p_request_id;
+  select p.is_demo into v_demo from public.pets p where p.id = v_req.pet_id;
+  insert into public.adoption_shelter_confirmations(pet_id, guardian_id, confirmation_source, adoption_verification_request_id,
+    shelter_name, shelter_organization_id, confirmed_by, confirmed_at, reported_adoption_date, note, recorded_by, is_demo)
+  values (v_req.pet_id, v_req.requested_by, 'shelter_reply', v_req.id, left(btrim(v_req.shelter_name), 200),
+    p_shelter_organization_id, left(nullif(btrim(v_req.responder_name), ''), 200),
+    coalesce(v_req.responded_at, clock_timestamp()), p_adoption_date, left(nullif(btrim(p_note), ''), 1000), p_recorded_by,
+    coalesce(v_demo, false))
+  on conflict (adoption_verification_request_id) do nothing;
+
+  select r.id into v_record from public.pet_adoption_records r
+  where r.pet_id = v_req.pet_id and r.record_status = 'verified';
+  -- A reply about an earlier Guardian is kept, but says nothing about the current adoption.
+  if v_record is not null and not exists (
+       select 1 from public.guardianships g
+       where g.pet_id = v_req.pet_id and g.guardian_id = v_req.requested_by and g.ended_at is null) then
+    return null;
+  end if;
+  if v_record is not null then
+    v_record := private.db1b_record_adoption(v_req.pet_id, 'shelter_confirmation', 'shelter_verified', v_req.id, null,
+                  p_adoption_date, v_req.shelter_name, p_recorded_by,
+                  case when p_recorded_by is null then coalesce(v_req.responded_at, clock_timestamp()) else clock_timestamp() end);
+    if p_shelter_organization_id is not null then
+      update public.pet_adoption_records r
+      set shelter_organization_id = coalesce(r.shelter_organization_id, p_shelter_organization_id)
+      where r.id = v_record;
+    end if;
+  end if;
+  return v_record;
+end $$;
+
 -------------------------------------------------------------------------------
 -- 8. Grants
 -------------------------------------------------------------------------------
@@ -914,7 +975,7 @@ declare
 begin
   foreach f in array array[
     'private.l4_log_move()', 'private.l4_freeze_history()', 'private.l4_no_delete()', 'private.l4_close_guardian_codes(uuid, uuid)',
-    'private.l4_clear_home_details(uuid)', 'private.l4_visible_from(uuid)', 'private.l4_adoption(uuid)', 'private.l4_reason(text)',
+    'private.l4_clear_home_details(uuid)', 'private.l4_visible_from(uuid)', 'private.l4_adoption(uuid)', 'private.l4_close_open_proof(uuid, uuid, text)', 'private.l4_reason(text)',
     'private.l4_guardianship_ended()', 'private.l4_private_rehome()', 'private.l4_claim_needs_guardian()',
     'private.l4_evidence_waits()', 'private.l4_carry_card()', 'private.l4_custody_ends_foster()',
     'private.l4_open_move(uuid, text, text, text, text, text)']
