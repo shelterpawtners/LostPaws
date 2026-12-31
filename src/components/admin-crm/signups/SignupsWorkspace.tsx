@@ -222,7 +222,7 @@ export function SignupsWorkspace() {
   }
 
   const chosen = `${MEASURE_LABEL[measure]}, ${
-    days ? `joined ${days === 1 ? "today" : `in ${days} days`}` : "all time"
+    days ? (days === 1 ? "today" : `last ${days} days`) : "all time"
   }`;
 
   return (
@@ -235,12 +235,13 @@ export function SignupsWorkspace() {
           {totals && (
             <table className="signupTotals">
               <caption>
-                Of the members who joined in each period, how many have done
-                each step. Choose a number to list them.
+                How many members did each thing in the period, whenever they
+                joined. Rows for new members cover those who joined in it.
+                Choose a number to list them.
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Step</th>
+                  <th scope="col">Activity</th>
                   {WINDOWS.map((w) => (
                     <th scope="col" key={w.days}>
                       {w.label}

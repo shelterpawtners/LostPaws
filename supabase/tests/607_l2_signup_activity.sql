@@ -35,7 +35,8 @@ create function pg_temp.reasons(p_k text) returns text language sql as
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- Move every existing account far back, one a day, so only the fixtures fall in a window.
-update auth.users u set created_at = now() - interval '400 days' - (x.n || ' days')::interval
+update auth.users u set created_at = now() - interval '400 days' - (x.n || ' days')::interval,
+  email_confirmed_at = case when u.email_confirmed_at is not null then now() - interval '400 days' end
 from (select id, row_number() over (order by id) as n from auth.users) x where x.id = u.id;
 
 -- Window edges: today, the first and last day of 7 and of 30.
@@ -108,7 +109,7 @@ select pg_temp.offer('draft', false);
 reset role;
 
 -- Record shape: member, offer and time only; no address or device anywhere.
-select columns_are('private', 'offer_opens', array['member_id', 'offer_id', 'opened_at']);
+select columns_are('private', 'offer_opens', array['member_id', 'offer_id', 'opened_at', 'last_opened_at']);
 select ok((select relrowsecurity from pg_class where oid = 'private.offer_opens'::regclass), 'opens have row security');
 select is((select count(*)::int from information_schema.role_table_grants
   where table_schema = 'private' and table_name = 'offer_opens' and grantee in ('anon', 'authenticated', 'PUBLIC')), 0,
@@ -129,7 +130,7 @@ select pg_temp.as_member('today');
 select lives_ok(format('select public.record_offer_open(%L)', pg_temp.id('live')), 'a member opens an offer');
 select lives_ok(format('select public.record_offer_open(%L)', pg_temp.id('live2')), 'and another');
 reset role;
-update private.offer_opens set opened_at = now() - interval '1 hour' where member_id = pg_temp.id('today');
+update private.offer_opens set opened_at = now() - interval '1 hour', last_opened_at = now() - interval '1 hour' where member_id = pg_temp.id('today');
 set local role authenticated;
 select lives_ok(format('select public.record_offer_open(%L)', pg_temp.id('live')), 'opening again is harmless');
 select lives_ok(format('select public.record_offer_open(%L)', pg_temp.id('draft')), 'a draft is ignored');
@@ -138,8 +139,9 @@ select throws_ok('select * from private.offer_opens', '42501', null, 'a member c
 select throws_ok('delete from private.offer_opens', '42501', null, 'or delete them');
 select throws_ok('select * from private.l2_signup_rows()', '42501', null, 'or call the shared definition');
 reset role;
-select results_eq($$select count(*)::int, count(*) filter (where opened_at = now() - interval '1 hour')::int from private.offer_opens$$,
-  $$values (2, 2)$$, 'one row an offer, keeping the first time');
+select results_eq($$select count(*)::int, count(*) filter (where opened_at = now() - interval '1 hour')::int,
+    count(*) filter (where last_opened_at = now())::int from private.offer_opens$$,
+  $$values (2, 2, 1)$$, 'one row an offer, with its first and latest time');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '', true);
 select throws_ok(format('select public.record_offer_open(%L)', pg_temp.id('live')), '42501', null, 'no member, no record');
@@ -188,6 +190,40 @@ select set_eq($$select * from pg_temp.listed(7, 'profile_completed')$$, array['t
 select set_eq($$select * from pg_temp.listed(7, 'added_pet')$$, array['today'], 'added a pet');
 select set_eq($$select * from pg_temp.listed(7, 'opened_offer')$$, array['today'], 'opened an offer');
 select set_eq($$select * from pg_temp.listed(7, 'claimed_offer')$$, array['today'], 'claimed an offer');
+
+-- All activity: members who joined long ago are in the period when they do something in it.
+reset role;
+insert into private.offer_opens(member_id, offer_id, opened_at, last_opened_at) values
+  (pg_temp.id('petted'), pg_temp.id('live'), now() - interval '40 days', now()),
+  (pg_temp.id('demopet'), pg_temp.id('live'), now() - interval '40 days', now() - interval '40 days'),
+  (pg_temp.id('passedon'), pg_temp.id('live'), pg_temp.day(6) - interval '1 second', pg_temp.day(6) - interval '1 second'),
+  (pg_temp.id('shelterfirst'), pg_temp.id('live'), pg_temp.day(6), pg_temp.day(6));
+insert into public.pets(id, created_by, name, species, is_demo)
+values ('5f200000-0000-4000-8000-000000000001', pg_temp.id('shelterfirst'), 'L2 Late Pet', 'dog', false);
+insert into public.guardianships(pet_id, guardian_id, relationship, status, started_at, start_reason)
+values ('5f200000-0000-4000-8000-000000000001', pg_temp.id('shelterfirst'), 'primary', 'active', now() - interval '10 days', 'onboarding');
+update auth.users set email_confirmed_at = now() where id = pg_temp.id('burst1');
+set local role authenticated;
+select pg_temp.as_member('shelterfirst');
+select lives_ok(format('select * from public.claim_structured_offer(%L, %L)', pg_temp.id('live2'), '5f200000-0000-4000-8000-000000000001'),
+  'someone who joined 90 days ago claims today');
+select pg_temp.be('05');
+select set_eq($$select * from pg_temp.listed(1, 'claimed_offer')$$, array['today', 'shelterfirst'], 'a claim today is in today''s total');
+select set_eq($$select * from pg_temp.listed(1, 'opened_offer')$$, array['today', 'petted'], 'so is opening again an offer first seen 40 days ago');
+select set_eq($$select * from pg_temp.listed(7, 'opened_offer')$$, array['today', 'petted', 'shelterfirst'], '7 days start at Detroit midnight');
+select set_eq($$select * from pg_temp.listed(30, 'opened_offer')$$, array['today', 'petted', 'shelterfirst', 'passedon'], 'an open 40 days ago is in no period');
+select set_eq($$select * from pg_temp.listed(null, 'opened_offer')$$, array['today', 'petted', 'shelterfirst', 'passedon', 'demopet'], 'but is in all time');
+select set_eq($$select * from pg_temp.listed(7, 'added_pet')$$, array['today'], 'a pet added 10 days ago is not in 7 days');
+select set_eq($$select * from pg_temp.listed(30, 'added_pet')$$, array['today', 'shelterfirst'], 'and is in 30');
+select set_eq($$select * from pg_temp.listed(1, 'email_confirmed')$$, array['today', 'burst1'], 'an email confirmed today is in today''s total');
+select set_eq($$select * from pg_temp.listed(1, 'signups')$$, array['today'], 'sign-ups still go by the day they joined');
+select ok('petted' not in (select pg_temp.listed(30, 'profile_completed')) and 'quiet' not in (select pg_temp.listed(30, 'needs_look')),
+  'profiles and flags cover members who joined in the period');
+select is(pg_temp.total(w, m),
+          coalesce((select s.total_count from public.platform_signups(w, m, null, 1, 0) s), 0)::int,
+          'total still matches its list: ' || w || ' ' || m)
+from unnest(array[1, 7, 30]) w,
+     unnest(array['email_confirmed', 'added_pet', 'opened_offer', 'claimed_offer']) m;
 
 -- The list -----------------------------------------------------------------------------------
 select results_eq(format($$select full_name, email, arrived_as, sign_up_method, email_confirmed, profile_completed, city, postal_code,

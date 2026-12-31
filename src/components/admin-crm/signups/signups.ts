@@ -40,11 +40,11 @@ export type SignupTotal = {
 export const MEASURE_LABEL: Record<Measure, string> = {
   signups: "Sign-ups",
   email_confirmed: "Confirmed email",
-  profile_completed: "Completed profile",
-  added_pet: "Added a first pet",
-  opened_offer: "Opened a first offer",
-  claimed_offer: "Claimed a first offer",
-  needs_look: "Needs a look",
+  profile_completed: "New members with a complete profile",
+  added_pet: "Added a pet",
+  opened_offer: "Opened an offer",
+  claimed_offer: "Claimed an offer",
+  needs_look: "New members to look at",
 };
 
 export const REASON_LABEL: Record<string, string> = {

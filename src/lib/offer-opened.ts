@@ -2,8 +2,7 @@ import { useEffect } from "react";
 import { supabase } from "./supabase";
 
 /**
- * Notes a signed-in member's first open of an offer (member, offer and time
- * only). It never delays or breaks the page.
+ * Notes when a signed-in member opens an offer (member, offer and time only). It never delays or breaks the page.
  */
 export function useRecordOfferOpen(
   offerId: string | undefined,
