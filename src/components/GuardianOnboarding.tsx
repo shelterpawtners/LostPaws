@@ -5,6 +5,8 @@ import { Button, Field, PageHeader } from "../design/ui";
 import { supabase } from "../lib/supabase";
 import { FormStatus } from "./FormStatus";
 import { GuardianAdoptionVerification } from "./GuardianAdoptionVerification";
+import { useLocation } from "react-router-dom";
+import { guardianSignupReturn } from "../lib/sign-in-return";
 import "./guardian-forms.css";
 import "./shelter-onboarding.css";
 import "./guardian-onboarding.css";
@@ -69,6 +71,10 @@ async function savePhoto(petId: string, userId: string, file: File) {
  * existing adoption verification request.
  */
 export function GuardianOnboarding({ session }: { session: Session | null }) {
+  // Came from an offer to add a pet: offer the way back to it.
+  const back = guardianSignupReturn(
+    new URLSearchParams(useLocation().search).get("next"),
+  );
   const [step, setStep] = useState<Step>("pet");
   const [pet, setPet] = useState<SavedPet | null>(null);
   const [saving, setSaving] = useState(false);
@@ -170,8 +176,11 @@ export function GuardianOnboarding({ session }: { session: Session | null }) {
               ? "The shelter gets a private link and doesn’t need an account. We’ll show the answer on your pet’s profile."
               : "You can ask later from your pet’s profile. Pets not adopted from a shelter can still use offers open to all pets."}
           </p>
-          <Button to="/dashboard" variant={requested ? "primary" : "secondary"}>
-            Go to your dashboard
+          <Button
+            to={back ?? "/dashboard"}
+            variant={requested || back ? "primary" : "secondary"}
+          >
+            {back ? "Back to your offer" : "Go to your dashboard"}
           </Button>
         </div>
       </section>

@@ -49,6 +49,20 @@ export function signInReturnPath(next: string | null, hash = ""): string {
   return "/dashboard";
 }
 
+/** The page a new Guardian came from, when sign-up should bring them back to
+ * it: an offer or their pet's card. Anything else gets normal onboarding. */
+export function guardianSignupReturn(next: string | null): string | null {
+  if (!next) return null;
+  return offerPath.exec(next)?.[0] === next ||
+    petCardPath.exec(next)?.[0] === next
+    ? next
+    : null;
+}
+
+export function guardianJoinPath(back: string): string {
+  return `/register?${new URLSearchParams({ type: "guardian", next: back })}`;
+}
+
 function canRemember(next: string) {
   return next !== "/dashboard" && signInReturnPath(next) === next;
 }
