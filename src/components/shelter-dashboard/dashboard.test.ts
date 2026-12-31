@@ -107,6 +107,8 @@ describe("the dashboard's rows", () => {
   });
 
   it("links to the existing pet screen", () => {
-    expect(petHref("abc")).toBe("/shelter/adoptions?record=abc");
+    expect(petHref("abc", "org")).toBe(
+      "/shelter/adoptions?shelter=org&record=abc",
+    );
   });
 });

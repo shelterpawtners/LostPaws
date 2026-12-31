@@ -1,5 +1,6 @@
 /** Shelter dashboard and reports (issue 607 L3). */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import {
   Button,
   EmptyState,
@@ -31,6 +32,7 @@ import {
   type ReportRow,
   type ReportSummary,
 } from "./dashboard";
+import { ShelterWorkspace } from "./ShelterWorkspace";
 import "./shelter-dashboard.css";
 
 /** The pets behind one count. */
@@ -66,10 +68,7 @@ function PetList({
 
   const total = Number(items?.[0]?.total_count ?? 0);
   return (
-    <section
-      className="shelterDashboard__list"
-      aria-label={bucketLabels[bucket]}
-    >
+    <section className="shelterDash__list" aria-label={bucketLabels[bucket]}>
       <h3>{bucketLabels[bucket]}</h3>
       {error && <Notice tone="danger">{error}</Notice>}
       {!items && !error && <LoadingState>Loading</LoadingState>}
@@ -78,7 +77,9 @@ function PetList({
         <ul>
           {items.map((pet) => (
             <li key={pet.shelter_pet_id}>
-              <a href={petHref(pet.shelter_pet_id)}>{pet.pet_name}</a>
+              <Link to={petHref(pet.shelter_pet_id, organizationId)}>
+                {pet.pet_name}
+              </Link>
               <span>
                 {[pet.species, pet.source_animal_id]
                   .filter(Boolean)
@@ -113,7 +114,7 @@ function CountButton({
     <li>
       <button
         type="button"
-        className="shelterDashboard__count"
+        className="shelterDash__count"
         aria-pressed={selected === bucket}
         onClick={() => onSelect(selected === bucket ? null : bucket)}
       >
@@ -182,10 +183,7 @@ function Reports({ organizationId }: { organizationId: string }) {
 
   const s = report?.summary;
   return (
-    <section
-      className="shelterDashboard__reports"
-      aria-labelledby="shelter-reports"
-    >
+    <section className="shelterDash__reports" aria-labelledby="shelter-reports">
       <h2 id="shelter-reports">Reports</h2>
       <form onSubmit={show}>
         <Field label="From">
@@ -244,11 +242,16 @@ function Reports({ organizationId }: { organizationId: string }) {
           </Button>
           {report.rows.length ? (
             <details>
-              <summary>Show the {report.rows.length} entries counted</summary>
+              <summary>
+                Show {report.rows.length}{" "}
+                {report.rows.length === 1 ? "entry" : "entries"}
+              </summary>
               <ul>
                 {report.rows.map((row, i) => (
                   <li key={i}>
-                    <a href={petHref(row.shelter_pet_id)}>{row.pet_name}</a>
+                    <Link to={petHref(row.shelter_pet_id, organizationId)}>
+                      {row.pet_name}
+                    </Link>
                     <span>
                       {metricLabels[row.metric]} · {day(row.occurred_at)}
                       {row.offer_title ? ` · ${row.offer_title}` : ""}
@@ -312,76 +315,81 @@ export function ShelterDashboardPage({ userId }: { userId: string }) {
   if (orgs === undefined) return <LoadingState>Loading</LoadingState>;
 
   return (
-    <div className="sp-container shelterDashboard">
-      <PageHeader
-        title="Shelter dashboard"
-        lead="What to do today, and what your shelter has achieved."
-      />
-      {orgs === null && (
-        <Notice tone="danger">
-          That didn’t load. Check your connection and try again.
-        </Notice>
-      )}
-      {orgs && !orgs.length && (
-        <EmptyState title="No shelter yet">
-          Only active staff of a shelter or rescue can see this.
-        </EmptyState>
-      )}
-      {orgs && orgs.length > 1 && (
-        <Field label="Shelter">
-          <select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      {error && <Notice tone="danger">{error}</Notice>}
-      {orgId && !counts && !error && <LoadingState>Loading</LoadingState>}
-      {counts && (
-        <>
-          <section aria-labelledby="shelter-todo">
-            <h2 id="shelter-todo">To do</h2>
-            <ul className="shelterDashboard__todo">
-              {todoBuckets.map((bucket) => (
-                <CountButton
-                  key={bucket}
-                  bucket={bucket}
-                  counts={counts}
-                  selected={selected}
-                  onSelect={setSelected}
-                />
+    <ShelterWorkspace current="dashboard">
+      <div className="shelterDash">
+        <PageHeader
+          title="Shelter dashboard"
+          lead="What to do today, and what your shelter has achieved."
+        />
+        {orgs === null && (
+          <Notice tone="danger">
+            That didn’t load. Check your connection and try again.
+          </Notice>
+        )}
+        {orgs && !orgs.length && (
+          <EmptyState title="No shelter yet">
+            Only active staff of a shelter or rescue can see this.
+          </EmptyState>
+        )}
+        {orgs && orgs.length > 1 && (
+          <Field label="Shelter">
+            <select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
               ))}
-            </ul>
-          </section>
-          <section aria-labelledby="shelter-stages">
-            <h2 id="shelter-stages">Pets by stage</h2>
-            <ul className="shelterDashboard__stages">
-              {stageBuckets.map((bucket) => (
-                <CountButton
-                  key={bucket}
-                  bucket={bucket}
-                  counts={counts}
-                  selected={selected}
-                  onSelect={setSelected}
-                />
-              ))}
-              {/* Returns arrive with packet L4. */}
-              <li className="shelterDashboard__soon">Returns: coming soon</li>
-            </ul>
-          </section>
-          {selected && (
-            <PetList
-              key={`${orgId}-${selected}`}
-              organizationId={orgId}
-              bucket={selected}
-            />
-          )}
-        </>
-      )}
-      {orgId && <Reports key={orgId} organizationId={orgId} />}
-    </div>
+            </select>
+          </Field>
+        )}
+        {error && <Notice tone="danger">{error}</Notice>}
+        {orgId && !counts && !error && <LoadingState>Loading</LoadingState>}
+        {counts && (
+          <>
+            <section aria-labelledby="shelter-todo">
+              <h2 id="shelter-todo">To do</h2>
+              <ul className="shelterDash__todo">
+                {todoBuckets.map((bucket) => (
+                  <CountButton
+                    key={bucket}
+                    bucket={bucket}
+                    counts={counts}
+                    selected={selected}
+                    onSelect={setSelected}
+                  />
+                ))}
+              </ul>
+            </section>
+            <section aria-labelledby="shelter-stages">
+              <h2 id="shelter-stages">Pets by stage</h2>
+              <ul className="shelterDash__stages">
+                {stageBuckets.map((bucket) => (
+                  <CountButton
+                    key={bucket}
+                    bucket={bucket}
+                    counts={counts}
+                    selected={selected}
+                    onSelect={setSelected}
+                  />
+                ))}
+                <li>
+                  <Link className="shelterDash__count" to="/shelter/returns">
+                    <span>Returns and rehoming</span>
+                  </Link>
+                </li>
+              </ul>
+            </section>
+            {selected && (
+              <PetList
+                key={`${orgId}-${selected}`}
+                organizationId={orgId}
+                bucket={selected}
+              />
+            )}
+          </>
+        )}
+        {orgId && <Reports key={orgId} organizationId={orgId} />}
+      </div>
+    </ShelterWorkspace>
   );
 }
