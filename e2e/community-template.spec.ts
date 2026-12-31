@@ -282,6 +282,45 @@ for (const width of [390, 1440]) {
     expect(blocked).toEqual([]);
   });
 
+  test(`Royal Oak shows the 3 newest offers and links to the rest (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const dated = (n: number) => ({
+      ...offer(`40000000-0000-4000-8000-00000000005${n}`, `Local offer ${n}`),
+      published_at: `2026-12-0${n}T12:00:00Z`,
+    });
+    const local = [1, 2, 3, 4].map(dated);
+    await install(page, {
+      listings: [royalOakListing],
+      offers: [
+        ...local,
+        offer("40000000-0000-4000-8000-000000000041", "Offer from elsewhere"),
+      ],
+      cityOfferIds: local.map((item) => item.offer_id),
+    });
+    await page.goto("/royal-oak");
+    const offers = page.getByRole("region", { name: "Newest local offers" });
+    await expect(offers.getByRole("article")).toHaveCount(3);
+    await expect(offers.getByText("Local offer 1")).toHaveCount(0);
+    await capture(page, "royal-oak-newest", width);
+    await offers
+      .getByRole("link", { name: "See all Royal Oak offers" })
+      .click();
+    await expect(page).toHaveURL(/\/marketplace\?city=Royal\+Oak&state=MI/);
+    await expect(page.getByRole("status")).toContainText(
+      "4 listings in Royal Oak",
+    );
+    await expect(page.getByText("Offer from elsewhere")).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await capture(page, "royal-oak-marketplace", width);
+    await page
+      .getByRole("button", { name: /Show offers from everywhere/ })
+      .click();
+    await expect(page.getByText("Offer from elsewhere")).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+
   test(`the template on a second community with a registered shelter (${width}px)`, async ({
     page,
   }) => {
