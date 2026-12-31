@@ -1,3 +1,4 @@
+import { BadgeCheck } from "lucide-react";
 import { Button } from "../../design/ui";
 import { ShelterCertifiedStamp } from "../pawsport/PawsPortBook";
 import type { PetRecord } from "../pawsport/pawsport-record";
@@ -59,6 +60,24 @@ export function BookCover({
             </Button>
           )}
         </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The back cover: the certified adopted mark, and nothing from the adoption
+ * papers. Only for a pet the server reports as certified (a verified adoption).
+ */
+export function BookBackCover({ name }: { name: string }) {
+  return (
+    <div className="scbCover">
+      <div className="scbCoverBody scbBackBody">
+        <p className="scbPatch scbAdoptedMark">
+          <BadgeCheck aria-hidden="true" />
+          <span>Certified Adopted Shelter Pet</span>
+        </p>
+        <p className="scbCoverNo">{name}</p>
       </div>
     </div>
   );

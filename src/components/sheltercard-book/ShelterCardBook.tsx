@@ -33,7 +33,7 @@ import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { BookContents, BookTurns, type BookPage } from "./BookNav";
-import { BookCover } from "./BookCover";
+import { BookBackCover, BookCover } from "./BookCover";
 import { BookProfile } from "./BookProfile";
 import { FrontPage } from "./FrontPage";
 import { OfferCoupon } from "./OfferCoupon";
@@ -241,6 +241,10 @@ export function ShelterCardBook({
   );
 
   const name = pet?.identity.name;
+  // `edition` is the server's word that a verified adoption stands behind this pet.
+  const adopted =
+    pet?.edition === "certified" &&
+    Boolean(pet.certification && !pet.certification.revoked);
   const pages: BookPage[] = [
     { key: "cover", label: "Cover", to: pathname },
     ...(pet
@@ -248,6 +252,9 @@ export function ShelterCardBook({
       : []),
     { key: "front", label: "Front page", to: `${pathname}#front` },
     { key: "offers", label: "Offers", to: `${pathname}#offers` },
+    ...(adopted
+      ? [{ key: "back", label: "Back cover", to: `${pathname}#back` }]
+      : []),
   ];
   const at = Math.max(
     0,
@@ -340,6 +347,8 @@ export function ShelterCardBook({
             offersTo={`${pathname}#offers`}
           />
         );
+      case "back":
+        return <BookBackCover name={name!} />;
       default:
         return (
           <div className="scbOffers">
