@@ -759,7 +759,7 @@ export function ShelterCertifiedStamp({
     <span
       className={`ppCertStamp ${revoked ? "is-revoked" : ""}`}
       role="img"
-      aria-label={`Shelter Certified Stamp, issued by ShelterPawtners on ${issued}, certificate ${code}${revoked ? ", withdrawn" : ""}`}
+      aria-label={`Certified Adopted Shelter Pet Seal, issued by ShelterPawtners on ${issued}, certificate ${code}${revoked ? ", withdrawn" : ""}`}
     >
       <svg viewBox="0 0 220 220" aria-hidden="true">
         <defs>
