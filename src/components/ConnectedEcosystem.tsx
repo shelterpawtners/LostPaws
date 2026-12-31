@@ -5,7 +5,7 @@ import "./connected-ecosystem.css";
 const participants = [
   {
     title: "Guardians and prospective adopters",
-    copy: "Keep your pet’s information in a private Digital Pet Passport. Browse offers from participating businesses. Some offers require verified shelter adoption, and each offer has its own terms.",
+    copy: "Keep your pet’s information in a private pet profile. Browse offers from participating businesses. Some offers require verified shelter adoption, and each offer has its own terms.",
     action: "Create a Guardian account",
     to: accountRegistrationPath("guardian"),
   },
