@@ -84,7 +84,7 @@ export function LostFoundPage() {
       primary={{ label: "Create a free pet profile", to: "/register" }}
       secondary={{ label: "Get support", to: "/support" }}
       related={[
-        { label: "Digital Pet Passport", to: "/passport" },
+        { label: "ShelterCARD profile", to: "/passport" },
         { label: "Shelters", to: "/shelters" },
         { label: "Learn", to: "/learn" },
         { label: "FAQ", to: "/faq" },

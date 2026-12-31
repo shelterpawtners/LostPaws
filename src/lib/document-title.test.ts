@@ -12,6 +12,13 @@ describe("per-route document titles", () => {
     );
   });
 
+  it("names the card pages as live, with one name for the profile", () => {
+    expect(titleForPath("/sheltercard")).toBe("ShelterCARD | ShelterPawtners");
+    expect(titleForPath("/passport")).toBe(
+      "ShelterCARD profile | ShelterPawtners",
+    );
+  });
+
   it("does not repeat the brand when the title already carries it", () => {
     expect(titleForPath("/")).not.toMatch(/ShelterPawtners.*ShelterPawtners/);
   });

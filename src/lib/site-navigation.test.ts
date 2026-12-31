@@ -31,6 +31,7 @@ function routerPaths(source: string) {
 /** Routes that are deliberately not on the site map, with the reason. */
 const notOnSiteMap: Record<string, string> = {
   "/rave-shelter": "redirect to /rave",
+  "/rave-vendors": "redirect to /rave",
   "/communities/royal-oak": "redirect to /royal-oak",
   "/sign-in": "redirect to /login",
   "/sign-up": "redirect to /register",
@@ -96,6 +97,17 @@ describe("site navigation", () => {
       expect(footerHrefs).toContain(href);
     }
     expect(new Set(footerHrefs).size).toBe(footerHrefs.length);
+  });
+
+  it("lists live pages outside the Planned group and Contact in the footer", () => {
+    const planned = siteMapGroups.find((group) => group.id === "planned");
+    const plannedHrefs = planned?.links.map((link) => link.to);
+    expect(plannedHrefs).not.toContain("/sheltercard");
+    expect(plannedHrefs).not.toContain("/contact");
+    const footerHrefs = footerColumns.flatMap((column) =>
+      column.links.map((link) => link.to),
+    );
+    expect(footerHrefs).toContain("/contact");
   });
 
   it("never repeats a page within a site map group", () => {
