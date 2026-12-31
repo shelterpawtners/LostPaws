@@ -7,7 +7,6 @@ create extension if not exists pgtap with schema extensions;
 select plan(57);
 
 set local role postgres;
-insert into private.giveback_pledge_switch(pledges_open, reason) values (true, 'pgTAP');
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
   ('60760000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000006', 'pet_business', 'pet_business', 'R607 Shop', 'active', false),
   ('60760000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000005', 'shelter', 'shelter', 'R607 Card Shelter', 'active', false);
@@ -90,6 +89,10 @@ set local role authenticated;
 select pg_temp.act(6);
 select pg_temp.publish('pets', 'pets');
 select pg_temp.publish('people', 'people');
+-- The offers were live first: with pledges on, an offer needs a pledge to go live.
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open, reason) values (true, 'pgTAP');
+set local role authenticated;
 insert into t select 'pledge', public.create_partner_giveback_commitment('60760000-0000-4000-8000-000000000001', jsonb_build_object(
   'donation_recipient_id', pg_temp.id('choice'), 'amount_minor', '500', 'monthly_cap_minor', '10000', 'starts_on', pg_temp.today() - 60, 'ends_on', pg_temp.today() + 90));
 select public.set_partner_contribution_commitment_state(pg_temp.id('pledge'), 'active', 'QA');
@@ -248,7 +251,9 @@ update public.donation_recipients set eligibility_status = 'suspended' where id 
 set local role authenticated;
 select is(pg_temp.reward('r_choice_suspended', 'pets', 'org_pet'), 'R607 Card Shelter/60760000-0000-4000-8000-000000000002/eligible', 'the card''s shelter still gets its pledge');
 select is((select count(*)::integer from public.public_offer_giveback(pg_temp.id('pets'))), 0, 'though the offer promises none');
-select ok(pg_temp.reward('r_none', 'pets', 'plain_pet') is null, 'and without a card none is recorded');
+select pg_temp.act(1);
+select throws_ok($$select pg_temp.reward('r_none', 'pets', 'plain_pet')$$, '23514', 'Pick the shelter that receives this offer''s pledge',
+  'and without a card the Guardian picks the shelter before getting a code');
 set local role postgres;
 
 select * from finish();

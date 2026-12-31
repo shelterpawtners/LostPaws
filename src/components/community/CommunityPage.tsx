@@ -194,7 +194,7 @@ function CommunityLanding({
 }) {
   const programId = community.program?.program_id;
   const [shelter, retryShelter] = useCommunityShelter(community);
-  const [offers, retryOffers] = useCommunityOffers(programId);
+  const [offers, retryOffers] = useCommunityOffers(community);
   const shelterRow = shelter && shelter !== "error" ? shelter : null;
   const prices = useOfferPrices(
     Array.isArray(offers) ? offers.map((offer) => offer.offer_id) : [],
@@ -205,11 +205,8 @@ function CommunityLanding({
   );
   const giveBackIds =
     giveBack && Array.isArray(giveBack[0]) ? giveBack[0] : null;
-  const offerCount = !programId
-    ? 0
-    : Array.isArray(offers)
-      ? offers.length
-      : null;
+  const offerCount = Array.isArray(offers) ? offers.length : null;
+  const hasOffers = Boolean(offerCount);
 
   const card = communityCardModel({
     name: community.name,
@@ -230,7 +227,7 @@ function CommunityLanding({
           <PageHeader
             title={community.name}
             lead={
-              program
+              program || hasOffers
                 ? `Browse offers from participating ${community.city} businesses. Each offer lists who qualifies, when it’s available and how to use it.`
                 : `Find the local shelter, pet events and ways to help animals in ${community.city}, and see how local businesses can reward adoption.`
             }
@@ -267,7 +264,7 @@ function CommunityLanding({
             )}
           </dl>
           <div className="communityActions">
-            {program ? (
+            {program || hasOffers ? (
               <Button href="#community-offers" className="communityPrimary">
                 Browse local offers <ArrowDown aria-hidden="true" />
               </Button>
@@ -314,13 +311,16 @@ function CommunityLanding({
           </RetryState>
         </div>
       )}
-      {!community.programFailed && !program && (
-        <p className="communityUnavailable" role="status">
-          {supabase
-            ? "No local program is listed right now. The city resources below are available."
-            : "Local offers are unavailable right now. The city resources below are available."}
-        </p>
-      )}
+      {!community.programFailed &&
+        !program &&
+        offers !== undefined &&
+        !hasOffers && (
+          <p className="communityUnavailable" role="status">
+            {supabase
+              ? "No local program is listed right now. The city resources below are available."
+              : "Local offers are unavailable right now. The city resources below are available."}
+          </p>
+        )}
 
       <ShelterPanel
         community={community}
@@ -332,13 +332,17 @@ function CommunityLanding({
         offers={Array.isArray(offers) ? offers : []}
       />
 
-      {program && (
+      {(program || hasOffers || offers === "error") && (
         <section className="communityBlock" aria-labelledby="community-offers">
           <SectionHead
             id="community-offers"
             title="Local offers"
             tabIndex={-1}
-            lead="Offers from businesses taking part in this program. Terms sit with each offer."
+            lead={
+              program
+                ? `Offers from businesses in ${community.city} or taking part in this program. Terms sit with each offer.`
+                : `Offers from businesses in ${community.city}. Terms sit with each offer.`
+            }
           />
           {offers === undefined ? (
             <LoadingState>Loading offers…</LoadingState>

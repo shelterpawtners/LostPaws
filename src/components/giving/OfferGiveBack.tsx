@@ -19,7 +19,8 @@ type Row = {
   monthly_cap_minor: number;
   starts_on: string;
   ends_on: string;
-  recipient_name: string;
+  /** null when the Guardian picks. */
+  recipient_name: string | null;
   recipient_designation: string | null;
   giving_partner_name: string;
   /** The recipient's public listing, when it has one (GB-3, issue 695). */
@@ -29,7 +30,7 @@ type Row = {
 export type OfferGiveBackView = {
   headline: string;
   /** The shelter or rescue that receives the gift, and its public page. */
-  recipient: { name: string; path: string | null };
+  recipient: { name: string | null; path: string | null };
   disclosure: { lead: string; body: string; text: string };
 };
 

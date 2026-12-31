@@ -215,7 +215,7 @@ Hero Vendor copy, the `partner_contribution_commitments` basis, the business giv
 Resolution:
 PARTIAL. The direction was approved on 2026-11-25 (https://github.com/shelterpawtners/LostPaws/issues/325#issuecomment-7175427307), including the corrected tax framing. The basis parameters, CPA confirmation and attorney review of the solicitation analysis are still pending. The OD-003 verified-savings gate is separate and unchanged.
 
-**Amended by D-059 (2026-12-30):** every offer carries a pledge, with a set recipient order; pledges stay off until a recipient agrees in writing (rows 5 and 6). See [D-059](#d-059--owner-rules-review-of-2026-12-30).
+**Amended by D-059 (2026-12-30):** every offer carries a pledge, with a set recipient order; pledges stay off until a recipient agrees in writing (rows 5 and 6). See [D-059](#d-059--owner-rules-review-of-2026-12-30). [D-062](#d-062--pledges-are-part-of-the-mvp-and-every-offer-needs-one) makes the pledge required in the MVP.
 
 ### OD-008 — Staged verification and integrated commerce
 
@@ -751,11 +751,11 @@ This is the canonical review list for implementation choices and explicit user-a
 
 - No money moves before launch. After launch, a third-party provider is intended to collect online payments; in-store redemptions continue with a report and a request for the shelter donation. Nothing is built for a provider until one is chosen. (Rows 4 and 11.) No money movement: _Built._ Provider: _Decided, not built._
 - Plan all three checkouts before launch: the Shelter Pawtners store (with a built-in donation from each sale), the Shelter Saver checkout (offers, pledge and fee) and in-store redemption. Prefer a ready-made checkout. No code or provider sign-up until the owner picks. (Row 7.) _Decided, not built._
-- Every offer carries a pledge. The pledge goes to the shelter on the pet's ShelterCARD first; the business's chosen shelter applies only when the card has none; if there is neither, the Guardian is asked to pick (chat; row 6). _Decided, not built._
+- Every offer carries a pledge. The pledge goes to the shelter on the pet's ShelterCARD first; the business's chosen shelter applies only when the card has none; if there is neither, the Guardian is asked to pick (chat; row 6). _Built, switched off ([D-062](#d-062--pledges-are-part-of-the-mvp-and-every-offer-needs-one))._
 - Show three states: claimed (nothing pledged yet), redeemed (pledge owed) and received by the shelter. (Row 6.) _Decided, not built._
 - The shelter pet price is shown first and the standard pet price second. (Row 6.) _Built._
 - Interim business terms are published only after the owner approves the exact text (chat). The owner approved them on 2026-12-30 and they were published on the live database, so businesses can accept them and go live. Interim user terms are owner-approved in [#795](https://github.com/shelterpawtners/LostPaws/pull/795) to `main`, not yet merged. Pledges stay off until a recipient agrees in writing (chat; row 5). No tax-deductible claims; tax-benefit statements wait for a CPA. Pledges off and business terms published: _Built._ User terms: _Decided, not built._
-- The business is warned at 80% of its monthly pledge budget and the offer pauses when a full pledge no longer fits. _Built in the app._ Email and in-app alerts when the budget runs low or out. _Decided, not built._ (Row 9.)
+- The business is warned at 80% of its monthly pledge budget and the offer pauses when a full pledge no longer fits. _Built in the app._ In-app alerts when the budget runs low or out: _Built on `integration`._ Email alerts: _Decided, not built._ (Row 9.)
 - Michigan sales tax is researched as soon as possible. The D-056 position that each business collects and files its own tax needs CPA review before the platform takes any payment, because a marketplace that processes sales may have to collect it. No tax engine is chosen. (Row 8.) _Decided, not built._ Partial refunds keep the $1 pledge and $1 fee; a paid pledge stays with the shelter (row 8). _Built for in-store pledges, switched off._
 - A business can reverse a redemption within 30 days of it, replacing the "5th of the next month" rule. A billed month shows a credit, a pledge already sent stays with the shelter, and refund processing fees are the business's cost. (Row 10.) _Decided, not built._
 - An unanswered redemption report counts after 7 days if the signed agreement says so, warns at 30 days and suspends the business at 45, while in-store collection lasts. (Row 11.) _Decided, not built._ The suspension part and the schedule are replaced by [D-060](#d-060--late-monthly-reports-and-returns-a-shelter-starts).
@@ -764,14 +764,14 @@ This is the canonical review list for implementation choices and explicit user-a
 
 - Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Collecting fees: _Decided, not built._
 - A business goes live by accepting published terms, with no founder step, and the founder has a list of new partners and offers. (Row 13.) _Built._
-- Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Decided, not built._
-- A suspended business's claimed codes stop working until it is reinstated. _Built._ Email and message each affected Guardian with the reason, also for budget pauses. _Decided, not built._ (Row 16.)
+- Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Built on `integration`._
+- A suspended business's claimed codes stop working until it is reinstated. _Built._ Message each affected Guardian in the app with the reason, also for budget pauses: _Built on `integration`._ It says that the business is paused, not the administrator's written reason. Email: _Decided, not built._ (Row 16.)
 - A new business linked to a suspended or rejected organization is held for review, never auto-rejected. _Built for linked accounts._ Also match the same or similar email and business name. _Decided, not built._ (Row 17.)
 - Nobody goes live without accepting the terms; the founder override is removed. A help page and a chat assistant go on the backlog. (Row 18.) _Decided, not built._
-- When terms change, show what changed and ask every business to sign again, with 30 days' notice. Live offers keep running; new offers need the new signature. (Row 19.) _Decided, not built._
-- Offer limits and budgets count redemptions, not claims, first come, first served. The business sees claimed, redeemed and remaining, and the claim screen says a claim does not reserve one. (Row 20.) _Decided, not built._
+- When terms change, show what changed and ask every business to sign again, with 30 days' notice. Live offers keep running; new offers need the new signature. (Row 19.) _Built on `integration` (#607). It applies when a version replaces an earlier one; changing or resuming an offer that was live before does not need the new signature._
+- Offer limits and budgets count redemptions, not claims, first come, first served. The business sees claimed, redeemed and remaining, and the claim screen says a claim does not reserve one. (Row 20.) _Built._
 - A Guardian's codes stay retrievable (stored encrypted) and "replace code" is removed; old codes get one new code. The business sees a code once it is redeemed. (Row 21.) _Decided, not built._ Only a business account marks an offer redeemed. _Built._
-- Where an offer covers both, the shelter pet reward is at least double the standard one; shelter-pet-only offers stay allowed. New and edited offers must comply; existing offers get 30 days to update, then pause. (Row 22.) Shelter-pet-only offers and a greater shelter reward: _Built._ The double rule: _Decided, not built._
+- Where an offer covers both, the shelter pet reward is at least double the standard one; shelter-pet-only offers stay allowed. New and edited offers must comply; existing offers get 30 days to update, then pause. (Row 22.) Shelter-pet-only offers and a greater shelter reward: _Built._ The double rule: _Built on `integration`._ The 30 days start when the rule goes live; "pause" means the offer is not listed and gives out no new codes, while codes already given out still work. A reward for everyone above 50% cannot be doubled, so it has to be lower or for shelter pets only.
 
 **Members and verification**
 
@@ -823,6 +823,26 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Decision (returns):** When a shelter starts a return, the Guardian agrees first. If the Guardian does not answer, an administrator approves it with a note. The shelter still confirms that it has the pet.
 - **Assumed (time to answer):** The Guardian has seven days before an administrator can decide. The administrator can also refuse, with a note.
 - **Implemented in:** migrations `20270103200000` and `20270103210000`, and `docs/engineering/INTERFACES.md`.
+
+### D-061 — Hero Pawtner pledge and launch pledge wording
+
+- **Status:** Owner-decided 2026-12-31 in chat; the reading marked _Assumed_ was shown to the owner in the approved draft. Built on `integration`, not released.
+- **Decision:** Signing up and making offers is free. Each offer has a donation pledge built into the transaction. A Hero Pawtner pledges $5 or 5% of the sale, whichever is more. This replaces the earlier optional 5% of eligible participating sales.
+- **Assumed:** The Hero pledge applies to each redeemed offer and the 5% is of what the Guardian pays.
+- **Release condition:** Public wording is written for launch. Do not release it until pledges are on, the offer breakdown shows who receives each amount and how tax is handled, and an attorney has checked "donation".
+- **Amended by D-062 (2026-12-31):** the offer form and the database now set and check a Hero pledge, on the typical sale the business enters. Hero recognition is still not awarded automatically.
+
+### D-062 — Pledges are part of the MVP, and every offer needs one
+
+- **Status:** Owner-decided 2026-12-31 in chat; the readings marked _Assumed_ are Claude's and the owner may correct them. Built on `integration`, switched off, not released. This entry approves no legal text, payment, collection, live change or release.
+- **Decision:** The shelter pledge is part of the MVP from the start, so no business is told later that it has to give. It builds the pledge and recipient order in [D-059](#d-059--owner-rules-review-of-2026-12-30) (row 6) and replaces the optional pledge in OD-007 and in [D-054](#d-054--every-account-is-free-shelter-pet-benefits-follow-the-pet).
+- **Rule:** Once pledges are on, an offer cannot go live, resume or give out codes without a pledge of at least $1 for each use. The database refuses it, not only the form.
+- **Hero:** $5 or 5% of the typical sale, whichever is more. Example: a $60 sale pledges $5.00, and a $150 sale pledges $7.50.
+- **Who receives it:** the shelter on the pet's ShelterCARD, then the business's chosen shelter, then the shelter the Guardian picks. The Guardian picks once, before getting a code, and can change it.
+- **Assumed (percentages):** A percentage is taken of the typical sale the business enters once. The counter does not record what each Guardian paid, so the pledge does not follow each receipt as [D-061](#d-061--hero-pawtner-pledge-and-launch-pledge-wording) assumed.
+- **Assumed (existing offers):** An offer already live without a pledge is hidden and gives out no new codes from the moment pledges are switched on, until the business adds one. Codes already given out still work and owe no pledge. Demo offers are exempt.
+- **Assumed (ending a pledge):** Ending a pledge hides the offer. Codes given out under it keep it.
+- **Implemented in:** migration `20270103700000` and `docs/engineering/INTERFACES.md`.
 
 ## Autonomous agent decisions (AD-)
 

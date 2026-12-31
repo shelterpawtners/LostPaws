@@ -6,6 +6,7 @@ import {
   readBusinessTermsStatus,
   type BusinessTermsStatus,
 } from "../lib/business-approval";
+import { BusinessTermsUpdate } from "./BusinessTermsUpdate";
 import "./business-approval.css";
 
 type Load =
@@ -16,7 +17,8 @@ type Load =
 
 /**
  * Issue 607: a new business goes live when an owner accepts the current terms.
- * Shows nothing for shelters and programs, or once the business is live.
+ * Shows nothing for shelters and programs. Once the business is live it only
+ * asks for a new signature when the terms change.
  */
 export function BusinessTermsStep({
   organizationId,
@@ -32,6 +34,7 @@ export function BusinessTermsStep({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [live, setLive] = useState(false);
+  const [signed, setSigned] = useState(false);
   const report = useCallback(
     (status: string | undefined) => onStatus?.(status),
     // The parent may pass a new function each render; only the business matters.
@@ -113,7 +116,22 @@ export function BusinessTermsStep({
   if (load.state !== "ready") return null;
 
   const { terms } = load;
-  if (terms.organization_status === "active") return null;
+  if (signed)
+    return (
+      <Notice tone="success" role="status" title="You signed the new terms">
+        <p>Your business can keep publishing offers.</p>
+      </Notice>
+    );
+  if (terms.organization_status === "active")
+    return (
+      <BusinessTermsUpdate
+        key={terms.terms_version}
+        organizationId={organizationId}
+        terms={terms}
+        onSigned={() => setSigned(true)}
+        onChanged={() => setAttempt((count) => count + 1)}
+      />
+    );
   if (!["draft", "submitted"].includes(terms.organization_status))
     return (
       <Notice

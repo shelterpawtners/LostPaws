@@ -440,7 +440,7 @@
 
 @container (min-width: 40rem) {
   .sdTileGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -491,6 +491,13 @@
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 39.99rem) {
+  .sdTileCustom {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
 }
 
 .sdTileCustom .sdTilePct {
@@ -747,4 +754,36 @@ p.givingFirstNotice {
 .pledgeAlerts h3 {
   margin: 0;
   font-size: var(--text-base);
+}
+
+/* issue 607: set a pledge from Manage offers, and the Guardian's pick. */
+.pledgeDialog {
+  width: min(100% - 1.5rem, 42rem);
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 1.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.pledgeDialog h2 {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-lg);
+}
+
+.pledgeShelterChoice {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pledgeShelterChoice h3,
+.pledgeShelterChoice p {
+  margin: 0;
 }

@@ -1,4 +1,4 @@
-import type { Database } from "../../supabase/types/database";
+import type { Database, Json } from "../../supabase/types/database";
 import { supabase } from "./supabase";
 
 // BA-1 client contract (docs/engineering/INTERFACES.md). The database decides
@@ -17,6 +17,8 @@ export type BusinessTermsStatus = Nullable<
   | "terms_body"
   | "accepted_version"
   | "accepted_at"
+  | "accepted_body"
+  | "signature_due_at"
 >;
 export type OfferHold = Nullable<
   Row<"organization_offer_holds">,
@@ -85,6 +87,30 @@ export async function readOfferHolds(organizationId: string) {
   });
   if (error) throw error;
   return (data as OfferHold[] | null) ?? [];
+}
+
+/** What would send this unsaved offer to our review. Saves nothing. */
+export async function checkOfferWording(
+  organizationId: string,
+  offer: Record<string, Json | undefined>,
+) {
+  const { data, error } = await client().rpc("check_offer_wording", {
+    p_organization_id: organizationId,
+    p_offer: offer,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? (data as string[]) : [];
+}
+
+export type RewardRuleNotice = Row<"offer_reward_rule_notices">;
+
+/** Live offers from before the double rule, and when each one pauses. */
+export async function readRewardRuleNotices(organizationId: string) {
+  const { data, error } = await client().rpc("offer_reward_rule_notices", {
+    p_organization_id: organizationId,
+  });
+  if (error) throw error;
+  return (data as RewardRuleNotice[] | null) ?? [];
 }
 
 /**

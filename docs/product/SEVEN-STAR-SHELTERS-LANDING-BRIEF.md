@@ -134,7 +134,7 @@ CTA: **Shop With Purpose**
 
 #### For Vendors
 
-Reach a values-driven audience through the existing RAVE Shelter marketplace. Vendors can participate without a mandatory donation; businesses that later meet the defined Hero Vendor criteria can receive additional recognition.
+Reach a values-driven audience through the existing RAVE Shelter marketplace. Signing up and making offers is free, and every offer carries a shelter pledge ([D-062](../DECISIONS.md)); businesses that meet the defined Hero Vendor criteria can receive additional recognition.
 
 CTA: **Become a RAVE Vendor**
 

@@ -114,6 +114,9 @@ for (const width of [390, 768, 1280]) {
             usedUp,
           ]);
           return true;
+        case "shelter_pet_fosters":
+          await json(route, []);
+          return true;
         case "list_shelter_offer_claims":
           await json(route, made ? [claim] : []);
           return true;

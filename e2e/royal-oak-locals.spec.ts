@@ -61,6 +61,8 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
             p_slug: "royal-oak",
           });
           await json(route, [program]);
+        } else if (rpc === "public_city_offer_ids") {
+          await json(route, []);
         } else if (rpc === "public_structured_offers") {
           expect(route.request().postDataJSON()).toEqual({
             p_community_id: programId,
@@ -177,7 +179,15 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
 test("an unprovisioned program keeps the static resources", async ({
   page,
 }) => {
-  await mockBackend(page, async () => false, { mockPasswordSignIn: true });
+  await mockBackend(
+    page,
+    async (route, path) => {
+      if (!path.endsWith("/public_city_offer_ids")) return false;
+      await json(route, []);
+      return true;
+    },
+    { mockPasswordSignIn: true },
+  );
   const read = page.waitForResponse((response) =>
     response.url().endsWith("/public_community_programs"),
   );
@@ -227,6 +237,8 @@ test("retries failed program and offer reads, then shows the real empty state", 
           await json(route, [program]);
         }
       } else if (path.endsWith("/public_community_participants")) {
+        await json(route, []);
+      } else if (path.endsWith("/public_city_offer_ids")) {
         await json(route, []);
       } else if (path.endsWith("/public_structured_offers")) {
         if (!offersAvailable) {

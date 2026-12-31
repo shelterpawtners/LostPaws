@@ -54,7 +54,18 @@ export async function newPrContext(browser, siteUrl, viewport) {
     const addresses = url.pathname === "/rest/v1/rpc/offer_shop_addresses";
     // Offer cards read each offer's standard price (issue 607).
     const prices = url.pathname === "/rest/v1/rpc/offer_standard_prices";
-    if (!structured && !events && !directory && !addresses && !prices) {
+    // The pet directory and direct offers are switched off (issue 862).
+    const switches = /\/rpc\/(pet_directory|direct_offers)_open$/.test(
+      url.pathname,
+    );
+    if (
+      !structured &&
+      !events &&
+      !directory &&
+      !addresses &&
+      !prices &&
+      !switches
+    ) {
       refusals.push(url.pathname);
       return route.abort("blockedbyclient");
     }
@@ -65,6 +76,8 @@ export async function newPrContext(browser, siteUrl, viewport) {
     };
     if (request.method() === "OPTIONS")
       return route.fulfill({ status: 204, headers });
+    if (switches && request.method() === "POST")
+      return route.fulfill({ json: false, headers });
     if (events && request.method() === "GET")
       return route.fulfill({ json: [], headers });
     if ((directory || addresses || prices) && request.method() === "POST")

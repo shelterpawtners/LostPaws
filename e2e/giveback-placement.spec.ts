@@ -101,7 +101,7 @@ const managedOffer = {
   scopes: [{ scope_kind: "all" }],
 };
 
-async function install(page: Page, { flag = true } = {}) {
+async function install(page: Page, { flag = true, pledged = true } = {}) {
   const calls: { name: string; args: unknown }[] = [];
   if (flag)
     await page.addInitScript(() => localStorage.setItem("sp-qa-giving", "on"));
@@ -118,7 +118,22 @@ async function install(page: Page, { flag = true } = {}) {
     } else if (name === "public_giving_back_offer_ids") {
       await json(route, [{ offer_id: groom.offer_id }]);
     } else if (name === "partner_giveback_pledges") {
-      await json(route, [pledge]);
+      await json(
+        route,
+        pledged || calls.some((call) => call.name === "set_offer_pledge")
+          ? [pledge]
+          : [],
+      );
+    } else if (name === "list_giveback_recipients") {
+      await json(route, [
+        {
+          id: "r1",
+          public_name: "Royal Oak Civic Foundation",
+          designation: null,
+        },
+      ]);
+    } else if (name === "set_offer_pledge") {
+      await json(route, [{ commitment_id: "c1", pledge_status: "active" }]);
     } else if (method === "GET" && name === "organization_memberships") {
       await json(route, [{ role: "owner", organizations: org }]);
     } else if (method === "GET" && name === "organization_market_sides") {
@@ -169,7 +184,7 @@ for (const width of [390, 768, 1280]) {
     const group = page.getByRole("region", { name: "Pawtner offers" });
     await expect(
       group.getByText(
-        "Every offer invites a shelter gift. Look for Gives back. Offers that give back to shelters are shown first.",
+        "Every offer carries a shelter pledge. Offers that give back to shelters are shown first.",
       ),
     ).toBeVisible();
     const cards = group.locator("article");
@@ -248,6 +263,37 @@ for (const width of [390, 768, 1280]) {
       .locator(".structuredOfferPanel")
       .first()
       .screenshot({ path: `test-results/giveback-business-${width}.png` });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`a live offer without a pledge says so and takes one at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const backend = await install(page, { pledged: false });
+    await page.goto("/partner/offers");
+    const card = page.locator(".managedOfferCard").first();
+    await expect(card).toContainText(
+      "Guardians can’t see the offer without one.",
+    );
+    await card.getByRole("button", { name: /^Add pledge for/ }).click();
+    const dialog = page.getByRole("dialog", { name: /^Add pledge/ });
+    await dialog.getByRole("textbox", { name: "Typical sale" }).fill("60");
+    await expect(dialog.getByLabel("Monthly cap")).toHaveValue("60");
+    await expectAccessible(page, ".pledgeDialog[open]");
+    await page.screenshot({ path: `test-results/pledge-dialog-${width}.png` });
+    await dialog.getByRole("button", { name: "Save pledge" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Shelter pledge saved.")).toBeVisible();
+    expect(
+      backend.calls.find(({ name }) => name === "set_offer_pledge")?.args,
+    ).toMatchObject({
+      p_offer_id: managedOffer.id,
+      p_terms: { recipient_by_guardian: true, amount_minor: 300 },
+    });
+    await expect(card).not.toContainText("can’t see the offer without one");
   });
 }
 

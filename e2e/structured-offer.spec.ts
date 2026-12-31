@@ -313,6 +313,9 @@ async function install(
       }
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
+    // The harness answers the pet directory switches (issue 862).
+    if (resource === "pet_directory_open" || resource === "direct_offers_open")
+      return false;
     const args = route.request().postDataJSON();
     if (resource === "business_offer_counts") {
       expect(args).toEqual({ p_organization_id: org.id });
@@ -336,6 +339,26 @@ async function install(
               },
             ],
       );
+      return true;
+    }
+    if (resource === "check_offer_wording") {
+      const { p_offer } = route.request().postDataJSON() as {
+        p_offer: { terms?: string | null };
+      };
+      await json(
+        route,
+        p_offer.terms?.includes("248-555-0100")
+          ? ["Remove phone numbers from the offer text."]
+          : [],
+      );
+      return true;
+    }
+    // Read on every offers page; the list below tracks what the form saves.
+    if (
+      resource === "offer_reward_rule_notices" ||
+      resource === "business_terms_status"
+    ) {
+      await json(route, []);
       return true;
     }
     if (resource === "organization_offer_holds") {
@@ -826,6 +849,36 @@ test("previews and schedules a group offer using separate eligibility tiers", as
   await expect(
     page.getByRole("button", { name: /Publish (offer|changes)/ }),
   ).toHaveCount(0);
+});
+
+test("asks for double the discount and warns about wording while typing", async ({
+  page,
+}) => {
+  await install(page);
+  await startOffer(page);
+  await page.getByRole("radio", { name: "% off" }).check();
+  await page.getByLabel("Everyone else discount (%)").fill("15");
+  await expect(page.getByText("30% or more here.")).toBeVisible();
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("20");
+  await nameOffer(page);
+  await continueButton(page).click();
+  await expect(page.getByRole("alert")).toContainText("at least double");
+  await page.getByLabel("Shelter pet Guardian discount (%)").fill("30");
+  await continueButton(page).click();
+  await expectStep(page, "When and where", 3);
+  await fillWhen(page);
+  await page
+    .getByRole("textbox", { name: "Merchant terms" })
+    .fill("Call 248-555-0100");
+  const warning = page.getByText("We would review this offer first");
+  await expect(warning).toBeVisible();
+  await expect(
+    page.getByText("Remove phone numbers from the offer text."),
+  ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Merchant terms" })
+    .fill("Once per visit");
+  await expect(warning).toHaveCount(0);
 });
 
 test("a held offer says it is under review, not published", async ({

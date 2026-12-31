@@ -35,7 +35,7 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006
 insert into t_ids select 'v2', offer_version_id from public.start_structured_offer_revision((select v from t_ids where k = 'offer'));
 select draft_revision from public.save_structured_offer_draft((select v from t_ids where k = 'v2'), (select draft_revision from public.offer_versions where id = (select v from t_ids where k = 'v2')),
   '{"title":"Bath and brush day","ends_at":"2099-06-01T00:00:00Z",
-    "benefits":{"standard":{"kind":"percent_off","percent_bps":1500},"certified":{"kind":"percent_off","percent_bps":2500}}}');
+    "benefits":{"standard":{"kind":"percent_off","percent_bps":1500},"certified":{"kind":"percent_off","percent_bps":3000}}}');
 select public.acknowledge_structured_offer_terms((select v from t_ids where k = 'v2'), (select draft_revision from public.offer_versions where id = (select v from t_ids where k = 'v2')));
 select version_status from public.publish_structured_offer((select v from t_ids where k = 'v2'), (select draft_revision from public.offer_versions where id = (select v from t_ids where k = 'v2')));
 

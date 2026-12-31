@@ -583,6 +583,11 @@ header.siteHeader nav#primary-navigation > .navGroup[data-current] > summary {
   font-weight: 700;
   line-height: 1.15;
 }
+.marketJ1 .marketBenefitTiers dd.marketBenefitQualify {
+  margin-top: 0.375rem;
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
 
 /* States */
 .marketJ1 .marketState {
@@ -744,6 +749,12 @@ a.spBizName:hover {
 }
 .marketJ1.marketDetail .marketDetailInfo .marketBenefitTiers dd {
   font-size: var(--text-2xl);
+}
+.marketJ1.marketDetail
+  .marketDetailInfo
+  .marketBenefitTiers
+  dd.marketBenefitQualify {
+  font-size: var(--text-sm);
 }
 .marketJ1.marketDetail .marketDetailInfo p,
 .marketJ1.marketDetail .marketDetailInfo .marketOfferTerms {

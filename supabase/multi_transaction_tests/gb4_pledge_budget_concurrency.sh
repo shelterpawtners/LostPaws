@@ -18,7 +18,6 @@ as() { echo "set role authenticated; select set_config('request.jwt.claim.sub', 
 trap 'q "insert into private.giveback_pledge_switch(pledges_open, reason) values (false, '"'concurrency test done'"')" >/dev/null' EXIT
 
 $PSQL <<SQL >/dev/null
-insert into private.giveback_pledge_switch(pledges_open, reason) values (true, 'concurrency test');
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo)
 values ('$ORG', '$OWNER', 'pet_business', 'pet_business', 'GB4 Concurrency Biz', 'active', false);
 insert into public.organization_memberships(organization_id, user_id, role, status) values ('$ORG', '$OWNER', 'owner', 'active');
@@ -35,6 +34,8 @@ publish() {
   q "select offer_id from public.offer_versions where id = '$v'"
 }
 O1=$(publish); O2=$(publish)
+# Offers go live first: with the switch on, each would need a pledge to publish.
+q "insert into private.giveback_pledge_switch(pledges_open, reason) values (true, 'concurrency test')" >/dev/null
 R=$(q "$(as $ADMIN) select public.record_giveback_recipient(null, '{\"public_name\":\"GB4 Fund\",\"ein\":\"38-0000000\",\"eligibility_status\":\"eligible\",\"authorization_reference\":\"QA\",\"ag_registration_checked_on\":\"2026-12-01\"}')")
 C=$(q "$(as $OWNER) select public.create_partner_giveback_commitment('$ORG', jsonb_build_object('donation_recipient_id', '$R', 'amount_minor', '1000',
   'monthly_cap_minor', '1500', 'starts_on', (now() at time zone 'America/Detroit')::date, 'ends_on', (now() at time zone 'America/Detroit')::date + 30))")

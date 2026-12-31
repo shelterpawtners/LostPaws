@@ -11,21 +11,23 @@ import {
   formatUsdMinor,
   giveBackCostLine,
   giveBackDisclosure,
-  giveBackInvitation,
+  heroChoice,
   giveBackLimits,
   latestPledgeEnd,
   parsePercentBps,
   parseShelterDonation,
   parseTypicalSale,
-  pledgeAmountMinor,
+  pledgeFor,
   pledgeImpactLine,
+  pledgeIntro,
   pledgeLimits,
   pledgeStatusLine,
   pledgeTiles,
-  smallestPledge,
   suggestedPledgeBps,
+  type PartnerPledge,
   type ShelterDonationInput,
 } from "../../lib/giveback";
+import { OfferPledge, pledgeForOffer } from "./PartnerPledges";
 import "./Giving.css";
 
 type Recipient = {
@@ -60,7 +62,7 @@ export function detroitToday() {
 export function giveBackInputFrom(form: FormData): ShelterDonationInput {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   return {
-    on: text("giveOn"),
+    covered: text("giveCovered"),
     typicalSale: text("giveTypical"),
     choice: text("givePercent"),
     customPercent: text("giveCustom"),
@@ -75,9 +77,11 @@ export function giveBackInputFrom(form: FormData): ShelterDonationInput {
 export type ShelterDonationState = ShelterDonationInput & {
   /** Rewards a month the business expects; for the impact line only, never saved. */
   estimate: string;
+  /** Once the business types a sale, it stops following the offer's price. */
+  typicalTouched: boolean;
   /** Once the business types a cap, it stops following the suggestion. */
   capTouched: boolean;
-  /** "default" sends this reward's gift to the account default; "other" picks another. */
+  /** "default" uses the account default; "other" picks a shelter, or leaves it to the Guardian. */
   recipientMode: "default" | "other";
 };
 
@@ -85,7 +89,6 @@ export function initialDonationState(
   today = detroitToday(),
 ): ShelterDonationState {
   return {
-    on: "",
     typicalSale: "",
     choice: String(suggestedPledgeBps),
     customPercent: "",
@@ -95,6 +98,7 @@ export function initialDonationState(
     startsOn: today,
     endsOn: addDays(addMonths(today, 6), -1),
     estimate: String(defaultRewardsPerMonth),
+    typicalTouched: false,
     capTouched: false,
     recipientMode: "other",
   };
@@ -127,28 +131,39 @@ export function withCap(
   if ("cap" in patch) return { ...next, capTouched: true };
   if (next.capTouched) return next;
   const typical = parseTypicalSale(next.typicalSale);
-  const bps = chosenBps(next);
   const estimate = rewardsPerMonth(next.estimate);
-  if (typical === null || bps === null || estimate === null) return next;
-  const amount = pledgeAmountMinor(typical, bps);
-  return amount < 1
-    ? next
-    : { ...next, cap: centsText(suggestedCapMinor(amount, estimate)) };
+  const pledge = typical === null ? null : pledgeFor(typical, next);
+  if (!pledge || estimate === null) return next;
+  return {
+    ...next,
+    cap: centsText(suggestedCapMinor(pledge.amount, estimate)),
+  };
 }
 
 /**
- * Reward builder step 5, "Shelter donation", while givingCommitmentsEnabled is
- * on (GB-2, issue 583). Optional and off until the business turns it on.
- * Recipients come only from list_giveback_recipients (written authorization;
- * no default, 4A). The preview is the exact 5A disclosure Guardians will read.
+ * The shelter pledge every offer carries (issue 607, D-062), while
+ * givingCommitmentsEnabled is on: reward builder step 5 and the pledge dialog in
+ * Manage offers. Shelters come only from list_giveback_recipients (written
+ * authorization; no default, 4A). The preview is the exact 5A disclosure
+ * Guardians will read.
  */
 export function GiveBackStep({
   businessName,
   organizationId,
+  offerId,
+  typicalSale = "",
+  replacing = false,
 }: {
   businessName: string;
   organizationId: string;
+  /** The offer being edited, once it is saved. */
+  offerId?: string;
+  /** The offer's own price, as the starting typical sale. */
+  typicalSale?: string;
+  /** Set a new pledge even when one is running (Manage offers). */
+  replacing?: boolean;
 }) {
+  const [running, setRunning] = useState<PartnerPledge[]>();
   const [recipients, setRecipients] = useState<Recipient[]>();
   const [fallback, setFallback] = useState<DefaultRecipient | null>(null);
   const [failed, setFailed] = useState(false);
@@ -171,6 +186,28 @@ export function GiveBackStep({
       current = false;
     };
   }, []);
+
+  // A pledge that already covers the offer is shown, not asked for again.
+  useEffect(() => {
+    if (replacing) return;
+    let current = true;
+    void supabase
+      ?.rpc("partner_giveback_pledges", { p_organization_id: organizationId })
+      .then(({ data, error }) => {
+        if (current && !error && Array.isArray(data))
+          setRunning(data as PartnerPledge[]);
+      });
+    return () => {
+      current = false;
+    };
+  }, [organizationId, replacing]);
+
+  useEffect(() => {
+    if (parseTypicalSale(typicalSale) === null) return;
+    setState((previous) =>
+      previous.typicalTouched ? previous : withCap(previous, { typicalSale }),
+    );
+  }, [typicalSale]);
 
   // The account default is pre-selected; the business confirms it on each reward.
   useEffect(() => {
@@ -196,6 +233,21 @@ export function GiveBackStep({
       current = false;
     };
   }, [organizationId]);
+
+  const covering = running && pledgeForOffer(running, offerId ?? "");
+  if (covering)
+    return (
+      <section className="shelterDonation" aria-labelledby="sd-title">
+        <input type="hidden" name="giveCovered" value="on" />
+        <h3 id="sd-title">
+          {covering.offer_id
+            ? "This offer has its pledge"
+            : "Your pledge for all rewards covers this offer"}
+        </h3>
+        <OfferPledge pledge={covering} />
+        <p>To change it, choose “Change pledge” in Manage offers.</p>
+      </section>
+    );
 
   return (
     <GiveBackFields
@@ -224,60 +276,7 @@ export function GiveBackFields({
   state: ShelterDonationState;
   onChange: (patch: Partial<ShelterDonationState>) => void;
 }) {
-  const body = () => {
-    if (recipients === null)
-      return (
-        <p role="status">
-          We couldn’t load the list of shelters and rescues. You can publish
-          your reward and add a shelter donation later.
-        </p>
-      );
-    if (!recipients) return <p role="status">Loading shelters and rescues…</p>;
-    if (recipients.length === 0)
-      return (
-        <p>
-          No shelter or rescue has agreed to receive pledges yet, so there’s
-          nothing to set up. Donations coming soon. Skipping this step doesn’t
-          change your reward.
-        </p>
-      );
-    return (
-      <>
-        <label className="sdToggle">
-          <input
-            type="checkbox"
-            name="giveOn"
-            value="on"
-            checked={state.on === "on"}
-            onChange={(event) =>
-              onChange({ on: event.target.checked ? "on" : "" })
-            }
-          />
-          <span>Pledge a shelter donation with this reward</span>
-        </label>
-        {state.on === "on" ? (
-          <DonationFields
-            businessName={businessName}
-            defaultRecipient={
-              defaultRecipient &&
-              recipients.some(({ id }) => id === defaultRecipient.id)
-                ? defaultRecipient
-                : null
-            }
-            recipients={recipients}
-            state={state}
-            onChange={onChange}
-          />
-        ) : (
-          <p className="sdSkip">
-            Skipping this step doesn’t change your reward. You can add a shelter
-            donation later.
-          </p>
-        )}
-      </>
-    );
-  };
-
+  const listed = recipients ?? [];
   return (
     <section className="shelterDonation" aria-labelledby="sd-title">
       <div className="sdHead">
@@ -285,42 +284,49 @@ export function GiveBackFields({
           <HandHeart />
         </span>
         <div>
-          <h3 id="sd-title">Shelter donation</h3>
-          <p>{giveBackInvitation}</p>
+          <h3 id="sd-title">Shelter pledge</h3>
+          <p>{pledgeIntro}</p>
           <p>
-            Optional. Pledge 2% to 100% of a typical sale to a local shelter or
-            rescue each time a Guardian uses this reward. You set it up once.
-            Nobody enters sale amounts at the counter.
-          </p>
-          <p>
-            The gift is recommended for the shelter on the pet’s ShelterCARD, or
-            for your chosen recipient when the card has none. The smallest
-            pledge is $1 for each reward.
+            You set it up once. Nobody enters sale amounts at the counter. The
+            gift is recommended for the shelter on the pet’s ShelterCARD. When
+            the card has none, you choose the shelter or let the Guardian pick.
           </p>
         </div>
       </div>
-      {body()}
+      {recipients === undefined ? (
+        <p role="status">Loading shelters and rescues…</p>
+      ) : (
+        <DonationFields
+          businessName={businessName}
+          defaultRecipient={
+            defaultRecipient &&
+            listed.some(({ id }) => id === defaultRecipient.id)
+              ? defaultRecipient
+              : null
+          }
+          recipients={listed}
+          unavailable={recipients === null}
+          state={state}
+          onChange={onChange}
+        />
+      )}
     </section>
   );
-}
-
-function perReward(minor: number) {
-  const each = `${formatUsdCents(minor)} per reward`;
-  return minor < giveBackLimits.minAmountMinor
-    ? `${each}, under the $1 minimum`
-    : each;
 }
 
 function DonationFields({
   businessName,
   defaultRecipient,
   recipients,
+  unavailable,
   state,
   onChange,
 }: {
   businessName: string;
   defaultRecipient: DefaultRecipient | null;
   recipients: Recipient[];
+  /** The list could not be read. */
+  unavailable: boolean;
   state: ShelterDonationState;
   onChange: (patch: Partial<ShelterDonationState>) => void;
 }) {
@@ -331,39 +337,40 @@ function DonationFields({
     typical <= pledgeLimits.maxTypicalMinor
       ? typical
       : null;
-  const bps = chosenBps(state);
-  const amount =
-    typicalMinor !== null && bps !== null
-      ? pledgeAmountMinor(typicalMinor, bps)
-      : null;
+  const pledge = typicalMinor !== null ? pledgeFor(typicalMinor, state) : null;
   const estimate = rewardsPerMonth(state.estimate);
   const recipient = recipients.find(({ id }) => id === state.recipientId);
   const parsed = parseShelterDonation(state);
   const terms = parsed.ok ? parsed.terms : null;
   const cap = parseTypicalSale(state.cap);
   const disclosure =
-    terms && recipient
+    terms && (recipient || !state.recipientId)
       ? giveBackDisclosure({
           partnerName: businessName,
           amountMinor: terms.amount_minor,
           monthlyCapMinor: terms.monthly_cap_minor,
           startsOn: terms.starts_on,
           endsOn: terms.ends_on,
-          recipientName: recipient.public_name,
-          recipientDesignation: recipient.designation,
+          recipientName: recipient?.public_name ?? null,
+          recipientDesignation: recipient?.designation ?? null,
           givingPartnerName,
         })
       : null;
-  const tileAmount = (tileBps: number | null) =>
-    typicalMinor !== null && tileBps !== null
-      ? perReward(pledgeAmountMinor(typicalMinor, tileBps))
-      : "of a typical sale";
+  const tileAmount = (choice: string) => {
+    const each =
+      typicalMinor !== null
+        ? pledgeFor(typicalMinor, {
+            choice,
+            customPercent: state.customPercent,
+          })
+        : null;
+    const amount = each && `${formatUsdCents(each.amount)} per reward`;
+    if (choice === heroChoice)
+      return ["$5 or 5%, whichever is more", amount].filter(Boolean).join(": ");
+    return amount || "of a typical sale, $1 or more";
+  };
   const customBps = parsePercentBps(state.customPercent);
-  const belowMinimum =
-    amount !== null && amount < giveBackLimits.minAmountMinor;
-  const touched =
-    state.typicalSale.trim() !== "" &&
-    (state.recipientId !== "" || state.capTouched);
+  const touched = state.typicalTouched || state.capTouched;
 
   return (
     <div className="sdBody">
@@ -377,7 +384,9 @@ function DonationFields({
           autoComplete="off"
           placeholder="60"
           value={state.typicalSale}
-          onChange={(event) => onChange({ typicalSale: event.target.value })}
+          onChange={(event) =>
+            onChange({ typicalSale: event.target.value, typicalTouched: true })
+          }
         />
       </Field>
 
@@ -396,12 +405,12 @@ function DonationFields({
                 type="radio"
                 name="givePercent"
                 value={String(tile)}
-                aria-label={`${formatPercentBps(tile)}, ${tileAmount(tile)}${tile === suggestedPledgeBps ? ", suggested" : ""}`}
+                aria-label={`${formatPercentBps(tile)}, ${tileAmount(String(tile))}${tile === suggestedPledgeBps ? ", suggested" : ""}`}
                 checked={state.choice === String(tile)}
                 onChange={() => onChange({ choice: String(tile) })}
               />
               <span className="sdTilePct">{formatPercentBps(tile)}</span>
-              <span className="sdTileAmt">{tileAmount(tile)}</span>
+              <span className="sdTileAmt">{tileAmount(String(tile))}</span>
               {tile === suggestedPledgeBps && (
                 <Badge tone="success" className="sdTileBadge">
                   Suggested
@@ -409,6 +418,18 @@ function DonationFields({
               )}
             </label>
           ))}
+          <label className="sdTile">
+            <input
+              type="radio"
+              name="givePercent"
+              value={heroChoice}
+              aria-label={`Hero Pawtner, ${tileAmount(heroChoice)}`}
+              checked={state.choice === heroChoice}
+              onChange={() => onChange({ choice: heroChoice })}
+            />
+            <span className="sdTilePct">Hero</span>
+            <span className="sdTileAmt">{tileAmount(heroChoice)}</span>
+          </label>
           <label className="sdTile sdTileCustom">
             <input
               type="radio"
@@ -420,7 +441,7 @@ function DonationFields({
             <span className="sdTilePct">Custom</span>
             <span className="sdTileAmt">
               {state.choice === "custom" && customBps !== null
-                ? tileAmount(customBps)
+                ? tileAmount("custom")
                 : "Your own percentage"}
             </span>
           </label>
@@ -449,6 +470,7 @@ function DonationFields({
       <RecipientChoice
         defaultRecipient={defaultRecipient}
         recipients={recipients}
+        unavailable={unavailable}
         state={state}
         onChange={onChange}
       />
@@ -509,18 +531,26 @@ function DonationFields({
       </div>
 
       <p className="sdImpact" aria-live="polite">
-        {belowMinimum
-          ? `${smallestPledge} Choose a bigger percentage.`
-          : amount !== null && estimate !== null
-            ? pledgeImpactLine({
-                rewardsPerMonth: estimate,
-                amountMinor: amount,
-                monthlyCapMinor: cap !== null && cap > 0 ? cap : null,
-                recipientName:
-                  recipient?.public_name ?? "your chosen recipient",
-              })
-            : "Enter a typical sale to see what you’d pledge each month."}
+        {pledge && estimate !== null
+          ? pledgeImpactLine({
+              rewardsPerMonth: estimate,
+              amountMinor: pledge.amount,
+              monthlyCapMinor: cap !== null && cap > 0 ? cap : null,
+              recipientName: recipient?.public_name ?? null,
+            })
+          : "Enter a typical sale to see what you’d pledge each month."}
       </p>
+      {pledge?.hero && (
+        <p className="sdFine">
+          This is a Hero Pawtner pledge: $5 or 5% of the sale, whichever is
+          more.
+        </p>
+      )}
+      {pledge?.raised && !pledge.hero && (
+        <p className="sdFine">
+          {`${formatPercentBps(pledge.bps)} of this sale is less than $1, so you pledge the $1 minimum.`}
+        </p>
+      )}
 
       {!parsed.ok && touched && (
         <p className="giveBackProblem" role="alert">
@@ -540,7 +570,7 @@ function DonationFields({
             {giveBackCostLine(terms.monthly_cap_minor)} {pledgeStatusLine}
           </p>
           <p className="sdFine">
-            {`Saved as ${formatUsdCents(terms.amount_minor)} for each reward used (${formatPercentBps(terms.pledge_percent_bps)} of ${formatUsdMinor(terms.typical_sale_minor)}). Nothing is charged now. ShelterPawtners never holds the money.`}
+            {`Saved as ${formatUsdCents(terms.amount_minor)} for each reward used, from ${formatPercentBps(terms.pledge_percent_bps)} of a ${formatUsdMinor(terms.typical_sale_minor)} sale. Nothing is charged now. ShelterPawtners never holds the money.`}
           </p>
         </section>
       )}
@@ -551,16 +581,18 @@ function DonationFields({
 /**
  * Where this reward's gift goes (GB-3, issue 695). With an account default, the
  * business confirms it or picks another shelter or rescue for this reward.
- * Without one, it picks a recipient and may save it as the default.
+ * Without one, it picks a shelter, or leaves it to the Guardian (the default).
  */
 export function RecipientChoice({
   defaultRecipient,
   recipients,
+  unavailable = false,
   state,
   onChange,
 }: {
   defaultRecipient: DefaultRecipient | null;
   recipients: Recipient[];
+  unavailable?: boolean;
   state: ShelterDonationState;
   onChange: (patch: Partial<ShelterDonationState>) => void;
 }) {
@@ -572,14 +604,18 @@ export function RecipientChoice({
           ? "Choose the backup shelter or rescue"
           : "Backup shelter or rescue"
       }
-      help="Used when a pet’s card has no shelter. Only shelters and rescues that have agreed in writing are listed."
+      help={
+        unavailable
+          ? "We couldn’t load the list, so for now the Guardian picks."
+          : "Used when a pet’s card has no shelter. Only shelters and rescues that have agreed in writing are listed."
+      }
     >
       <select
         name="giveRecipient"
         value={state.recipientId}
         onChange={(event) => onChange({ recipientId: event.target.value })}
       >
-        <option value="">Choose a shelter or rescue</option>
+        <option value="">Let the Guardian pick</option>
         {recipients.map((item) => (
           <option key={item.id} value={item.id}>
             {recipientLabel(item)}

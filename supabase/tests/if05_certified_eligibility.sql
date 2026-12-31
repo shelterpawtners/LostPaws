@@ -69,10 +69,10 @@ select pg_temp.publish('co', 'pets', '{"title":"Adopter gift","summary":"S","ter
   "benefits":{"certified":{"kind":"free_item","reward_quantity":1,"free_item_label":"Treat"}}}');
 select pg_temp.publish('perpet', 'pets', '{"title":"Once per pet","summary":"S","terms":"T","redemption_instructions":"Ask",
   "standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value","per_pet_limit":1,
-  "benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":900}}}');
+  "benefits":{"standard":{"kind":"percent_off","percent_bps":500},"certified":{"kind":"percent_off","percent_bps":1000}}}');
 select pg_temp.publish('ppl', 'people', '{"title":"Family dinner","summary":"S","terms":"T","redemption_instructions":"Ask",
   "standard_price_minor":5000,"scope":{"kind":"all"},"reward_form":"greater_value",
-  "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":1500}}}');
+  "benefits":{"standard":{"kind":"percent_off","percent_bps":1000},"certified":{"kind":"percent_off","percent_bps":2000}}}');
 
 -- Daisy dies ten days ago (reported now, after the adoption was verified).
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
@@ -146,7 +146,7 @@ select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('co'), 
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.o('co'), '6f000000-0000-4000-8000-000000000005')$$,
   '23514', 'This pet cannot be used for this offer', 'Pets offers stop after a death (E7)');
 select results_eq($$select tier_applied, benefit->>'percent_bps', pet_id from public.claim_structured_offer(pg_temp.o('ppl'))$$,
-  $$values ('certified'::text, '1500'::text, null::uuid)$$, 'a People claim belongs to the account and keeps no pet (RO-09)');
+  $$values ('certified'::text, '2000'::text, null::uuid)$$, 'a People claim belongs to the account and keeps no pet (RO-09)');
 select lives_ok($$select * from public.claim_structured_offer(pg_temp.o('perpet'), '6f000000-0000-4000-8000-000000000001')$$,
   'Guardian A uses Bella''s once-per-pet offer');
 
@@ -162,7 +162,7 @@ set constraints all immediate;
 
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select results_eq($$select tier_applied, benefit->>'percent_bps' from public.claim_structured_offer(pg_temp.o('ppl'))$$,
-  $$values ('certified'::text, '1500'::text)$$, 'a People offer keeps the certified tier during the transition');
+  $$values ('certified'::text, '2000'::text)$$, 'a People offer keeps the certified tier during the transition');
 
 -- Evidence (private; read as the database owner)
 set local role postgres;

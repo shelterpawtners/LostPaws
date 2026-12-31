@@ -68,6 +68,10 @@ export async function installFixtures(
       });
       return true;
     }
+    if (method === "POST" && name === "public_city_offer_ids") {
+      await json(route, []);
+      return true;
+    }
     if (method === "POST" && name === "public_structured_offers") {
       await json(route, [
         {

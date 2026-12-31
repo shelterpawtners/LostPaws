@@ -230,6 +230,12 @@ async function install(
           },
         ]);
         return true;
+      case "decline_adoption_signup_code":
+        await json(route, [{ result: "declined" }]);
+        return true;
+      case "shelter_pet_fosters":
+        await json(route, []);
+        return true;
       // The pet book the adopter lands on.
       case "pawsport_view":
         await json(route, null);
@@ -314,6 +320,7 @@ test("staff add, change and remove a pet's photo", async ({ page }) => {
       ]);
     else if (path.endsWith("/list_shelter_pets"))
       await json(route, [{ ...draft, photo_path: saved }]);
+    else if (path.endsWith("/shelter_pet_fosters")) await json(route, []);
     else if (path.endsWith("/set_shelter_pet_photo")) {
       if (refuse) {
         await json(route, { code: "42501", message: "no" }, 403);
@@ -639,6 +646,33 @@ test("the adopter scans the QR, sees the pet and adds it", async ({ page }) => {
   expect(calls.accept_adoption_signup_code?.[0]).toEqual({
     p_code: "ABCDE23456",
   });
+});
+
+test("the adopter says the pet is not theirs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const calls: Calls = {};
+  await install(page, calls);
+  await page.goto("/adopted#code=ABCDE-23456");
+  const pet = page.getByRole("region", { name: "Pepper" });
+  await pet.getByRole("button", { name: "This isn’t my pet" }).click();
+  await expect(
+    pet.getByRole("heading", { name: "Decline this adoption?" }),
+  ).toBeVisible();
+  await expectNoOverflow(page);
+  await expectAccessible(page, ".adoptionClaim");
+  await pet.getByRole("button", { name: "Go back" }).click();
+  expect(calls.decline_adoption_signup_code).toBeUndefined();
+
+  await pet.getByRole("button", { name: "This isn’t my pet" }).click();
+  await pet.getByRole("button", { name: "Yes, this isn’t my pet" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Thanks for letting us know" }),
+  ).toBeVisible();
+  expect(calls.decline_adoption_signup_code).toEqual([
+    { p_code: "ABCDE23456" },
+  ]);
+  expect(calls.accept_adoption_signup_code).toBeUndefined();
+  await expectAccessible(page, ".adoptionClaim");
 });
 
 test("a mistyped code explains the format without calling the server", async ({

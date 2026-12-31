@@ -7,8 +7,6 @@ create extension if not exists pgtap with schema extensions;
 select plan(69);
 
 set local role postgres;
--- Pledges are off by default (GB-4); this file tests them switched on.
-insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP');
 insert into public.organizations(id,created_by,organization_type,organization_type_code,public_name,status,is_demo) values
  ('2b100000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','pet_business','pet_business','GB1 Main Street Pet Supply','active',false),
  ('2b100000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000006','pet_business','pet_business','GB1 Other Pawtner','active',false);
@@ -59,6 +57,11 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003'
 update gb set offer_a=pg_temp.publish_offer('2b100000-0000-0000-0000-000000000001','GB1 reward A');
 update gb set offer_b=pg_temp.publish_offer('2b100000-0000-0000-0000-000000000001','GB1 reward B');
 select ok((select offer_a is not null and offer_b is not null from gb),'two Pawtner offers publish');
+set local role postgres;
+-- Pledges are off by default (GB-4); this file tests them switched on. The offers
+-- above were published first: with pledges on, an offer needs a pledge to go live.
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP');
+set local role authenticated;
 
 -- Recipients (4A): only a platform admin records one; it is listed only once fully authorized.
 select throws_ok($$select public.record_giveback_recipient(null,'{"public_name":"Royal Oak Civic Foundation"}'::jsonb)$$,

@@ -30,6 +30,7 @@ import {
 import { BusinessTermsStep } from "./BusinessTermsStep";
 import { FirstOfferSetup } from "./FirstOfferSetup";
 import { OfferHoldNotices } from "./OfferHoldNotices";
+import { RewardRuleNotice } from "./RewardRuleNotice";
 import { LiveOfferAddressPrompt } from "./ShopAddressForm";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 import {
@@ -136,21 +137,19 @@ export function StructuredOffers({ userId }: { userId: string }) {
               ))}
             </select>
           </Field>
-          {!live && (
-            <BusinessTermsStep
-              key={`terms-${org.id}`}
-              organizationId={org.id}
-              onStatus={(status) => {
-                if (status !== "active") return;
-                setAccount({
-                  ...account,
-                  orgs: account.orgs.map((item) =>
-                    item.id === org.id ? { ...item, status: "active" } : item,
-                  ),
-                });
-              }}
-            />
-          )}
+          <BusinessTermsStep
+            key={`terms-${org.id}`}
+            organizationId={org.id}
+            onStatus={(status) => {
+              if (live || status !== "active") return;
+              setAccount({
+                ...account,
+                orgs: account.orgs.map((item) =>
+                  item.id === org.id ? { ...item, status: "active" } : item,
+                ),
+              });
+            }}
+          />
           <BusinessOffers
             key={org.id}
             organizationId={org.id}
@@ -357,6 +356,7 @@ function BusinessOffers({
             </p>
           ))}
         {live && !canWrite && <p>Your role can preview saved offers.</p>}
+        <RewardRuleNotice organizationId={organizationId} version={workspace} />
         <OfferHoldNotices
           organizationId={organizationId}
           version={workspace}
@@ -376,7 +376,7 @@ function BusinessOffers({
         )}
         {notice && <p role="status">{notice}</p>}
         {actionError && <p role="alert">{actionError}</p>}
-        <PledgesEndingNotice pledges={pledges} />
+        <PledgesEndingNotice pledges={pledges ?? []} />
         {rows.length ? (
           <ul className="managedOfferList">
             {rows.map((offer) => (
@@ -385,7 +385,12 @@ function BusinessOffers({
                 offer={offer}
                 organizationId={organizationId}
                 businessName={businessName}
-                pledge={pledgeForOffer(pledges, offer.id)}
+                pledge={pledges && pledgeForOffer(pledges, offer.id)}
+                pledgeMissing={!!pledges && !pledgeForOffer(pledges, offer.id)}
+                onPledged={() => {
+                  setNotice("Shelter pledge saved.");
+                  refresh();
+                }}
                 activeSides={activeSides}
                 canWrite={canWrite}
                 busy={actionBusy}

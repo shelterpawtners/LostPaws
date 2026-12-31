@@ -21,7 +21,7 @@ export function photoSize(width: number, height: number) {
 }
 
 /** Redraws the photo as a new JPEG, which leaves its location data behind. */
-async function redraw(file: File): Promise<Blob> {
+export async function redrawPhoto(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   try {
     const canvas = document.createElement("canvas");
@@ -50,7 +50,7 @@ export async function uploadPetPhoto(
 ): Promise<{ path?: string; error?: string }> {
   if (file.size > MAX_SOURCE_BYTES)
     return { error: "Choose a photo smaller than 20 MB." };
-  const photo = await redraw(file).catch(() => null);
+  const photo = await redrawPhoto(file).catch(() => null);
   if (!photo) return { error: "Choose a JPEG, PNG or WebP photo." };
   const path = `${shelterId}/${shelterPetId}/${crypto.randomUUID()}.jpg`;
   const { error } = await supabase!.storage

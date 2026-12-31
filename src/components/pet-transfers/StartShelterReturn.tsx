@@ -1,49 +1,43 @@
 import { useState, type FormEvent } from "react";
 import { Button, Field } from "../../design/ui";
+import { petStays, type ShelterPet } from "../../lib/shelter-pets";
 import { supabase } from "../../lib/supabase";
+import { loadShelterPets } from "../shelter-adoptions/shared";
 import { petMoveError } from "./pet-moves";
 import "./pet-transfers.css";
-
-type AdoptedPet = {
-  shelter_pet_id: string;
-  pet_id: string;
-  pet_name: string;
-  source_animal_id: string | null;
-};
 
 /** Shelter staff start a return. The Guardian is asked to agree first. */
 export function StartShelterReturn({
   shelterId,
+  pet,
   onStarted,
 }: {
   shelterId: string;
+  /** Set on that pet's own page, so there is nothing to choose. */
+  pet?: ShelterPet;
   onStarted: () => void;
 }) {
-  const [pets, setPets] = useState<AdoptedPet[]>();
-  const [petId, setPetId] = useState("");
+  const [pets, setPets] = useState<ShelterPet[]>();
+  const [petId, setPetId] = useState(pet?.shelter_pet_id ?? "");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [message, setMessage] = useState("");
 
   async function open() {
-    setBusy(true);
     setProblem("");
     setMessage("");
-    const { data, error } = await supabase!.rpc("list_shelter_pets", {
-      p_shelter_organization_id: shelterId,
-      p_pet_status: "adopted",
-      p_limit: 200,
-    });
+    if (pet) return setPets([pet]);
+    setBusy(true);
+    const rows = await loadShelterPets(shelterId).catch(() => null);
     setBusy(false);
-    if (error)
+    if (!rows)
       return setProblem("We couldn’t load your adopted pets. Try again.");
-    // A pet adopted twice has two records here; the newest comes first.
-    const seen = new Set<string>();
+    // Only pets whose latest stay ended in adoption can come back.
     setPets(
-      ((data ?? []) as AdoptedPet[]).filter(
-        (pet) => !seen.has(pet.pet_id) && seen.add(pet.pet_id),
-      ),
+      petStays(rows)
+        .map((stay) => stay.current)
+        .filter((pet) => pet.pet_status === "adopted"),
     );
   }
 
@@ -61,7 +55,7 @@ export function StartShelterReturn({
     setBusy(false);
     if (error) return setProblem(petMoveError(error));
     setPets(undefined);
-    setPetId("");
+    setPetId(pet?.shelter_pet_id ?? "");
     setReason("");
     setMessage("Return started. The Guardian sees it on their dashboard.");
     onStarted();
@@ -94,24 +88,28 @@ export function StartShelterReturn({
         <p>No pet has been adopted from your shelter here yet.</p>
       ) : (
         <>
+          {/* New legal wording: waiting for the attorney. */}
           <p>
-            The Guardian is asked to agree. If they don’t answer in 7 days,
-            ShelterPawtners decides. Then you confirm that you have the pet.
+            The Guardian has 7 days to agree. If they don’t answer in 7 days,
+            ShelterPawtners decides. If they say no, the pet stays with them.
+            After a yes, you confirm that you have the pet.
           </p>
-          <Field label="Pet">
-            <select
-              value={petId}
-              onChange={(event) => setPetId(event.currentTarget.value)}
-            >
-              <option value="">Choose a pet</option>
-              {pets.map((pet) => (
-                <option key={pet.shelter_pet_id} value={pet.shelter_pet_id}>
-                  {pet.pet_name}
-                  {pet.source_animal_id ? ` (${pet.source_animal_id})` : ""}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {!pet && (
+            <Field label="Pet">
+              <select
+                value={petId}
+                onChange={(event) => setPetId(event.currentTarget.value)}
+              >
+                <option value="">Choose a pet</option>
+                {pets.map((row) => (
+                  <option key={row.shelter_pet_id} value={row.shelter_pet_id}>
+                    {row.pet_name}
+                    {row.source_animal_id ? ` (${row.source_animal_id})` : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Reason" help="The Guardian sees this.">
             <textarea
               rows={2}
