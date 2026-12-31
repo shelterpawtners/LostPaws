@@ -46,8 +46,24 @@ const move = (extra: Record<string, unknown> = {}) => ({
   can_confirm: false,
   can_close: false,
   can_review: false,
+  consent_state: null,
+  can_agree: false,
+  can_decide: false,
+  decision_opens_at: null,
   ...extra,
 });
+
+// A return the shelter started, waiting for the Guardian.
+const asked = (extra: Record<string, unknown> = {}) =>
+  move({
+    move_id: "17000000-0000-4000-8000-000000000002",
+    pet_name: "Coco",
+    started_side: "shelter",
+    reason: "Found as a stray",
+    consent_state: "waiting",
+    decision_opens_at: "2027-01-06T12:00:00Z",
+    ...extra,
+  });
 
 type Calls = { name: string; args: Record<string, unknown> }[];
 
@@ -58,6 +74,8 @@ async function install(
 ): Promise<Calls> {
   const calls: Calls = [];
   let confirmed = false;
+  let started = false;
+  let decided = false;
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").pop()!;
@@ -142,7 +160,37 @@ async function install(
             is_late: false,
             state: "open",
           },
+          {
+            item_kind: "late_report",
+            organization_id: secondShelterId,
+            business_name: "Corner Cafe",
+            month: "2026-12-01",
+            redemption_id: null,
+            opened_at: "2027-02-16T05:00:00Z",
+            note: null,
+            is_late: false,
+            state: "late",
+          },
         ]);
+      case "list_shelter_pets":
+        return reply(
+          args.p_pet_status === "adopted"
+            ? [
+                {
+                  shelter_pet_id: petId,
+                  pet_id: petId,
+                  pet_name: "Coco",
+                  source_animal_id: "AN-2",
+                },
+              ]
+            : [],
+        );
+      case "shelter_start_pet_return":
+        started = true;
+        return reply([]);
+      case "platform_decide_pet_return":
+        decided = true;
+        return reply([]);
       case "list_pet_moves":
         return reply(
           args.p_shelter_organization_id
@@ -152,8 +200,16 @@ async function install(
                     ? { move_status: "confirmed" }
                     : { can_confirm: true, can_close: true },
                 ),
+                ...(started ? [asked()] : []),
               ]
-            : [move()],
+            : [
+                move(),
+                asked(
+                  decided
+                    ? { consent_state: "approved", decision_opens_at: null }
+                    : { can_decide: true },
+                ),
+              ],
         );
       case "confirm_pet_move":
         confirmed = true;
@@ -267,7 +323,7 @@ test.afterEach(() => expect(blocked).toEqual([]));
 for (const width of [390, 1280]) {
   test(`admin menu opens the new pages at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await install(page, "platform_admin");
+    const calls = await install(page, "platform_admin");
     await page.goto("/administration");
     const menu = page.getByRole("navigation", { name: "Administration pages" });
     for (const [label, proof] of [
@@ -280,6 +336,23 @@ for (const width of [390, 1280]) {
       await expect(proof).toBeVisible();
       await sound(page, `admin-${label.toLowerCase().replaceAll(" ", "-")}`);
     }
+    await expect(page.getByText(/More than 45 days late/)).toBeVisible();
+    await expect(page.getByText(/suspen/i)).toHaveCount(0);
+
+    // Nobody answered the shelter: the administrator decides, with a note.
+    await menu.getByRole("button", { name: "Returns and rehoming" }).click();
+    await page.getByRole("button", { name: "Approve return: Coco" }).click();
+    await page.getByRole("button", { name: "Approve return" }).click();
+    await expect(page.getByText("Give a short reason.")).toBeVisible();
+    await page.getByLabel("Reason").fill("No answer in eight days");
+    await page.getByRole("button", { name: "Approve return" }).click();
+    await expect(page.getByText("Coco’s return is approved.")).toBeVisible();
+    expect(
+      calls.find((c) => c.name === "platform_decide_pet_return")?.args,
+    ).toMatchObject({
+      p_decision: "approve",
+      p_note: "No answer in eight days",
+    });
   });
 
   test(`removing a lead's details takes a second tap at ${width}px`, async ({
@@ -331,6 +404,19 @@ for (const width of [390, 1280]) {
       page.getByText("Pepper is back in your shelter’s care."),
     ).toBeVisible();
     expect(calls.filter((c) => c.name === "confirm_pet_move")).toHaveLength(1);
+
+    // Starting a return asks the Guardian; the shelter cannot confirm yet.
+    await page.getByRole("button", { name: "Start a return" }).click();
+    await page.getByLabel("Pet", { exact: true }).selectOption(petId);
+    await page.getByLabel("Reason").fill("Found as a stray");
+    await sound(page, "shelter-start-return");
+    await page.getByRole("button", { name: "Ask the Guardian" }).click();
+    await expect(page.getByText("Waiting for the Guardian")).toBeVisible();
+    await expect(page.getByText(/The Guardian has until/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Confirm return" }),
+    ).toHaveCount(0);
+    await sound(page, "shelter-return-waiting");
 
     // A dashboard link opens the pets of the shelter it names.
     await page.goto(`/shelter/adoptions?shelter=${secondShelterId}`);

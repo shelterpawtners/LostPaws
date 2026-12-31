@@ -27,7 +27,6 @@ describe("monthly business report calls", () => {
     await api.submitReport("org", "2026-12-01");
     await api.queue();
     await api.resolveDispute("r2", "upheld", "Checked");
-    await api.liftSuspension("org", "2026-12-01", "Spoke with them");
     expect(calls).toEqual([
       ["business_month_reports", { p_organization_id: "org" }],
       [
@@ -61,14 +60,6 @@ describe("monthly business report calls", () => {
         "platform_resolve_report_dispute",
         { p_redemption_id: "r2", p_outcome: "upheld", p_note: "Checked" },
       ],
-      [
-        "platform_lift_business_suspension",
-        {
-          p_organization_id: "org",
-          p_month: "2026-12-01",
-          p_note: "Spoke with them",
-        },
-      ],
     ]);
   });
 
@@ -100,7 +91,7 @@ describe("monthly business report screens", () => {
     expect(business).toContain("Monthly redemption reports");
     expect(business).toContain('role="status"');
     const admin = renderToStaticMarkup(<AdminReportQueue api={api} />);
-    expect(admin).toContain("Report disputes and suspensions");
+    expect(admin).toContain("Report disputes and late reports");
     expect(admin).toContain('role="status"');
   });
 });

@@ -1,4 +1,4 @@
--- L5 (#607): reversed-only months, redemptions already in dispute, and a month whose suspension was lifted.
+-- L5 (#607): reversed-only months and redemptions already in dispute.
 -- Synthetic data only; everything is rolled back.
 -- Personas (seed): Guardian 10..01, admin 10..05, shop owner 10..06, counter
 -- staff (member) 10..07, another shop's owner 10..03.
@@ -79,14 +79,9 @@ select pg_temp.delivered(pg_temp.shop());
 select pg_temp.delivered(pg_temp.other());
 select pg_temp.today('2027-02-16');
 select private.br_run_clock('2027-02-16');
-select is(pg_temp.events(pg_temp.other(),'suspended'),'0','C: month with only reversed redemptions must not suspend the business');
+select is((select count(*)::integer from public.business_report_events where organization_id = pg_temp.other() and kind <> 'warning_delivered'),0,'C: a month with only reversed redemptions has nothing due');
 select pg_temp.act(6);
 select is(pg_temp.line('d','2027-01-01'),'- f - f','D: redemption already in disputed status should not count');
-set local role authenticated;
-select pg_temp.act(5);
-select public.platform_lift_business_suspension(pg_temp.shop(),'2026-12-01','ok');
-select pg_temp.act(6);
-select isnt((select state from public.business_month_reports(pg_temp.shop()) where month='2026-12-01'),'suspension_pending','A: after admin lift the business must not see suspension pending');
 set local role postgres;
 select ok(not has_table_privilege('service_role','public.business_report_events','TRUNCATE'),'E: service_role cannot truncate history');
 select * from finish();
