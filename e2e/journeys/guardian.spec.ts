@@ -71,6 +71,10 @@ test("Guardian starts a pet profile and gets a pet offer redemption code", async
     await page.getByLabel("Pet name").fill(petName);
     await page.getByLabel("Species").selectOption("dog");
     await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(
+      page.getByRole("heading", { name: /^Where did you adopt/ }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Go to your dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.reload();
     await page
