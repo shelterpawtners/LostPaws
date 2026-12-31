@@ -9,6 +9,7 @@
  */
 import qrcode from "qrcode-generator";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { Link } from "react-router-dom";
 import { BrandMark } from "../../design/ui";
 import {
   punchSummary,
@@ -16,6 +17,7 @@ import {
   type ShelterCardModel,
 } from "../../lib/sheltercard-card";
 import "./sheltercard.css";
+import "./shelter-strip.css";
 
 const WIDE = "(min-width: 900px)";
 
@@ -186,13 +188,22 @@ export function ShelterCardFront({
   );
 }
 
+/** The shelter's published page. No `href` means it has none to open. */
+export type ShelterPageLink = { href?: string };
+
+const STRIP_LINE = "Adopt, volunteer or donate directly to the shelter.";
+
 export function ShelterCardBack({
   model,
   qrValue,
+  shelterPage,
 }: {
   model: ShelterCardModel;
   qrValue?: string;
+  /** Left out on example cards, which have no shelter page to look up. */
+  shelterPage?: ShelterPageLink;
 }) {
+  const shelterName = <strong>{model.shelter ?? "Your shelter"}</strong>;
   return (
     <div className="scFace__card scBack">
       <div className="scBack__main">
@@ -267,10 +278,20 @@ export function ShelterCardBack({
       </div>
       <div className="scBack__strip">
         <ShelterBadge model={model} small />
-        <p className="scBack__shelter">
-          <strong>{model.shelter ?? "Your shelter"}</strong>
-          <span>Adopt, volunteer or donate directly to the shelter.</span>
-        </p>
+        {shelterPage?.href ? (
+          <Link
+            className="scBack__shelter scBack__shelter--link"
+            to={shelterPage.href}
+          >
+            {shelterName}
+            <span>{STRIP_LINE}</span>
+          </Link>
+        ) : (
+          <p className="scBack__shelter">
+            {shelterName}
+            {!shelterPage && <span>{STRIP_LINE}</span>}
+          </p>
+        )}
         <p className="scBack__fine">
           Not a credit or debit card. No cash value. Offers follow each
           business’s terms.
@@ -283,9 +304,11 @@ export function ShelterCardBack({
 export function ShelterCard({
   model,
   qrValue,
+  shelterPage,
 }: {
   model: ShelterCardModel;
   qrValue?: string;
+  shelterPage?: ShelterPageLink;
 }) {
   const wide = useWide();
   const [back, setBack] = useState(false);
@@ -309,7 +332,11 @@ export function ShelterCard({
           id={`${id}-back`}
           hidden={!showBack}
         >
-          <ShelterCardBack model={model} qrValue={qrValue} />
+          <ShelterCardBack
+            model={model}
+            qrValue={qrValue}
+            shelterPage={shelterPage}
+          />
         </section>
       </div>
       {!wide && (

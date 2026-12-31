@@ -64,9 +64,51 @@ function view(status: "active" | "revoked" | "none") {
   };
 }
 
-async function install(page: Page, status: "active" | "revoked" | "none") {
+const shelterOrg = "20000000-0000-4000-8000-000000000699";
+const listingId = "30000000-0000-4000-8000-000000000699";
+const listing = {
+  listing_id: listingId,
+  display_name: "Synthetic County Animal Shelter",
+  listing_status: "claimed",
+  organization_id: shelterOrg,
+  organization_type_code: "shelter",
+  is_participating: true,
+  total_count: 1,
+  shelter_count: 1,
+  rescue_count: 0,
+};
+
+async function install(
+  page: Page,
+  status: "active" | "revoked" | "none",
+  shelterPage: "published" | "unpublished" = "unpublished",
+) {
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
+    if (method === "GET" && path === "/rest/v1/pawsport_certificates") {
+      await json(route, {
+        shelter_organization_id: shelterOrg,
+        shelter_name: listing.display_name,
+      });
+      return true;
+    }
+    if (path === "/rest/v1/rpc/public_directory_listings") {
+      await json(route, [listing]);
+      return true;
+    }
+    if (path === "/rest/v1/rpc/public_directory_listing") {
+      await json(route, [listing]);
+      return true;
+    }
+    if (path === "/rest/v1/rpc/public_directory_listing_page") {
+      await json(
+        route,
+        shelterPage === "published"
+          ? [{ content: {}, published_at: "2026-12-01T00:00:00Z" }]
+          : [],
+      );
+      return true;
+    }
     if (method === "POST" && path === "/rest/v1/rpc/pawsport_view") {
       expect(route.request().postDataJSON()).toEqual({ p_pet_id: petId });
       await json(route, view(status));
@@ -252,3 +294,51 @@ test("a withdrawn adoption shows a paused notice instead of a card", async ({
   await expect(page.getByText("This ShelterCARD is paused")).toBeVisible();
   await expect(page.getByTestId("sheltercard")).toHaveCount(0);
 });
+
+for (const width of [390, 820, 1280] as const) {
+  for (const shelterPage of ["published", "unpublished"] as const) {
+    test(`at ${width}px the shelter strip with a ${shelterPage} page`, async ({
+      page,
+    }, info) => {
+      await install(page, "active", shelterPage);
+      await page.setViewportSize({ width, height: 900 });
+      const read = page.waitForResponse((r) =>
+        r.url().includes("public_directory_listing_page"),
+      );
+      await page.goto(`/pets/${petId}/card`);
+      if (width < 900)
+        await page.getByRole("button", { name: "Show the back" }).click();
+      const back = page.getByRole("region", {
+        name: "Biscuit’s ShelterCARD, back",
+      });
+      await expect(back).toContainText("Synthetic County Animal Shelter");
+      await read;
+      const link = back.getByRole("link", {
+        name: /Synthetic County Animal Shelter/,
+      });
+      if (shelterPage === "published") {
+        await expect(link).toHaveAttribute(
+          "href",
+          new RegExp(`listing=${listingId}$`),
+        );
+        const results = await new AxeBuilder({ page })
+          .include(".scBack__shelter--link")
+          .analyze();
+        expect(results.violations).toEqual([]);
+      } else {
+        await expect(link).toHaveCount(0);
+        await expect(back).not.toContainText("volunteer or donate");
+      }
+      await shoot(
+        page,
+        `strip-${shelterPage}-${width}.png`,
+        info.outputPath(`strip-${shelterPage}-${width}.png`),
+      );
+      if (shelterPage === "published") {
+        await link.focus();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new RegExp(`listing=${listingId}`));
+      }
+    });
+  }
+}
