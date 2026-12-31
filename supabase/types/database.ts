@@ -8895,6 +8895,13 @@ export type Database = {
           on_hold: boolean;
         }[];
       };
+      platform_review_adoption_activation: {
+        Args: { p_activation_id: string; p_decision: string; p_note: string };
+        Returns: {
+          activation_id: string;
+          status: string;
+        }[];
+      };
       platform_review_held_offer: {
         Args: { p_decision: string; p_hold_id: string; p_reason: string };
         Returns: {
@@ -9185,6 +9192,7 @@ export type Database = {
       public_sheltercard: {
         Args: { p_ref: string };
         Returns: {
+          adopted: boolean;
           breed: string;
           certificate_code: string;
           issued_on: string;
@@ -9815,6 +9823,10 @@ export type Database = {
           offer_version_id: string;
           version_number: number;
         }[];
+      };
+      stop_adoption_invitation_email: {
+        Args: { p_token: string };
+        Returns: string;
       };
       structured_offer_change_events: {
         Args: { p_offer_id: string };

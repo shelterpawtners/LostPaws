@@ -174,7 +174,9 @@ select is(pg_temp.claim('c'), 1, 'a new invitation');
 select pg_temp.done('c', true);
 set local role authenticated;
 select pg_temp.as_user('01');
+select is((select adopted from public.public_sheltercard((select code from t_pet where k = 'c'))), false, 'the public card is not an adoption yet');
 select is(pg_temp.accept('c'), 'accepted', 'the invited address needs no review');
+select is((select status || '/' || adopted from public.public_sheltercard((select code from t_pet where k = 'c'))), 'certified/true', 'and says so after');
 
 -- 5. Adoptable, retention ---------------------------------------------------------------------------------------
 select pg_temp.as_user('04');

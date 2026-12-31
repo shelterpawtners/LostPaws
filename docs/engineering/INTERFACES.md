@@ -218,6 +218,18 @@ No function here names a Guardian or a pet.
 - **D-056:** when a refunded redemption's pledge was already paid, the pledge stays (`partner_contribution.kept_after_refund` in the audit log). Payments cover pledges oldest first; "paid" means sent to the giving partner.
 - **`partner_giveback_pledges`** adds `used_minor, remaining_minor, budget_state` (`open`, `warning` at 80 percent, `paused`) as its last columns.
 
+## #607: adoption invitation limits, reviews and retention
+
+**#607:** on `integration`; production only with founder approval. Migration `20270101400000_607_adoption_invitation_limits_and_review`; apply it before deploying the app. Details: [CL-07](../data/ADOPTION-ACTIVATION-CL-07.md).
+
+- **`stop_adoption_invitation_email(p_token text)`** → `stopped` or `unavailable`. Anyone holding an emailed link, signed in or not.
+- **`platform_review_adoption_activation(p_activation_id uuid, p_decision text, p_note text)`** → `(activation_id, status)`. Administrators only, never for their own acceptance. For `recorder_is_invitee`, `shelter_member` and `email_mismatch`.
+- **New refusals.** `send_adoption_activation`: `23514`, hints `daily_email_limit` and `email_opted_out`. Pet and adopter names with a web or email address: `22023`, hint `plain_name`.
+- **`adoptable`** ends when a pet's certified facts change, until it is certified again.
+- **`public_partner_profile_details` and `public_partner_directory`** return the city and ZIP code only once the business confirmed its address. State is always returned.
+- **`public_sheltercard`** adds `adopted`: false while the pet is still in the shelter.
+- **Offers marked used from the list** (`verification_method` `claimed_list`) are named as such in the Guardian's offer history, with a link to report one.
+
 ## #607: redemption limits, retrievable codes and ShelterCARD pledges
 
 **#607 (D-059):** on `integration`; production only with founder approval. Migrations `20261231500000_607_redemption_limits_and_reversal`, `20261231510000_607_retrievable_offer_codes` and `20261231520000_607_sheltercard_pledge_recipient`; apply all three before deploying the app.
@@ -227,7 +239,7 @@ No function here names a Guardian or a pet.
 - **`guardian_claim_code(p_claim_id uuid)`** → the same columns as `claim_structured_offer`, for the claim's own Guardian, any time (`42501` `Claim not found` otherwise). `redeem_code` is null when the code was made before #607.
 - **`business_offer_claims(p_organization_id uuid, p_limit int, p_before timestamptz, p_before_claim_id uuid)`** → claimed offers, newest first, for an owner, administrator or publisher: first name and last initial, pet name, offer, state. `redeem_code` is null until the offer is redeemed.
 - **`mark_claim_redeemed(p_claim_id uuid)`** → redemption id. Marks a listed claim used without showing its code, for an owner, administrator or publisher. It keeps every limit, budget and paused-business check of the counter; the redemption records `claimed_list` as its method. Hint `claim_closed` when the claim is no longer open.
-- **Code storage.** `private.secure_tokens.sealed_code` holds the code encrypted with the Vault secret `offer_code_key`, bound to its claim. No API role can read the column, the key or the helpers. A schema dump does not carry the Vault key; without it, codes still redeem and each open claim can get one new code.
+- **Code storage.** `private.secure_tokens.sealed_code` holds the code encrypted with the Vault secret `offer_code_key`, bound to its claim. Visitors and signed-in users cannot read the column, the key or the helpers; Supabase grants its service role access to Vault. A schema dump does not carry the Vault key; without it, codes still redeem and each open claim can get one new code.
 - **Pledge recipient.** The shelter on the pet's active ShelterCARD first (`pet_adoption_records`, or the adoption that proved a Human offer's claim); the business's choice only when no card names a shelter. A shelter that cannot receive yet gets a `pending` recipient row; its pledges read `waiting_for_shelter` with no due date and fall due with the first month that ends with it able to receive (`private.giveback_receiving_periods`; a suspended shelter waits again, and closed statements never change). Payments to it are refused while it cannot receive, unless `paid_on` falls in a period when it could (`23514`, hint `waiting_for_shelter`).
 - **One recipient per shelter.** An organization has one row. A card that gives only a name uses a row only when exactly one has that name; a shared name waits on its own row. `record_giveback_recipient` refuses a second row (`23514`, hint `recipient_exists`, the row's id in `details`) unless `separate_shelter` is true. **`admin_giveback_recipients()`** lists every row for platform administrators: `(recipient_id, organization_id, public_name, designation, eligibility_status, can_receive, name_shared, pledged_minor)`.
 - **Minimum.** A pledge is at least $1 (`23514`, hint `pledge_minimum`, and table constraints). A percent pledge that comes to less than $1 for one use records none.
@@ -443,7 +455,7 @@ Every clinical row carries `author_kind` (`guardian`, `practice`, `import`, `adm
 | `mark_pet_visit_entered_in_error(p_visit_id)`                                               | `(record_status, changed)`                                                                                      | The visit's author, the primary Guardian or an administrator                                                              |
 | `revoke_pawsport_certificate(p_certificate_id, p_reason)`                                   | `(status, revoked_at, changed)`                                                                                 | Platform administrators, or owners/administrators of the verified issuing shelter or rescue. Guardians: `42501`           |
 | `verify_pawsport_certificate(p_code)`                                                       | `(certified, shelter_name, issued_on, revoked)`                                                                 | Anyone, including anonymous. Unknown code: `(false, null, null, null)`                                                    |
-| `public_sheltercard(p_ref text)` (#610 P1b)                                                 | `(status, certificate_code, shelter_name, issued_on, pet_name, species, breed)`                                 | Anyone, including anonymous; attempt-limited. SC code or pet id. Unknown: `unknown` and nulls                             |
+| `public_sheltercard(p_ref text)` (#610 P1b)                                                 | `(status, certificate_code, shelter_name, issued_on, pet_name, species, breed, adopted)`                        | Anyone, including anonymous; attempt-limited. SC code or pet id. Unknown: `unknown` and nulls                             |
 
 | Table                                                             | Who reads                                                                                   |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

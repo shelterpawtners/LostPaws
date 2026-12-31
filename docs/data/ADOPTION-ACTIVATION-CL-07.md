@@ -47,14 +47,14 @@ Today a Guardian starts verification and the shelter confirms. Activation revers
 
 ## Conflict handling
 
-| Case                                                                     | Result                                                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Same `(source_system, source_adoption_id)` sent again                    | Same row; changed fields recorded only while `staged`                              |
-| `source_animal_id` already linked to a pet in `pet_external_identifiers` | `conflict` (`existing_external_id`); platform review. Never a second pet           |
-| Invitee already has a pet with the same microchip                        | Accept screen offers to link that pet; nothing merges without the invitee's choice |
-| Pet already has a different active primary Guardian                      | `conflict` (`other_guardian`); no access is granted; platform review               |
-| Invitee's account email differs from the invited email                   | Allowed: the token proves the invitation reached them. Both are recorded           |
-| Shelter is not active, or the member's membership ends before sending    | Refused (`42501`)                                                                  |
+| Case                                                                     | Result                                                                                                        |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Same `(source_system, source_adoption_id)` sent again                    | Same row; changed fields recorded only while `staged`                                                         |
+| `source_animal_id` already linked to a pet in `pet_external_identifiers` | `conflict` (`existing_external_id`); platform review. Never a second pet                                      |
+| Invitee already has a pet with the same microchip                        | Accept screen offers to link that pet; nothing merges without the invitee's choice                            |
+| Pet already has a different active primary Guardian                      | `conflict` (`other_guardian`); no access is granted; platform review                                          |
+| Invitee's account email differs from the invited email                   | Emailed link: `conflict` (`email_mismatch`), platform review. Sign-up code: allowed. Both emails are recorded |
+| Shelter is not active, or the member's membership ends before sending    | Refused (`42501`)                                                                                             |
 
 ## Privacy and retention
 
@@ -97,14 +97,16 @@ Decisions and assumptions in this packet:
 - **Per-shelter keys.** Every shelter shares the `manual` source system, so the idempotency key is `(shelter, source system, source adoption id)` and the animal id is stored in `pet_external_identifiers` as `<shelter organization id>:<animal id>`. When a shelter has no adoption number, the screen sends a generated id per form.
 - **Expiry and retention.** An invitation expires 30 days after its delivery. Unaccepted activations (and invitations never delivered) are purged 90 days after recording. For accepted ones, contact data is cleared 90 days after acceptance and the provenance is kept.
 - **Linking.** An existing pet can be linked only when it carries the same microchip and the invitee is its primary Guardian. If the microchip is on someone else's pet, the result is `conflict` (`other_guardian`).
-- **Self-recording.** If the member who recorded an adoption accepts it, the result is `conflict` (`recorder_is_invitee`) for platform review. This is one more reason than the design listed. Any other member of the recording shelter, whatever their membership status, also goes to review (`shelter_member`).
+- **Self-recording.** If the member who recorded an adoption accepts it, the result is `conflict` (`recorder_is_invitee`) for platform review. This is one more reason than the design listed. Any other member of the recording shelter, whatever their membership status, also goes to review (`shelter_member`). `platform_review_adoption_activation(p_activation_id, p_decision, p_note)` lets an administrator `approve` (the same link or code works again, for that person) or `decline` these and `email_mismatch`; duplicate pets are not decided there.
 - **Microchip.** It is added as `shelter_entered` and `unverified`, because no registry check happens.
 - **Consent basis.** The value set (`adoption_agreement`, `adopter_requested`) is a **placeholder** in `private.adoption_activation_consent_bases` until P-CL07-1 decides the wording and legal review. No consent text is stored or shown.
 - **Email delivery.** It comes from the provider-backed Edge Function (J1's adoption verification outreach function or a sibling). Demo rows are flagged `is_demo` and are never sent to a real provider.
 
 ## Invitation sender (#607 S2)
 
-`supabase/functions/adoption-activation-outreach` sends queued invitations and the one reminder, and runs `purge_adoption_activations` on every run. The shelter queues both (`send_adoption_activation`); nothing sends a reminder on its own. The accept page reads the link as `/adopted/invite#token=<token>`, matching the Guardian invitation format; the mailer's link must use that form before any invitation is sent. The page removes the token from the address bar once read and keeps it in the browser for up to a day through sign-in or join. The hosted Auth redirect allow-list must cover `/adopted` and `/adopted/invite`. Demo rows are never sent to a real provider. The consent sentences in `_shared/adoption-activation-email.ts` are pending attorney review.
+`supabase/functions/adoption-activation-outreach` sends queued invitations and the one reminder, and runs `purge_adoption_activations` on every run. The shelter queues both (`send_adoption_activation`); nothing sends a reminder on its own. The accept page reads the link as `/adopted/invite#token=<token>`, matching the Guardian invitation format and the mailer's link. Every email also links to `/adopted/stop-email#token=<token>`, which stops adoption email to that address without signing in (`stop_adoption_invitation_email`; only a digest of the address is kept). A shelter can queue 50 emails in 24 hours (`daily_email_limit`). An email is tried five times at most; when a result was never recorded, the next try sends the same link with the same idempotency key, otherwise a new link replaces the old one. Names cannot contain a web or email address. The page removes the token from the address bar once read and keeps it in the browser for up to a day through sign-in or join. The hosted Auth redirect allow-list must cover `/adopted` and `/adopted/invite`. Demo rows are never sent to a real provider. The consent sentences in `_shared/adoption-activation-email.ts` are pending attorney review.
+
+**Retention without email.** `private.run_adoption_retention()` does the purge and also clears a withdrawn pet's microchip after 90 days. Migration `20270101400000` schedules it daily only where `pg_cron` is already enabled. Enabling it on production is an owner decision; afterwards run `select cron.schedule('adoption-retention', '17 7 * * *', 'select private.run_adoption_retention()')` once. Until then an administrator can call `purge_adoption_activations()`.
 
 Not deployed, scheduled or configured. Going live needs the owner's approval for:
 
