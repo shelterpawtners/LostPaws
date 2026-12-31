@@ -9,12 +9,14 @@ export type AdoptableRow = {
   breed: string | null;
   sex: string | null;
   birth_year: number | null;
+  photo_path: string | null;
 };
 
 export type Adoptable = {
   name: string;
   species?: string;
   shelter: string;
+  photoPath?: string;
   facts: [label: string, value: string][];
 };
 
@@ -35,5 +37,11 @@ export function toAdoptable(
     facts.push(["Sex", capital(row.sex)]);
   if (row.birth_year) facts.push(["Born", `About ${row.birth_year}`]);
   facts.push(["Shelter", shelter]);
-  return { name, species, shelter, facts };
+  return {
+    name,
+    species,
+    shelter,
+    photoPath: row.photo_path ?? undefined,
+    facts,
+  };
 }

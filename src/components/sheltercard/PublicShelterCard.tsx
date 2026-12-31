@@ -7,7 +7,7 @@
  * Shows only what `public_sheltercard` returns: the check, the shelter, the
  * date, the card number, and the pet's name, species and breed. A pet its
  * shelter is offering for adoption gets the "I'm adoptable" view instead,
- * from `public_adoptable_pet` (issue 607 S6). Never the Guardian, a photo, a
+ * from `public_adoptable_pet` (issue 607 S6). Only that view has a photo. Never the Guardian, a
  * location, health records or offer activity.
  */
 import { CircleAlert, CircleCheck, CircleX } from "lucide-react";

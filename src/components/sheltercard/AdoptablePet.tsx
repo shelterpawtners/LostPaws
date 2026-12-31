@@ -1,7 +1,7 @@
 /**
  * "I'm adoptable" (issue 607 S6): the public card page of a pet its shelter is
- * offering for adoption, with a link to share. No photo yet, so the pet's
- * ShelterCARD is the picture. No contact, microchip or health details.
+ * offering for adoption, with the shelter's photo and a link to share. No
+ * contact, microchip or health details.
  */
 import { Share2 } from "lucide-react";
 import { useState } from "react";
@@ -13,11 +13,13 @@ import {
   shelterInitials,
   type ShelterCardModel,
 } from "../../lib/sheltercard-card";
+import { usePetPhoto } from "../../lib/shelter-pet-photo";
 import { CardOffers } from "./CardOffers";
 import { ShelterCardFront } from "./ShelterCard";
 
 export function AdoptablePet({ pet, code }: { pet: Adoptable; code: string }) {
   const [shared, setShared] = useState<"copied" | "manual">();
+  const photo = usePetPhoto(pet.photoPath);
   const url = cardQrUrl(window.location.origin, code, import.meta.env.BASE_URL);
   const card: ShelterCardModel = {
     status: "certified",
@@ -55,6 +57,11 @@ export function AdoptablePet({ pet, code }: { pet: Adoptable; code: string }) {
             <h1>I’m {pet.name}, and I’m adoptable</h1>
             <p>{pet.shelter} is looking for my Guardian.</p>
           </div>
+          {photo !== null && (
+            <div className="scAdopt__photo">
+              {photo && <img src={photo} alt={`Photo of ${pet.name}`} />}
+            </div>
+          )}
           <dl className="scPublic__facts">
             {[...pet.facts, ["Card number", code]].map(([label, value]) => (
               <div key={label}>

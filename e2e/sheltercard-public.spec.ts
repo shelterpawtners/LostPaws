@@ -71,6 +71,7 @@ async function install(
     offersFail = false,
     limited = false,
     listed = undefined as object | undefined,
+    photoFails = false,
   } = {},
 ) {
   await blockEverythingElse(page);
@@ -96,6 +97,16 @@ async function install(
       if (method === "POST" && path === "/rest/v1/rpc/public_adoptable_pet") {
         expect(refs).toContain(route.request().postDataJSON().p_ref);
         await json(route, listed ? [listed] : []);
+        return true;
+      }
+      if (path.startsWith("/storage/v1/object/shelter-pet-photos/")) {
+        if (photoFails) await json(route, { message: "not found" }, 400);
+        else
+          await route.fulfill({
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>',
+            contentType: "image/svg+xml",
+            headers: { "access-control-allow-origin": "*" },
+          });
         return true;
       }
       if (method === "POST" && path === "/rest/v1/rpc/pawsport_view") {
@@ -208,6 +219,7 @@ const listed = {
   breed: "Weimaraner mix",
   sex: "male",
   birth_year: 2023,
+  photo_path: "shelter/pet/photo.jpg",
 };
 
 for (const width of [390, 768, 1280] as const) {
@@ -235,6 +247,7 @@ for (const width of [390, 768, 1280] as const) {
         name: "I’m Biscuit, and I’m adoptable",
       }),
     ).toBeInViewport();
+    await expect(page.getByAltText("Photo of Biscuit")).toBeVisible();
     const facts = page.locator(".scPublic__facts");
     await expect(facts).toContainText("About 2023");
     await expect(facts).toContainText("Synthetic County Animal Shelter");
@@ -266,6 +279,17 @@ for (const width of [390, 768, 1280] as const) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("the adoptable page leaves out a photo it cannot open", async ({
+  page,
+}) => {
+  await install(page, { listed, photoFails: true });
+  await page.goto(`/verify/${code}`);
+  await expect(
+    page.getByRole("heading", { name: "I’m Biscuit, and I’m adoptable" }),
+  ).toBeVisible();
+  await expect(page.locator(".scAdopt__photo")).toHaveCount(0);
+});
 
 test("a withdrawn card says so and offers nothing", async ({ page }, info) => {
   await install(page, { row: { ...card, ...hidden, status: "withdrawn" } });

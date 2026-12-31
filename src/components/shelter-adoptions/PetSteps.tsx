@@ -11,6 +11,7 @@ import {
 } from "../../lib/shelter-pets";
 import { CertifyForm } from "./CertifyForm";
 import { GuardianStep } from "./GuardianStep";
+import { PetPhoto } from "./PetPhoto";
 import { ReportCardForm } from "./ReportCardForm";
 import { day, run } from "./shared";
 
@@ -55,11 +56,14 @@ export function PetSteps({
       done: true,
       state: `Added ${day(pet.created_at)}`,
       body: (
-        <p className="petSteps__text">
-          {pet.pet_name}’s profile and ShelterCARD are created
-          {pet.certificate_code ? ` (${pet.certificate_code})` : ""}. Use Edit
-          to change the pet’s details.
-        </p>
+        <>
+          <p className="petSteps__text">
+            {pet.pet_name}’s profile and ShelterCARD are created
+            {pet.certificate_code ? ` (${pet.certificate_code})` : ""}. Use Edit
+            to change the pet’s details.
+          </p>
+          <PetPhoto pet={pet} onDone={onDone} />
+        </>
       ),
     },
     {
