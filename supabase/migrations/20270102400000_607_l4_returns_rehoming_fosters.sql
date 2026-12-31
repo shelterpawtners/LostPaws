@@ -160,6 +160,24 @@ begin
   end if;
   raise exception 'Record is append-only' using errcode = '23514', hint = 'history';
 end $$;
+-- Rows go only with their pet (a cascade runs inside another trigger).
+create function private.l4_no_delete() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if pg_catalog.pg_trigger_depth() > 1 then
+    return old;
+  end if;
+  raise exception 'Record is append-only' using errcode = '23514', hint = 'history';
+end $$;
+create trigger pet_move_events_no_delete before delete on private.pet_move_events
+  for each row execute function private.l4_no_delete();
+create trigger pet_moves_no_delete before delete on private.pet_moves
+  for each row execute function private.l4_no_delete();
+create trigger pet_foster_placements_no_delete before delete on private.pet_foster_placements
+  for each row execute function private.l4_no_delete();
+create trigger pet_home_details_history_no_delete before delete on private.pet_home_details_history
+  for each row execute function private.l4_no_delete();
+
 create trigger pet_move_events_freeze before update on private.pet_move_events
   for each row execute function private.l4_freeze_history();
 create trigger pet_moves_freeze before update on private.pet_moves
@@ -262,6 +280,10 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if new.end_reason is distinct from 'promoted' then
     perform private.l4_close_guardian_codes(new.pet_id, new.guardian_id);
+    -- Any link this person made to the pet's record stops working too.
+    update private.secure_tokens t set revoked_at = clock_timestamp()
+    where t.purpose = 'pet_passport' and t.target_id = new.pet_id and t.created_by = new.guardian_id
+      and t.revoked_at is null and t.used_at is null;
   end if;
   return null;
 end $$;
@@ -701,6 +723,85 @@ create trigger shelter_pets_l4_foster after update of custody_status on private.
   for each row when (old.custody_status = 'in_care' and new.custody_status <> 'in_care')
   execute function private.l4_custody_ends_foster();
 
+-- As 20261206120000, except that the 30-day pause after a transfer does not
+-- apply to a new Guardian who adopted through a shelter.
+create or replace function private.if05_certification(p_pet_id uuid, p_guardian_id uuid, p_market_side text, p_offer_demo boolean)
+returns table(basis text, reason text, adoption_record_id uuid, transition_id uuid,
+              certified_hold_until timestamptz, transition_through date)
+language plpgsql stable set search_path = '' as $$
+declare
+  v_pet public.pets;
+  v_rec public.pet_adoption_records;
+  v_tr public.pet_compassionate_transitions;
+  v_primary public.guardianships;
+begin
+  select p.* into v_pet from public.pets p where p.id = p_pet_id;
+  if v_pet.id is null or not private.is_active_guardian(p_pet_id, p_guardian_id, array['primary', 'co_guardian']) then
+    return query select 'none'::text, 'not_guardian'::text, null::uuid, null::uuid, null::timestamptz, null::date;
+    return;
+  end if;
+  if v_pet.is_demo is distinct from coalesce(p_offer_demo, false) then
+    return query select 'none'::text, 'demo_mismatch'::text, null::uuid, null::uuid, null::timestamptz, null::date;
+    return;
+  end if;
+  if v_pet.record_status <> 'active' then
+    return query select 'none'::text, 'pet_inactive'::text, null::uuid, null::uuid, null::timestamptz, null::date;
+    return;
+  end if;
+
+  select r.* into v_rec from public.pet_adoption_records r
+  where r.pet_id = p_pet_id and r.record_status = 'verified' and r.is_demo = v_pet.is_demo;
+  if v_rec.id is null then
+    return query select 'none'::text,
+      case
+        when exists (select 1 from public.adoption_evidence_reviews e where e.pet_id = p_pet_id and e.review_status = 'pending')
+          or exists (select 1 from public.shelter_confirmation_reviews s where s.pet_id = p_pet_id and s.review_status = 'pending')
+          then 'verification_pending'
+        when exists (select 1 from public.pet_adoption_records r where r.pet_id = p_pet_id and r.record_status = 'revoked')
+          then 'verification_revoked'
+        else 'not_verified'
+      end, null::uuid, null::uuid, null::timestamptz, null::date;
+    return;
+  end if;
+
+  if v_pet.life_status = 'deceased' then
+    if p_market_side is distinct from 'people' then
+      return query select 'none'::text, 'pets_side_after_death'::text, null::uuid, null::uuid, null::timestamptz, null::date;
+      return;
+    end if;
+    select t.* into v_tr from public.pet_compassionate_transitions t
+    join public.pet_death_records d on d.id = t.death_record_id
+    where t.pet_id = p_pet_id and t.guardian_id = p_guardian_id and t.status = 'recorded'
+      and d.review_status in ('pending', 'verified')
+      and t.starts_on <= current_date and current_date < t.ends_on
+      and v_rec.verified_at <= d.reported_at
+    order by t.created_at desc
+    limit 1;
+    if v_tr.id is null then
+      return query select 'none'::text, 'transition_not_available'::text, null::uuid, null::uuid, null::timestamptz, null::date;
+      return;
+    end if;
+    return query select 'compassionate_transition'::text, 'compassionate_transition'::text, v_rec.id, v_tr.id,
+      null::timestamptz, (v_tr.ends_on - 1);
+    return;
+  end if;
+
+  -- A transfer to a new primary pauses the certified tier for 30 days. A new
+  -- adoption through a shelter is not a transfer: it has its own proof (L4).
+  select g.* into v_primary from public.guardianships g
+  where g.pet_id = p_pet_id and g.relationship = 'primary' and g.ended_at is null;
+  if v_primary.id is not null and v_primary.start_reason <> 'shelter_activation' and v_primary.started_at > now() - interval '30 days'
+     and exists (select 1 from public.guardianships g
+                 where g.pet_id = p_pet_id and g.relationship = 'primary' and g.ended_at is not null
+                   and g.id <> v_primary.id) then
+    return query select 'none'::text, 'transfer_pause'::text, null::uuid, null::uuid,
+      v_primary.started_at + interval '30 days', null::date;
+    return;
+  end if;
+
+  return query select 'adoption_record'::text, 'certified'::text, v_rec.id, null::uuid, null::timestamptz, null::date;
+end $$;
+
 -------------------------------------------------------------------------------
 -- 7. Reading
 -------------------------------------------------------------------------------
@@ -810,7 +911,7 @@ declare
   f text;
 begin
   foreach f in array array[
-    'private.l4_log_move()', 'private.l4_freeze_history()', 'private.l4_close_guardian_codes(uuid, uuid)',
+    'private.l4_log_move()', 'private.l4_freeze_history()', 'private.l4_no_delete()', 'private.l4_close_guardian_codes(uuid, uuid)',
     'private.l4_clear_home_details(uuid)', 'private.l4_visible_from(uuid)', 'private.l4_adoption(uuid)', 'private.l4_reason(text)',
     'private.l4_guardianship_ended()', 'private.l4_private_rehome()', 'private.l4_claim_needs_guardian()',
     'private.l4_evidence_waits()', 'private.l4_carry_card()', 'private.l4_custody_ends_foster()',
