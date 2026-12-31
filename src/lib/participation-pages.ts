@@ -6,9 +6,9 @@ export const participationPages = [
     audience: "Guardians",
     heading: "Give your pet’s history a home",
     summary:
-      "Keep useful records in a private Digital Pet Passport and find offers for everyday care.",
+      "Keep useful records in a private pet profile and find offers for everyday care.",
     steps: [
-      "Start a Passport and keep notes you can refer to as your pet’s needs change.",
+      "Start a pet profile and keep notes you can refer to as your pet’s needs change.",
       "Ask your shelter to confirm an adoption. Some offers require verified shelter adoption, and eligibility depends on the offer.",
     ],
     action: {
@@ -38,10 +38,10 @@ export const participationPages = [
     summary:
       "Encourage families to bring current information and questions to each visit.",
     steps: [
-      "Guardians can keep their own notes in the Digital Pet Passport and choose what to share with you.",
+      "Guardians can keep their own notes in their pet profile and choose what to share with you.",
       "Continue using your practice’s approved channels and systems for clinical records.",
     ],
-    action: { label: "Read about the Passport", to: "/passport" },
+    action: { label: "Read about the ShelterCARD profile", to: "/passport" },
   },
   {
     slug: "pet-businesses",

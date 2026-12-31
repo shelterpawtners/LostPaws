@@ -11,6 +11,7 @@ import {
 import { supabase as db } from "../lib/supabase";
 import { AdoptionPaperCard, useAdoptionPaper } from "./AdoptionPaperCard";
 import { LoadingState } from "./LoadingState";
+import { useDirectoryOpen } from "../lib/pet-directory";
 import "../guardian-social.css";
 
 type PetMedia = {
@@ -58,6 +59,7 @@ export function PetMediaGallery({
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState("");
   const paper = useAdoptionPaper(petId, session?.user.id);
+  const directoryOpen = useDirectoryOpen();
 
   const loadMedia = useCallback(async () => {
     if (!db || !session || !petId) {
@@ -274,9 +276,11 @@ export function PetMediaGallery({
           <span className="eyebrow">Pet photos</span>
           <h2 id="pet-photos-heading">Profile gallery</h2>
           <p>
-            Keep up to 5 recognizable photos with this pet profile. Photos are
-            private by default and can later carry source information from
-            approved imports.
+            Keep up to 5 recognizable photos with this pet profile.{" "}
+            {directoryOpen
+              ? // Waits for attorney review (issue 862).
+                "Your main photo shows on the public Pets page while this pet is listed; the others stay private. Avoid photos showing a house number, street sign or tag."
+              : "Photos are private by default and can later carry source information from approved imports."}
           </p>
         </div>
         {canEdit && (

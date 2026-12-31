@@ -65,6 +65,9 @@ export async function blockEverythingElse(page: Page) {
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin === APP_ORIGIN) return route.continue();
+    // Every page asks whether the pet directory is open (issue 862).
+    if (url.pathname === "/rest/v1/rpc/pet_directory_open")
+      return json(route, false);
     // The stylesheet's font host is not a backend; abort it without failing.
     if (!/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))
       blocked.push(`${route.request().method()} ${url.origin}${url.pathname}`);
@@ -143,6 +146,9 @@ export async function mockBackend(
     // Opening an offer notes the first view for the sign-ups list (issue 607).
     if (method === "POST" && path === "/rest/v1/rpc/record_offer_open")
       return route.fulfill({ status: 204 });
+    // The pet directory is switched off (issue 862).
+    if (method === "POST" && path === "/rest/v1/rpc/pet_directory_open")
+      return json(route, false);
     // A pet page lists its returns and rehoming requests (issue 607).
     if (method === "POST" && path === "/rest/v1/rpc/list_pet_moves")
       return json(route, []);

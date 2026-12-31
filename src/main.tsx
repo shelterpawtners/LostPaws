@@ -88,6 +88,7 @@ import {
   type HeaderGroup,
   type NavLinkItem,
 } from "./lib/site-navigation";
+import { PetDirectoryNotice } from "./components/pet-directory/PetDirectoryNotice";
 import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
 import { CheckEmail } from "./components/CheckEmail";
@@ -770,6 +771,9 @@ function Page({ children }: { children: React.ReactNode }) {
     <>
       <Header />
       <QaBanner />
+      {session && !signingOut && (
+        <PetDirectoryNotice userId={session.user.id} />
+      )}
       <main id="main" className="min-h-screen" tabIndex={-1}>
         {children}
       </main>

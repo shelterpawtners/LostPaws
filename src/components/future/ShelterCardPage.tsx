@@ -114,9 +114,9 @@ export function ShelterCardPage() {
           <li>
             <h3>Check your pet’s adoption record</h3>
             <p>
-              Eligibility comes from the verified adoption on your pet’s Digital
-              Pet Passport. If you adopted before joining, the primary Guardian
-              can open the pet’s record and submit adoption evidence for review.
+              Eligibility comes from the verified adoption on your pet’s
+              profile. If you adopted before joining, the primary Guardian can
+              open the pet’s record and submit adoption evidence for review.
             </p>
             <Button to="/dashboard" variant="ghost">
               Go to your dashboard <ArrowRight aria-hidden="true" />

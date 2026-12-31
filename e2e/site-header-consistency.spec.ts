@@ -26,7 +26,8 @@ async function expectDarkShell(page: Page) {
   // the mark. A gradient here means the legacy header rule won the cascade.
   await expect(header).toHaveCSS("background-image", "none");
   await expect(nav.getByRole("link", { name: "Marketplace" })).toHaveCSS(
-    "color", "rgb(245, 247, 255)",
+    "color",
+    "rgb(245, 247, 255)",
   );
   const menus = nav.locator(".navGroup > summary");
   await expect(menus).toHaveCount(2);
@@ -36,7 +37,9 @@ async function expectDarkShell(page: Page) {
 }
 
 test.describe("shared site-header design contract", () => {
-  test("desktop navigation remains dark and readable across core routes", async ({ page }) => {
+  test("desktop navigation remains dark and readable across core routes", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const route of routes) {
       await page.goto(route);
@@ -44,7 +47,9 @@ test.describe("shared site-header design contract", () => {
     }
   });
 
-  test("mobile menu remains readable and operable across core routes", async ({ page }) => {
+  test("mobile menu remains readable and operable across core routes", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const route of routes) {
       await page.goto(route);
