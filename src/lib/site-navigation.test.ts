@@ -45,6 +45,8 @@ const notOnSiteMap: Record<string, string> = {
   "/adopted/invite": "reached from a shelter's invitation email",
   "/adopted/stop-email": "reached from a shelter's invitation email",
   "/shelter/adoptions": "shelter staff tool, reached from the dashboard",
+  "/shelter/dashboard": "shelter staff tool, reached from the dashboard",
+  "/shelter/returns": "shelter staff tool, reached from the shelter menu",
 };
 
 const siteMapHrefs = new Set(

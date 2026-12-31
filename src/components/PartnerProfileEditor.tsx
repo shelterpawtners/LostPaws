@@ -732,6 +732,13 @@ function PartnerProfileForm({
           </Link>
         </p>
       )}
+      {ready && !isShelterProfile && canSave && (
+        <p>
+          <Link className="textButton" to="/business/reports">
+            Monthly redemption reports
+          </Link>
+        </p>
+      )}
       {ready && !isShelterProfile && (
         <BusinessTermsStep key={id} organizationId={id} />
       )}

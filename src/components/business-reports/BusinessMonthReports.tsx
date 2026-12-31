@@ -113,9 +113,10 @@ export function BusinessMonthReports({
       {report && (
         <p role="status">
           <strong>{STATE_LABEL[report.state]}.</strong>{" "}
-          {report.redemption_count} redemptions in the month,{" "}
-          {report.counted_count} on this report, {report.unanswered_count} with
-          no response.
+          {report.redemption_count}{" "}
+          {report.redemption_count === 1 ? "redemption" : "redemptions"} in the
+          month, {report.counted_count} on this report,{" "}
+          {report.unanswered_count} with no response.
           {report.submitted_at &&
             ` Submitted ${detroitDay(report.submitted_at)}.`}
         </p>

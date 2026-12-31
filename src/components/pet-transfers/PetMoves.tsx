@@ -120,13 +120,23 @@ function ConfirmMove({
 }
 
 /** Returns and rehoming: a shelter's list, a Guardian's own, or the review list. */
-export function PetMoves({ shelterId }: { shelterId?: string }) {
+export function PetMoves({
+  shelterId,
+  petId,
+  onChanged,
+}: {
+  shelterId?: string;
+  /** Only this pet's requests, for its own page. */
+  petId?: string;
+  onChanged?: () => void;
+}) {
   const [moves, setMoves] = useState<PetMove[] | null>();
   const [status, setStatus] = useState("");
 
   const load = useCallback(async () => {
-    setMoves(await loadPetMoves(shelterId).catch(() => null));
-  }, [shelterId]);
+    const all = await loadPetMoves(shelterId).catch(() => null);
+    setMoves(all && petId ? all.filter((m) => m.pet_id === petId) : all);
+  }, [shelterId, petId]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -134,6 +144,7 @@ export function PetMoves({ shelterId }: { shelterId?: string }) {
   const done = (message: string) => {
     setStatus(message);
     void load();
+    onChanged?.();
   };
 
   return (
@@ -144,7 +155,7 @@ export function PetMoves({ shelterId }: { shelterId?: string }) {
       {moves === null && (
         <p role="alert">We couldn’t load the moves. Try again.</p>
       )}
-      {moves?.length === 0 && (
+      {moves?.length === 0 && !petId && (
         <EmptyState title="No returns or rehoming">
           A pet going back to its shelter or to a new Guardian shows here.
         </EmptyState>
