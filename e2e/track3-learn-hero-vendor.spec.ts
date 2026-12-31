@@ -146,14 +146,16 @@ test.describe("Track 3 Learn, FAQ, Hero Vendor, and savings explorer", () => {
     ).toBeVisible();
   });
 
-  test("hero vendor page states the 5% threshold and what is unsettled", async ({
+  test("hero vendor page states the Hero pledge and what is unsettled", async ({
     page,
   }) => {
     await page.goto("/hero-vendor");
     await expect(
-      page.getByRole("heading", { level: 1, name: /Sell more\. Give more\./ }),
+      page.getByRole("heading", { level: 1, name: /Heroes give more/ }),
     ).toBeVisible();
-    await expect(page.getByText(/at least\s*5%/)).toBeVisible();
+    await expect(
+      page.getByText(/or 5% of the sale, whichever is more/),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /What is not settled yet/ }),
     ).toBeVisible();
@@ -165,12 +167,12 @@ test.describe("Track 3 Learn, FAQ, Hero Vendor, and savings explorer", () => {
     ).toBeVisible();
   });
 
-  test("standard vendors are not gated behind the Hero commitment", async ({
+  test("standard vendors join free and pledge per redeemed offer", async ({
     page,
   }) => {
     await page.goto("/hero-vendor");
     await expect(
-      page.getByText(/No contribution required, ever/),
+      page.getByText(/A pledge of \$1 or more on each redeemed offer/),
     ).toBeVisible();
   });
 

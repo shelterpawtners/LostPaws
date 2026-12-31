@@ -824,6 +824,14 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Assumed (time to answer):** The Guardian has seven days before an administrator can decide. The administrator can also refuse, with a note.
 - **Implemented in:** migrations `20270103200000` and `20270103210000`, and `docs/engineering/INTERFACES.md`.
 
+### D-061 — Hero Pawtner pledge and launch pledge wording
+
+- **Status:** Owner-decided 2026-12-31 in chat; the reading marked _Assumed_ was shown to the owner in the approved draft. Built on `integration`, not released.
+- **Decision:** Signing up and making offers is free. Each offer has a donation pledge built into the transaction. A Hero Pawtner pledges $5 or 5% of the sale, whichever is more. This replaces the earlier optional 5% of eligible participating sales.
+- **Assumed:** The Hero pledge applies to each redeemed offer and the 5% is of what the Guardian pays.
+- **Release condition:** Public wording is written for launch. Do not release it until pledges are on, the offer breakdown shows who receives each amount and how tax is handled, and an attorney has checked "donation".
+- **Not built:** Nothing yet sets or checks a Hero pledge or awards Hero recognition automatically.
+
 ## Autonomous agent decisions (AD-)
 
 This is the review list for meaningful decisions an agent (originally Codex) made without asking Jim first. It allows each choice to be validated, questioned, changed, or traced later. User-approved requirements remain authoritative in their normal project documents.

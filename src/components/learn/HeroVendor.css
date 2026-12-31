@@ -353,3 +353,22 @@
     grid-template-columns: 1fr;
   }
 }
+
+.hvTableWrap {
+  overflow-x: auto;
+}
+.hvTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.hvTable caption {
+  text-align: left;
+  padding-bottom: 0.5rem;
+}
+.hvTable th,
+.hvTable td {
+  padding: 0.5rem 0.4rem;
+  text-align: left;
+  border-bottom: 1px solid currentColor;
+}
