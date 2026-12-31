@@ -154,10 +154,8 @@ async function openPet(page: Page, petName: string) {
   await page.goto("/shelter/adoptions");
   await page.getByRole("searchbox", { name: "Search" }).fill(petName);
   // Newest first: a returned pet has a second, newer row for its new stay.
-  await page
-    .getByRole("button", { name: petName, exact: true })
-    .first()
-    .click();
+  // A returned pet is listed once, so this matches one button.
+  await page.getByRole("button", { name: petName, exact: true }).click();
   await expect(
     page.getByRole("heading", { name: petName, level: 1 }),
   ).toBeVisible();
@@ -697,11 +695,26 @@ test("Full journey: shelter, adopter, Guardian, business and administrator", asy
     await expect(petLink(adopter, pets.code)).toHaveCount(0);
 
     await openPet(shelter, pets.code);
+    await shelter.getByRole("tab", { name: "History" }).click();
+    const history = shelter.getByRole("list", { name: "History" });
+    await expect(history).toContainText("Adopted ");
+    await fits(shelter, "Returned pet history");
+    await shot(shelter, "19-shelter-returned-pet-history");
     await shelter.getByRole("tab", { name: "Offers" }).click();
     await expect(
       shelter.getByRole("button", { name: `Get a code for ${title}` }),
     ).toBeVisible();
     await shot(shelter, "19-shelter-returned-pet");
+
+    // It is no longer offered for another return.
+    await shelter.goto("/shelter/returns");
+    await shelter.getByRole("button", { name: "Start a return" }).click();
+    await expect(
+      shelter.getByRole("form", { name: "Start a return" }),
+    ).toBeVisible();
+    await expect(
+      shelter.getByRole("option", { name: pets.code, exact: true }),
+    ).toHaveCount(0);
   });
 
   await test.step("A Guardian starts a return and the shelter confirms", async () => {

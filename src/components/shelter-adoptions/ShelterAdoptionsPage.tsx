@@ -24,6 +24,7 @@ import {
   nextStepLabel,
   petStatus,
   type PetStatus,
+  petStays,
   type ShelterPet,
 } from "../../lib/shelter-pets";
 import {
@@ -35,7 +36,7 @@ import { ShelterWorkspace } from "../shelter-dashboard/ShelterWorkspace";
 import { petFacts, PetForm, type PetFacts } from "./PetForm";
 import { PetOffers } from "./PetOffers";
 import { PetSteps } from "./PetSteps";
-import { day, run } from "./shared";
+import { day, run, loadShelterPets } from "./shared";
 import "./shelter-adoptions.css";
 
 const basics = (row: ShelterPet) =>
@@ -105,23 +106,6 @@ const views = [
   view("withdrawn"),
 ];
 
-// The database returns at most 200 rows at a time.
-const pageSize = 200;
-async function loadPets(orgId: string) {
-  const all: ShelterPet[] = [];
-  for (;;) {
-    const { data, error } = await supabase!.rpc("list_shelter_pets", {
-      p_shelter_organization_id: orgId,
-      p_limit: pageSize,
-      p_offset: all.length,
-    });
-    if (error) throw error;
-    const rows = (data ?? []) as ShelterPet[];
-    all.push(...rows);
-    if (rows.length === 0 || all.length >= rows[0].total_count) return all;
-  }
-}
-
 /** Sends the form's facts; empty optional fields are cleared or left out. */
 function petPayload(facts: PetFacts, keepEmpty: boolean) {
   const out: Record<string, string | null> = {};
@@ -175,7 +159,7 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     if (!supabase || !orgId) return;
     shownOrg.current = orgId;
-    const list = await loadPets(orgId).catch(() => null);
+    const list = await loadShelterPets(orgId).catch(() => null);
     // A slower answer for another shelter is dropped.
     if (shownOrg.current === orgId) setRows(list);
   }, [orgId]);
@@ -243,7 +227,31 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
       <p className="shelterAdoptions__note">No report card recorded.</p>
     );
   };
-  const record = rows?.find((r) => r.shelter_pet_id === recordId);
+  const stays = rows && petStays(rows);
+  // A link to an earlier stay opens the pet as it is now.
+  const stay = stays?.find(({ current, earlier }) =>
+    [current, ...earlier].some((r) => r.shelter_pet_id === recordId),
+  );
+  const record = stay?.current;
+
+  const history = ({ current, earlier }: NonNullable<typeof stay>) => (
+    <ul aria-label="History">
+      <li>
+        Back at {orgName} since {day(current.created_at)}
+      </li>
+      {earlier.map((r) => (
+        <li key={r.shelter_pet_id}>
+          {r.pet_status === "adopted"
+            ? r.adopted_at
+              ? `Adopted ${day(r.adopted_at)}`
+              : "Adopted"
+            : petStatus[r.pet_status][0]}
+          {r.certificate_code ? `, ShelterCARD ${r.certificate_code}` : ""}
+          {`, added ${day(r.created_at)}`}
+        </li>
+      ))}
+    </ul>
+  );
 
   if (orgs === undefined)
     return (
@@ -272,7 +280,8 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
       <RecordWorkspace
         recordId={recordId}
         record={
-          record && (
+          record &&
+          stay && (
             <RecordPage
               key={record.shelter_pet_id}
               title={record.pet_name}
@@ -368,6 +377,15 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
                     />
                   ),
                 },
+                ...(stay.earlier.length
+                  ? [
+                      {
+                        id: "history",
+                        label: "History",
+                        panel: history(stay),
+                      },
+                    ]
+                  : []),
               ]}
             />
           )
@@ -431,12 +449,12 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
                 rescue can see them.
               </p>
             )}
-            {rows && (
+            {stays && (
               <RecordList
                 key={orgId}
                 label="Pets"
                 csvName="shelter-pets"
-                rows={rows}
+                rows={stays.map((s) => s.current)}
                 rowId={(r) => r.shelter_pet_id}
                 columns={columns}
                 views={views}

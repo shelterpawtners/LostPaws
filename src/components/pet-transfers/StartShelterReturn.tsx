@@ -1,15 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Button, Field } from "../../design/ui";
+import { petStays, type ShelterPet } from "../../lib/shelter-pets";
 import { supabase } from "../../lib/supabase";
+import { loadShelterPets } from "../shelter-adoptions/shared";
 import { petMoveError } from "./pet-moves";
 import "./pet-transfers.css";
-
-type AdoptedPet = {
-  shelter_pet_id: string;
-  pet_id: string;
-  pet_name: string;
-  source_animal_id: string | null;
-};
 
 /** Shelter staff start a return. The Guardian is asked to agree first. */
 export function StartShelterReturn({
@@ -19,7 +14,7 @@ export function StartShelterReturn({
   shelterId: string;
   onStarted: () => void;
 }) {
-  const [pets, setPets] = useState<AdoptedPet[]>();
+  const [pets, setPets] = useState<ShelterPet[]>();
   const [petId, setPetId] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,20 +25,15 @@ export function StartShelterReturn({
     setBusy(true);
     setProblem("");
     setMessage("");
-    const { data, error } = await supabase!.rpc("list_shelter_pets", {
-      p_shelter_organization_id: shelterId,
-      p_pet_status: "adopted",
-      p_limit: 200,
-    });
+    const rows = await loadShelterPets(shelterId).catch(() => null);
     setBusy(false);
-    if (error)
+    if (!rows)
       return setProblem("We couldn’t load your adopted pets. Try again.");
-    // A pet adopted twice has two records here; the newest comes first.
-    const seen = new Set<string>();
+    // Only pets whose latest stay ended in adoption can come back.
     setPets(
-      ((data ?? []) as AdoptedPet[]).filter(
-        (pet) => !seen.has(pet.pet_id) && seen.add(pet.pet_id),
-      ),
+      petStays(rows)
+        .map((stay) => stay.current)
+        .filter((pet) => pet.pet_status === "adopted"),
     );
   }
 
