@@ -54,7 +54,6 @@ const emptyForm: PassportForm = {
 // Reuse the shelter request summary already reported by the verification form.
 const pendingConfirmationSummaries = new Set([
   "Submitted",
-  "Preparing outreach",
   "Sent to shelter",
   "Viewed by shelter",
   "More information requested",
@@ -374,7 +373,7 @@ export function GuardianPetPassport({
                     className={buttonClass({ variant: "secondary" })}
                     to={`/pets/${pet.id}/book`}
                   >
-                    {pet.name}’s ShelterCARD book
+                    {pet.name}’s Offer Rewards Book
                   </Link>
                 </p>
               )}

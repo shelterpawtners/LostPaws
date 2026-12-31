@@ -18,6 +18,8 @@ import {
   partnerSocialPlatforms,
 } from "../lib/partner-profile";
 import { BusinessTermsStep } from "./BusinessTermsStep";
+import { ShopAddressEditor } from "./ShopAddressForm";
+import { shopLocationColumns, type ShopLocation } from "../lib/shop-address";
 import { YourOffers } from "./YourOffers";
 import "./partner-onboarding.css";
 import "./shelter-profile.css";
@@ -189,7 +191,7 @@ function PartnerProfileForm({
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]),
     [socials, setSocials] = useState<Record<string, string>>({}),
     [hours, setHours] = useState<Hours[]>(blankHours()),
-    [locations, setLocations] = useState<string[]>([]);
+    [locations, setLocations] = useState<ShopLocation[]>([]);
   const [socialLabels, setSocialLabels] = useState<
     Record<string, string | null>
   >({});
@@ -333,7 +335,7 @@ function PartnerProfileForm({
           .eq("organization_id", id),
         client
           .from("organization_locations")
-          .select("city,state_province,location_type")
+          .select(shopLocationColumns)
           .eq("organization_id", id),
         canManage
           ? client
@@ -391,13 +393,7 @@ function PartnerProfileForm({
           ),
         ),
       );
-      setLocations(
-        (l.data || []).map((x: any) =>
-          [x.city, x.state_province, x.location_type]
-            .filter(Boolean)
-            .join(", "),
-        ),
-      );
+      setLocations((l.data || []) as ShopLocation[]);
       setPrimaryName(contact.primary_contact_name || "");
       setPrimaryEmail(contact.primary_contact_email || "");
       setPrimaryPhone(contact.primary_contact_phone || "");
@@ -832,17 +828,43 @@ function PartnerProfileForm({
             </div>
 
             {isShelterProfile ? (
-              <h3>Saved locations</h3>
+              <>
+                <h3>Saved locations</h3>
+                <p>
+                  {locations.length
+                    ? locations
+                        .map((x) =>
+                          [x.city, x.state_province, x.location_type]
+                            .filter(Boolean)
+                            .join(", "),
+                        )
+                        .join(" · ")
+                    : "No locations are saved. Choose a service setting that fits your organization."}
+                </p>
+              </>
             ) : (
-              <h2>Locations and service context</h2>
+              <>
+                <h2>Pawtner address</h2>
+                <p>
+                  Guardians see this on your offers and profile. In-store offers
+                  need it. Leave it out if customers don’t come to you.
+                </p>
+                <ShopAddressEditor
+                  key={id}
+                  organizationId={id}
+                  locations={locations}
+                  canEdit={canSave}
+                  onSaved={(saved) => {
+                    setHasPublicLocation(true);
+                    setLocations((all) =>
+                      all.some((row) => row.id === saved.id)
+                        ? all.map((row) => (row.id === saved.id ? saved : row))
+                        : [saved, ...all],
+                    );
+                  }}
+                />
+              </>
             )}
-            <p>
-              {locations.length
-                ? locations.join(" · ")
-                : isShelterProfile
-                  ? "No locations are saved. Choose a service setting that fits your organization."
-                  : "No saved locations. An online, national, mobile, or service-area model can publish without a street address."}
-            </p>
           </FormStep>
           <FormStep id="hours" current={step} title={steps[1].label}>
             <p>

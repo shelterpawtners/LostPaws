@@ -1,5 +1,5 @@
 /**
- * ShelterCARD book v1 (issue 610, packet BK-1): the pure ordering and slot
+ * Offer Rewards Book v1 (issue 610, packet BK-1): the pure ordering and slot
  * rules for the book's booklet, Featured story and Sponsored boxes.
  *
  * The book is a read-only view of the same live offers as /marketplace
@@ -113,14 +113,35 @@ function benefit(value: unknown): PublicBenefit | null {
     : null;
 }
 
+/** A published reward's kind, or null when there is none. */
+export function benefitKind(value: unknown): Kind | null {
+  return (benefit(value)?.kind as Kind) ?? null;
+}
+
+/**
+ * Booklet rule for two rewards: kind order first, then the bigger one within
+ * a kind. Rewards of different kinds are never compared by amount.
+ */
+export function compareBenefits(a: unknown, b: unknown) {
+  const rank = (value: unknown) => {
+    const kind = benefitKind(value);
+    return kind ? KIND_ORDER.indexOf(kind) : KIND_ORDER.length;
+  };
+  return rank(a) - rank(b) || benefitSize(b) - benefitSize(a);
+}
+
 /** The Guardian (certified) reward's kind, or null when there is none. */
 export function guardianKind(offer: BookOffer): Kind | null {
-  return (benefit(offer.certified_benefit)?.kind as Kind) ?? null;
+  return benefitKind(offer.certified_benefit);
 }
 
 /** Size of the Guardian reward within its own kind; bigger is better. */
 export function guardianValue(offer: BookOffer) {
-  const b = benefit(offer.certified_benefit);
+  return benefitSize(offer.certified_benefit);
+}
+
+function benefitSize(value: unknown) {
+  const b = benefit(value);
   if (!b) return 0;
   switch (b.kind) {
     case "percent_off":

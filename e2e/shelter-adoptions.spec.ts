@@ -254,7 +254,7 @@ for (const width of [390, 768, 1280]) {
       },
     });
 
-    const item = page.getByRole("listitem").filter({ hasText: "Pepper" });
+    const item = page.getByRole("region", { name: "Pepper" });
     await expect(item.getByText("Waiting for adopter")).toBeVisible();
     await expect(item.getByText("985112000000771")).toBeVisible();
     await expectNoOverflow(page);
@@ -268,9 +268,10 @@ test("the list shows the code, report card and keyboard actions", async ({
   const calls: Calls = {};
   await install(page, calls, { initial: [listed] });
   await page.goto("/shelter/adoptions");
-  const item = page.getByRole("listitem").filter({ hasText: "Pepper" });
+  await page.getByRole("button", { name: "Preview Pepper" }).press("Enter");
+  const item = page.getByRole("region", { name: "Pepper" });
+  await expect(item.getByRole("heading", { name: "Pepper" })).toBeFocused();
   await expect(item.getByText("ABCDE-23456")).toBeVisible();
-  await item.getByText("Report card").click();
   await expect(item.getByText("Loves fetch")).toBeVisible();
 
   const show = item.getByRole("button", { name: "Show QR code" });
@@ -362,16 +363,16 @@ test("the list and form fit a 360px phone with 44px touch targets", async ({
   await page.setViewportSize({ width: 360, height: 780 });
   await install(page, {}, { initial: [listed] });
   await page.goto("/shelter/adoptions");
-  const item = page.getByRole("listitem").filter({ hasText: "Pepper" });
-  await expect(item.getByText("ABCDE-23456")).toBeVisible();
-  await item.getByText("Report card").click();
-  await item.getByRole("button", { name: "Withdraw" }).click();
   await page.getByRole("button", { name: "Record an adoption" }).click();
+  await page.getByRole("button", { name: "Preview Pepper" }).click();
+  const item = page.getByRole("region", { name: "Pepper" });
+  await expect(item.getByText("ABCDE-23456")).toBeVisible();
+  await item.getByRole("button", { name: "Withdraw" }).click();
   await expectNoOverflow(page);
   await expectAccessible(page, ".shelterAdoptions");
 
   const targets = page.locator(
-    ".shelterAdoptions button, .shelterAdoptions summary, .adoptionForm__consent",
+    ".shelterAdoptions button:visible, .shelterAdoptions summary:visible, .adoptionForm__consent",
   );
   const heights = await targets.evaluateAll((els) =>
     els.map((el) => [

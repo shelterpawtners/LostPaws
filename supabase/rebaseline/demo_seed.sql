@@ -54,8 +54,9 @@ begin
     insert into public.organization_memberships(organization_id, user_id, role, status)
     values (v_org.id, v_owner, 'owner', 'active')
     on conflict (organization_id, user_id) do update set role = 'owner', status = 'active';
-    insert into public.organization_locations(organization_id, location_type, city, state_province, is_primary, created_by, is_demo)
-    values (v_org.id, 'physical', v_org.city, v_org.region, true, v_owner, true);
+    insert into public.organization_locations(organization_id, location_type, street_address_1, city, state_province,
+                                              postal_code, is_primary, created_by, is_demo, address_confirmed_at)
+    values (v_org.id, 'physical', '100 Demo Street', v_org.city, v_org.region, '48201', true, v_owner, true, now());
     if v_org.side is not null then
       perform public.set_organization_market_side(v_org.id, v_org.side, 'activate', 'Demo rebaseline');
     end if;
@@ -80,7 +81,7 @@ begin
     from public.create_structured_offer('2d0e0000-0000-4000-8000-000000000001', 'pets', jsonb_build_object(
       'title', 'Demo: 20% off your first groom', 'summary', 'For adopted shelter pets. Demo offer for testing.',
       'terms', 'Demo offer. Not redeemable.', 'redemption_instructions', 'Show your code at the desk.',
-      'applicability', 'all_organization_locations', 'scope', jsonb_build_object('kind', 'all'),
+      'applicability', 'all_organization_locations', 'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'),
       'reward_form', 'greater_value',
       'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000),
                                      'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2500))),
@@ -97,7 +98,7 @@ begin
     from public.create_structured_offer('2d0e0000-0000-4000-8000-000000000002', 'people', jsonb_build_object(
       'title', 'Demo: free drink for new adopters', 'summary', 'Thank-you drink for shelter adopters. Demo offer for testing.',
       'terms', 'Demo offer. Not redeemable.', 'applicability', 'all_organization_locations',
-      'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'certified_only',
+      'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'certified_only',
       'benefits', jsonb_build_object('certified', jsonb_build_object('kind', 'free_item', 'reward_quantity', 1,
                                                                      'free_item_label', 'Any drink'))),
       '2d0e2000-0000-4000-8000-000000000002') c;

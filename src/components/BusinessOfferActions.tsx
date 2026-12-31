@@ -2,6 +2,7 @@ import { Badge, Button, Card } from "../design/ui";
 import type { BadgeTone } from "../design/ui/Badge";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { marketSideNames, type MarketSide } from "../lib/business-catalog";
 import { currentOfferVersion, type ManagedOffer } from "../lib/managed-offers";
 import { supabase } from "../lib/supabase";
@@ -174,13 +175,11 @@ export function BusinessOfferActions({
     side,
   );
   const total = terms?.availability_limit ?? null;
-  const remaining =
-    live && !ended
-      ? remainingLabel({
-          remaining_quantity: offer.remaining_quantity,
-          availability_limit: total,
-        })
-      : undefined;
+  const counts = published ? offer.counts : undefined;
+  const remaining = remainingLabel({
+    remaining_quantity: counts?.remaining,
+    availability_limit: total,
+  });
   const canRevise =
     canWrite &&
     published &&
@@ -218,7 +217,18 @@ export function BusinessOfferActions({
       <div className="managedOfferFacts">
         <span>{marketSideNames[side]}</span>
         {endText && <span>{endText}</span>}
+        {counts && (
+          <span>{counts.claimed.toLocaleString("en-US")} claimed</span>
+        )}
+        {counts && <span>{counts.redeemed.toLocaleString("en-US")} used</span>}
         {remaining && <span>{remaining}</span>}
+        {/* Details starts closed on phones, so the warning sits here instead.
+            CSS shows exactly one of the two copies at any width. */}
+        {draft && published && !ended && (
+          <Badge className="managedOfferUnpublishedPhone" tone="warning">
+            Unpublished changes
+          </Badge>
+        )}
       </div>
       <div className="managedOfferButtons">
         {draft && !ended && (
@@ -279,7 +289,9 @@ export function BusinessOfferActions({
             )}
             {total != null && <span>Total limit: {total}</span>}
             {draft && published && !ended && (
-              <Badge tone="warning">Unpublished changes</Badge>
+              <Badge className="managedOfferUnpublishedWide" tone="warning">
+                Unpublished changes
+              </Badge>
             )}
           </div>
           {pledge && !ended && <OfferPledge pledge={pledge} />}
@@ -326,6 +338,9 @@ export function BusinessOfferActions({
             )}
           </div>
           <div className="managedOfferMore">
+            {canWrite && !!counts?.claimed && (
+              <Link to="/redeem#claimed-offers">See claimed offers</Link>
+            )}
             {published && <OfferHistory offerId={offer.id} />}
             {canWrite && !ended && (
               <details

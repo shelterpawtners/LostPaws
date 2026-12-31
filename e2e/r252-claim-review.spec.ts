@@ -302,6 +302,10 @@ test("an already-decided claim shows the refusal and reloads the queue", async (
   await item
     .getByLabel("How you checked the claimant (needed to approve)")
     .selectOption("platform_known");
+  // The waiting counts read the queue too; let them finish before counting.
+  await expect(
+    page.getByRole("link", { name: /^\d+ listing claims?$/ }),
+  ).toBeVisible();
   const reads = calls.filter((c) => c.name === "claim_review_queue").length;
   await item
     .getByRole("button", { name: "Approve the claim for Synthetic Groomer" })

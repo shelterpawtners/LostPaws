@@ -14,12 +14,17 @@ import {
   usedInMonth,
   type SaverClaim,
 } from "../../lib/saver-home";
+import {
+  claimSortLabels,
+  sortClaims,
+  type ClaimSort,
+} from "../../lib/offer-sort";
 import { EventAttendancePrompt } from "../events/EventAttendancePrompt";
 import { GuardianGivingHistory } from "../giving/GuardianGivingHistory";
 import { GuardianActivityTimeline } from "../GuardianActivityTimeline";
 import { GuardianProfileLite } from "../GuardianProfileLite";
 import { LoadingState } from "../LoadingState";
-import { ReissueCode } from "../ReissueCode";
+import { OfferCode } from "../OfferCode";
 import { OfferInterests } from "./OfferInterests";
 import {
   FilterChips,
@@ -122,12 +127,14 @@ export function OverviewPanel({ read, now }: { read: ClaimsRead; now: Date }) {
 
 export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
   const [filter, setFilter] = useState("ready");
+  const [forWhom, setForWhom] = useState("all");
+  const [sort, setSort] = useState<ClaimSort>("default");
   return (
     <section>
       <SaverHead
         lead
         title="My offers"
-        help="Show the business the code you saw when you claimed. Lost it? Get a new code here."
+        help="Show the business your code. You can open it here any time."
       />
       <WithClaims read={read}>
         {(claims) => {
@@ -148,6 +155,12 @@ export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
               : []),
           ];
           const group = groups.find(({ id }) => id === filter) ?? groups[0]!;
+          const pets = group.rows.filter(isForPet);
+          const you = group.rows.filter((claim) => !isForPet(claim));
+          const shown = sortClaims(
+            forWhom === "pets" ? pets : forWhom === "you" ? you : group.rows,
+            sort,
+          );
           return (
             <>
               <FilterChips
@@ -160,16 +173,49 @@ export function OffersPanel({ read, now }: { read: ClaimsRead; now: Date }) {
                   count: rows.length,
                 }))}
               />
-              {group.rows.length ? (
+              {!!claims.length && (
+                <>
+                  <FilterChips
+                    label="Who the offers are for"
+                    value={forWhom}
+                    onChange={setForWhom}
+                    chips={[
+                      {
+                        id: "all",
+                        label: "All items",
+                        count: group.rows.length,
+                      },
+                      { id: "pets", label: "Pet items", count: pets.length },
+                      { id: "you", label: "Human items", count: you.length },
+                    ]}
+                  />
+                  <label className="saverSort">
+                    Sort by
+                    <select
+                      value={sort}
+                      onChange={(event) =>
+                        setSort(event.target.value as ClaimSort)
+                      }
+                    >
+                      {Object.entries(claimSortLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              {shown.length ? (
                 <ul className="saverRows" role="list">
-                  {group.rows.map((claim) => (
+                  {shown.map((claim) => (
                     <OfferRow
                       key={claim.claim_id}
                       claim={claim}
                       now={now}
                       action={
                         claim.display_state === "claimed" && (
-                          <ReissueCode
+                          <OfferCode
                             claimId={claim.claim_id}
                             offerTitle={claim.offer_title}
                           />
@@ -228,7 +274,7 @@ export function PetsPanel({
             <div className="saverActions">
               <Button to="/pets/new">Set up your pet</Button>
               <Button variant="secondary" to="/royal-oak/book">
-                See the Royal Oak offer book
+                See the Royal Oak Offer Rewards Book
               </Button>
             </div>
           </div>
@@ -285,11 +331,11 @@ export function PetsPanel({
               </Button>
               {certified ? (
                 <Button variant="secondary" to={`/pets/${pet.id}/book`}>
-                  {pet.name}’s ShelterCARD book
+                  {pet.name}’s Offer Rewards Book
                 </Button>
               ) : (
                 <Button variant="secondary" to="/royal-oak/book">
-                  See the Royal Oak offer book
+                  See the Royal Oak Offer Rewards Book
                 </Button>
               )}
             </div>
@@ -451,8 +497,7 @@ export function AccountPanel({
               )}
               <SaverLine
                 title="Password"
-                detail="We email you a reset link"
-                link={{ label: "Change", to: "/forgot-password" }}
+                link={{ label: "Change", to: "/account/password" }}
               />
               <SaverLine
                 title="My data"

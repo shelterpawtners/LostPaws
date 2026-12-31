@@ -40,6 +40,7 @@ const notOnSiteMap: Record<string, string> = {
   "/pets/new": "redirect to onboarding",
   "/forgot-password": "reached from the sign-in form",
   "/reset-password": "reached from a reset email",
+  "/account/password": "signed-in page, reached from the account menu",
   "/adopted": "reached from a shelter's sign-up code or QR",
   "/shelter/adoptions": "shelter staff tool, reached from the dashboard",
 };

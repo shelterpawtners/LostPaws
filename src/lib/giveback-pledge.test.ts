@@ -179,7 +179,7 @@ describe("impact line", () => {
         recipientName: "Royal Oak Animal Shelter",
       }),
     ).toBe(
-      "At 20 rewards a month, about $60 a month pledged to Royal Oak Animal Shelter.",
+      "At 20 rewards a month, about $60 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to Royal Oak Animal Shelter when a card has none.",
     );
   });
 
@@ -192,7 +192,7 @@ describe("impact line", () => {
         recipientName: "Royal Oak Animal Shelter",
       }),
     ).toBe(
-      "At 30 rewards a month, about $48 a month pledged to Royal Oak Animal Shelter. At your monthly cap, the offer pauses.",
+      "At 30 rewards a month, about $48 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to Royal Oak Animal Shelter when a card has none. At your monthly cap, the offer pauses.",
     );
   });
 });
@@ -233,7 +233,6 @@ describe("pledges ending soon", () => {
     days_left,
     recipient_name: "Royal Oak Civic Foundation",
     used_minor: 0,
-    held_minor: 0,
     remaining_minor: 6000,
     budget_state: "open",
   });
@@ -250,5 +249,20 @@ describe("pledges ending soon", () => {
     expect(pledgeSummary(pledge(10))).toBe(
       "5% of a $60 sale: $3.00 for each reward used, up to $60 a month, until May 31, 2027.",
     );
+  });
+});
+
+describe("the $1 smallest pledge", () => {
+  it("refuses a percentage that comes to less than $1", () => {
+    expect(
+      parseShelterDonation({ ...base, typicalSale: "40", choice: "200" }),
+    ).toEqual({
+      ok: false,
+      problem:
+        "The smallest pledge is $1 for each reward. Choose a bigger percentage.",
+    });
+    expect(
+      parseShelterDonation({ ...base, typicalSale: "50", choice: "200" }),
+    ).toMatchObject({ ok: true, terms: { amount_minor: 100 } });
   });
 });

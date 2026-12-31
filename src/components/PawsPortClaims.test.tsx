@@ -90,6 +90,8 @@ it("shows an active household claim separately from redeemed offers", () => {
   expect(householdOffers).toMatch(/<h4>Claim history<\/h4>.*Coffee reward/);
   expect(householdOffers).toContain("Standard tier");
   expect(householdOffers).toContain("Available until");
+  expect(householdOffers).toContain("Show my code</button>");
+  expect(petOffers).not.toContain("Show my code");
   expect(householdOffers).toContain("No redemptions yet.");
 });
 

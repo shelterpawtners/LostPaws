@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   CalendarDays,
+  MapPin,
   Tag,
 } from "lucide-react";
 import { isSafeHttpsUrl } from "../../lib/offer-media";
@@ -25,8 +26,16 @@ import {
 import { remainingLabel } from "../../lib/offer-claim-limits";
 import { supabase } from "../../lib/supabase";
 import { OfferClaimLimits } from "../OfferClaimLimits";
+import { GuardianPrices } from "../OfferPrices";
+import { useOfferPrices, type OfferPrice } from "../../lib/offer-price";
 import { FormStatus } from "../FormStatus";
-import { ReissueCode } from "../ReissueCode";
+import { OfferCode } from "../OfferCode";
+import { ShopAddressList } from "../ShopAddress";
+import {
+  isInStore,
+  useOfferAddresses,
+  type PublicShopAddress,
+} from "../../lib/shop-address";
 import { StatusChip, StickyAction } from "./MarketplacePrimitives";
 import { BusinessIdentity } from "./BusinessIdentity";
 import { OfferMedia } from "./OfferMedia";
@@ -35,6 +44,8 @@ import { Button, PoweredBy } from "../../design/ui";
 import { usePublishedPartnerIds } from "../../lib/partner-directory";
 
 const certifiedOnly = "Certified shelter pets only";
+const notReserved =
+  "A claim does not reserve one. The first customers to use their code get the offer.";
 
 /** The business name opens its public profile when one is published. */
 function OfferProvider({
@@ -130,11 +141,16 @@ export function MarketplaceOfferCard({
   offer,
   linkProvider = true,
   givesBack = false,
+  place,
+  price,
 }: {
   offer: PublicStructuredOffer;
+  price?: OfferPrice;
   linkProvider?: boolean;
   /** The offer has an active shelter donation pledge (issue 583). */
   givesBack?: boolean;
+  /** The shop's city, for an in-store offer. */
+  place?: string;
 }) {
   const path = publicStructuredOfferPath(offer.offer_id);
   const locations = Object.entries(applicabilityNames)
@@ -160,9 +176,19 @@ export function MarketplaceOfferCard({
           {givesBack && <GivesBackBadge />}
         </div>
         <StructuredBenefits offer={offer} />
+        <GuardianPrices price={price} offer={offer} />
         <StructuredOfferFacts offer={offer} />
-        {locations.length > 0 && (
-          <p className="marketSecondary">{locations.join(" · ")}</p>
+        {place && isInStore(offer.applicability) ? (
+          <p className="marketFacts">
+            <span>
+              <MapPin aria-hidden="true" />
+              {place}
+            </span>
+          </p>
+        ) : (
+          locations.length > 0 && (
+            <p className="marketSecondary">{locations.join(" · ")}</p>
+          )
         )}
         {offer.summary !== offer.title && (
           <p className="marketListingSummary">{offer.summary}</p>
@@ -180,7 +206,17 @@ export function MarketplaceOfferCard({
   );
 }
 
-function CodeDisplay({ claim }: { claim: StructuredClaim }) {
+function CodeDisplay({
+  claim,
+  businessName,
+  addresses,
+  limited,
+}: {
+  claim: StructuredClaim;
+  businessName: string;
+  addresses: PublicShopAddress[];
+  limited: boolean;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const code = useRef<HTMLElement>(null);
   const [message, setMessage] = useState("");
@@ -219,10 +255,8 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
       <h2 id="offer-code-heading" ref={heading} tabIndex={-1}>
         Your private code
       </h2>
-      <p>
-        This code is shown once. Copy it before leaving this page. If you lose
-        it, come back to this offer for a new one.
-      </p>
+      <p>You can open this code again here any time before you use it.</p>
+      {limited && <p>{notReserved}</p>}
       <p>
         <strong>
           {claim.tier_applied === "certified"
@@ -264,6 +298,12 @@ function CodeDisplay({ claim }: { claim: StructuredClaim }) {
       </div>
       {claim.expires_at && (
         <p>Expires {new Date(claim.expires_at).toLocaleString()}.</p>
+      )}
+      {addresses.length > 0 && (
+        <>
+          <h3>Use it at {businessName}</h3>
+          <ShopAddressList name={businessName} addresses={addresses} />
+        </>
       )}
       <FormStatus message={message} />
     </section>
@@ -316,7 +356,7 @@ const accountReasons: Record<string, string> = {
 };
 
 const limits: Record<string, string> = {
-  availability: "This offer has reached its availability limit.",
+  availability: "Every one of these offers has been used.",
   per_guardian: "You have reached your claim limit for this offer.",
   per_pet: "This pet has reached its claim limit for this offer.",
   pledge_budget:
@@ -390,10 +430,12 @@ function ClaimPanel({
   claimUserId,
   authLoading,
   recoverySession,
+  addresses,
   refreshOffer,
   onAllClaimed,
 }: ClaimSession & {
   offer: PublicStructuredOffer;
+  addresses: PublicShopAddress[];
   refreshOffer: () => void;
   onAllClaimed: () => void;
 }) {
@@ -487,7 +529,7 @@ function ClaimPanel({
     revision,
   ]);
 
-  // Claims already made and not used yet: their code may be lost.
+  // Claims already made and not used yet: their code can be opened again.
   useEffect(() => {
     // Never show one account's claims to the next.
     setOpenClaims([]);
@@ -576,9 +618,9 @@ function ClaimPanel({
         ) {
           refreshPreview(structuredClaimError(refusal.message, refusal.hint));
         } else {
-          const limited = structuredClaimError(refusal.message);
+          const limited = structuredClaimError(refusal.message, refusal.hint);
           // Someone took the last one, or another device used the allowance.
-          if (/limit/.test(limited)) {
+          if (/limit|has been used/.test(limited)) {
             refreshPreview();
           }
           setError(limited);
@@ -602,7 +644,15 @@ function ClaimPanel({
   }
 
   const soldOut = offer.remaining_quantity === 0;
-  if (claim) return <CodeDisplay claim={claim} />;
+  if (claim)
+    return (
+      <CodeDisplay
+        claim={claim}
+        businessName={offer.business_name}
+        addresses={addresses}
+        limited={offer.availability_limit != null}
+      />
+    );
   if (!claimUserId || recoverySession)
     return (
       <StickyAction>
@@ -616,7 +666,7 @@ function ClaimPanel({
           {recoverySession
             ? "Complete password reset"
             : soldOut
-              ? "All claimed"
+              ? "All used"
               : exclusive
                 ? "Sign in to check eligibility"
                 : "Get my code"}
@@ -656,7 +706,7 @@ function ClaimPanel({
       {openClaims.length > 0 && (
         <section aria-labelledby="market-open-claims-heading">
           <h2 id="market-open-claims-heading">You have a code to use</h2>
-          <p>Lost it? Get a new one for the same claim.</p>
+          <p>You can open your code here any time.</p>
           <ul className="marketUnavailablePets">
             {openClaims.map((row) => (
               <li key={row.claim_id}>
@@ -666,7 +716,7 @@ function ClaimPanel({
                   {row.available_until &&
                     ` · Use by ${new Date(row.available_until).toLocaleDateString()}`}
                 </p>
-                <ReissueCode
+                <OfferCode
                   claimId={row.claim_id}
                   offerTitle={
                     row.pet_name
@@ -781,6 +831,11 @@ function ClaimPanel({
         )}
       {notice && <FormStatus message={notice} />}
       {error && <FormStatus message={error} isError />}
+      {offer.availability_limit != null && <p>{notReserved}</p>}
+      <p>
+        The business sees your first name
+        {forPet ? ", last initial and pet’s name." : " and last initial."}
+      </p>
       <StickyAction>
         <Button
           type="button"
@@ -813,6 +868,11 @@ export function MarketplaceOfferDetail({
   const onAllClaimed = useCallback(() => setAllClaimed(true), []);
   const offer = allClaimed ? { ...loaded, remaining_quantity: 0 } : loaded;
   const destination = offer.destination_url?.trim();
+  const inStore = isInStore(offer.applicability);
+  const addresses =
+    useOfferAddresses(inStore ? [offer.offer_id] : []).get(offer.offer_id) ??
+    [];
+  const price = useOfferPrices([offer.offer_id]).get(offer.offer_id);
   // The business name links only to a published profile (Directory Phase A).
   const published = usePublishedPartnerIds();
   const profileId =
@@ -848,12 +908,21 @@ export function MarketplaceOfferDetail({
           <h1>{offer.title}</h1>
           {offer.summary !== offer.title && <p>{offer.summary}</p>}
           <StructuredOfferFacts offer={offer} />
+          {addresses.length > 0 && (
+            <section aria-label="Where to use it">
+              <ShopAddressList
+                name={offer.business_name}
+                addresses={addresses}
+              />
+            </section>
+          )}
           <PoweredBy />
         </div>
         <div className="marketDetailInfo">
           <section>
             <h2>Benefits and eligibility</h2>
             <StructuredBenefits offer={offer} />
+            <GuardianPrices price={price} offer={offer} />
             <p>
               Certified benefits are based on verified shelter adoption. Got a
               sign-up code from your shelter?{" "}
@@ -871,7 +940,12 @@ export function MarketplaceOfferDetail({
             {!!offer.applicability.length && (
               <p>
                 {offer.applicability
-                  .map((value) => value.replaceAll("_", " "))
+                  .map(
+                    (value) =>
+                      applicabilityNames[
+                        value as keyof typeof applicabilityNames
+                      ] ?? value.replaceAll("_", " "),
+                  )
                   .join(" · ")}
               </p>
             )}
@@ -900,6 +974,7 @@ export function MarketplaceOfferDetail({
           )}
           <ClaimPanel
             offer={offer}
+            addresses={addresses}
             refreshOffer={refreshOffer}
             onAllClaimed={onAllClaimed}
             {...session}

@@ -21,7 +21,9 @@ export function BookCover({
       <div className="scbCoverBody">
         <p className="scbCoverEdition">{edition}</p>
         <h2 className="scbCoverTitle">
-          {pet ? `${pet.identity.name}’s ShelterCARD` : "The ShelterCARD Book"}
+          {pet
+            ? `${pet.identity.name}’s ShelterCARD`
+            : "The Offer Rewards Book"}
         </h2>
         {pet?.passportNo && (
           <p className="scbCoverNo">

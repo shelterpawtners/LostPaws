@@ -257,6 +257,7 @@ const harnessRpcs = new Set([
   "pawsport_offer_history",
   "pawsport_offer_summary",
   "public_partner_directory",
+  "offer_standard_prices",
   "public_community_programs",
   "public_directory_listing_profile",
   "public_directory_listing_page",

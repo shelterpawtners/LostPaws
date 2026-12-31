@@ -43,7 +43,7 @@ describe("5A disclosure", () => {
   it("reproduces the approved text exactly", () => {
     expect(giveBackDisclosure(facts).text).toBe(
       "Main Street Pet Supply gives $1 for each ShelterCARD reward used, up to $100 a month, from Dec 1 to Dec 31, 2026. " +
-        "The gift is paid monthly to Every.org, recommended for the Royal Oak Civic Foundation for the Royal Oak Animal Shelter, which has agreed to take part. " +
+        "The gift is paid monthly to Every.org, recommended for the shelter on the pet’s ShelterCARD, or for the Royal Oak Civic Foundation for the Royal Oak Animal Shelter, which has agreed to take part, when the card has none. " +
         "Your purchase and your discount are not donations. ShelterPawtners does not handle or keep any of this money. " +
         "Status: Pledged · Paid to Every.org · Granted · Confirmed by the recipient.",
     );
@@ -94,6 +94,12 @@ describe("builder step parsing", () => {
         starts_on: "2026-12-01",
         ends_on: "2026-12-31",
       },
+    });
+  });
+  it("refuses less than $1 for each reward", () => {
+    expect(parseGiveBack({ ...base, amount: "0.99" })).toEqual({
+      ok: false,
+      problem: "The smallest pledge is $1 for each reward. Enter $1 or more.",
     });
   });
   it("rejects fractions of a cent, a cap below the amount and no recipient", () => {

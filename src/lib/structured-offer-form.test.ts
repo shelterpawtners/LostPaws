@@ -113,7 +113,11 @@ describe("stepProblem", () => {
         form: form({ standardValue: "20", certifiedValue: "10" }),
       }),
     ).toMatch(/greater certified value/);
-    const values = { standardValue: "10", certifiedValue: "20" };
+    const values = {
+      standardValue: "10",
+      certifiedValue: "20",
+      standardPrice: "45",
+    };
     expect(stepProblem("reward", { ...base, form: form(values) })).toBe(
       "Enter an offer title.",
     );
@@ -175,7 +179,7 @@ describe("stepProblem", () => {
         side: "people",
         form: form({ terms: "T", per_pet_limit: "1.5" }),
       }),
-    ).toMatch(/Claims per pet must be a whole number/);
+    ).toMatch(/Uses per pet must be a whole number/);
     expect(
       stepProblem("review", {
         ...base,
@@ -275,6 +279,7 @@ describe("certified-only discounts (issue 582)", () => {
         applicability: "online",
         endChoice: "open",
         certifiedValue,
+        standardPrice: "45.00",
         // A value left over from the smaller-reward choice is never saved.
         standardValue: "10",
       }),

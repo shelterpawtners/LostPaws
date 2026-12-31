@@ -101,3 +101,21 @@ Decisions and assumptions in this packet:
 - **Microchip.** It is added as `shelter_entered` and `unverified`, because no registry check happens.
 - **Consent basis.** The value set (`adoption_agreement`, `adopter_requested`) is a **placeholder** in `private.adoption_activation_consent_bases` until P-CL07-1 decides the wording and legal review. No consent text is stored or shown.
 - **Email delivery.** It comes from the provider-backed Edge Function (J1's adoption verification outreach function or a sibling). Demo rows are flagged `is_demo` and are never sent to a real provider.
+
+## Invitation sender (#607 S2)
+
+`supabase/functions/adoption-activation-outreach` sends queued invitations and the one reminder, and runs `purge_adoption_activations` on every run. The shelter queues both (`send_adoption_activation`); nothing sends a reminder on its own. The link is `/adopted/invite?token=<token>`; the accept page should remove the token from the address bar once read and keep it through sign-in or join. Demo rows are never sent to a real provider. The consent sentences in `_shared/adoption-activation-email.ts` are pending attorney review.
+
+Not deployed, scheduled or configured. Going live needs the owner's approval for:
+
+| Where                    | Name                               | Value                                                                     |
+| ------------------------ | ---------------------------------- | ------------------------------------------------------------------------- |
+| Supabase function secret | `ADOPTION_INVITE_INVOKE_SECRET`    | long random string                                                        |
+| Supabase function secret | `ADOPTION_INVITE_EMAIL_PROVIDER`   | `resend`                                                                  |
+| Supabase function secret | `ADOPTION_INVITE_EMAIL_FROM`       | verified sender                                                           |
+| Supabase function secret | `ADOPTION_INVITE_REPLY_TO`         | optional                                                                  |
+| Supabase function secret | `ADOPTION_INVITE_SITE_URL`         | public `https` origin                                                     |
+| Supabase function secret | `RESEND_API_KEY`                   | shared with the other mailers                                             |
+| GitHub secret            | `ADOPTION_INVITE_INVOKE_SECRET`    | same string                                                               |
+| GitHub variable          | `ADOPTION_INVITE_FUNCTION_URL`     | deployed function URL                                                     |
+| GitHub variable          | `ADOPTION_INVITE_SCHEDULE_ENABLED` | `true` turns on the hourly run (`.github/workflows/adoption-invites.yml`) |

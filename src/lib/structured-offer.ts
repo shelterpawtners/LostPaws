@@ -47,6 +47,8 @@ export type StructuredDraft = Partial<ClaimLimits> & {
   open_ended?: boolean;
   destination_url?: string | null;
   event_id?: string | null;
+  /** USD minor units, before the discount. */
+  standard_price_minor?: number;
   applicability?: Applicability;
   scope?: StructuredScope;
   reward_form?: RewardForm;
@@ -65,6 +67,7 @@ const issueMessages = {
     "Explain how Guardians can use this Pets offer.",
   offer_ended: "This offer has ended.",
   end_choice_missing: "Choose an end date or No expiration.",
+  standard_price_missing: "Enter the standard price.",
   market_side_not_active: "Activate this market side before publishing.",
   scope_missing: "Select the catalog scope for this offer.",
   scope_items_empty: "Select at least one catalog item.",
@@ -115,6 +118,7 @@ export type StructuredOfferPreview = ClaimLimits & {
   starts_at: string | null;
   ends_at: string | null;
   open_ended?: boolean;
+  standard_price_minor?: number | null;
   published_at: string | null;
   scope_kind: StructuredScope["kind"] | null;
   scope_group_name: string | null;
@@ -251,11 +255,13 @@ export function offerOperationFailure(error: unknown) {
           "message" in problem &&
           typeof problem.message === "string"
             ? problem.message
-            : "message" in problem &&
-                problem.message ===
-                  "A demo event cannot be linked to a live offer"
-              ? "Choose a published event available to this offer, or clear the event."
-              : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
+            : "hint" in problem && problem.hint === "shop_address_missing"
+              ? "Add your Pawtner address, then publish. Guardians need it to find you."
+              : "message" in problem &&
+                  problem.message ===
+                    "A demo event cannot be linked to a live offer"
+                ? "Choose a published event available to this offer, or clear the event."
+                : "The offer can’t advance in its current state. Check the market side, scope and benefits.",
         issues,
       };
     default:

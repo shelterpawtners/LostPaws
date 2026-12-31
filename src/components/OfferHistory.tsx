@@ -30,9 +30,9 @@ const fields: Record<string, string> = {
   reward_form: "Reward form",
   standard_benefit: "Standard benefit",
   certified_benefit: "Certified benefit",
-  per_guardian_limit: "Claims per Guardian",
-  per_pet_limit: "Claims per pet",
-  availability_limit: "Total claims available",
+  per_guardian_limit: "Uses per Guardian",
+  per_pet_limit: "Uses per pet",
+  availability_limit: "Total uses available",
   event_id: "Linked event",
 };
 

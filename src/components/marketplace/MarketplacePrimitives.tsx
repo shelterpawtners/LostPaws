@@ -7,8 +7,8 @@ import "./marketplace-j1.css";
 
 const channels = [
   { value: "all", label: "All offers" },
-  { value: "pet", label: "For Pets" },
-  { value: "rave", label: "For People" },
+  { value: "pet", label: "For your pet" },
+  { value: "rave", label: "For Human Guardians" },
 ] as const;
 
 export function ChannelSwitch({

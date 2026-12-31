@@ -54,7 +54,7 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006
 insert into t_ids select 'a', offer_version_id
 from public.create_structured_offer('2c200000-0000-4000-8000-000000000001', 'pets', jsonb_build_object(
   'title', 'Logo offer', 'summary', 'S', 'terms', 'T', 'redemption_instructions', 'Ask', 'open_ended', true,
-  'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
+  'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
   'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
                                  'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000))));
 select public.acknowledge_structured_offer_terms((select v from t_ids where k = 'a'),

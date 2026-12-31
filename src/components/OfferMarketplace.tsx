@@ -29,18 +29,23 @@ import {
   useGivingBackOfferIds,
 } from "./giving/OfferGiveBack";
 import { givingFirst } from "../lib/giveback";
+import {
+  marketSortLabels,
+  matchesOfferFilters,
+  placeLabels,
+  rewardLabels,
+  sortOffers,
+  type MarketSort,
+  type PlaceFilter,
+  type RewardFilter,
+} from "../lib/offer-sort";
+import { isInStore, shopPlace, useOfferAddresses } from "../lib/shop-address";
+import { useOfferPrices } from "../lib/offer-price";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
 import "../marketplace-launch-density.css";
 
-const sortLabels = {
-  ending: "Ending first",
-  newest: "Newest",
-  provider: "Provider A–Z",
-  title: "Title A–Z",
-} as const;
-type SortKey = keyof typeof sortLabels;
 const offerUuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 function usePublicOffers(
@@ -97,23 +102,6 @@ function usePublicOffers(
   };
 }
 
-function sortedBy(offers: PublicStructuredOffer[], sort: SortKey) {
-  const timestamp = (value: string | null, fallback: number) =>
-    value ? Date.parse(value) : fallback;
-  return [...offers].sort((first, second) => {
-    if (sort === "provider")
-      return first.business_name.localeCompare(second.business_name);
-    if (sort === "title") return first.title.localeCompare(second.title);
-    if (sort === "newest")
-      return (
-        timestamp(second.published_at, 0) - timestamp(first.published_at, 0)
-      );
-    return (
-      timestamp(first.ends_at, Infinity) - timestamp(second.ends_at, Infinity)
-    );
-  });
-}
-
 export function OfferMarketplace({
   organizationId,
   eventId,
@@ -144,7 +132,9 @@ export function OfferMarketplace({
     eventId ?? linkedEvent,
   );
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>("ending");
+  const [sort, setSort] = useState<MarketSort>("ending");
+  const [reward, setReward] = useState<RewardFilter>("any");
+  const [place, setPlace] = useState<PlaceFilter>("any");
   const [view, setView] = useState<"grid" | "list">("grid");
   const certifiedOnly = listing && params.get("audience") === "certified";
   function showCertified(next: boolean) {
@@ -156,12 +146,22 @@ export function OfferMarketplace({
   const givingIds = useGivingBackOfferIds(
     useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
   );
+  const prices = useOfferPrices((offers ?? []).map((offer) => offer.offer_id));
+  // The offer page and a business's own profile show the full address instead.
+  const addresses = useOfferAddresses(
+    listing
+      ? (offers ?? [])
+          .filter((offer) => isInStore(offer.applicability))
+          .map((offer) => offer.offer_id)
+      : [],
+  );
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
     // Disclosed placement (issue 583): giving offers first, then the chosen sort.
-    const sorted = sortedBy(
+    const sorted = sortOffers(
       (offers ?? [])
         .filter((offer) => !certifiedOnly || !!offer.certified_benefit)
+        .filter((offer) => matchesOfferFilters(offer, reward, place))
         .filter(
           (offer) =>
             !search ||
@@ -181,9 +181,16 @@ export function OfferMarketplace({
               .includes(search),
         ),
       sort,
+      certifiedOnly,
     );
     return givingFirst(sorted, givingIds);
-  }, [offers, query, sort, certifiedOnly, givingIds]);
+  }, [offers, query, sort, reward, place, certifiedOnly, givingIds]);
+  const narrowed = reward !== "any" || place !== "any";
+  function clearFilters() {
+    setQuery("");
+    setReward("any");
+    setPlace("any");
+  }
   const anyGiving = visible.some((offer) => givingIds.has(offer.offer_id));
 
   const state = loading ? (
@@ -249,6 +256,7 @@ export function OfferMarketplace({
                   key={offer.offer_id}
                   offer={offer}
                   linkProvider={!organizationId}
+                  price={prices.get(offer.offer_id)}
                 />
               ))}
             </div>
@@ -312,9 +320,45 @@ export function OfferMarketplace({
               Sort by
               <select
                 value={sort}
-                onChange={(event) => setSort(event.target.value as SortKey)}
+                onChange={(event) => setSort(event.target.value as MarketSort)}
               >
-                {Object.entries(sortLabels).map(([value, label]) => (
+                {Object.entries(marketSortLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {sort === "value" && (
+              <p className="marketSheetNote">
+                Percent off first, then money off, buy and get, and free items.
+                Different kinds are not compared.
+              </p>
+            )}
+            <label>
+              Reward type
+              <select
+                value={reward}
+                onChange={(event) =>
+                  setReward(event.target.value as RewardFilter)
+                }
+              >
+                {Object.entries(rewardLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Where to use
+              <select
+                value={place}
+                onChange={(event) =>
+                  setPlace(event.target.value as PlaceFilter)
+                }
+              >
+                {Object.entries(placeLabels).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
@@ -343,11 +387,11 @@ export function OfferMarketplace({
                 <List aria-hidden="true" /> List
               </button>
             </div>
-            {query && (
+            {(query || narrowed) && (
               <button
                 type="button"
                 className="marketButton marketButtonSecondary"
-                onClick={() => setQuery("")}
+                onClick={clearFilters}
               >
                 Clear filters
               </button>
@@ -359,6 +403,7 @@ export function OfferMarketplace({
         <>
           <p className="marketResultCount marketCompactCount" role="status">
             {visible.length} {visible.length === 1 ? "listing" : "listings"}
+            {narrowed && " · filtered"}
           </p>
           {!offers?.length ? (
             <StateBlock
@@ -367,9 +412,9 @@ export function OfferMarketplace({
                 linkedEvent !== undefined
                   ? "No current offers for this event"
                   : audience === "rave"
-                    ? "No current offers for people"
+                    ? "No current offers for Human Guardians"
                     : audience === "pet"
-                      ? "No current offers for pets"
+                      ? "No current offers for your pet"
                       : "No current offers yet"
               }
             >
@@ -385,7 +430,7 @@ export function OfferMarketplace({
                 List your business
               </Link>
             </StateBlock>
-          ) : !visible.length && certifiedOnly && !query.trim() ? (
+          ) : !visible.length && certifiedOnly && !narrowed && !query.trim() ? (
             <StateBlock
               state="empty"
               title="No current offers with a Certified Shelter Pet reward."
@@ -401,12 +446,16 @@ export function OfferMarketplace({
           ) : !visible.length ? (
             <StateBlock
               state="empty"
-              title="No current offers match that search."
+              title={
+                narrowed
+                  ? "No current offers match these filters."
+                  : "No current offers match that search."
+              }
             >
               <button
                 type="button"
                 className="marketButton marketButtonSecondary"
-                onClick={() => setQuery("")}
+                onClick={clearFilters}
               >
                 Clear filters
               </button>
@@ -429,6 +478,8 @@ export function OfferMarketplace({
                     key={offer.offer_id}
                     offer={offer}
                     givesBack={givingIds.has(offer.offer_id)}
+                    place={shopPlace(addresses.get(offer.offer_id))}
+                    price={prices.get(offer.offer_id)}
                   />
                 ))}
               </div>

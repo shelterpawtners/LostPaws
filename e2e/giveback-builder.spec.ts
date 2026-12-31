@@ -201,6 +201,7 @@ async function toGiveBackStep(page: Page) {
   await page.getByLabel("Everyone else discount (%)").fill("10");
   await page.getByLabel("Offer title").fill("20% off grooming");
   await page.getByLabel("Summary", { exact: true }).fill("Save on grooming.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
   await next(page).click();
   await page
     .getByRole("group", { name: "When does it end?" })
@@ -264,7 +265,7 @@ for (const width of [390, 768, 1280]) {
     await page.getByLabel("Shelter or rescue").selectOption(rocf.id);
     await expect(page.getByLabel("Monthly cap")).toHaveValue("60");
     await expect(page.locator(".sdImpact")).toHaveText(
-      "At 20 rewards a month, about $60 a month pledged to Royal Oak Civic Foundation.",
+      "At 20 rewards a month, about $60 a month pledged. It goes to the shelter on each pet’s ShelterCARD, or to Royal Oak Civic Foundation when a card has none.",
     );
     await page.getByLabel("Starts").fill("2026-12-01");
     await page.getByLabel("Ends").fill("2027-05-31");
@@ -407,7 +408,7 @@ test("the account default shelter is pre-selected and confirmed per reward; anot
     })
     .check();
   const where = page.getByRole("group", {
-    name: "Which shelter receives this reward’s donation?",
+    name: "Backup shelter for a pet whose card has none",
   });
   await expect(
     where.getByRole("radio", {
@@ -417,7 +418,7 @@ test("the account default shelter is pre-selected and confirmed per reward; anot
   await where
     .getByRole("radio", { name: /A different shelter or rescue/ })
     .check();
-  await page.getByLabel("Choose the shelter or rescue").selectOption(other.id);
+  await page.getByLabel("Choose the backup shelter or rescue").selectOption(other.id);
   await page
     .getByRole("checkbox", {
       name: "Make this my default shelter for future rewards",

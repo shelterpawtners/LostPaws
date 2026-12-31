@@ -236,7 +236,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
   }
 
   for (const width of [390, 768, 1280]) {
-    test(`certified pets link to their ShelterCARD book at ${width}px (#607)`, async ({
+    test(`certified pets link to their Offer Rewards Book at ${width}px (#607)`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
@@ -269,11 +269,11 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       );
       await page.goto("/dashboard?tab=pets");
       const book = page.getByRole("link", {
-        name: "Focus Pet’s ShelterCARD book",
+        name: "Focus Pet’s Offer Rewards Book",
       });
       await expect(book).toHaveAttribute("href", `/pets/${petId}/book`);
       await expect(
-        page.getByRole("link", { name: /ShelterCARD book$/ }),
+        page.getByRole("link", { name: /Offer Rewards Book$/ }),
       ).toHaveCount(1);
       const stops = await tabUntil(page, book);
       await expect(book).toBeFocused();
@@ -312,7 +312,7 @@ test.describe("Signed-in Dashboard and pet profile keyboard focus (#507)", () =>
       await expect(open).toBeVisible();
 
       const stops = await tabUntil(page, open);
-      expect(stops.at(-1)?.name).toMatch(/^Focus Pet(?!’s ShelterCARD book)/);
+      expect(stops.at(-1)?.name).toMatch(/^Focus Pet(?!’s Offer Rewards Book)/);
       for (const stop of stops)
         expect(stop.indicator, `${stop.name} shows no focus indicator`).toBe(
           true,

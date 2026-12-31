@@ -50,14 +50,14 @@ export const learnArticles: LearnArticle[] = [
   },
   {
     slug: "marketplace",
-    title: "How the two marketplaces work",
+    title: "How the Shelter Saver Marketplace works",
     audience: "Everyone",
     summary:
-      "One platform, two storefronts: pet offers for Guardians and RAVE offers for the festival community.",
+      "One marketplace for offers for your pet and offers for Human Guardians.",
     steps: [
       {
         heading: "Choose what you are shopping for",
-        body: "Pet Offers covers pet products, services, and pet events. RAVE Offers covers festival gear, apparel, art, creators, and event-related offers. You can also show everything.",
+        body: "“For your pet” covers pet products, services, and pet events. “For Human Guardians” covers gear, apparel, art, creators, and event-related offers. You can also show everything.",
       },
       {
         heading: "Read the offer, not just the headline",
@@ -215,7 +215,7 @@ export const learnArticles: LearnArticle[] = [
       },
       {
         heading: "Pick a category and an audience",
-        body: "Category is a real tag shown on your listing, not decoration — use one that actually describes what you sell. Audience is Pet, Human (RAVE), or Both, and controls which storefront shows your offer.",
+        body: "Category is a real tag shown on your listing, not decoration — use one that actually describes what you sell. Audience is for your pet, for Human Guardians, or both, and controls which side of the marketplace shows your offer.",
       },
       {
         heading: "Decide on Hero Pawtner now or later",
@@ -238,8 +238,8 @@ export const learnArticles: LearnArticle[] = [
       "What happens between a Guardian claiming an offer and a business confirming it, for both sides.",
     steps: [
       {
-        heading: "Claiming reserves it, it does not use it",
-        body: "A Guardian claims an offer and gets a private code. Claiming is not the same as redeeming — for a limited-inventory offer, claiming holds a spot; the business still confirms the actual redemption.",
+        heading: "Claiming gets you a code, it does not use the offer",
+        body: "A Guardian claims an offer and gets a private code. Claiming is not the same as redeeming, and it does not reserve one. A limited offer goes first come, first served, and the business confirms each use.",
       },
       {
         heading: "The business confirms at the point of service",
@@ -334,7 +334,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Where is ShelterPawtners available?",
     answer:
-      "You can sign up from anywhere in the United States. Our current focus is Metro Detroit and the state of Michigan, so there may be few or no local businesses and offers near you yet.",
+      "You can sign up from anywhere in the United States. Michigan in 2027, expanding in 2028. Sign up now. There may be few or no local businesses and offers near you yet.",
     audience: "Everyone",
   },
   {
@@ -370,7 +370,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "What is the difference between RAVE Shelter and LostPaws?",
     answer:
-      "RAVE Shelter is the festival-facing marketplace and community program. LostPaws is the specific RAVE Shelter initiative built for the Lost Lands and Excision community.",
+      "RAVE Shelter is the festival-facing community program. LostPaws is the specific RAVE Shelter initiative built for the Lost Lands and Excision community.",
     audience: "Everyone",
   },
   {
@@ -405,7 +405,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "What is the difference between claiming and redeeming an offer?",
     answer:
-      "Claiming reserves your spot on a limited offer and gives you a private code; it is not the same as using it. The business confirms the actual redemption when you show up, and that confirmation is what's final — a claim by itself can still expire or go unused.",
+      "Claiming gives you a private code. It does not reserve one: a limited offer goes first come, first served, so it can run out before you use your code. The offer is used when the business confirms your code. A claim can also expire unused.",
     audience: "Guardians",
   },
 ];

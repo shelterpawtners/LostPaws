@@ -59,6 +59,7 @@ export async function publishOfferFixture(
         redemption_instructions: "Show the private code.",
         applicability: "all_organization_locations",
         per_guardian_limit: perGuardianLimit,
+        standard_price_minor: 5000,
         scope: { kind: "all" },
         reward_form: "greater_value",
         benefits: {

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router-dom";
 import type { ManagedOffer } from "../lib/managed-offers";
 import { BusinessOfferActions } from "./BusinessOfferActions";
 
@@ -28,18 +29,20 @@ function renderCard(
   overrides: Partial<ComponentProps<typeof BusinessOfferActions>> = {},
 ) {
   return renderToStaticMarkup(
-    <BusinessOfferActions
-      offer={publishedOffer}
-      organizationId="business-1"
-      businessName="Example Grooming"
-      activeSides={["pets"]}
-      canWrite
-      busy={false}
-      open={vi.fn()}
-      revise={vi.fn()}
-      changeStatus={vi.fn()}
-      {...overrides}
-    />,
+    <MemoryRouter>
+      <BusinessOfferActions
+        offer={publishedOffer}
+        organizationId="business-1"
+        businessName="Example Grooming"
+        activeSides={["pets"]}
+        canWrite
+        busy={false}
+        open={vi.fn()}
+        revise={vi.fn()}
+        changeStatus={vi.fn()}
+        {...overrides}
+      />
+    </MemoryRouter>,
   );
 }
 
@@ -54,6 +57,22 @@ describe("BusinessOfferActions", () => {
     expect(details).toContain("Duplicate as draft");
     const [readOnly] = renderCard({ canWrite: false }).split("aria-expanded=");
     expect(readOnly).toContain('aria-label="View offer Bath and brush"');
+  });
+
+  it("shows what was claimed, used and left, also while paused", () => {
+    const markup = renderCard({
+      offer: {
+        ...publishedOffer,
+        status: "suspended",
+        counts: { claimed: 12, redeemed: 5, remaining: 15 },
+        versions: [{ ...publishedOffer.versions[0]!, availability_limit: 20 }],
+      },
+    });
+    expect(markup).toContain("12 claimed");
+    expect(markup).toContain("5 used");
+    expect(markup).toContain("15 of 20 left");
+    expect(markup).toContain('href="/redeem#claimed-offers"');
+    expect(renderCard()).not.toContain("claimed");
   });
 
   it("provides separate, initially closed confirmation dialogs for pause and end", () => {
@@ -92,7 +111,14 @@ describe("BusinessOfferActions", () => {
 
     expect(markup).toContain("<h3>Bath and brush</h3>");
     expect(markup).toContain("Live version 1");
-    expect(markup).toContain("Unpublished changes");
+    // One copy on the offer row for phones, one in Details for wider screens;
+    // structured-offer.css shows exactly one of them.
+    const [main, details] = markup.split("aria-expanded=");
+    expect(main).toContain("managedOfferUnpublishedPhone");
+    expect(main).toContain("Unpublished changes");
+    expect(details).toContain("managedOfferUnpublishedWide");
+    expect(markup.match(/Unpublished changes/g)).toHaveLength(2);
+    expect(renderCard()).not.toContain("Unpublished changes");
     expect(markup).toContain(
       'aria-label="Edit draft Bath, brush and nail trim"',
     );
@@ -147,7 +173,7 @@ describe("BusinessOfferActions", () => {
     const markup = renderCard({
       offer: {
         ...publishedOffer,
-        remaining_quantity: 12,
+        counts: { claimed: 11, redeemed: 8, remaining: 12 },
         versions: [
           {
             ...publishedOffer.versions[0],

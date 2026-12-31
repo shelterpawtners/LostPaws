@@ -6,7 +6,9 @@ import { benefitDescription } from "../lib/offer-benefits";
 import type { Database } from "../../supabase/types/database";
 import { parseMoneyMinor } from "../lib/currency";
 import { supabase as db } from "../lib/supabase";
+import { ClaimedOffers } from "./ClaimedOffers";
 import { RecentRedemptions } from "./RecentRedemptions";
+import { counterRefusals } from "./redemption-refusals";
 import { HOUSE, PunchBurst, PunchTool } from "./sheltercard-motion/PunchMoment";
 
 type ValidatedClaim =
@@ -31,6 +33,7 @@ export function RedemptionFlow() {
     validatedCode = useRef(""),
     [status, setStatus] = useState(""),
     [punched, setPunched] = useState(0),
+    [markedFromList, setMarkedFromList] = useState(0),
     [regularPrice, setRegularPrice] = useState(""),
     [amountPaid, setAmountPaid] = useState(""),
     [currencyCode, setCurrencyCode] = useState("USD"),
@@ -63,20 +66,23 @@ export function RedemptionFlow() {
     clearValidation();
     inFlight.current = true;
     setBusy(true);
+    // The field and button go disabled and would drop focus; the status line
+    // keeps it, brings the answer into view and reads it out.
+    statusLine.current?.focus();
+    setStatus("Checking the code…");
     try {
       const { data, error } = await db.rpc("validate_redemption_code", {
         p_code: value.trim(),
       });
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
-      } else if (error?.hint === "business_not_active") {
-        // The server explains the pause and says not to give the reward.
-        setStatus(error.message);
+      } else if (counterRefusals.includes(error?.hint ?? "")) {
+        setStatus(error!.message);
       } else if (error) {
         setStatus("We could not check the code. Please try again.");
       } else if (!data?.[0]) {
         setStatus(
-          "Check the code and try again. It may be used, expired, replaced by a newer code, or for another business.",
+          "Check the code and try again. It may be used, expired, or for another business. Ask the customer to open their code again.",
         );
       } else {
         validatedCode.current = value.trim();
@@ -138,6 +144,8 @@ export function RedemptionFlow() {
 
     inFlight.current = true;
     setBusy(true);
+    statusLine.current?.focus();
+    setStatus("Marking as used…");
     try {
       const { data, error } = await db.rpc("confirm_redemption", {
         p_code: validatedCode.current,
@@ -146,20 +154,24 @@ export function RedemptionFlow() {
       });
       if (error?.hint === "too_many_attempts") {
         showRateLimit(error.message);
-      } else if (error?.hint === "business_not_active") {
+      } else if (counterRefusals.includes(error?.hint ?? "")) {
         clearValidation();
-        setStatus(error.message);
+        setStatus(error!.message);
       } else if (error?.hint === "code_invalid") {
         clearValidation();
         setStatus("Check the code again before marking it used.");
       } else if (error) {
-        setStatus(error.message);
+        // No error code means no answer from the database, only the browser's
+        // own "Failed to fetch".
+        setStatus(
+          error.code
+            ? error.message
+            : "We could not confirm that the code was marked used. Check your connection and tap Mark as used again.",
+        );
       } else {
         clearValidation();
         setCode("");
         setPunched(Date.now());
-        // The button just pressed is gone; the result is the next thing to hear.
-        statusLine.current?.focus();
         setStatus(
           `Marked as used. Record ${data}.${
             regularPrice || amountPaid
@@ -173,6 +185,7 @@ export function RedemptionFlow() {
       inFlight.current = false;
     }
   }
+  const done = punched > 0 && !claim && status.startsWith("Marked as used.");
   return (
     <section className="section shell formPage redemptionPage">
       <PageHeader
@@ -202,6 +215,8 @@ export function RedemptionFlow() {
               autoCapitalize="characters"
               spellCheck={false}
               autoComplete="off"
+              autoCorrect="off"
+              enterKeyHint="go"
             />
           </Field>
           <Button
@@ -212,16 +227,7 @@ export function RedemptionFlow() {
             Check code
           </Button>
         </form>
-        <p
-          className="redemptionStatus"
-          role="status"
-          aria-live="polite"
-          tabIndex={-1}
-          ref={statusLine}
-        >
-          {status}
-        </p>
-        {punched > 0 && !claim && (
+        {done && (
           <div className="redemptionPunch">
             <span className="scmPunch__slot is-new" aria-hidden="true">
               <svg
@@ -241,6 +247,16 @@ export function RedemptionFlow() {
             <p>Each redeemed offer adds a punch to the pet’s ShelterCARD.</p>
           </div>
         )}
+        {/* Below the punch: its tool comes down from above. */}
+        <p
+          className={`redemptionStatus${done ? " is-done" : ""}`}
+          role="status"
+          aria-live="polite"
+          tabIndex={-1}
+          ref={statusLine}
+        >
+          {status}
+        </p>
         {claim && (
           <Card className="redemptionClaim">
             <div className="redemptionClaimSummary">
@@ -388,7 +404,11 @@ export function RedemptionFlow() {
           </Card>
         )}
       </div>
-      <RecentRedemptions refreshKey={punched} />
+      <RecentRedemptions refreshKey={punched + markedFromList} />
+      <ClaimedOffers
+        refreshKey={punched}
+        onMarked={() => setMarkedFromList((count) => count + 1)}
+      />
     </section>
   );
 }

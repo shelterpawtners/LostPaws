@@ -6,7 +6,13 @@ import { displayOfferDate } from "../lib/structured-offer";
 import { supabase } from "../lib/supabase";
 import { BusinessIdentity } from "./marketplace/BusinessIdentity";
 import { LoadingState } from "./LoadingState";
-import { ReissueCode } from "./ReissueCode";
+import { OfferCode } from "./OfferCode";
+import { ShopAddressList } from "./ShopAddress";
+import {
+  isInStore,
+  useOfferAddresses,
+  type PublicShopAddress,
+} from "../lib/shop-address";
 import { useLifecycleRead } from "./passport-lifecycle/useLifecycleRead";
 
 type Claim =
@@ -28,7 +34,17 @@ const claimTone: Record<string, BadgeTone> = {
   redeemed: "brand",
 };
 
-function ClaimCard({ claim }: { claim: Claim }) {
+/** A code still to use in a shop: the Guardian needs to know where. */
+const usable = (claim: Claim) =>
+  claim.display_state === "claimed" && isInStore(claim.applicability);
+
+function ClaimCard({
+  claim,
+  addresses,
+}: {
+  claim: Claim;
+  addresses?: PublicShopAddress[];
+}) {
   const redeemed = claim.display_state === "redeemed";
   const value = benefitDescription(claim.benefit);
   const scope = claim.scope_group_name || claim.scope_item_names?.join(", ");
@@ -85,8 +101,11 @@ function ClaimCard({ claim }: { claim: Claim }) {
           {displayOfferDate(claim.available_until, "Date unavailable")}
         </p>
       )}
+      {!!addresses?.length && usable(claim) && (
+        <ShopAddressList name={claim.business_name} addresses={addresses} />
+      )}
       {claim.display_state === "claimed" && (
-        <ReissueCode claimId={claim.claim_id} offerTitle={claim.offer_title} />
+        <OfferCode claimId={claim.claim_id} offerTitle={claim.offer_title} />
       )}
       <details>
         <summary>As claimed</summary>
@@ -153,11 +172,14 @@ function ClaimCard({ claim }: { claim: Claim }) {
 }
 
 function ClaimList({ claims, empty }: { claims: Claim[]; empty: string }) {
+  const addresses = useOfferAddresses(
+    claims.filter(usable).map(({ offer_id }) => offer_id),
+  );
   return claims.length ? (
     <ul className="pawsPortClaimList">
       {claims.map((claim) => (
         <li key={claim.claim_id}>
-          <ClaimCard claim={claim} />
+          <ClaimCard claim={claim} addresses={addresses.get(claim.offer_id)} />
         </li>
       ))}
     </ul>

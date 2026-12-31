@@ -1,6 +1,6 @@
 /**
  * The ShelterCARD offers a pet's card is for, on both layers of the pet page
- * (issue 610 P1b). The same live offers and order as the ShelterCARD Book; the
+ * (issue 610 P1b). The same live offers and order as the Offer Rewards Book; the
  * first few here, the rest in the book. If they can't be read the section
  * points to the book, so the adoption check above never waits on offers.
  */
@@ -11,6 +11,7 @@ import { useGivingBackOfferIds } from "../giving/OfferGiveBack";
 import { OfferCoupon } from "../sheltercard-book/OfferCoupon";
 import { useRoyalOakOffers } from "../sheltercard-book/useRoyalOakOffers";
 import "../sheltercard-book/sheltercard-book.css";
+import { useOfferPrices } from "../../lib/offer-price";
 
 const SHOWN = 3;
 
@@ -34,6 +35,7 @@ export function CardOffers({
   const givingIds = useGivingBackOfferIds(
     useMemo(() => offers.map((o) => o.offer_id), [offers]),
   );
+  const prices = useOfferPrices(offers.map((o) => o.offer_id));
   return (
     <section
       className="scPage__offers"
@@ -55,6 +57,7 @@ export function CardOffers({
                 <OfferCoupon
                   offer={offer}
                   givesBack={givingIds.has(offer.offer_id)}
+                  price={prices.get(offer.offer_id)}
                 />
               </li>
             ))}
@@ -68,7 +71,7 @@ export function CardOffers({
         </p>
       )}
       <Link to={book.to}>
-        {offers.length ? book.label : "Open the ShelterCARD Book"}
+        {offers.length ? book.label : "Open the Offer Rewards Book"}
       </Link>
     </section>
   );

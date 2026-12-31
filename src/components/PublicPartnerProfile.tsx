@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { supabase as db } from "../lib/supabase";
 import { partnerDayNames } from "../lib/partner-profile";
 import { OfferMarketplace } from "./OfferMarketplace";
+import { ShopAddressList } from "./ShopAddress";
 import { BusinessIdentity } from "./marketplace/BusinessIdentity";
 import {
   Badge,
@@ -37,6 +38,9 @@ type Profile = {
     city: string | null;
     state: string | null;
     postal: string | null;
+    /** Only once the business confirmed it. */
+    street?: string | null;
+    street2?: string | null;
   }[];
   hours: {
     day: number;
@@ -104,6 +108,16 @@ export function PublicPartnerProfile() {
     }))
     .filter((item) => item.formatted);
   const locations = profile.locations ?? [];
+  const addresses = locations.flatMap(
+    ({ street, street2, city, state, postal }) =>
+      street && city && state && postal
+        ? [{ street, street2: street2 ?? null, city, state, postal }]
+        : [],
+  );
+  const areas = locations
+    .filter(({ street }) => !street)
+    .map((l) => [l.city, l.state, l.postal].filter(Boolean).join(", "))
+    .filter(Boolean);
   const socialLinks = profile.social_links ?? [];
   const hours = [...(profile.hours ?? [])].sort((a, b) => a.day - b.day);
 
@@ -154,16 +168,21 @@ export function PublicPartnerProfile() {
                 <dd>{profile.service_area}</dd>
               </div>
             )}
-            {locations.length > 0 && (
+            {addresses.length > 0 && (
+              <div>
+                <dt>{addresses.length > 1 ? "Addresses" : "Address"}</dt>
+                <dd>
+                  <ShopAddressList
+                    name={profile.business_name}
+                    addresses={addresses}
+                  />
+                </dd>
+              </div>
+            )}
+            {areas.length > 0 && (
               <div>
                 <dt>Locations</dt>
-                <dd>
-                  {locations
-                    .map((l) =>
-                      [l.city, l.state, l.postal].filter(Boolean).join(", "),
-                    )
-                    .join(" · ")}
-                </dd>
+                <dd>{areas.join(" · ")}</dd>
               </div>
             )}
             {hours.length > 0 && (

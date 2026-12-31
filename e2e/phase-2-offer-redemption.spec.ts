@@ -245,7 +245,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     await page.getByRole("radio", { name: "Demo Pet A" }).check();
     await page.getByRole("button", { name: "Get my code" }).click();
     const result = page.getByRole("region", { name: "Your private code" });
-    await expect(result).toContainText("This code is shown once.");
+    await expect(result).toContainText(
+      "You can open this code again here any time",
+    );
     await expect(
       result.getByRole("button", { name: "Copy code" }),
     ).toBeVisible();
@@ -258,7 +260,14 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     );
     expect(page.url()).not.toContain(redeemCode);
     expect(await page.title()).not.toContain(redeemCode);
-    await expect(result.locator("a")).toHaveCount(0);
+    // Only the shop directions link may sit beside the code, and no link may
+    // carry the code out of the page.
+    for (const link of await result.locator("a").all()) {
+      await expect(link).toHaveAccessibleName(/directions/i);
+      const href = decodeURIComponent((await link.getAttribute("href")) ?? "");
+      expect(href).not.toContain(redeemCode);
+      expect(href).not.toContain(redeemCode.replace("-", ""));
+    }
 
     await page.goto("/dashboard?tab=savings");
     await expect(page.getByText(redeemCode, { exact: true })).toHaveCount(0);
@@ -295,7 +304,9 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
       .selectOption("new_to_business");
 
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Mark as used" }).click();
+    await page
+      .getByRole("button", { name: "Mark as used", exact: true })
+      .click();
     const status = page.locator(".redemptionStatus");
     await expect(status).toContainText("Marked as used");
     await expect(status).toContainText("not a verified savings total");

@@ -58,6 +58,12 @@ import {
   claimLimitFields,
 } from "../lib/offer-claim-limits";
 import { OfferHoldReasons } from "./OfferHoldNotices";
+import { ShopAddressForm, useShopLocations } from "./ShopAddressForm";
+import {
+  isConfirmedAddress,
+  isInStore,
+  primaryLocation,
+} from "../lib/shop-address";
 import { publicStructuredOfferPath } from "../lib/marketplace-offers";
 import { supabase } from "../lib/supabase";
 import { GiveBackStep, giveBackInputFrom } from "./giving/GiveBackStep";
@@ -67,6 +73,8 @@ import {
   pledgeStatusLine,
 } from "../lib/giveback";
 import { StructuredOfferPreview } from "./StructuredOfferPreview";
+import { PawtnerDealPreview } from "./OfferPrices";
+import { isExamplePrice } from "../lib/offer-price";
 
 const sideChoices: Record<MarketSide, { label: string; hint: string }> = {
   pets: {
@@ -98,7 +106,7 @@ const limitChoices: Record<ClaimLimitChoice, { label: string; hint?: string }> =
       label: "Once per pet",
       hint: "A Guardian with two pets can use it twice",
     },
-    unlimited: { label: "Unlimited", hint: "No limit on claims" },
+    unlimited: { label: "Unlimited", hint: "No limit on uses" },
     custom: {
       label: "Set my own limits",
       hint: "Per Guardian, per pet or a total",
@@ -225,6 +233,12 @@ export function StructuredOfferForm({
         preview.issues.every(
           (issue) => issue === "merchant_terms_not_acknowledged",
         )));
+  const [locations, setLocations] = useShopLocations(organizationId);
+  const needsAddress =
+    !!preview &&
+    isInStore(preview.offer.applicability) &&
+    !!locations &&
+    !locations.some(isConfirmedAddress);
   const showGroupChoice = groups.length > 0 || initialScope?.kind === "group";
 
   useEffect(() => {
@@ -676,6 +690,29 @@ export function StructuredOfferForm({
     formValues && suggestOfferTitle(formValues, reward, kind, initialData);
   const termsSuggestions = formValues ? suggestMerchantTerms(formValues) : [];
   const blocked = !!busy || !!error?.stale;
+  const priceIsExample = isExamplePrice(
+    scope,
+    formValues?.getAll("itemIds").length ?? 0,
+    kind,
+  );
+  const priceLabel =
+    kind === "free_item"
+      ? "Usual price of the free item (USD)"
+      : priceIsExample
+        ? kind === "buy_x_get_y"
+          ? "Price of one, as an example (USD)"
+          : "Typical purchase, as an example (USD)"
+        : "Standard price (USD)";
+  const money = shownLive?.offer.standard_price_minor
+    ? {
+        price: {
+          price: shownLive.offer.standard_price_minor,
+          example: priceIsExample,
+        },
+        offer: shownLive.offer,
+        pledgeMinor: giveBackTerms()?.amount_minor,
+      }
+    : undefined;
   const liveHeadline = shownLive?.offer.certified_benefit
     ? `${benefitDescription(shownLive.offer.certified_benefit)} for shelter pet Guardians`
     : (shownLive?.offer.title ?? "");
@@ -915,7 +952,30 @@ export function StructuredOfferForm({
                     setRewardPick={setRewardPick}
                   />
                 )}
-                {example && <p className="rewardExample">{example}</p>}
+                {reward && kind && (
+                  <Field
+                    label={priceLabel}
+                    error={fieldError("standardPrice")}
+                    help="What it costs today, before the discount. Guardians see it, so they know what to expect to pay."
+                  >
+                    <input
+                      name="standardPrice"
+                      required
+                      inputMode="decimal"
+                      defaultValue={
+                        initialData?.standard_price_minor
+                          ? (initialData.standard_price_minor / 100).toFixed(2)
+                          : ""
+                      }
+                    />
+                  </Field>
+                )}
+                {money && step === "reward" && (
+                  <PawtnerDealPreview {...money} />
+                )}
+                {!money && example && (
+                  <p className="rewardExample">{example}</p>
+                )}
                 <p className="rewardHelp">
                   A shelter pet Guardian has a verified adoption from a shelter
                   or rescue.{" "}
@@ -1104,8 +1164,8 @@ export function StructuredOfferForm({
                     )
                   )}
                   <p className="rewardHelp">
-                    You can change this later. Codes already claimed stay valid,
-                    and every past claim still counts toward a new limit.
+                    You can change this later. Offers already used still count
+                    toward a new limit.
                   </p>
                 </fieldset>
                 <div className="rewardCopyField">
@@ -1252,6 +1312,11 @@ export function StructuredOfferForm({
                             />
                           </Field>
                         ))}
+                      <p>
+                        The total counts offers used. A claim does not reserve
+                        one. Limits per Guardian and per pet also count codes
+                        that are still open.
+                      </p>
                     </fieldset>
                     <Field label="Details (optional)">
                       <textarea
@@ -1284,6 +1349,7 @@ export function StructuredOfferForm({
                     >
                       <StructuredOfferPreview preview={preview} />
                     </section>
+                    {money && <PawtnerDealPreview {...money} />}
                     {canPublish && (
                       <label className="structuredOfferCheck structuredOfferTermsCheck">
                         <input
@@ -1318,6 +1384,30 @@ export function StructuredOfferForm({
             </summary>
             <StructuredOfferPreview preview={shownLive} showIssues={false} />
           </details>
+        )}
+
+        {step === "review" && needsAddress && (
+          <section
+            className="panel structuredOfferPanel"
+            aria-labelledby="offer-address-title"
+          >
+            <h3 id="offer-address-title">Where is your Pawtner location?</h3>
+            <p>
+              Guardians see this address on your offers. Add it to publish an
+              in-store offer.
+            </p>
+            <ShopAddressForm
+              organizationId={organizationId}
+              location={primaryLocation(locations)}
+              onSaved={(saved) => {
+                setLocations([
+                  saved,
+                  ...locations.filter(({ id }) => id !== saved.id),
+                ]);
+                setError(undefined);
+              }}
+            />
+          </section>
         )}
 
         {error && (
@@ -1357,7 +1447,7 @@ export function StructuredOfferForm({
             <Button
               type="button"
               variant="publish"
-              disabled={!canPublish || !checkedTerms || blocked}
+              disabled={!canPublish || !checkedTerms || blocked || needsAddress}
               onClick={() => void publish()}
             >
               {busy === "publish"
@@ -1398,6 +1488,7 @@ export function StructuredOfferForm({
 
 /** The one text field a validation message is about, so it can show the message beside it. */
 const problemFields: [RegExp, string][] = [
+  [/^Enter the standard price|^The discount is more/, "standardPrice"],
   [/^Enter an offer title/, "title"],
   [/^Enter an offer summary/, "summary"],
   [/^Enter the start date/, "start"],

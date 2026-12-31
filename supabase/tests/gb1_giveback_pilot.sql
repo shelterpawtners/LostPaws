@@ -4,7 +4,7 @@
 -- partial-pledge and quarter-end rules this file first asserted.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(68);
+select plan(69);
 
 set local role postgres;
 -- Pledges are off by default (GB-4); this file tests them switched on.
@@ -27,7 +27,7 @@ declare v uuid; r integer;
 begin
   select offer_version_id,draft_revision into v,r from public.create_structured_offer(p_org,'pets',jsonb_build_object('open_ended',true,
     'title',p_title,'summary','GB1 offer','terms','GB1 terms','redemption_instructions','Show the private code.',
-    'scope',jsonb_build_object('kind','all'),'reward_form','greater_value',
+    'standard_price_minor', 5000, 'scope',jsonb_build_object('kind','all'),'reward_form','greater_value',
     'benefits',jsonb_build_object('standard',jsonb_build_object('kind','percent_off','percent_bps',1000),
                                   'certified',jsonb_build_object('kind','percent_off','percent_bps',2000))));
   perform public.acknowledge_structured_offer_terms(v,r);
@@ -50,7 +50,7 @@ create function pg_temp.intent(p_redemption uuid) returns bigint language sql as
   select coalesce(sum(amount_minor),0)::bigint from public.donation_intents where redemption_id=p_redemption and status<>'cancelled'
 $f$;
 
-create temp table gb(recipient uuid,commitment uuid,offer_a uuid,offer_b uuid,r1 uuid,r7 uuid,payment uuid,wide uuid);
+create temp table gb(recipient uuid,commitment uuid,offer_a uuid,offer_b uuid,r1 uuid,payment uuid,wide uuid);
 insert into gb default values;
 grant all on gb to authenticated, anon;
 
@@ -84,6 +84,9 @@ select lives_ok(format($$select public.record_giveback_recipient('%s',jsonb_buil
   'ag_registration_checked_on','2026-12-01','ag_registration_reference','GB1-QA-AG'))$$,(select recipient from gb)),
   'admin completes the authorization');
 set local role postgres;
+select ok((select starts_at=now() and ends_at is null from private.giveback_receiving_periods where recipient_id=(select recipient from gb)),'the recipient can receive from the moment it is authorized');
+-- The pledges below are dated from January 2026, so it could receive since then.
+update private.giveback_receiving_periods set starts_at='2026-01-01 00:00-05' where recipient_id=(select recipient from gb);
 select ok(exists(select 1 from private.audit_events where action='giveback_recipient.record' and target_id=(select recipient from gb)),
   'recipient authorization is audited');
 set local role authenticated;
@@ -127,17 +130,20 @@ set local role postgres;
 update gb set r1=pg_temp.redeem(gb.offer_a,'2026-01-05 15:00-05');
 select is(pg_temp.intent((select r1 from gb)),1000::bigint,'first January reward pledges $10');
 select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2026-01-06 15:00-05')),1000::bigint,'second January reward pledges $10');
-select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2026-01-07 15:00-05')),0::bigint,'D-055: with $5 left, a third $10 reward pledges nothing, never part');
-select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2026-01-08 15:00-05')),0::bigint,'nothing accrues while a full pledge does not fit');
-select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2026-01-31 23:30-05')),0::bigint,'11:30 pm Jan 31 in Detroit is still January (UTC is February)');
+select throws_ok($$select pg_temp.redeem((select offer_a from gb),'2026-01-07 15:00-05')$$,'23514',
+  'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.','D-055: with $5 left, a third $10 reward is refused, never part-pledged');
+select throws_ok($$select pg_temp.redeem((select offer_a from gb),'2026-01-08 15:00-05')$$,'23514',
+  'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.','and stays refused while a full pledge does not fit');
+select throws_ok($$select pg_temp.redeem((select offer_a from gb),'2026-01-31 23:30-05')$$,'23514',
+  'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.','11:30 pm Jan 31 in Detroit is still January (UTC is February)');
 select is(pg_temp.intent(pg_temp.redeem((select offer_b from gb),'2026-02-02 15:00-05')),0::bigint,'a reward on another offer does not accrue');
 select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2026-02-01 00:30-05')),1000::bigint,'the cap resets at midnight Feb 1 in Detroit');
 select is(pg_temp.intent(pg_temp.redeem((select offer_a from gb),'2025-12-31 15:00-05')),0::bigint,'a reward before the start date does not accrue');
 
 update public.redemptions set status='reversed' where id=(select r1 from gb);
 select is((select status from public.donation_intents where redemption_id=(select r1 from gb)),'cancelled','a reversed reward cancels its pledge');
-update gb set r7=pg_temp.redeem(gb.offer_a,'2026-01-20 15:00-05');
-select is(pg_temp.intent((select r7 from gb)),0::bigint,'a reversal made after January does not reopen January''s cap');
+select throws_ok($$select pg_temp.redeem((select offer_a from gb),'2026-01-20 15:00-05')$$,'23514',
+  'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.','a reversal made after January does not reopen Januarys cap');
 select is((select sum(di.amount_minor) from public.donation_intents di join public.economic_events e on e.id=di.economic_event_id
   where di.commitment_id=(select commitment from gb)
     and e.effective_at>='2026-01-01 00:00-05' and e.effective_at<'2026-02-01 00:00-05'),2000::numeric,'January holds two full pledges under the $25 cap');

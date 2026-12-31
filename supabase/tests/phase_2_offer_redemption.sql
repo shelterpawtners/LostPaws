@@ -20,7 +20,7 @@ grant all on t to authenticated;
 create function pg_temp.draft(p_title text, p_extra jsonb default '{}') returns jsonb language sql as $f$
   select jsonb_build_object('title', p_title, 'open_ended', true, 'summary', 'A clear test offer.', 'details', 'For local testing only.',
     'terms', 'Appointment required.', 'redemption_instructions', 'Show the private code at checkout.',
-    'disclosure', 'Partner-published offer.', 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
+    'disclosure', 'Partner-published offer.', 'standard_price_minor', 5000, 'scope', jsonb_build_object('kind', 'all'), 'reward_form', 'greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind', 'percent_off', 'percent_bps', 1000),
                                    'certified', jsonb_build_object('kind', 'percent_off', 'percent_bps', 2000))) || p_extra
 $f$;
@@ -60,6 +60,8 @@ from public.start_structured_offer_revision((select offer_id from t where k='mai
 update t set rev = (select draft_revision from public.save_structured_offer_draft(version_id, rev,
   '{"title":"Grooming welcome v2","terms":"New terms remain traceable.","starts_at":"2099-01-01T00:00:00Z","applicability":"all_organization_locations"}'))
 where k = 'v2';
+-- v2 is an in-store offer, so the shop confirms its address first (SA-1).
+select from public.save_business_address('2d550000-0000-4000-8000-000000000001', '100 Test Street', 'Royal Oak', 'MI', '48067');
 select is((select title from public.offer_versions where id=(select version_id from t where k='main')),'Grooming welcome','published historical version remains unchanged');
 select is((select count(*) from public.offer_versions where offer_id=(select offer_id from t where k='main'))::bigint,2::bigint,'material edit creates a new version');
 select is(pg_temp.publish('v2'),'scheduled','future offer is scheduled');
@@ -76,7 +78,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001'
 with c as (select * from public.claim_structured_offer((select offer_id from t where k='one'), '30000000-0000-0000-0000-000000000001')) update t set claim_id=c.claim_id,code=c.redeem_code from c where k='one';
 select is((select status from public.offer_claims where id=(select claim_id from t where k='one')),'claimed','claim is distinct from utilization');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
-select throws_ok($$select * from public.claim_structured_offer((select offer_id from t where k='one'), '30000000-0000-0000-0000-000000000002')$$,'23514','Offer inventory is no longer available','finite inventory cannot oversubscribe');
+select lives_ok($$select * from public.claim_structured_offer((select offer_id from t where k='one'), '30000000-0000-0000-0000-000000000002')$$,'a claim reserves nothing, so a second Guardian can claim too');
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000006',true);
 select is((select count(*) from public.validate_redemption_code((select code from t where k='one')))::bigint,0::bigint,'cross-Partner code validation reveals nothing');

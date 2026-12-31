@@ -6,7 +6,7 @@
  */
 export const offerInterests = [
   ["restaurants", "Restaurants and cafes"],
-  ["groceries", "Groceries and food shops"],
+  ["groceries", "Groceries and food"],
   ["shopping_gifts", "Shopping and gifts"],
   ["hair_beauty", "Hair and beauty"],
   ["fitness_wellness", "Fitness and wellness"],

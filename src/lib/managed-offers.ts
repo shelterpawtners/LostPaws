@@ -1,6 +1,5 @@
-import type { Tables } from "../../supabase/types/database";
+import type { Database, Tables } from "../../supabase/types/database";
 import { marketSides, type MarketSide } from "./business-catalog";
-import type { PublicStructuredOffer } from "./marketplace-offers";
 import { supabase } from "./supabase";
 
 export type ManagedOfferVersion = Pick<
@@ -19,10 +18,13 @@ export type ManagedOffer = Pick<
   "id" | "title" | "status" | "image_path" | "current_version_id"
 > & {
   side: MarketSide;
-  /** Claims left on a live offer with a total limit. */
-  remaining_quantity?: number | null;
+  /** Codes given out, offers used and uses left, when they could be read. */
+  counts?: { claimed: number; redeemed: number; remaining: number | null };
   versions: ManagedOfferVersion[];
 };
+
+type OfferCounts =
+  Database["public"]["Functions"]["business_offer_counts"]["Returns"];
 
 export async function loadManagedOffers(
   organizationId: string,
@@ -48,9 +50,8 @@ export async function loadManagedOffers(
 }
 
 /**
- * The managed list also says who each offer is for and how many are left.
- * The count is published only for live offers, so the list still loads when
- * that read fails; it just shows no count.
+ * The managed list also says who each offer is for and how often it was
+ * claimed and used. The list still loads when the counts cannot be read.
  */
 export async function loadManagedOffersWithTerms(
   organizationId: string,
@@ -65,25 +66,24 @@ export async function loadManagedOffersWithTerms(
   const rewards = new Map(
     (policies.data ?? []).map((row) => [row.offer_version_id, row.reward_form]),
   );
-  const limited = offers.some(
-    (offer) =>
-      offer.status === "active" &&
-      currentOfferVersion(offer)?.availability_limit != null,
-  );
-  const published = limited
-    ? await supabase.rpc("public_structured_offers", {
+  const counted = offers.some((offer) => offer.status !== "draft")
+    ? await supabase.rpc("business_offer_counts", {
         p_organization_id: organizationId,
       })
     : undefined;
-  const left = new Map(
-    ((published?.data ?? []) as PublicStructuredOffer[]).map((row) => [
+  const counts = new Map(
+    ((counted?.data ?? []) as OfferCounts).map((row) => [
       row.offer_id,
-      row.remaining_quantity,
+      {
+        claimed: row.claimed_count,
+        redeemed: row.redeemed_count,
+        remaining: row.remaining_count,
+      },
     ]),
   );
   return offers.map((offer) => ({
     ...offer,
-    remaining_quantity: left.get(offer.id),
+    counts: counts.get(offer.id),
     versions: offer.versions.map((version) => ({
       ...version,
       reward_form: rewards.get(version.id),

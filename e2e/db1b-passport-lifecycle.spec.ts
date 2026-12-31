@@ -1106,3 +1106,41 @@ test("verification request finds a listed shelter and fills its public details",
   });
   expect(searches.length).toBeGreaterThan(0);
 });
+
+test("a waiting adoption request promises a follow-up and offers the upload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await install(page, fixture(), async (route, path, method) => {
+    if (method !== "GET" || !path.endsWith("/adoption_verification_requests"))
+      return false;
+    await json(route, {
+      id: "37000000-0000-4000-8000-000000000311",
+      shelter_name: "County Shelter",
+      status: "submitted",
+      token_expires_at: null,
+      reminder_count: 0,
+    });
+    return true;
+  });
+  await page.goto(petPath);
+  await page
+    .locator("summary", { hasText: "Adoption verification" })
+    .first()
+    .click();
+  const section = page.getByRole("region", {
+    name: "Shelter-confirmed adoption",
+  });
+  await expect(section).toContainText(
+    "County Shelter. We’ll contact your shelter and update you here.",
+  );
+  const shots = process.env.ADOPTION_QUEUE_SHOTS;
+  if (shots)
+    await section.screenshot({ path: `${shots}/guardian-waiting-390.png` });
+  await section
+    .getByRole("link", { name: "upload your adoption papers" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Adoption evidence" }),
+  ).toBeFocused();
+});

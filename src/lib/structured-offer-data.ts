@@ -103,7 +103,7 @@ export async function readStructuredVersion(
   const version = await client
     .from("offer_versions")
     .select(
-      "id,offer_id,draft_revision,status,title,summary,details,terms,redemption_instructions,disclosure,starts_at,ends_at,open_ended,source_url,event_id,per_user_limit,per_pet_limit,availability_limit",
+      "id,offer_id,draft_revision,status,title,summary,details,terms,redemption_instructions,disclosure,starts_at,ends_at,open_ended,source_url,event_id,per_user_limit,per_pet_limit,availability_limit,standard_price_minor",
     )
     .eq("id", versionId)
     .maybeSingle();
@@ -159,6 +159,9 @@ export async function readStructuredVersion(
     per_guardian_limit: row.per_user_limit,
     per_pet_limit: row.per_pet_limit,
     availability_limit: row.availability_limit,
+    ...(row.standard_price_minor
+      ? { standard_price_minor: row.standard_price_minor }
+      : {}),
   };
   const applicability = locations.data?.[0]?.applicability;
   if (applicability && Object.hasOwn(applicabilityNames, applicability))

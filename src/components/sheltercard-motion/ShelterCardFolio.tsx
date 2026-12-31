@@ -249,7 +249,7 @@ export function ShelterCardFolio({
             <section
               className="scmBooklet"
               id={booklet}
-              aria-label="ShelterCARD offer booklet"
+              aria-label="Offer Rewards Book"
               aria-roledescription="booklet"
               inert={!open}
             >

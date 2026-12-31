@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# GB-4 (D-055): two Guardians claim two different offers that share one pledge
-# budget with room for a single pledge. pgTAP (one transaction) cannot test this.
+# GB-4 and #607 (D-055): two counters redeem codes of two different offers that
+# share one pledge budget with room for a single pledge. pgTAP (one transaction) cannot test this.
 # Run ONLY against a disposable local database after migrations and seed; it
 # commits synthetic rows and turns the pledge switch on, then off.
 # usage: PSQL="docker exec -i <db-container> psql -U postgres -X -q -At" ./gb4_pledge_budget_concurrency.sh
@@ -28,7 +28,7 @@ SQL
 publish() {
   local v
   v=$(q "$(as $OWNER) select offer_version_id from public.create_structured_offer('$ORG', 'people', '{\"title\":\"GB4\",\"summary\":\"S\",\"terms\":\"T\",
-    \"redemption_instructions\":\"Ask\",\"open_ended\":true,\"scope\":{\"kind\":\"all\"},\"reward_form\":\"greater_value\",
+    \"redemption_instructions\":\"Ask\",\"open_ended\":true,\"standard_price_minor\":5000,\"scope\":{\"kind\":\"all\"},\"reward_form\":\"greater_value\",
     \"benefits\":{\"standard\":{\"kind\":\"percent_off\",\"percent_bps\":1000},\"certified\":{\"kind\":\"percent_off\",\"percent_bps\":2000}}}')")
   $PSQL -c "$(as $OWNER) select public.acknowledge_structured_offer_terms('$v', (select draft_revision from public.offer_versions where id = '$v'));" \
         -c "$(as $OWNER) select public.publish_structured_offer('$v', (select draft_revision from public.offer_versions where id = '$v'));" >/dev/null
@@ -40,10 +40,15 @@ C=$(q "$(as $OWNER) select public.create_partner_giveback_commitment('$ORG', jso
   'monthly_cap_minor', '1500', 'starts_on', (now() at time zone 'America/Detroit')::date, 'ends_on', (now() at time zone 'America/Detroit')::date + 30))")
 check "$(q "$(as $OWNER) select public.set_partner_contribution_commitment_state('$C', 'active', 'QA')")" "active" "a \$15 budget for \$10 pledges is active on both offers"
 
-$PSQL -c "begin; $(as $A) select 1 from public.claim_structured_offer('$O1'); select pg_sleep(2); commit;" >/dev/null 2>&1 &
+C1=$(q "$(as $A) select redeem_code from public.claim_structured_offer('$O1')")
+C2=$(q "$(as $B) select redeem_code from public.claim_structured_offer('$O2')")
+check "${#C1} ${#C2}" "9 9" "both Guardians get a code: claims hold no budget"
+$PSQL -c "$(as $OWNER) select 1 from public.validate_redemption_code('$C1'); select 1 from public.validate_redemption_code('$C2');" >/dev/null
+$PSQL -c "begin; $(as $OWNER) select public.confirm_redemption('$C1'); select pg_sleep(2); commit;" >/dev/null 2>&1 &
 first=$!
-second=$($PSQL -c "select pg_sleep(0.7); $(as $B) select 1 from public.claim_structured_offer('$O2');" 2>&1 | grep -oE 'pledge budget is used up' | head -1)
+second=$($PSQL -c "select pg_sleep(0.7); $(as $OWNER) select public.confirm_redemption('$C2');" 2>&1 | grep -oE 'pledge budget for the month is used up|deadlock' | head -1)
 wait $first
-check "$second" "pledge budget is used up" "the second claim waits, then is refused"
-check "$(q "select count(*) || ' ' || sum(amount_minor) from private.offer_claim_pledges where commitment_id = '$C'")" "1 1000" "exactly one full pledge is held"
+check "$second" "pledge budget for the month is used up" "the second redemption waits, then is refused"
+check "$(q "select count(*) || ' ' || sum(amount_minor) from public.donation_intents where commitment_id = '$C'")" "1 1000" "exactly one full pledge is recorded"
+check "$(q "select count(*) from public.redemptions where partner_organization_id = '$ORG'")" "1" "and one redemption, so none is without its pledge"
 exit $fail

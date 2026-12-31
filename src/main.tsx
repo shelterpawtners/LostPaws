@@ -24,8 +24,6 @@ import {
   ArrowRight,
   CalendarDays,
   Camera,
-  Eye,
-  EyeOff,
   HeartHandshake,
   MapPin,
   Menu,
@@ -85,6 +83,7 @@ import {
   type HeaderGroup,
   type NavLinkItem,
 } from "./lib/site-navigation";
+import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
 import { AdoptedOutCard } from "./components/shelter-adoptions/AdoptedOutCard";
@@ -287,6 +286,19 @@ const OrganizationsAndOffersAdmin = lazyPage(() =>
     (m) => m.OrganizationsAndOffersAdmin,
   ),
 );
+const AdminWorkspace = lazyPage(() =>
+  import("./components/admin-crm/AdminWorkspace").then((m) => m.AdminWorkspace),
+);
+const AdminWaitingCounts = lazyPage(() =>
+  import("./components/requests/AdminWaitingCounts").then(
+    (m) => m.AdminWaitingCounts,
+  ),
+);
+const AdoptionConfirmationsAdmin = lazyPage(() =>
+  import("./components/requests/AdoptionConfirmationsAdmin").then(
+    (m) => m.AdoptionConfirmationsAdmin,
+  ),
+);
 const ClaimReviewAdmin = lazyPage(() =>
   import("./components/requests/ClaimReviewAdmin").then(
     (m) => m.ClaimReviewAdmin,
@@ -341,6 +353,9 @@ const SevenStarSheltersPage = lazyPage(() =>
   import("./components/SevenStarSheltersPage").then(
     (m) => m.SevenStarSheltersPage,
   ),
+);
+const ChangePasswordPage = lazyPage(() =>
+  import("./components/ChangePasswordPage").then((m) => m.ChangePasswordPage),
 );
 type Kind = "guardian" | "shelter" | "petbiz" | "rave_vendor";
 const choices: { kind: Kind; title: string; copy: string }[] = [
@@ -737,47 +752,6 @@ function Page({ children }: { children: React.ReactNode }) {
     </>
   );
 }
-function PasswordField({
-  label,
-  name,
-  required = false,
-  minLength,
-  autoComplete,
-  enterKeyHint,
-}: {
-  label: string;
-  name: string;
-  required?: boolean;
-  minLength?: number;
-  autoComplete?: string;
-  enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>["enterKeyHint"];
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <Field
-      label={label}
-      trailing={
-        <button
-          type="button"
-          className="sp-field__trailing"
-          onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Hide password" : "Show password"}
-        >
-          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-        </button>
-      }
-    >
-      <input
-        name={name}
-        type={visible ? "text" : "password"}
-        required={required}
-        minLength={minLength}
-        autoComplete={autoComplete}
-        enterKeyHint={enterKeyHint}
-      />
-    </Field>
-  );
-}
 // headingLevel keeps the document outline sequential: the cards sit under an
 // h2 on home but directly under the h1 on /register.
 function Cards({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
@@ -1004,7 +978,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
               : c.kind === "shelter"
                 ? "Shelters and rescues nationwide can register."
                 : "Businesses nationwide can join."}{" "}
-            Our current focus is Metro Detroit and the state of Michigan.
+            Michigan in 2027, expanding in 2028. Sign up now.
           </span>
         </small>
       </aside>
@@ -2340,6 +2314,10 @@ function SupportRoute() {
     </Page>
   );
 }
+function ChangePasswordRoute() {
+  const { session } = useAuth();
+  return <Page>{session && <ChangePasswordPage session={session} />}</Page>;
+}
 function GuardianAccountMenu({
   session,
   onSignOut,
@@ -2400,6 +2378,7 @@ function GuardianAccountMenu({
         {roles.includes("platform_admin") && (
           <Link to="/administration">Administration</Link>
         )}
+        <Link to="/account/password">Change password</Link>
         <Link to="/support">Help &amp; support</Link>
         <button type="button" className="accountSignOut" onClick={onSignOut}>
           Sign out
@@ -2781,21 +2760,30 @@ function AdministrationRoute() {
     !!session && userId === session.user.id && roles.includes("platform_admin");
   return (
     <Page>
-      {session && (
-        <AdminPetReviews key={session.user.id} userId={session.user.id} />
-      )}
-      {platformAdmin && (
-        <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
-      )}
-      {platformAdmin && <ClaimReviewAdmin key={`claims-${session.user.id}`} />}
-      {platformAdmin && (
-        <OrganizationAccessRequests
-          key={`access-${session.user.id}`}
-          scope="admin"
-        />
-      )}
-      {platformAdmin && <StoreRequestsAdmin key={`store-${session.user.id}`} />}
-      {session && <GiveBackSettlementReport />}
+      <AdminWorkspace admin={platformAdmin}>
+        {session && (
+          <AdminPetReviews key={session.user.id} userId={session.user.id}>
+            <AdminWaitingCounts />
+            <AdoptionConfirmationsAdmin />
+          </AdminPetReviews>
+        )}
+        {platformAdmin && (
+          <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
+        )}
+        {platformAdmin && (
+          <ClaimReviewAdmin key={`claims-${session.user.id}`} />
+        )}
+        {platformAdmin && (
+          <OrganizationAccessRequests
+            key={`access-${session.user.id}`}
+            scope="admin"
+          />
+        )}
+        {platformAdmin && (
+          <StoreRequestsAdmin key={`store-${session.user.id}`} />
+        )}
+        {session && <GiveBackSettlementReport />}
+      </AdminWorkspace>
     </Page>
   );
 }
@@ -3020,6 +3008,14 @@ function App() {
           element={
             <Protected>
               <Dashboard />
+            </Protected>
+          }
+        />
+        <Route
+          path="/account/password"
+          element={
+            <Protected>
+              <ChangePasswordRoute />
             </Protected>
           }
         />

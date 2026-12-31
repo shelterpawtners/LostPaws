@@ -472,7 +472,7 @@ async function install(page: Page, options: Options = {}) {
             ]
           : [],
       );
-    if (options.openClaim && path.endsWith("/rpc/reissue_claim_code")) {
+    if (options.openClaim && path.endsWith("/rpc/guardian_claim_code")) {
       expect(req.postDataJSON()).toEqual({ p_claim_id: "open-claim" });
       return json(route, [
         {
@@ -486,6 +486,8 @@ async function install(page: Page, options: Options = {}) {
       ]);
     }
     if (path.endsWith("/rpc/public_partner_directory")) return json(route, []);
+    if (path.endsWith("/rpc/offer_shop_addresses")) return json(route, []);
+    if (path.endsWith("/rpc/offer_standard_prices")) return json(route, []);
     if (path.endsWith("/rpc/event_attendance_count")) return json(route, 0);
     if (path.endsWith("/rpc/guardian_activity_feed")) return json(route, []);
     if (path.endsWith("/rpc/event_participant_organizations"))
@@ -709,8 +711,10 @@ test("filter sheet keyboard, persisted audience, and search refinement", async (
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
-  await page.getByRole("radio", { name: "For Pets" }).press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
+  await page.getByRole("radio", { name: "For your pet" }).press("ArrowRight");
+  await expect(
+    page.getByRole("radio", { name: "For Human Guardians" }),
+  ).toBeChecked();
   await expect(page).toHaveURL(/channel=rave$/);
   await expect(
     page.getByRole("heading", { name: "$5 off one festival tote" }),
@@ -720,11 +724,15 @@ test("filter sheet keyboard, persisted audience, and search refinement", async (
   await page.getByText("All offers", { exact: true }).click();
   await expect(page.getByRole("heading", { name: benefit })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
-  await page.getByText("For Pets", { exact: true }).click();
-  await page.getByText("For People", { exact: true }).click();
+  await expect(
+    page.getByRole("radio", { name: "For Human Guardians" }),
+  ).toBeChecked();
+  await page.getByText("For your pet", { exact: true }).click();
+  await page.getByText("For Human Guardians", { exact: true }).click();
   await page.goto("/marketplace");
-  await expect(page.getByRole("radio", { name: "For People" })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "For Human Guardians" }),
+  ).toBeChecked();
 });
 test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty state", async ({
   page,
@@ -752,7 +760,9 @@ test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty st
   options.initialFailure = false;
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(
-    page.getByRole("heading", { name: "No current offers for people" }),
+    page.getByRole("heading", {
+      name: "No current offers for Human Guardians",
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "List your business" }),
@@ -760,7 +770,7 @@ test("ACC-U0-02 and ACC-U2-05: loading, error, retry, and side-specific empty st
   expect(mock.reads()).toBeGreaterThanOrEqual(2);
 });
 
-test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of navigation", async ({
+test("ACC-U2-06..08: sign in, return, copy the code, and keep it out of navigation", async ({
   page,
   context,
 }) => {
@@ -792,7 +802,9 @@ test("ACC-U2-06..08: sign in, return, copy the code once, and keep it out of nav
     page.getByRole("heading", { name: "Your private code" }),
   ).toBeFocused();
   await expect(
-    page.getByText("This code is shown once.", { exact: false }),
+    page.getByText("You can open this code again here any time", {
+      exact: false,
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Copy code" }).click();
   await expect(page.getByText("Code copied.")).toBeVisible();
@@ -948,10 +960,7 @@ test("a Guardian who lost a code replaces it from the offer (issue 582)", async 
   await again.press("Enter");
   await expect(open.getByRole("listitem")).toHaveCount(1);
   await expect(open).toContainText("Juniper · 10% off");
-  await open
-    .getByRole("button", { name: /^Get a new code for/ })
-    .press("Enter");
-  await open.getByRole("button", { name: "Replace my code" }).press("Enter");
+  await open.getByRole("button", { name: /^Show my code for/ }).press("Enter");
   await expect(
     page.getByRole("heading", { name: "Your private code" }),
   ).toBeFocused();
@@ -1126,7 +1135,7 @@ for (const width of [390, 768, 1280]) {
       page.getByRole("complementary", { name: "About Marketplace listings" }),
     ).toContainText("Businesses provide the advertised savings");
     const people = page
-      .locator(".marketChannel label", { hasText: "For People" })
+      .locator(".marketChannel label", { hasText: "For Human Guardians" })
       .locator("span");
     expect(
       await people.evaluate((el) => {
@@ -1192,7 +1201,9 @@ for (const width of [390, 768, 1280]) {
     await install(page, { empty: true });
     await page.goto("/marketplace?channel=rave");
     await expect(
-      page.getByRole("heading", { name: "No current offers for people" }),
+      page.getByRole("heading", {
+        name: "No current offers for Human Guardians",
+      }),
     ).toBeVisible();
     await capture("empty");
     await install(page, { claimError: "Per-user claim limit reached" });
@@ -1438,3 +1449,36 @@ for (const width of [390, 768, 1280]) {
     await expect(page).toHaveURL("/offers/structured/" + brokenId);
   });
 }
+
+test("phone filters and sort narrow the offers by keyboard (issue 607)", async ({
+  page,
+}, info) => {
+  await install(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/marketplace?channel=all");
+  const cards = page.locator(".marketBrowse article");
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+
+  await page.getByRole("button", { name: "Filters and sort" }).press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Filters and sort" });
+  await sheet.getByLabel("Sort by").selectOption("value");
+  await expect(sheet).toContainText("Different kinds are not compared.");
+  await sheet.getByLabel("Where to use").selectOption("online");
+  await sheet.getByLabel("Reward type").selectOption("free_item");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: info.outputPath("market-filter-sheet-390.png"),
+  });
+  await sheet.getByLabel("Where to use").selectOption("any");
+  await sheet.getByLabel("Reward type").selectOption("any");
+  await sheet.getByLabel("Sort by").selectOption("titleDesc");
+  await page.keyboard.press("Escape");
+  await expect(cards).toHaveCount(total);
+  const titles = await cards.getByRole("heading").allInnerTexts();
+  expect(titles).toEqual([...titles].sort((a, b) => b.localeCompare(a)));
+  await page.screenshot({
+    path: info.outputPath("market-sorted-390.png"),
+    fullPage: true,
+  });
+});

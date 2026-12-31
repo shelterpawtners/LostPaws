@@ -15,6 +15,17 @@ import {
   type BadgeTone,
 } from "../../design/ui";
 import {
+  Facts,
+  ReasonedActions,
+  RecordList,
+  RecordPage,
+  RecordWorkspace,
+  useRecordParam,
+  WorkspaceShell,
+  type Column,
+  type SavedView,
+} from "../workspace";
+import {
   adoptionErrorMessage,
   adoptionStatusLabel,
   cleanReportCard,
@@ -43,6 +54,69 @@ const statusTone: Record<string, BadgeTone> = {
 const today = () => new Date().toISOString().slice(0, 10);
 const newAdoptionId = () =>
   `A-${today().replace(/-/g, "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+const day = (value: string) =>
+  new Date(`${value}T12:00:00`).toLocaleDateString();
+const basics = (row: AdoptedOutPet) =>
+  [row.species, row.breed, row.sex].filter(Boolean).join(" · ");
+const badge = (row: AdoptedOutPet) => (
+  <Badge tone={statusTone[row.status] ?? "neutral"}>
+    {adoptionStatusLabel(row.status)}
+  </Badge>
+);
+
+const columns: Column<AdoptedOutPet>[] = [
+  { id: "pet", label: "Pet", value: (r) => r.pet_name },
+  { id: "species", label: "Species", value: (r) => r.species, filter: true },
+  { id: "adopter", label: "Adopter", value: (r) => r.adopter_name ?? "" },
+  {
+    id: "status",
+    label: "Status",
+    value: (r) => adoptionStatusLabel(r.status),
+    render: badge,
+  },
+  {
+    id: "adopted",
+    label: "Adopted",
+    value: (r) => r.adoption_date,
+    render: (r) => day(r.adoption_date),
+  },
+  {
+    id: "email",
+    label: "Adopter email",
+    value: (r) => r.adopter_email ?? "",
+    optional: true,
+  },
+  {
+    id: "microchip",
+    label: "Microchip",
+    value: (r) => r.microchip_number ?? "",
+    optional: true,
+  },
+  {
+    id: "number",
+    label: "Adoption number",
+    value: (r) => r.source_adoption_id,
+    optional: true,
+  },
+];
+
+const view = (
+  id: string,
+  label: string,
+  status?: string,
+): SavedView<AdoptedOutPet> => ({
+  id,
+  label,
+  match: (r) => !status || r.status === status,
+});
+const views = [
+  view("all", "All"),
+  view("invited", "Waiting for adopter", "invited"),
+  view("staged", "Code not issued", "staged"),
+  view("conflict", "Needs review", "conflict"),
+  view("accepted", "Adopter signed up", "accepted"),
+];
 
 type FormState = {
   source_adoption_id: string;
@@ -86,8 +160,8 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [shown, setShown] = useState<string | null>(null);
-  const [withdrawing, setWithdrawing] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [recordId, setRecordId] = useRecordParam();
   const codeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -142,6 +216,7 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     if (data?.[0]?.status === "expired")
       setError("This adoption’s invitation window has closed.");
     await load();
+    if (!recordId) setSelectedId(id);
     setShown(data?.[0]?.signup_code ? id : null);
   }
 
@@ -198,23 +273,122 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     await issueCode(id);
   }
 
-  async function withdraw(id: string) {
-    if (!supabase || !reason.trim()) {
-      setError("Add a short reason, such as “Returned to the shelter”.");
-      return;
-    }
-    setBusy(true);
-    const { error } = await supabase.rpc("withdraw_adoption_activation", {
+  const withdraw = async (id: string, reason: string) => {
+    const { error } = await supabase!.rpc("withdraw_adoption_activation", {
       p_activation_id: id,
-      p_reason: reason.trim(),
+      p_reason: reason,
     });
-    setBusy(false);
-    if (error) return setError(adoptionErrorMessage(error));
-    setWithdrawing(null);
-    setReason("");
-    setStatus("Withdrawn. Its sign-up code no longer works.");
-    await load();
-  }
+    return {
+      error: error ? { message: adoptionErrorMessage(error) } : null,
+    };
+  };
+
+  const select = (id: string | null) => {
+    if (!recordId) setSelectedId(id);
+    setShown(null);
+    setStatus("");
+    setError("");
+  };
+  const facts = (row: AdoptedOutPet) => (
+    <Facts
+      items={[
+        ["Pet", basics(row)],
+        [
+          "Adopted",
+          `${day(row.adoption_date)}${row.adopter_name ? ` by ${row.adopter_name}` : ""}`,
+        ],
+        ["Adopter email", row.adopter_email],
+        ["Microchip", row.microchip_number ?? "Not recorded"],
+        ["Adoption number", row.source_adoption_id],
+        [
+          "Sign-up code",
+          row.signup_code && (
+            <span className="adoptedPet__code">
+              {formatSignupCode(row.signup_code)}
+            </span>
+          ),
+        ],
+      ]}
+    />
+  );
+  const reportCard = (row: AdoptedOutPet) => {
+    const card = reportCardRows(row.report_card ?? {});
+    return card.length > 0 ? (
+      <Facts items={card} />
+    ) : (
+      <p className="shelterAdoptions__note">No report card recorded.</p>
+    );
+  };
+  const actions = (row: AdoptedOutPet) => (
+    <>
+      {shown === row.activation_id && row.signup_code && (
+        <div ref={codeRef} tabIndex={-1} className="adoptedPet__panel">
+          <SignupCodeCard
+            code={row.signup_code}
+            petName={row.pet_name}
+            shelterName={orgName}
+            expiresAt={row.expires_at}
+          />
+        </div>
+      )}
+      <div className="adoptedPet__actions">
+        {row.signup_code && (
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-expanded={shown === row.activation_id}
+            onClick={() =>
+              setShown(shown === row.activation_id ? null : row.activation_id)
+            }
+          >
+            {shown === row.activation_id ? "Hide QR code" : "Show QR code"}
+          </Button>
+        )}
+        {row.can_issue_code && (
+          <Button
+            variant={row.signup_code ? "ghost" : "secondary"}
+            size="sm"
+            disabled={busy}
+            onClick={() => void issueCode(row.activation_id)}
+          >
+            {row.signup_code ? "Replace code" : "Get sign-up code"}
+          </Button>
+        )}
+      </div>
+      {row.can_withdraw && (
+        <ReasonedActions
+          key={`withdraw-${row.activation_id}`}
+          subject={row.pet_name}
+          choices={[
+            {
+              id: "withdraw",
+              label: "Withdraw",
+              title: `Withdraw ${row.pet_name}’s adoption`,
+              effect: "Its sign-up code stops working.",
+              variant: "cancel",
+              run: (reason) => withdraw(row.activation_id, reason),
+              done: "Withdrawn. Its sign-up code no longer works.",
+            },
+          ]}
+          reasonLabel={`Why withdraw ${row.pet_name}’s adoption?`}
+          minReason={1}
+          reasonMissing="Add a short reason, such as “Returned to the shelter”."
+          backLabel="Keep it"
+          onDone={(message) => {
+            setStatus(message);
+            void load();
+          }}
+        />
+      )}
+    </>
+  );
+  const record = rows?.find((r) => r.activation_id === recordId);
+  // Inside the record or panel, a failed action reports beside its buttons.
+  const problem = error && (
+    <p role="alert" className="shelterAdoptions__error">
+      {error}
+    </p>
+  );
 
   if (orgs === undefined)
     return (
@@ -239,447 +413,370 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     );
 
   return (
-    <div className="shelterAdoptions">
-      <PageHeader
-        title="Adopted-out pets"
-        lead="Record each adoption and give the adopter a one-time sign-up code. Their pet joins with a confirmed adoption, ready for ShelterCARD offers."
-        actions={
-          !recording && (
-            <Button
-              onClick={() => {
-                setRecording(true);
-                setError("");
-              }}
-            >
-              Record an adoption
-            </Button>
+    <WorkspaceShell
+      label="Shelter pages"
+      items={[{ id: "adoptions", label: "Adoptions" }]}
+      current="adoptions"
+      onSelect={() => setRecordId(null)}
+    >
+      <RecordWorkspace
+        recordId={recordId}
+        record={
+          record && (
+            <RecordPage
+              key={record.activation_id}
+              title={record.pet_name}
+              badge={badge(record)}
+              backLabel="Back to adoptions"
+              onBack={() => setRecordId(null)}
+              status={status}
+              actions={
+                <>
+                  {problem}
+                  {actions(record)}
+                </>
+              }
+              details={facts(record)}
+              tabs={[
+                {
+                  id: "report-card",
+                  label: "Report card",
+                  panel: reportCard(record),
+                },
+              ]}
+            />
           )
         }
-      />
-      {orgs.length > 1 && (
-        <Field label="Shelter or rescue">
-          <select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      <p role="status" aria-live="polite" className="shelterAdoptions__status">
-        {status}
-      </p>
-      {error && (
-        <p role="alert" className="shelterAdoptions__error">
-          {error}
-        </p>
-      )}
-
-      {recording && (
-        <Card as="section" aria-labelledby="record-title">
-          <form className="adoptionForm" onSubmit={submit} noValidate>
-            <h2 id="record-title">Record an adoption</h2>
-            <fieldset>
-              <legend>Pet</legend>
-              <Field label="Name">
-                <input
-                  required
-                  maxLength={100}
-                  value={form.pet_name}
-                  onChange={(e) => set("pet_name", e.target.value)}
-                />
-              </Field>
-              <Field label="Species">
-                <select
-                  value={form.species}
-                  onChange={(e) => set("species", e.target.value)}
+      >
+        <div className="shelterAdoptions">
+          <PageHeader
+            title="Adopted-out pets"
+            lead="Record each adoption and give the adopter a one-time sign-up code. Their pet joins with a confirmed adoption, ready for ShelterCARD offers."
+            actions={
+              !recording && (
+                <Button
+                  onClick={() => {
+                    setRecording(true);
+                    setError("");
+                  }}
                 >
-                  <option value="dog">Dog</option>
-                  <option value="cat">Cat</option>
-                  <option value="rabbit">Rabbit</option>
-                  <option value="other">Other</option>
-                </select>
-              </Field>
-              <Field label="Breed or mix">
-                <input
-                  maxLength={100}
-                  value={form.breed}
-                  onChange={(e) => set("breed", e.target.value)}
-                />
-              </Field>
-              <Field label="Sex">
-                <select
-                  value={form.sex}
-                  onChange={(e) => set("sex", e.target.value)}
-                >
-                  <option value="">Not recorded</option>
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                  <option value="unknown">Unknown</option>
-                </select>
-              </Field>
-              <Field label="Birth date or estimate">
-                <input
-                  type="date"
-                  max={form.adoption_date || today()}
-                  value={form.approximate_birth_date}
-                  onChange={(e) =>
-                    set("approximate_birth_date", e.target.value)
-                  }
-                />
-              </Field>
-              <Field
-                label="Microchip number"
-                help="9 to 15 letters or digits. Spaces are fine."
-              >
-                <input
-                  inputMode="text"
-                  autoComplete="off"
-                  maxLength={20}
-                  value={form.microchip_number}
-                  onChange={(e) => set("microchip_number", e.target.value)}
-                />
-              </Field>
-            </fieldset>
+                  Record an adoption
+                </Button>
+              )
+            }
+          />
+          {orgs.length > 1 && (
+            <Field label="Shelter or rescue">
+              <select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {!selectedId && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="shelterAdoptions__status"
+            >
+              {status}
+            </p>
+          )}
+          {!selectedId && !record && problem}
 
-            <fieldset>
-              <legend>Adoption</legend>
-              <Field label="Adoption date">
-                <input
-                  type="date"
-                  required
-                  max={today()}
-                  value={form.adoption_date}
-                  onChange={(e) => set("adoption_date", e.target.value)}
-                />
-              </Field>
-              <Field
-                label="Adoption or contract number"
-                help="We filled one in. Replace it with yours if you use them."
-              >
-                <input
-                  required
-                  maxLength={100}
-                  value={form.source_adoption_id}
-                  onChange={(e) => set("source_adoption_id", e.target.value)}
-                />
-              </Field>
-              <Field label="Shelter animal ID" help="Optional.">
-                <input
-                  maxLength={100}
-                  value={form.source_animal_id}
-                  onChange={(e) => set("source_animal_id", e.target.value)}
-                />
-              </Field>
-              <Field label="Adopter’s name">
-                <input
-                  required
-                  autoComplete="off"
-                  maxLength={200}
-                  value={form.adopter_name}
-                  onChange={(e) => set("adopter_name", e.target.value)}
-                />
-              </Field>
-              <Field
-                label="Adopter’s email"
-                help="Your shelter's staff and ShelterPawtners administrators can see it."
-              >
-                <input
-                  type="email"
-                  required
-                  autoComplete="off"
-                  maxLength={254}
-                  value={form.adopter_email}
-                  onChange={(e) => set("adopter_email", e.target.value)}
-                />
-              </Field>
-            </fieldset>
-
-            <fieldset>
-              <legend>Report card</legend>
-              <p className="adoptionForm__note">
-                What you know about the pet. Leave out medical history.
-              </p>
-              <Field label="Colour and markings">
-                <input
-                  maxLength={100}
-                  value={form.card.color_markings ?? ""}
-                  onChange={(e) => setCard("color_markings", e.target.value)}
-                />
-              </Field>
-              <div className="adoptionForm__row">
-                <Field label="Weight">
-                  <input
-                    inputMode="decimal"
-                    maxLength={5}
-                    value={form.card.weight ?? ""}
-                    onChange={(e) => setCard("weight", e.target.value)}
-                  />
-                </Field>
-                <Field label="Unit">
-                  <select
-                    value={form.card.weight_unit ?? "lb"}
-                    onChange={(e) => setCard("weight_unit", e.target.value)}
-                  >
-                    <option value="lb">lb</option>
-                    <option value="kg">kg</option>
-                  </select>
-                </Field>
-              </div>
-              <Field label="Spayed or neutered">
-                <select
-                  value={form.card.altered_status ?? ""}
-                  onChange={(e) => setCard("altered_status", e.target.value)}
-                >
-                  <option value="">Not recorded</option>
-                  <option value="spayed">Spayed</option>
-                  <option value="neutered">Neutered</option>
-                  <option value="unaltered">Not spayed or neutered</option>
-                  <option value="unknown">Unknown</option>
-                </select>
-              </Field>
-              {(
-                [
-                  ["good_with_dogs", "Good with dogs"],
-                  ["good_with_cats", "Good with cats"],
-                  ["good_with_kids", "Good with children"],
-                ] as const
-              ).map(([key, label]) => (
-                <Field key={key} label={label}>
-                  <select
-                    value={form.card[key] ?? ""}
-                    onChange={(e) => setCard(key, e.target.value)}
-                  >
-                    <option value="">Not recorded</option>
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
-                    <option value="not_tested">Not tested</option>
-                  </select>
-                </Field>
-              ))}
-              <Field label="Energy">
-                <select
-                  value={form.card.energy_level ?? ""}
-                  onChange={(e) => setCard("energy_level", e.target.value)}
-                >
-                  <option value="">Not recorded</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
-              </Field>
-              <Field label="Personality">
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={form.card.personality ?? ""}
-                  onChange={(e) => setCard("personality", e.target.value)}
-                />
-              </Field>
-              <Field
-                label="Care notes"
-                help="Feeding, routines, favourite things."
-              >
-                <textarea
-                  rows={3}
-                  maxLength={1000}
-                  value={form.card.care_notes ?? ""}
-                  onChange={(e) => setCard("care_notes", e.target.value)}
-                />
-              </Field>
-            </fieldset>
-
-            <label className="adoptionForm__consent">
-              <input
-                type="checkbox"
-                checked={form.consent}
-                onChange={(e) => set("consent", e.target.checked)}
-              />
-              <span>
-                The adopter asked for a sign-up code to add their pet.
-              </span>
-            </label>
-            <div className="adoptionForm__actions">
-              <Button type="submit" disabled={busy}>
-                {busy ? "Saving…" : "Save and get sign-up code"}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setRecording(false);
-                  setError("");
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      <section aria-labelledby="adopted-list-title" className="adoptedList">
-        <h2 id="adopted-list-title">Adopted out from {orgName}</h2>
-        {rows === undefined && (
-          <p role="status" className="shelterAdoptions__note">
-            Loading adoptions…
-          </p>
-        )}
-        {rows === null && (
-          <p role="alert" className="shelterAdoptions__error">
-            We couldn’t load your adoptions.
-          </p>
-        )}
-        {rows && rows.length === 0 && (
-          <p className="shelterAdoptions__note">
-            No adoptions recorded yet. Record one to give its adopter a code.
-          </p>
-        )}
-        {rows && rows.length > 0 && (
-          <ul role="list">
-            {rows.map((row) => {
-              const card = reportCardRows(row.report_card ?? {});
-              const basics = [row.species, row.breed, row.sex]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <Card as="li" key={row.activation_id} className="adoptedPet">
-                  <div className="adoptedPet__head">
-                    <h3>{row.pet_name}</h3>
-                    <Badge tone={statusTone[row.status] ?? "neutral"}>
-                      {adoptionStatusLabel(row.status)}
-                    </Badge>
-                  </div>
-                  <dl className="adoptedPet__facts">
-                    {basics && (
-                      <>
-                        <dt>Pet</dt>
-                        <dd>{basics}</dd>
-                      </>
-                    )}
-                    <dt>Adopted</dt>
-                    <dd>
-                      {new Date(
-                        `${row.adoption_date}T12:00:00`,
-                      ).toLocaleDateString()}
-                      {row.adopter_name ? ` by ${row.adopter_name}` : ""}
-                    </dd>
-                    <dt>Microchip</dt>
-                    <dd>{row.microchip_number ?? "Not recorded"}</dd>
-                    <dt>Adoption number</dt>
-                    <dd>{row.source_adoption_id}</dd>
-                    {row.signup_code && (
-                      <>
-                        <dt>Sign-up code</dt>
-                        <dd className="adoptedPet__code">
-                          {formatSignupCode(row.signup_code)}
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                  {card.length > 0 && (
-                    <details className="adoptedPet__card">
-                      <summary>Report card</summary>
-                      <dl>
-                        {card.map(([label, value]) => (
-                          <div key={label}>
-                            <dt>{label}</dt>
-                            <dd>{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </details>
-                  )}
-                  {shown === row.activation_id && row.signup_code && (
-                    <div
-                      ref={codeRef}
-                      tabIndex={-1}
-                      className="adoptedPet__panel"
+          {recording && (
+            <Card as="section" aria-labelledby="record-title">
+              <form className="adoptionForm" onSubmit={submit} noValidate>
+                <h2 id="record-title">Record an adoption</h2>
+                <fieldset>
+                  <legend>Pet</legend>
+                  <Field label="Name">
+                    <input
+                      required
+                      maxLength={100}
+                      value={form.pet_name}
+                      onChange={(e) => set("pet_name", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Species">
+                    <select
+                      value={form.species}
+                      onChange={(e) => set("species", e.target.value)}
                     >
-                      <SignupCodeCard
-                        code={row.signup_code}
-                        petName={row.pet_name}
-                        shelterName={orgName}
-                        expiresAt={row.expires_at}
+                      <option value="dog">Dog</option>
+                      <option value="cat">Cat</option>
+                      <option value="rabbit">Rabbit</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </Field>
+                  <Field label="Breed or mix">
+                    <input
+                      maxLength={100}
+                      value={form.breed}
+                      onChange={(e) => set("breed", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Sex">
+                    <select
+                      value={form.sex}
+                      onChange={(e) => set("sex", e.target.value)}
+                    >
+                      <option value="">Not recorded</option>
+                      <option value="female">Female</option>
+                      <option value="male">Male</option>
+                      <option value="unknown">Unknown</option>
+                    </select>
+                  </Field>
+                  <Field label="Birth date or estimate">
+                    <input
+                      type="date"
+                      max={form.adoption_date || today()}
+                      value={form.approximate_birth_date}
+                      onChange={(e) =>
+                        set("approximate_birth_date", e.target.value)
+                      }
+                    />
+                  </Field>
+                  <Field
+                    label="Microchip number"
+                    help="9 to 15 letters or digits. Spaces are fine."
+                  >
+                    <input
+                      inputMode="text"
+                      autoComplete="off"
+                      maxLength={20}
+                      value={form.microchip_number}
+                      onChange={(e) => set("microchip_number", e.target.value)}
+                    />
+                  </Field>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Adoption</legend>
+                  <Field label="Adoption date">
+                    <input
+                      type="date"
+                      required
+                      max={today()}
+                      value={form.adoption_date}
+                      onChange={(e) => set("adoption_date", e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label="Adoption or contract number"
+                    help="We filled one in. Replace it with yours if you use them."
+                  >
+                    <input
+                      required
+                      maxLength={100}
+                      value={form.source_adoption_id}
+                      onChange={(e) =>
+                        set("source_adoption_id", e.target.value)
+                      }
+                    />
+                  </Field>
+                  <Field label="Shelter animal ID" help="Optional.">
+                    <input
+                      maxLength={100}
+                      value={form.source_animal_id}
+                      onChange={(e) => set("source_animal_id", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Adopter’s name">
+                    <input
+                      required
+                      autoComplete="off"
+                      maxLength={200}
+                      value={form.adopter_name}
+                      onChange={(e) => set("adopter_name", e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label="Adopter’s email"
+                    help="Your shelter's staff and ShelterPawtners administrators can see it."
+                  >
+                    <input
+                      type="email"
+                      required
+                      autoComplete="off"
+                      maxLength={254}
+                      value={form.adopter_email}
+                      onChange={(e) => set("adopter_email", e.target.value)}
+                    />
+                  </Field>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Report card</legend>
+                  <p className="adoptionForm__note">
+                    What you know about the pet. Leave out medical history.
+                  </p>
+                  <Field label="Colour and markings">
+                    <input
+                      maxLength={100}
+                      value={form.card.color_markings ?? ""}
+                      onChange={(e) =>
+                        setCard("color_markings", e.target.value)
+                      }
+                    />
+                  </Field>
+                  <div className="adoptionForm__row">
+                    <Field label="Weight">
+                      <input
+                        inputMode="decimal"
+                        maxLength={5}
+                        value={form.card.weight ?? ""}
+                        onChange={(e) => setCard("weight", e.target.value)}
                       />
-                    </div>
-                  )}
-                  {withdrawing === row.activation_id && (
-                    <div className="adoptedPet__withdraw">
-                      <Field label={`Why withdraw ${row.pet_name}’s adoption?`}>
-                        <input
-                          maxLength={1000}
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                        />
-                      </Field>
-                      <div className="adoptionForm__actions">
-                        <Button
-                          variant="cancel"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void withdraw(row.activation_id)}
-                        >
-                          Withdraw adoption
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setWithdrawing(null)}
-                        >
-                          Keep it
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  <div className="adoptedPet__actions">
-                    {row.signup_code && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-expanded={shown === row.activation_id}
-                        onClick={() =>
-                          setShown(
-                            shown === row.activation_id
-                              ? null
-                              : row.activation_id,
-                          )
-                        }
+                    </Field>
+                    <Field label="Unit">
+                      <select
+                        value={form.card.weight_unit ?? "lb"}
+                        onChange={(e) => setCard("weight_unit", e.target.value)}
                       >
-                        {shown === row.activation_id
-                          ? "Hide QR code"
-                          : "Show QR code"}
-                      </Button>
-                    )}
-                    {row.can_issue_code && (
-                      <Button
-                        variant={row.signup_code ? "ghost" : "secondary"}
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void issueCode(row.activation_id)}
-                      >
-                        {row.signup_code ? "Replace code" : "Get sign-up code"}
-                      </Button>
-                    )}
-                    {row.can_withdraw && withdrawing !== row.activation_id && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setWithdrawing(row.activation_id);
-                          setReason("");
-                        }}
-                      >
-                        Withdraw
-                      </Button>
-                    )}
+                        <option value="lb">lb</option>
+                        <option value="kg">kg</option>
+                      </select>
+                    </Field>
                   </div>
-                </Card>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-    </div>
+                  <Field label="Spayed or neutered">
+                    <select
+                      value={form.card.altered_status ?? ""}
+                      onChange={(e) =>
+                        setCard("altered_status", e.target.value)
+                      }
+                    >
+                      <option value="">Not recorded</option>
+                      <option value="spayed">Spayed</option>
+                      <option value="neutered">Neutered</option>
+                      <option value="unaltered">Not spayed or neutered</option>
+                      <option value="unknown">Unknown</option>
+                    </select>
+                  </Field>
+                  {(
+                    [
+                      ["good_with_dogs", "Good with dogs"],
+                      ["good_with_cats", "Good with cats"],
+                      ["good_with_kids", "Good with children"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <Field key={key} label={label}>
+                      <select
+                        value={form.card[key] ?? ""}
+                        onChange={(e) => setCard(key, e.target.value)}
+                      >
+                        <option value="">Not recorded</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                        <option value="not_tested">Not tested</option>
+                      </select>
+                    </Field>
+                  ))}
+                  <Field label="Energy">
+                    <select
+                      value={form.card.energy_level ?? ""}
+                      onChange={(e) => setCard("energy_level", e.target.value)}
+                    >
+                      <option value="">Not recorded</option>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </Field>
+                  <Field label="Personality">
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={form.card.personality ?? ""}
+                      onChange={(e) => setCard("personality", e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label="Care notes"
+                    help="Feeding, routines, favourite things."
+                  >
+                    <textarea
+                      rows={3}
+                      maxLength={1000}
+                      value={form.card.care_notes ?? ""}
+                      onChange={(e) => setCard("care_notes", e.target.value)}
+                    />
+                  </Field>
+                </fieldset>
+
+                <label className="adoptionForm__consent">
+                  <input
+                    type="checkbox"
+                    checked={form.consent}
+                    onChange={(e) => set("consent", e.target.checked)}
+                  />
+                  <span>
+                    The adopter asked for a sign-up code to add their pet.
+                  </span>
+                </label>
+                <div className="adoptionForm__actions">
+                  <Button type="submit" disabled={busy}>
+                    {busy ? "Saving…" : "Save and get sign-up code"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setRecording(false);
+                      setError("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
+
+          <section aria-labelledby="adopted-list-title" className="adoptedList">
+            <h2 id="adopted-list-title">Adopted out from {orgName}</h2>
+            {rows === undefined && (
+              <p role="status" className="shelterAdoptions__note">
+                Loading adoptions…
+              </p>
+            )}
+            {rows === null && (
+              <p role="alert" className="shelterAdoptions__error">
+                We couldn’t load your adoptions.
+              </p>
+            )}
+            {rows && (
+              <RecordList
+                key={orgId}
+                label="Adoptions"
+                csvName="adoptions"
+                rows={rows}
+                rowId={(r) => r.activation_id}
+                columns={columns}
+                views={views}
+                initialSort={{ column: "adopted", direction: "descending" }}
+                emptyText="No adoptions recorded yet. Record one to give its adopter a code."
+                selectedId={selectedId}
+                onSelect={select}
+                onOpen={setRecordId}
+                panelStatus={status}
+                panel={(row) => (
+                  <>
+                    {badge(row)}
+                    {problem}
+                    {actions(row)}
+                    {facts(row)}
+                    <h3>Report card</h3>
+                    {reportCard(row)}
+                  </>
+                )}
+              />
+            )}
+          </section>
+        </div>
+      </RecordWorkspace>
+    </WorkspaceShell>
   );
 }

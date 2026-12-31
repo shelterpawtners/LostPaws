@@ -154,7 +154,7 @@ async function open(page: Page, path: string, options: Options = {}) {
           route,
           options.privateDetails ? [options.privateDetails] : [],
         );
-    } else if (name === "reissue_claim_code") {
+    } else if (name === "guardian_claim_code") {
       await json(route, [{ claim_id: "x", redeem_code: "NEWCODE1" }]);
     } else if (
       method === "POST" &&
@@ -369,7 +369,7 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(page.locator(".saverHome")).not.toContainText(/coming/i);
   });
 
-  test("offers filter by state and a lost code can be replaced", async ({
+  test("offers filter by state and a code can be shown again", async ({
     page,
   }) => {
     await open(page, "/dashboard?tab=offers");
@@ -380,10 +380,11 @@ test.describe("Guardian home (#746 G1)", () => {
     );
     await expect(page.getByText("Ends Jan 1, 2027, 3 days left")).toBeVisible();
     await page
-      .getByRole("button", { name: "Get a new code for Nail trim" })
+      .getByRole("button", { name: "Show my code for Nail trim" })
       .click();
-    await page.getByRole("button", { name: "Replace my code" }).click();
     await expect(page.getByText("NEWCODE1")).toBeVisible();
+    await page.getByRole("button", { name: "Hide code" }).click();
+    await expect(page.getByText("NEWCODE1")).toHaveCount(0);
     for (const [name, title] of [
       ["Ending this week (1)", "Nail trim"],
       ["Used (4)", "Haircut"],
@@ -408,7 +409,7 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(link("Add another pet")).toHaveAttribute("href", "/pets/new");
 
     await page.goto(`/dashboard?tab=pets&pet=${dogId}`);
-    await expect(link("Ruby’s ShelterCARD book")).toHaveAttribute(
+    await expect(link("Ruby’s Offer Rewards Book")).toHaveAttribute(
       "href",
       `/pets/${dogId}/book`,
     );
@@ -416,7 +417,7 @@ test.describe("Guardian home (#746 G1)", () => {
     await expect(
       page.getByRole("heading", { name: "Milo", exact: true }),
     ).toBeVisible();
-    await expect(link("See the Royal Oak offer book")).toHaveAttribute(
+    await expect(link("See the Royal Oak Offer Rewards Book")).toHaveAttribute(
       "href",
       "/royal-oak/book",
     );
@@ -445,6 +446,24 @@ test.describe("Guardian home (#746 G1)", () => {
     ).toBeVisible();
     await expect(link(/^Get help/)).toHaveAttribute("href", "/support");
     await expect(link(/^See events/)).toHaveAttribute("href", "/events");
+  });
+
+  test("my offers can be filtered and sorted on a phone (issue 607)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "/dashboard?tab=offers");
+    const rows = page.locator(".saverRowTitle");
+    await expect(rows).toHaveText(["Nail trim", "Lunch for two"]);
+    await page.getByLabel("Sort by").selectOption("title");
+    await expect(rows).toHaveText(["Lunch for two", "Nail trim"]);
+    const forWhom = page.getByRole("group", {
+      name: "Who the offers are for",
+    });
+    await forWhom.getByRole("button", { name: /^Human items/ }).press("Enter");
+    await expect(rows).toHaveText(["Lunch for two"]);
+    await audit(page);
+    await shoot(page, "saver-offers-filtered-390");
   });
 
   test("a link inside a tab moves focus to the next tab's heading", async ({

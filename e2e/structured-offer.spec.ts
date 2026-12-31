@@ -16,6 +16,7 @@ import {
   mockBackend,
   requireInterceptedConfig,
   resetBlocked,
+  shopLocation,
 } from "./helpers/intercepted-harness";
 
 const path = "/partner/offers";
@@ -83,9 +84,10 @@ async function install(
     endedLegacyRow = false,
     listedOffers,
     listedRewards,
-    listedRemaining,
+    listedCounts,
     refuseCreateOnce = false,
     createDelay,
+    locations = [shopLocation],
   }: {
     refusePublish?: boolean;
     holdPublish?: boolean;
@@ -101,9 +103,15 @@ async function install(
       }
     >;
     listedRewards?: { offer_version_id: string; reward_form: string }[];
-    listedRemaining?: { offer_id: string; remaining_quantity: number }[];
+    listedCounts?: {
+      offer_id: string;
+      claimed_count: number;
+      redeemed_count: number;
+      remaining_count: number;
+    }[];
     refuseCreateOnce?: boolean;
     createDelay?: Promise<void>;
+    locations?: (typeof shopLocation)[];
   } = {},
 ) {
   let draft: StructuredDraft = {};
@@ -288,8 +296,17 @@ async function install(
             ),
           );
           return true;
+        case "organization_locations":
+          await json(route, locations);
+          return true;
         case "offer_locations":
-          await json(route, [{ applicability: draft.applicability }]);
+          await json(route, [
+            {
+              applicability: listedOffers
+                ? "all_organization_locations"
+                : draft.applicability,
+            },
+          ]);
           return true;
         default:
           return false;
@@ -297,9 +314,9 @@ async function install(
     }
     if (method !== "POST" || !url.startsWith("/rest/v1/rpc/")) return false;
     const args = route.request().postDataJSON();
-    if (resource === "public_structured_offers" && listedRemaining) {
+    if (resource === "business_offer_counts") {
       expect(args).toEqual({ p_organization_id: org.id });
-      await json(route, listedRemaining);
+      await json(route, listedCounts ?? []);
       return true;
     }
     if (resource === "public_structured_offers") {
@@ -464,6 +481,21 @@ async function install(
         await json(route, [preview]);
         return true;
       }
+      case "save_business_address":
+        expect(args).toMatchObject({
+          p_organization_id: org.id,
+          p_street_address_1: "215 S Main St",
+          p_city: "Royal Oak",
+          p_state: "MI",
+          p_postal_code: "48067",
+        });
+        await json(route, [
+          {
+            location_id: shopLocation.id,
+            confirmed_at: shopLocation.address_confirmed_at,
+          },
+        ]);
+        return true;
       case "acknowledge_structured_offer_terms":
         expect(args).toEqual({
           p_offer_version_id: versionId,
@@ -586,6 +618,7 @@ async function startOffer(
 async function nameOffer(page: Page) {
   await page.getByLabel("Offer title").fill("Grooming special");
   await page.getByLabel("Summary", { exact: true }).fill("Save on a service.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
 }
 
 /** Step 2 for a percent reward, then Continue. */
@@ -683,6 +716,7 @@ test("inserts editable title and terms suggestions only when requested", async (
   await title.fill("20.5% off a dog bath");
   await expect(useTitle).toBeHidden();
   await page.getByLabel("Summary", { exact: true }).fill("Save on a bath.");
+  await page.locator('input[name="standardPrice"]').fill("45.00");
   await continueButton(page).click();
   await fillWhen(page);
   await fillTerms(page);
@@ -691,7 +725,9 @@ test("inserts editable title and terms suggestions only when requested", async (
   const claimTerm = page.getByRole("button", {
     name: "Limit of 1 claim per Guardian.",
   });
-  const onlineTerm = page.getByRole("button", { name: "Valid online." });
+  const placeTerm = page.getByRole("button", {
+    name: "Valid at all business locations.",
+  });
   await expect(terms).toHaveValue("Once per visit. Appointment required.");
   await claimTerm.focus();
   await page.keyboard.press("Enter");
@@ -700,7 +736,7 @@ test("inserts editable title and terms suggestions only when requested", async (
     "Once per visit. Appointment required.\nLimit of 1 claim per Guardian.",
   );
   await expect(claimTerm).toHaveCount(0);
-  await expect(onlineTerm).toBeVisible();
+  await expect(placeTerm).toBeVisible();
   const edited = "Appointment required. Limit of 1 claim per Guardian.";
   await terms.fill(edited);
   await reviewOffer(page);
@@ -1093,10 +1129,10 @@ for (const width of [390, 768, 1280]) {
     const event = page.getByLabel("Event (optional)");
     await destination.fill("https://example.com/reward");
     await event.selectOption({ label: "Adoption fair" });
-    const guardianLimit = page.getByLabel("Claims per Guardian (optional)");
-    const totalLimit = page.getByLabel("Total claims available (optional)");
+    const guardianLimit = page.getByLabel("Uses per Guardian (optional)");
+    const totalLimit = page.getByLabel("Total uses available (optional)");
     // A People offer belongs to the account, so it has no per-pet limit.
-    await expect(page.getByLabel("Claims per pet (optional)")).toHaveCount(0);
+    await expect(page.getByLabel("Uses per pet (optional)")).toHaveCount(0);
     await guardianLimit.fill("2");
     await totalLimit.fill("20");
     await page.getByRole("button", { name: "Save and preview" }).click();
@@ -1121,7 +1157,7 @@ for (const width of [390, 768, 1280]) {
     ).toBeVisible();
     await expect(
       preview.getByRole("region", { name: "Claim limits" }),
-    ).toContainText("Claims per Guardian 2");
+    ).toContainText("Uses per Guardian 2");
     expect(
       await form.evaluate(
         (element) => element.scrollWidth <= element.clientWidth,
@@ -1308,7 +1344,14 @@ for (const width of [390, 768, 1280]) {
       listedRewards: [
         { offer_version_id: versionId, reward_form: "certified_only" },
       ],
-      listedRemaining: [{ offer_id: offerId, remaining_quantity: 12 }],
+      listedCounts: [
+        {
+          offer_id: offerId,
+          claimed_count: 11,
+          redeemed_count: 8,
+          remaining_count: 12,
+        },
+      ],
     });
     await page.goto(path);
     const row = page
@@ -1325,6 +1368,8 @@ for (const width of [390, 768, 1280]) {
       "Pets",
       "Certified shelter pets only",
       "Limit per Guardian: 1",
+      "11 claimed",
+      "8 used",
       "12 of 20 left",
     ])
       await expect(row.getByText(fact, { exact: true })).toBeVisible();
@@ -1551,11 +1596,11 @@ test("refuses invalid claim limits and saves a certified-only buy-X reward", asy
   });
   await limit.getByRole("radio", { name: "Set my own limits" }).check();
   await reviewOffer(page);
-  await page.getByLabel("Claims per Guardian (optional)").fill("1.5");
+  await page.getByLabel("Uses per Guardian (optional)").fill("1.5");
   const sent = fixture.requests.length;
   await page.getByRole("button", { name: "Save and preview" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "Claims per Guardian must be a whole number",
+    "Uses per Guardian must be a whole number",
   );
   expect(fixture.requests).toHaveLength(sent);
   await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -1610,4 +1655,89 @@ test("saves a partial draft with whole-catalog scope before publication is avail
   await expect(
     page.getByRole("heading", { name: "Who it’s for" }),
   ).toBeFocused();
+});
+
+/** The review screenshots of issue 607 go to this folder when it is set. */
+async function addressShot(page: Page, name: string) {
+  if (process.env.SA1_SHOTS)
+    await page.screenshot({
+      path: `${process.env.SA1_SHOTS}/${name}-390.png`,
+      fullPage: true,
+    });
+}
+
+async function saveAddress(page: Page) {
+  const address = page.getByRole("group", { name: "Pawtner address" });
+  await address.getByLabel("Street address").fill("215 S Main St");
+  await address.getByLabel("City").fill("Royal Oak");
+  await address.getByLabel("State").fill("mi");
+  await address.getByLabel("ZIP code").fill("48067");
+  await address.getByRole("button", { name: "Save and show address" }).click();
+}
+
+test("an in-store offer waits for the shop address", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fixture = await install(page, { locations: [] });
+  await percentOfferToReview(page);
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  const publish = page.getByRole("button", { name: "Publish offer" });
+  await expect(
+    page.getByRole("heading", { name: "Where is your Pawtner location?" }),
+  ).toBeVisible();
+  await expect(publish).toBeDisabled();
+  await addressShot(page, "builder-address-needed");
+  await saveAddress(page);
+  await expect(
+    page.getByRole("heading", { name: "Where is your Pawtner location?" }),
+  ).toHaveCount(0);
+  await publish.click();
+  await expect(
+    page.getByRole("region", { name: "Offer published" }),
+  ).toBeVisible();
+  expect(fixture.requests).toContain("publish_structured_offer");
+});
+
+test("a shop with a live offer and no address is asked for it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await install(page, {
+    locations: [],
+    listedOffers: [
+      {
+        id: offerId,
+        title: "Shelter bath",
+        status: "active",
+        image_path: null,
+        market_side: "pets",
+        current_version_id: versionId,
+        versions: [
+          {
+            id: versionId,
+            title: "Shelter bath",
+            version_number: 1,
+            status: "published",
+            ends_at: null,
+          },
+        ],
+        scopes: [{ scope_kind: "all" }],
+      },
+    ],
+    listedCounts: [],
+  });
+  await page.goto(path);
+  await expect(
+    page.getByText("Your live offers don’t show an address"),
+  ).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .include(".shopAddressForm")
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await addressShot(page, "live-offer-prompt");
+  await saveAddress(page);
+  await expect(
+    page.getByText("Address saved. It shows on your offers."),
+  ).toBeVisible();
 });

@@ -1,0 +1,39 @@
+name: Adoption invitations
+
+# Sends queued adoption invitations and reminders and runs the retention purge
+# (supabase/functions/adoption-activation-outreach). Scheduled runs do nothing
+# until the owner sets ADOPTION_INVITE_SCHEDULE_ENABLED=true. GitHub runs
+# schedules from the default branch only, so none exist before a release.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adoption-invites
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: vars.ADOPTION_INVITE_SCHEDULE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ADOPTION_INVITE_FUNCTION_URL: ${{ vars.ADOPTION_INVITE_FUNCTION_URL }}
+      ADOPTION_INVITE_INVOKE_SECRET: ${{ secrets.ADOPTION_INVITE_INVOKE_SECRET }}
+    steps:
+      - name: Invoke the invitation worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "${ADOPTION_INVITE_FUNCTION_URL}" && -n "${ADOPTION_INVITE_INVOKE_SECRET}" ]] || {
+            echo 'Missing ADOPTION_INVITE_FUNCTION_URL variable or ADOPTION_INVITE_INVOKE_SECRET secret.' >&2
+            exit 1
+          }
+          curl --fail-with-body --silent --show-error --max-time 240 \
+            -X POST \
+            -H "x-adoption-invite-secret: ${ADOPTION_INVITE_INVOKE_SECRET}" \
+            "${ADOPTION_INVITE_FUNCTION_URL}"

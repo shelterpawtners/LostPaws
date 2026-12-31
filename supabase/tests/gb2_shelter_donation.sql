@@ -24,7 +24,7 @@ declare v uuid; r integer;
 begin
   select offer_version_id,draft_revision into v,r from public.create_structured_offer(p_org,'pets',jsonb_build_object('open_ended',true,
     'title',p_title,'summary','GB2 offer','terms','GB2 terms','redemption_instructions','Show the private code.',
-    'scope',jsonb_build_object('kind','all'),'reward_form','greater_value',
+    'standard_price_minor', 5000, 'scope',jsonb_build_object('kind','all'),'reward_form','greater_value',
     'benefits',jsonb_build_object('standard',jsonb_build_object('kind','percent_off','percent_bps',1000),
                                   'certified',jsonb_build_object('kind','percent_off','percent_bps',2000))));
   perform public.acknowledge_structured_offer_terms(v,r);
@@ -77,7 +77,7 @@ select lives_ok(format($$select public.create_partner_giveback_commitment('2b200
   pg_temp.terms((select recipient from gb),(select offer_c from gb),'6000','10000','6000',pg_temp.today()+10)),
   'a 100% full match of a $60 typical sale is accepted (as a draft)');
 select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
-  pg_temp.terms((select recipient from gb),(select offer_a from gb),'1','500','99',pg_temp.today()+10)),
+  pg_temp.terms((select recipient from gb),(select offer_a from gb),'100','500','99',pg_temp.today()+10)),
   'typical_sale_minor must be between 100 and 1000000 cents','a typical sale under $1 is rejected');
 select throws_ok(format($$select public.create_partner_giveback_commitment('2b200000-0000-0000-0000-000000000001',%L::jsonb)$$,
   pg_temp.terms((select recipient from gb),(select offer_a from gb),'301','500','6000',pg_temp.today()+10)),

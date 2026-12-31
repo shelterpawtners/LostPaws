@@ -16,6 +16,7 @@ function makeForm(values: Record<string, string> = {}) {
     redemption: "Show the offer",
     applicability: "online",
     endChoice: "open",
+    standardPrice: "45.00",
     ...values,
   }))
     form.set(key, value);
@@ -199,7 +200,7 @@ describe("structured offer form", () => {
           "percent_off",
         ),
       ).toMatchObject({
-        error: expect.stringContaining("Claims per pet must be a whole number"),
+        error: expect.stringContaining("Uses per pet must be a whole number"),
       });
     },
   );

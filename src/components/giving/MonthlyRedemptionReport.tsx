@@ -252,8 +252,9 @@ export function MonthlyRedemptionReport({
         <>
           <p>
             {first.is_closed
-              ? `Final. Shops could reverse through ${calendarDay(first.closes_on)}.`
-              : `Not final yet. Shops can reverse through ${calendarDay(first.closes_on)}.`}
+              ? `Final. This month closed on ${calendarDay(first.closes_on)}.`
+              : `Not final yet. This month closes on ${calendarDay(first.closes_on)}.`}{" "}
+            Later reversals count as corrections.
           </p>
           <MonthlyRedemptionTable
             rows={rows}

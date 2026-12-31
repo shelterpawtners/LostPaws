@@ -46,5 +46,5 @@ it("keeps certified, per-pet and inventory claim refusals distinct", () => {
   );
   expect(
     structuredClaimError("Offer inventory is no longer available"),
-  ).toMatch(/availability limit/);
+  ).toMatch(/has been used/);
 });

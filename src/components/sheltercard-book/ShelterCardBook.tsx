@@ -1,5 +1,5 @@
 /**
- * ShelterCARD book v1 (issue 610, packet BK-1): a read-only view of the
+ * Offer Rewards Book v1 (issue 610, packet BK-1): a read-only view of the
  * month's live ShelterCARD offers (`public_structured_offers`), plus the
  * pet's card and profile (`pawsport_view`, `pawsport_offer_summary`) on a
  * Guardian's own book. Claiming stays on /offers/structured/:id.
@@ -45,6 +45,7 @@ import {
 } from "../giving/OfferGiveBack";
 import { givingFirst } from "../../lib/giveback";
 import "./sheltercard-book.css";
+import { useOfferPrices } from "../../lib/offer-price";
 
 type Pet =
   | { state: "loading" }
@@ -133,12 +134,12 @@ export function PetBookPage() {
     pet.state === "ready" ? pet.record.identity.photoPath : undefined,
   );
   if (pet.state === "loading" || offers.state === "loading")
-    return <LoadingState>Opening the ShelterCARD book…</LoadingState>;
+    return <LoadingState>Opening the Offer Rewards Book…</LoadingState>;
   if (pet.state === "missing")
     return (
       <Problem title="This book isn’t available">
-        Only a pet’s current Guardians can open its ShelterCARD book. Check that
-        you’re signed in to the right account.
+        Only a pet’s current Guardians can open its Offer Rewards Book. Check
+        that you’re signed in to the right account.
       </Problem>
     );
   if (pet.state === "error" || offers.state === "error")
@@ -165,7 +166,7 @@ export function RoyalOakBookPage() {
   const [attempt, setAttempt] = useState(0);
   const offers = useRoyalOakOffers(attempt);
   if (offers.state === "loading")
-    return <LoadingState>Opening the ShelterCARD book…</LoadingState>;
+    return <LoadingState>Opening the Offer Rewards Book…</LoadingState>;
   if (offers.state === "error")
     return (
       <Problem
@@ -307,6 +308,7 @@ export function ShelterCardBook({
   const givingIds = useGivingBackOfferIds(
     useMemo(() => slots.booklet.map((o) => o.offer_id), [slots]),
   );
+  const prices = useOfferPrices(slots.booklet.map((o) => o.offer_id));
   // Disclosed placement (issue 583): giving offers first, then the book order.
   const listed = givingFirst(
     slots.booklet.filter((o) => matchesFilter(o, filter, species)),
@@ -376,6 +378,7 @@ export function ShelterCardBook({
                     <OfferCoupon
                       offer={offer}
                       givesBack={givingIds.has(offer.offer_id)}
+                      price={prices.get(offer.offer_id)}
                     />
                   </li>
                 ))}
@@ -405,8 +408,8 @@ export function ShelterCardBook({
         {pet && <Link to={`/pets/${pet.petId}`}>Back to {name}’s profile</Link>}
         <h1 className="scbTitle">
           {pet
-            ? `${name}’s ShelterCARD Book`
-            : "The Royal Oak ShelterCARD Book"}
+            ? `${name}’s Offer Rewards Book`
+            : "The Royal Oak Offer Rewards Book"}
         </h1>
         <BookContents pages={pages} visible={visible.map((p) => p.key)} />
       </div>
@@ -414,7 +417,7 @@ export function ShelterCardBook({
         ref={bookRef}
         className={`scbBook${visible.length > 1 ? " is-spread" : ""}`}
         role="region"
-        aria-label="ShelterCARD book. Left and right arrow keys turn pages."
+        aria-label="Offer Rewards Book. Left and right arrow keys turn pages."
         onKeyDown={onKeyDown}
       >
         {visible.map((page) => (

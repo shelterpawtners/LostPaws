@@ -22,7 +22,7 @@ insert into t283 select offer_version_id, draft_revision, offer_id from public.c
   '20000000-0000-0000-0000-000000000001', 'people',
   jsonb_build_object('open_ended', true,
     'title','Issue 283 QA Recovery Offer','summary','A People offer.','terms','Terms.',
-    'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
+    'standard_price_minor', 5000, 'scope', jsonb_build_object('kind','all'), 'reward_form','greater_value',
     'benefits', jsonb_build_object('standard', jsonb_build_object('kind','percent_off','percent_bps',1000),
                                    'certified', jsonb_build_object('kind','percent_off','percent_bps',2000))
   )
