@@ -13,61 +13,55 @@ permissions:
   contents: read
 
 jobs:
-  gate:
+  # One job that always reports the required check name. The personas run
+  # whenever the change needs them: release state no longer switches them off.
+  persona-gate:
+    name: Persona QA Gate
     runs-on: ubuntu-latest
-    outputs:
-      run_persona: ${{ steps.gate.outputs.run_persona }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: impact
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash scripts/classify-change-impact.sh "$BASE_SHA" "$HEAD_SHA"
-      - id: gate
-        name: Run browser personas only at acceptance
+      - id: need
         env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
           REQUIRED: ${{ steps.impact.outputs.requires_persona_qa }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            echo "run_persona=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          run=false
+          if [[ "$MANUAL" == "true" || "$REQUIRED" == "true" ]]; then
+            run=true
           fi
-          state_file=docs/engineering/AI-RELEASE-STATE.md
-          status=$(sed -n 's/^STATUS:[[:space:]]*//p' "$state_file" | head -n 1)
-          safe=$(sed -n 's/^SAFE_TO_CONTINUE:[[:space:]]*//p' "$state_file" | head -n 1)
-          owner=$(sed -n 's/^OWNER_DECISION_REQUIRED:[[:space:]]*//p' "$state_file" | head -n 1)
-          if [[ "$REQUIRED" == "true" && "$status" == "READY_FOR_ACCEPTANCE" && "$safe" == "YES" && "$owner" == "NO" ]]; then
-            echo "run_persona=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_persona=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  persona:
-    needs: gate
-    if: needs.gate.outputs.run_persona == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Persona QA needed: $run"
       - uses: actions/setup-node@v7
+        if: steps.need.outputs.run == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.need.outputs.run == 'true'
       - name: Enable local-only Admin QA Edge Functions
+        if: steps.need.outputs.run == 'true'
         shell: bash
         run: |
           mkdir -p supabase/functions
           printf 'QA_MODE_ENABLED=true\n' > supabase/functions/.env
       - name: Start local Supabase
+        if: steps.need.outputs.run == 'true'
         run: bash scripts/supabase-cli.sh start
       - name: Reset and seed local database
+        if: steps.need.outputs.run == 'true'
         run: bash scripts/supabase-cli.sh db reset
       - name: Export local Supabase browser settings
+        if: steps.need.outputs.run == 'true'
         shell: bash
         run: |
           bash scripts/supabase-cli.sh status -o env > supabase.env
@@ -83,10 +77,13 @@ jobs:
             exit 1
           fi
       - name: Install Chromium
+        if: steps.need.outputs.run == 'true'
         run: bash scripts/install-playwright-chromium.sh
       - name: Run persona registration, auth recovery, access, Passport, media, Deal Moment, and redemption tests
+        if: steps.need.outputs.run == 'true'
         run: npx playwright test e2e/guardian-dashboard.spec.ts e2e/persona-registration.spec.ts e2e/auth-recovery.spec.ts e2e/persona-access-isolation.spec.ts e2e/phase-1-auth.spec.ts e2e/phase-3-guardian-passport.spec.ts e2e/guardian-pet-media.spec.ts e2e/guardian-deal-moments.spec.ts e2e/phase-2-offer-redemption.spec.ts e2e/events.spec.ts e2e/event-detail.spec.ts e2e/mobile-account-layout.spec.ts
       - name: Run local Admin QA security regression
+        if: steps.need.outputs.run == 'true'
         env:
           VITE_ADMIN_QA_MODE_ENABLED: "true"
           PLAYWRIGHT_HOSTED_QA: "true"
@@ -96,29 +93,10 @@ jobs:
           PLAYWRIGHT_GUARDIAN_PASSWORD: Demo-only-Guardian-A!
         run: npm run test:e2e:admin-qa
       - name: Upload Playwright failure evidence
-        if: failure()
+        if: failure() && steps.need.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: persona-playwright-results
           path: test-results/
+          retention-days: 7
           if-no-files-found: ignore
-
-  persona-gate:
-    name: Persona QA Gate
-    if: always()
-    needs: [gate, persona]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require full Persona QA only when gated on
-        env:
-          GATE_RESULT: ${{ needs.gate.result }}
-          REQUIRED: ${{ needs.gate.outputs.run_persona }}
-          PERSONA_RESULT: ${{ needs.persona.result }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$GATE_RESULT" == "success" ]] || exit 1
-          if [[ "$REQUIRED" == "true" && "$PERSONA_RESULT" != "success" ]]; then
-            exit 1
-          fi
-          echo "Persona QA requirement satisfied."

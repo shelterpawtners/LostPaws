@@ -13,10 +13,7 @@ required_fields=(
   ACCEPTED_CODE_SHA
 )
 machine_consumers=(
-  .github/workflows/merge-gate.yml
-  .github/workflows/persona-qa.yml
   .github/workflows/hosted-qa.yml
-  scripts/update-ai-ops-status.sh
 )
 
 for file in "$state_file" "$adapter_file"; do

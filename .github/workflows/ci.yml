@@ -12,14 +12,20 @@ concurrency:
 
 permissions:
   contents: read
+  # Lets the post-merge run look up the pull-request run for the same tree.
+  actions: read
 
 jobs:
-  classify:
+  # One job for classification, guardrails and docs formatting: GitHub bills
+  # every job rounded up to a whole minute.
+  preflight:
+    name: Classify and guardrails
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
-      docs: ${{ steps.impact.outputs.docs }}
       docs_only: ${{ steps.impact.outputs.docs_only }}
-      requires_web_ci: ${{ steps.impact.outputs.requires_web_ci }}
+      requires_web_ci: ${{ steps.verified.outputs.verified != 'true' && steps.impact.outputs.requires_web_ci || 'false' }}
+      verified: ${{ steps.verified.outputs.verified }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,44 +36,43 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash scripts/classify-change-impact.sh "$BASE_SHA" "$HEAD_SHA"
-
-  guardrails:
-    name: Authority drift + classifier regression
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+      - id: verified
+        name: Skip a post-merge run whose exact tree already passed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tree-already-verified.sh ci.yml "$GITHUB_SHA"
       - uses: actions/setup-node@v7
+        if: steps.verified.outputs.verified != 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.verified.outputs.verified != 'true'
       - name: Data API explicit-grant migration guard
+        if: steps.verified.outputs.verified != 'true'
         run: npm run data-api-grants:check
       - name: Documentation authority drift check
+        if: steps.verified.outputs.verified != 'true'
         run: bash scripts/check-doc-authority-drift.sh
       - name: Change-impact classifier precedence regression test
+        if: steps.verified.outputs.verified != 'true'
         run: bash scripts/test-classify-change-impact.sh
+      - name: Identical-tree skip regression test
+        if: steps.verified.outputs.verified != 'true'
+        run: bash scripts/test-tree-already-verified.sh
       - name: Supabase CLI local-only guard regression
+        if: steps.verified.outputs.verified != 'true'
         run: bash scripts/test-supabase-cli-guard.sh
-
-  docs-format:
-    needs: classify
-    if: needs.classify.outputs.docs_only == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
       - name: Check documentation and Copilot configuration formatting
+        if: steps.verified.outputs.verified != 'true' && steps.impact.outputs.docs_only == 'true'
         run: npx prettier --check docs README.md AGENTS.md CLAUDE.md '.github/**/*.{md,yml,yaml,json}'
 
   web:
-    needs: classify
-    if: needs.classify.outputs.requires_web_ci == 'true'
+    needs: preflight
+    if: needs.preflight.outputs.requires_web_ci == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -83,9 +88,10 @@ jobs:
   # own dev server and never read the build output, so splitting the job cuts
   # wall-clock time without changing what is checked.
   web-e2e:
-    needs: classify
-    if: needs.classify.outputs.requires_web_ci == 'true'
+    needs: preflight
+    if: needs.preflight.outputs.requires_web_ci == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,19 +119,33 @@ jobs:
         run: npx playwright test -c e2e/u1-local.config.ts home-navigation-u1.spec.ts phase-1-accessibility.spec.ts
       - name: Run shared site-header visual contract
         run: npx playwright test e2e/site-header-consistency.spec.ts
+      # Phone, tablet and desktop release matrix against a production build and
+      # a synthetic backend (moved here from the retired Pages workflow).
+      - name: Run the phone, tablet and desktop release matrix
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54399
+          VITE_SUPABASE_PUBLISHABLE_KEY: mock-publishable-key
+          VITE_GOOGLE_AUTH_ENABLED: "false"
+          VITE_FACEBOOK_AUTH_ENABLED: "false"
+          VITE_ADMIN_QA_MODE_ENABLED: "false"
+        run: |
+          npm run build
+          node scripts/pages-pr-fixture.mjs
+          node scripts/release-matrix.mjs
 
-  # The intercepted form-submit suite is the longest step (about 9 minutes), so
-  # it runs as three parallel shards. Each starts its own app server against a
-  # mock backend that is never served; no Supabase stack or credential is
-  # involved.
+  # The intercepted form-submit suite is the longest step, so it runs as three
+  # parallel groups balanced by measured duration (e2e/intercepted.config.ts).
+  # Each starts its own app server against a mock backend that is never served;
+  # no Supabase stack or credential is involved.
   web-e2e-intercepted:
-    needs: classify
-    if: needs.classify.outputs.requires_web_ci == 'true'
+    needs: preflight
+    if: needs.preflight.outputs.requires_web_ci == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        group: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -140,44 +160,41 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
         run: bash scripts/install-playwright-chromium.sh
-      - name: Run intercepted form-submit regressions (shard ${{ matrix.shard }}/3)
+      - name: Run intercepted form-submit regressions (group ${{ matrix.group }}/3)
         env:
-          PERSONA_TOUR_DIR: ${{ github.event_name == 'pull_request' && format('{0}/persona-tour', runner.temp) || '' }}
-        run: npx playwright test -c e2e/intercepted.config.ts --shard=${{ matrix.shard }}/3
+          INTERCEPTED_GROUP: ${{ matrix.group }}
+          # Screenshot evidence is collected for release pull requests only.
+          # Every assertion still runs on every pull request.
+          PERSONA_TOUR_DIR: ${{ github.base_ref == 'main' && format('{0}/persona-tour', runner.temp) || '' }}
+          E2E_EVIDENCE: ${{ github.base_ref == 'main' && '1' || '0' }}
+        run: npx playwright test -c e2e/intercepted.config.ts
       - name: Upload persona tour screenshots
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && github.base_ref == 'main' }}
         uses: actions/upload-artifact@v7
         with:
-          name: persona-tour-screenshots-shard-${{ matrix.shard }}
+          name: persona-tour-screenshots-group-${{ matrix.group }}
           path: ${{ runner.temp }}/persona-tour/**/*.png
+          retention-days: 7
           if-no-files-found: ignore
 
   ci-gate:
     name: CI Gate
     if: always()
-    needs:
-      [classify, guardrails, docs-format, web, web-e2e, web-e2e-intercepted]
+    needs: [preflight, web, web-e2e, web-e2e-intercepted]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require all applicable CI checks
         env:
-          CLASSIFY: ${{ needs.classify.result }}
-          GUARDRAILS: ${{ needs.guardrails.result }}
-          DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
-          DOCS_RESULT: ${{ needs.docs-format.result }}
-          WEB_REQUIRED: ${{ needs.classify.outputs.requires_web_ci }}
+          PREFLIGHT: ${{ needs.preflight.result }}
+          WEB_REQUIRED: ${{ needs.preflight.outputs.requires_web_ci }}
           WEB_RESULT: ${{ needs.web.result }}
           WEB_E2E_RESULT: ${{ needs.web-e2e.result }}
           WEB_E2E_INTERCEPTED_RESULT: ${{ needs.web-e2e-intercepted.result }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$CLASSIFY" == "success" ]] || { echo "Change classification failed."; exit 1; }
-          [[ "$GUARDRAILS" == "success" ]] || { echo "Documentation authority drift / classifier regression check failed."; exit 1; }
-          if [[ "$DOCS_ONLY" == "true" && "$DOCS_RESULT" != "success" ]]; then
-            echo "Documentation formatting check did not pass."
-            exit 1
-          fi
+          [[ "$PREFLIGHT" == "success" ]] || { echo "Classification, guardrail or documentation checks failed."; exit 1; }
           if [[ "$WEB_REQUIRED" == "true" && "$WEB_RESULT" != "success" ]]; then
             echo "Web CI did not pass."
             exit 1
