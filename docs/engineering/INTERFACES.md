@@ -225,7 +225,6 @@ No function here names a Guardian or a pet.
 - **`stop_adoption_invitation_email(p_token text)`** → `stopped` or `unavailable`. Anyone holding an emailed link, signed in or not.
 - **`platform_review_adoption_activation(p_activation_id uuid, p_decision text, p_note text)`** → `(activation_id, status)`. Administrators only, never for their own acceptance. For `recorder_is_invitee`, `shelter_member` and `email_mismatch`.
 - **New refusals.** `send_adoption_activation`: `23514`, hints `daily_email_limit` and `email_opted_out`. Pet and adopter names with a web or email address: `22023`, hint `plain_name`.
-- **`adoptable`** ends when a pet's certified facts change, until it is certified again.
 - **`public_partner_profile_details` and `public_partner_directory`** return the city and ZIP code only once the business confirmed its address. State is always returned.
 - **`public_sheltercard`** adds `adopted`: false while the pet is still in the shelter.
 - **Offers marked used from the list** (`verification_method` `claimed_list`) are named as such in the Guardian's offer history, with a link to report one.

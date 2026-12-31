@@ -5,9 +5,8 @@
 --   3. An emailed invitation accepted from a different email address waits for
 --      platform review, and an administrator can now decide a review.
 --   4. Retention runs on its own function, and covers withdrawn pets.
---   5. Adoptable ends when certified facts change.
---   6. A business's city and ZIP code show once its address is confirmed.
---   7. The public card says whether the pet was adopted, not only certified.
+--   5. A business's city and ZIP code show once its address is confirmed.
+--   6. The public card says whether the pet was adopted, not only certified.
 -- Forward-only. Undo: a new migration restoring the earlier function bodies.
 
 -------------------------------------------------------------------------------
@@ -753,22 +752,7 @@ begin
 end $$;
 
 -------------------------------------------------------------------------------
--- 5. Adoptable needs the current facts certified
--------------------------------------------------------------------------------
-create function private.s1_adoptable_needs_current_facts() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  new.adoptable_at := null;
-  new.adoptable_by := null;
-  perform private.s1_audit(auth.uid(), 'not_adoptable', new.id, jsonb_build_object('reason', 'facts_changed'));
-  return new;
-end $$;
-create trigger shelter_pets_adoptable_current before update of facts_revision on private.shelter_pets
-  for each row when (new.facts_revision > old.facts_revision and new.adoptable_at is not null)
-  execute function private.s1_adoptable_needs_current_facts();
-
--------------------------------------------------------------------------------
--- 6. City and ZIP code after the address is confirmed
+-- 5. City and ZIP code after the address is confirmed
 -------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.public_partner_profile_details(p_organization_id uuid)
  RETURNS jsonb
@@ -858,7 +842,7 @@ AS $function$
 $function$;
 
 -------------------------------------------------------------------------------
--- 7. The public card says whether the pet was adopted
+-- 6. The public card says whether the pet was adopted
 -------------------------------------------------------------------------------
 -- As 20261231530000, plus adopted: false while the pet is still in the shelter.
 drop function public.public_sheltercard(text);
@@ -923,7 +907,6 @@ revoke all on function private.adoption_daily_email_limit(), private.adoption_em
   private.adoption_email_opted_out(text), private.assert_adoption_email_allowed(uuid, text),
   private.open_adoption_link(uuid), private.has_web_address(text), private.adoption_names_plain(),
   private.adoption_accept_review_reason(private.adoption_activations, uuid, uuid), private.run_adoption_retention(),
-  private.s1_adoptable_needs_current_facts(),
   public.stop_adoption_invitation_email(text), public.platform_review_adoption_activation(uuid, text, text)
   from public, anon, authenticated;
 grant execute on function public.stop_adoption_invitation_email(text) to anon, authenticated;

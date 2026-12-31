@@ -178,23 +178,12 @@ select is((select adopted from public.public_sheltercard((select code from t_pet
 select is(pg_temp.accept('c'), 'accepted', 'the invited address needs no review');
 select is((select status || '/' || adopted from public.public_sheltercard((select code from t_pet where k = 'c'))), 'certified/true', 'and says so after');
 
--- 5. Adoptable, retention ---------------------------------------------------------------------------------------
+-- 5. Retention ---------------------------------------------------------------------------------------
 select pg_temp.as_user('04');
 select pg_temp.add('e', '{"pet_name":"Eli","species":"dog","microchip_number":"985112000000977"}');
 reset role;
-create temp table t_stmt on commit drop as select version from private.shelter_certification_statements where is_active limit 1;
-grant select on t_stmt to authenticated;
 set local role authenticated;
 select pg_temp.as_user('04');
-select public.certify_shelter_pet(pg_temp.sp('e'), (select version from t_stmt));
-select is((select adoptable from public.set_shelter_pet_adoptable(pg_temp.sp('e'), true)), true, 'certified and adoptable');
-select public.update_shelter_pet(pg_temp.sp('e'), '{"breed":"Boxer"}');
-reset role;
-select ok((select adoptable_at is null and adoptable_by is null from private.shelter_pets where id = pg_temp.sp('e')), 'changed facts take it down');
-set local role authenticated;
-select pg_temp.as_user('04');
-select public.certify_shelter_pet(pg_temp.sp('e'), (select version from t_stmt));
-select is((select changed from public.set_shelter_pet_adoptable(pg_temp.sp('e'), true)), true, 'until it is certified again');
 select public.withdraw_shelter_pet(pg_temp.sp('e'), 'Transferred');
 reset role;
 select private.run_adoption_retention();
