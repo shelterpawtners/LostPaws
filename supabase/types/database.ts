@@ -8615,6 +8615,95 @@ export type Database = {
           title: string;
         }[];
       };
+      platform_hold_offer: {
+        Args: { p_offer_id: string; p_reason: string };
+        Returns: {
+          offer_id: string;
+          offer_status: string;
+          on_hold: boolean;
+        }[];
+      };
+      platform_member_pets: {
+        Args: { p_member_id: string };
+        Returns: {
+          breed: string;
+          card_issued_at: string;
+          certificate_code: string;
+          guardian_since: string;
+          life_status: string;
+          pet_id: string;
+          pet_name: string;
+          record_status: string;
+          relationship: string;
+          shelter_name: string;
+          species: string;
+        }[];
+      };
+      platform_members: {
+        Args: {
+          p_limit?: number;
+          p_member_id?: string;
+          p_offset?: number;
+          p_query?: string;
+        };
+        Returns: {
+          claimed_count: number;
+          email: string;
+          email_confirmed: boolean;
+          full_name: string;
+          is_admin: boolean;
+          joined_at: string;
+          last_sign_in_at: string;
+          member_id: string;
+          organization_names: string[];
+          pet_count: number;
+          redeemed_count: number;
+          sheltercard_count: number;
+          total_count: number;
+        }[];
+      };
+      platform_offers: {
+        Args: {
+          p_limit?: number;
+          p_offer_id?: string;
+          p_offset?: number;
+          p_organization_id?: string;
+          p_query?: string;
+          p_state?: string;
+        };
+        Returns: {
+          business_name: string;
+          certified_benefit: Json;
+          claimed_count: number;
+          created_at: string;
+          destination_url: string;
+          details: string;
+          disclosure: string;
+          ends_at: string;
+          held_at: string;
+          held_by_name: string;
+          hold_reason: string;
+          image_path: string;
+          market_side: string;
+          offer_id: string;
+          offer_version_id: string;
+          organization_id: string;
+          organization_status: string;
+          published_at: string;
+          redeemed_count: number;
+          redemption_instructions: string;
+          remaining_count: number;
+          review_hold_id: string;
+          scope_names: string[];
+          standard_benefit: Json;
+          starts_at: string;
+          state: string;
+          summary: string;
+          terms: string;
+          title: string;
+          total_count: number;
+        }[];
+      };
       platform_organization_members: {
         Args: { p_organization_id: string };
         Returns: {
@@ -8708,6 +8797,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      platform_release_offer_hold: {
+        Args: { p_offer_id: string; p_reason: string };
+        Returns: {
+          offer_id: string;
+          offer_status: string;
+          on_hold: boolean;
+        }[];
+      };
       platform_review_held_offer: {
         Args: { p_decision: string; p_hold_id: string; p_reason: string };
         Returns: {
@@ -8734,6 +8831,44 @@ export type Database = {
           organization_id: string;
           stage: string;
           updated_at: string;
+        }[];
+      };
+      platform_transactions: {
+        Args: {
+          p_from?: string;
+          p_limit?: number;
+          p_member_id?: string;
+          p_offer_id?: string;
+          p_offset?: number;
+          p_organization_id?: string;
+          p_state?: string;
+          p_to?: string;
+        };
+        Returns: {
+          business_name: string;
+          can_reverse: boolean;
+          claim_id: string;
+          claimed_at: string;
+          currency_code: string;
+          expires_at: string;
+          member_id: string;
+          member_name: string;
+          offer_id: string;
+          offer_title: string;
+          organization_id: string;
+          paid_amount_minor: number;
+          pet_id: string;
+          pet_name: string;
+          redeemed_at: string;
+          redeemed_by_name: string;
+          redemption_id: string;
+          redemption_method: string;
+          retail_amount_minor: number;
+          reversal_reason: string;
+          reversed_at: string;
+          state: string;
+          tier_applied: string;
+          total_count: number;
         }[];
       };
       preview_adoption_activation: {

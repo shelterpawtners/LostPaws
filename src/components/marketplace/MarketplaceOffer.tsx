@@ -9,6 +9,7 @@ import {
   MapPin,
   Tag,
 } from "lucide-react";
+import { guardianJoinPath } from "../../lib/sign-in-return";
 import { isSafeHttpsUrl } from "../../lib/offer-media";
 import { marketSideNames } from "../../lib/business-catalog";
 import { applicabilityNames } from "../../lib/structured-offer";
@@ -671,6 +672,11 @@ function ClaimPanel({
                 ? "Sign in to check eligibility"
                 : "Get my code"}
         </Button>
+        {!recoverySession && !soldOut && !authLoading && (
+          <Link className="marketSource" to={guardianJoinPath(offerPath)}>
+            New here? Join free
+          </Link>
+        )}
       </StickyAction>
     );
 
@@ -825,7 +831,10 @@ function ClaimPanel({
         !previewFailed &&
         pets.length === 0 &&
         (forPet || offer.certified_benefit) && (
-          <Link className="marketSource" to="/pets/new">
+          <Link
+            className="marketSource"
+            to={`/onboarding/guardian?${new URLSearchParams({ next: offerPath })}`}
+          >
             Add your pet
           </Link>
         )}

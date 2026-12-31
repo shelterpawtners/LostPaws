@@ -48,6 +48,8 @@ import {
   rememberOAuthReturn,
   signInReturnPath,
   signInNavigationState,
+  guardianSignupReturn,
+  guardianJoinPath,
   takeOAuthReturn,
 } from "./lib/sign-in-return";
 import {
@@ -843,7 +845,12 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
   const onboardingPath = partner
     ? `onboarding/${c.kind}?partner=${partner.id}`
     : `onboarding/${c.kind}`;
-  const afterSignup = claimReturn ?? `/${onboardingPath}`;
+  // A Guardian who came from an offer goes back to it, not to onboarding.
+  const guardianBack =
+    c.kind === "guardian" ? guardianSignupReturn(requestedNext) : null;
+  const afterSignup = claimReturn ?? guardianBack ?? `/${onboardingPath}`;
+  // Google and Facebook return to the home page, which then follows this.
+  const oauthTarget = guardianBack ? "" : onboardingPath;
   function rememberPartnerType() {
     if (partner) localStorage.setItem(partnerTypeStorageKey, partner.id);
   }
@@ -893,7 +900,9 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       setStatus(
         claimReturn
           ? "Check your email to confirm your account. The link brings you back to finish your claim."
-          : "Check your email to confirm your account, then sign in.",
+          : guardianBack
+            ? "Check your email to confirm your account. The link brings you back to where you were."
+            : "Check your email to confirm your account, then sign in.",
       );
   }
   async function google() {
@@ -904,14 +913,15 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       );
     localStorage.setItem("sp_kind", c.kind);
     rememberPartnerType();
-    takeOAuthReturn();
+    if (guardianBack) rememberOAuthReturn(guardianBack);
+    else takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          onboardingPath,
+          oauthTarget,
         ),
       },
     });
@@ -925,14 +935,15 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       );
     localStorage.setItem("sp_kind", c.kind);
     rememberPartnerType();
-    takeOAuthReturn();
+    if (guardianBack) rememberOAuthReturn(guardianBack);
+    else takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          onboardingPath,
+          oauthTarget,
         ),
       },
     });
@@ -2021,6 +2032,7 @@ function Login() {
   const navigate = useNavigate();
   const { search, hash } = useLocation();
   const next = signInReturnPath(new URLSearchParams(search).get("next"), hash);
+  const joinBack = guardianSignupReturn(next);
   useEffect(() => {
     takeOAuthReturn();
     function clearRestoredIntent(event: PageTransitionEvent) {
@@ -2109,6 +2121,11 @@ function Login() {
             </Button>
             <FormStatus message={status} isError={statusIsError} />
             <Link to="/forgot-password">Forgot your password?</Link>
+            {joinBack && (
+              <Link to={guardianJoinPath(joinBack)}>
+                New here? Join free and come back to this page
+              </Link>
+            )}
             <hr />
             {(googleAuthEnabled || facebookAuthEnabled) && (
               <ProviderAgreement />
