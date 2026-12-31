@@ -41,7 +41,7 @@
   cursor: pointer;
 }
 .shelterDashboard__count strong {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
 }
 .shelterDashboard__count[aria-pressed="true"] {
   border-color: var(--color-surface-inverse);
@@ -90,7 +90,7 @@
 }
 .shelterDashboard__reports dd {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 .shelterDashboard__reports details {
