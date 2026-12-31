@@ -140,6 +140,9 @@ export async function mockBackend(
       )
         return json(route, []);
     }
+    // Opening an offer notes the first view for the sign-ups list (issue 607).
+    if (method === "POST" && path === "/rest/v1/rpc/record_offer_open")
+      return route.fulfill({ status: 204 });
     if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
       return json(route, []);
     // Organization dashboards read pending access requests (issue 252).
