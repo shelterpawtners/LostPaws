@@ -69,6 +69,17 @@
   padding: calc(var(--u) * 22) calc(var(--u) * 24) calc(var(--u) * 20);
 }
 
+/* The certification seal, small, in the bottom right corner. */
+.scFront {
+  position: relative;
+}
+.scFront__seal {
+  position: absolute;
+  right: calc(var(--u) * 18);
+  bottom: calc(var(--u) * 14);
+  width: calc(var(--u) * 104);
+}
+
 .scFront__top {
   display: flex;
   justify-content: space-between;
