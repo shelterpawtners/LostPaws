@@ -177,7 +177,7 @@ function PasswordReset({
   );
 }
 
-function SaverPets({ memberId }: { memberId: string }) {
+export function SaverPets({ memberId }: { memberId: string }) {
   const [rows, setRows] = useState<SaverPet[]>();
   const [problem, setProblem] = useState("");
   useEffect(() => {

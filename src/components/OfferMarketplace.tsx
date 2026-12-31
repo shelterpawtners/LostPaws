@@ -50,6 +50,7 @@ import {
 } from "../lib/offer-sort";
 import { isInStore, shopPlace, useOfferAddresses } from "../lib/shop-address";
 import { useOfferPrices } from "../lib/offer-price";
+import { useRecordOfferOpen } from "../lib/offer-opened";
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
@@ -169,6 +170,11 @@ export function OfferMarketplace({
     useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
   );
   const prices = useOfferPrices((offers ?? []).map((offer) => offer.offer_id));
+  useRecordOfferOpen(
+    offers?.find(({ offer_id }) => offer_id === offerId?.toLowerCase())
+      ?.offer_id,
+    claimUserId,
+  );
   // The offer page and a business's own profile show the full address instead.
   const addresses = useOfferAddresses(
     listing
