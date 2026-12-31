@@ -42,6 +42,7 @@ import {
   passwordUpdateStatus,
   recoveryRequestStatus,
 } from "./lib/auth-recovery";
+import { keepSignupCode } from "./lib/adoption-invite";
 import { oauthReturnUrl } from "./lib/auth-oauth";
 import {
   oauthCallbackAccessToken,
@@ -174,6 +175,11 @@ const ShelterAdoptionsPage = lazyPage(() =>
 const AdoptionCodeClaim = lazyPage(() =>
   import("./components/shelter-adoptions/AdoptionCodeClaim").then(
     (m) => m.AdoptionCodeClaim,
+  ),
+);
+const AdoptionInviteAccept = lazyPage(() =>
+  import("./components/shelter-adoptions/AdoptionInviteAccept").then(
+    (m) => m.AdoptionInviteAccept,
   ),
 );
 const ClaimPage = lazyPage(() =>
@@ -846,8 +852,9 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     ? `onboarding/${c.kind}?partner=${partner.id}`
     : `onboarding/${c.kind}`;
   // A Guardian who came from an offer goes back to it, not to onboarding.
+  const { hash } = useLocation();
   const guardianBack =
-    c.kind === "guardian" ? guardianSignupReturn(requestedNext) : null;
+    c.kind === "guardian" ? guardianSignupReturn(requestedNext, hash) : null;
   const afterSignup = claimReturn ?? guardianBack ?? `/${onboardingPath}`;
   // Google and Facebook return to the home page, which then follows this.
   const oauthTarget = guardianBack ? "" : onboardingPath;
@@ -869,6 +876,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       return;
     }
     rememberPartnerType();
+    if (guardianBack?.includes("#")) keepSignupCode(hash);
     const fd = new FormData(e.currentTarget);
     // Guardians enter two names; other roles still enter one.
     const names =
@@ -884,7 +892,8 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       email: String(fd.get("email")),
       password: String(fd.get("password")),
       options: {
-        emailRedirectTo: `${location.origin}${afterSignup}`,
+        // The fragment is lost on the way back, so a code waits in the browser.
+        emailRedirectTo: `${location.origin}${afterSignup.split("#")[0]}`,
         data: {
           full_name: names
             ? `${names.first_name} ${names.last_name}`
@@ -2754,6 +2763,24 @@ function ShelterAdoptionsRoute() {
     </Page>
   );
 }
+function AdoptionInviteRoute() {
+  const { session, loading, signingOut } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {loading || signingOut ? (
+          <p role="status">Loading your account…</p>
+        ) : (
+          <AdoptionInviteAccept
+            key={session?.user.id ?? "anonymous"}
+            email={session?.user.email ?? null}
+            signedIn={!!session}
+          />
+        )}
+      </section>
+    </Page>
+  );
+}
 function GuardianshipInvitationRoute() {
   const { session, loading, signingOut } = useAuth();
   const { hash } = useLocation();
@@ -3205,6 +3232,7 @@ function App() {
           }
         />
         <Route path="/adopted" element={<AdoptionCodeRoute />} />
+        <Route path="/adopted/invite" element={<AdoptionInviteRoute />} />
         <Route
           path="/shelter/adoptions"
           element={

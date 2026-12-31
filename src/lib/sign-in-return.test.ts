@@ -96,3 +96,19 @@ describe("Guardian sign-up return", () => {
     expect(guardianSignupReturn(next)).toBeNull();
   });
 });
+
+describe("adopter sign-up return", () => {
+  it("returns to the invitation or the scanned code", () => {
+    expect(guardianSignupReturn("/adopted/invite")).toBe("/adopted/invite");
+    const code = "/adopted#code=ABCDE-12345";
+    expect(guardianSignupReturn("/adopted", "#code=ABCDE-12345")).toBe(code);
+    expect(guardianJoinPath(code)).toBe(
+      "/register?type=guardian&next=%2Fadopted#code=ABCDE-12345",
+    );
+  });
+
+  it("rejects anything added to the invitation path", () => {
+    expect(guardianSignupReturn("/adopted/invite?token=x")).toBeNull();
+    expect(guardianSignupReturn("/adopted/invite/../admin")).toBeNull();
+  });
+});
