@@ -2,19 +2,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
+import { typeText } from "./admin-crm/support/cases";
 import { SupportPage } from "./SupportPage";
 
 vi.mock("../lib/supabase", () => ({ supabase: null }));
 
 const session = { user: { id: "test-user" } } as Session;
-const accepted = [
-  "bug",
-  "account_auth",
-  "marketplace_offer",
-  "privacy_safety",
-  "suggestion",
-  "other",
-];
+const accepted = Object.keys(typeText).sort();
 
 function render(topic = "") {
   return renderToStaticMarkup(
@@ -25,12 +19,12 @@ function render(topic = "") {
 }
 
 describe("support categories", () => {
-  it("offers only categories accepted by support_tickets", () => {
+  it("offers every case type administrators work with, and no other", () => {
     const values = Array.from(
       render().matchAll(/<option value="([^"]+)"/g),
       (match) => match[1],
     );
-    expect(values).toEqual(accepted);
+    expect(values.sort()).toEqual(accepted);
   });
 
   it.each(["care", "sponsor", "integration", "network"])(
