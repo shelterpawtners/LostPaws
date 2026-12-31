@@ -8552,6 +8552,18 @@ export type Database = {
           shelter_name: string;
         }[];
       };
+      my_paused_claims: {
+        Args: never;
+        Returns: {
+          business_name: string;
+          claim_id: string;
+          expires_at: string;
+          offer_title: string;
+          pet_name: string;
+          reason: string;
+          works_again_on: string;
+        }[];
+      };
       name_shelter_pet_guardian: {
         Args: { p_guardian: Json; p_shelter_pet_id: string };
         Returns: {

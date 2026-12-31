@@ -162,6 +162,7 @@ export async function mockBackend(
         "business_terms_status",
         "organization_offer_holds",
         "offer_reward_rule_notices",
+        "my_paused_claims",
         "check_offer_wording",
         "platform_organizations",
         "platform_held_offers",

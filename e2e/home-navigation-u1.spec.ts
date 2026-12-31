@@ -391,6 +391,7 @@ async function installRoleFixtures(
         "/rest/v1/events",
         "/rest/v1/rpc/guardian_activity_feed",
         "/rest/v1/rpc/pawsport_offer_history",
+        "/rest/v1/rpc/my_paused_claims",
         "/rest/v1/rpc/get_guardian_profile",
         "/rest/v1/rpc/public_structured_offers",
         "/rest/v1/rpc/organization_access_request_queue",

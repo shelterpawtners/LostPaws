@@ -277,6 +277,13 @@ No function here names a Guardian or a pet.
 - **`offer_reward_rule_notices(p_organization_id uuid)`** → `(offer_id, title, pauses_at, is_paused)`, the offers a business has to change, for any member (`42501` otherwise).
 - **`check_offer_wording(p_organization_id uuid, p_offer jsonb)`** → `text[]`, the reasons an unsaved offer would be held for review, for an owner, administrator or publisher. `p_offer` uses the preview's column names. Saves nothing. Publishing runs the same checks (`private.offer_review_flags`).
 
+## Issue 607: codes that cannot be used right now
+
+**D-059 rows 9 and 16:** on `integration`; production only with founder approval. Migration `20270103810000_607_claim_pause_alerts`; apply it before deploying the app.
+
+- **`my_paused_claims()`** → `(claim_id, offer_title, business_name, pet_name, reason, works_again_on, expires_at)`, the caller's open codes that the counter would refuse now. `reason` is `business_paused` or `pledge_budget`. `works_again_on` is the 1st of the next month, only when the code still works then. Read from the current state: nothing is stored or sent, and it clears by itself.
+- The business sees a low or empty pledge budget from `partner_giveback_pledges` on its home page and in Manage offers.
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.

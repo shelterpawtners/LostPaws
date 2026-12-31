@@ -10,7 +10,12 @@ import {
 } from "../lib/business-catalog";
 import { resolveDefaultOrgId } from "../lib/organization-selection";
 import { structuredOfferPath } from "../lib/structured-offer";
+import {
+  PledgesEndingNotice,
+  usePartnerPledges,
+} from "./giving/PartnerPledges";
 import { PawtnerOfferActivity } from "./PawtnerOfferActivity";
+import { RewardRuleNotice } from "./RewardRuleNotice";
 import "./pawtner-checklist.css";
 
 type BusinessSetup =
@@ -20,6 +25,17 @@ type BusinessSetup =
       organization?: CatalogOrganization;
       canWrite: boolean;
     };
+
+/** What needs the business now, on its home page as well as in Manage offers. */
+function BusinessAlerts({ organizationId }: { organizationId: string }) {
+  const pledges = usePartnerPledges(organizationId);
+  return (
+    <>
+      <RewardRuleNotice organizationId={organizationId} />
+      <PledgesEndingNotice pledges={pledges ?? []} />
+    </>
+  );
+}
 
 export function PawtnerChecklist({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState(0);
@@ -79,6 +95,7 @@ export function PawtnerChecklist({ userId }: { userId: string }) {
       {setup.state === "ready" &&
         (setup.organization ? (
           <>
+            <BusinessAlerts organizationId={setup.organization.id} />
             <ul className="pawtnerChecklistList" role="list">
               <li>
                 <strong className="pawtnerChecklistComplete">

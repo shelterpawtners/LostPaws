@@ -13,7 +13,7 @@ export function RewardRuleNotice({
 }: {
   organizationId: string;
   /** Changes when the offer list reloads. */
-  version: unknown;
+  version?: unknown;
 }) {
   const [rows, setRows] = useState<Row[]>([]);
   useEffect(() => {

@@ -87,3 +87,7 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.claimPauses {
+  margin-block: 1rem;
+}
