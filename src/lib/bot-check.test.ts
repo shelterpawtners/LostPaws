@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import policy from "../../vercel.json?raw";
 import { botCheckMessage, botCheckSiteKey } from "./bot-check";
 
 describe("bot check", () => {
@@ -17,7 +17,6 @@ describe("bot check", () => {
   });
 
   it("is allowed by the site's security policy", () => {
-    const policy = readFileSync("vercel.json", "utf8");
     const allows = (rule: string) =>
       new RegExp(`${rule} [^;]*https://challenges\\.cloudflare\\.com`).test(
         policy,
