@@ -12,7 +12,8 @@
 --     such a pet keeps Certified status.
 --   * Foster: dated temporary care on a custody row. No account, no
 --     guardianship, no Certified benefit.
--- Every move locks the pet row first. Guardians' open codes for the pet end in
+-- Every move locks the pet row first (no key update: a code being redeemed at
+-- the counter can still finish, so the two never wait on each other). Guardians' open codes for the pet end in
 -- the same transaction. Sends no email. Reasons and labels are not legal text.
 
 -------------------------------------------------------------------------------
@@ -299,7 +300,7 @@ declare
   v_rec public.pet_adoption_records;
   v_from uuid;
 begin
-  perform 1 from public.pets p where p.id = new.pet_id for update;
+  perform 1 from public.pets p where p.id = new.pet_id for no key update;
   update private.pet_moves m
   set move_status = 'cancelled', decided_at = clock_timestamp(), decided_by = new.guardian_id,
       decision_note = 'guardian_changed', new_guardian_name = null, new_guardian_email = null
@@ -330,7 +331,7 @@ create trigger guardianships_l4_private_rehome after insert on public.guardiansh
 create function private.l4_claim_needs_guardian() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform 1 from public.pets p where p.id = new.pet_id for key share;
+  perform 1 from public.pets p where p.id = new.pet_id for share;
   if not private.is_active_guardian(new.pet_id, new.guardian_id, array['primary', 'co_guardian'])
      and exists (select 1 from public.guardianships g where g.pet_id = new.pet_id and g.guardian_id = new.guardian_id) then
     raise exception 'This pet is no longer in your care' using errcode = '42501', hint = 'not_current_guardian';
@@ -346,7 +347,7 @@ create function private.l4_evidence_waits() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   perform 1 from public.pets p
-  where p.id = (select r.pet_id from public.pet_adoption_records r where r.id = new.adoption_record_id) for key share;
+  where p.id = (select r.pet_id from public.pet_adoption_records r where r.id = new.adoption_record_id) for share;
   return new;
 end $$;
 create trigger a_l4_evidence_waits before insert on public.offer_claim_evidence_snapshots
@@ -444,7 +445,7 @@ begin
   elsif p_new_guardian is not null then
     raise exception 'A return does not name a new Guardian' using errcode = '22023', hint = 'new_guardian';
   end if;
-  perform 1 from public.pets p where p.id = p_pet_id for update;
+  perform 1 from public.pets p where p.id = p_pet_id for no key update;
   if not private.is_active_guardian(p_pet_id, v_user, array['primary']) then
     raise exception 'Primary Guardian authority is required' using errcode = '42501';
   end if;
@@ -462,7 +463,7 @@ declare
 begin
   select s.* into v_sp from private.shelter_pets s where s.id = p_shelter_pet_id;
   perform private.s5_assert_staff(v_sp.shelter_organization_id);
-  perform 1 from public.pets p where p.id = v_sp.pet_id for update;
+  perform 1 from public.pets p where p.id = v_sp.pet_id for no key update;
   perform private.s5_assert_staff(v_sp.shelter_organization_id);
   v_rec := private.l4_adoption(v_sp.pet_id);
   if v_sp.custody_status <> 'adopted' or v_rec.shelter_organization_id is distinct from v_sp.shelter_organization_id
@@ -496,7 +497,7 @@ begin
     raise exception 'An administrator reviews this move' using errcode = '42501';
   end if;
   -- Lock order: pet, move, guardianships, codes, card, custody.
-  select p.* into v_pet from public.pets p where p.id = v_move.pet_id for update;
+  select p.* into v_pet from public.pets p where p.id = v_move.pet_id for no key update;
   select m.* into v_move from private.pet_moves m where m.id = p_move_id for update;
   perform private.s5_assert_staff(v_move.shelter_organization_id);
   if v_move.move_status <> 'requested' then
@@ -595,7 +596,7 @@ begin
   if v_user is null or v_move.id is null or v_move.move_kind = 'private_rehome' then
     raise exception 'Not authorized for this move' using errcode = '42501';
   end if;
-  perform 1 from public.pets p where p.id = v_move.pet_id for update;
+  perform 1 from public.pets p where p.id = v_move.pet_id for no key update;
   select m.* into v_move from private.pet_moves m where m.id = p_move_id for update;
   if private.is_active_guardian(v_move.pet_id, v_user, array['primary'])
      and exists (select 1 from public.guardianships g where g.id = v_move.from_guardianship_id and g.guardian_id = v_user) then
@@ -633,7 +634,7 @@ begin
   end if;
   v_note := private.l4_reason(p_note);
   select m.* into v_move from private.pet_moves m where m.id = p_move_id;
-  perform 1 from public.pets p where p.id = v_move.pet_id for update;
+  perform 1 from public.pets p where p.id = v_move.pet_id for no key update;
   select m.* into v_move from private.pet_moves m where m.id = p_move_id for update;
   if v_move.id is null or v_move.move_status <> 'in_review' then
     raise exception 'This move is not waiting for review' using errcode = '23514', hint = 'not_open';
