@@ -42,6 +42,7 @@ const allSpecs = [
   "shelter-onboarding.spec.ts",
   "persona-demo-tour.spec.ts",
   "guardian-signup.spec.ts",
+  "adoption-invite.spec.ts",
   "partner-type-tiles.spec.ts",
   "sheltercard-book.spec.ts",
   "sheltercard-card.spec.ts",
