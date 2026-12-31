@@ -106,6 +106,25 @@ export const healthFactLabels: [fact: string, label: string][] = [
   ["vet_exam", "Vet exam"],
 ];
 
+/**
+ * A returned pet has one row for each stay at the shelter. The newest row is the
+ * pet as it is now; the older ones are its history.
+ */
+export function petStays(rows: ShelterPet[]) {
+  const stays = new Map<string, ShelterPet[]>();
+  for (const row of rows) {
+    const list = stays.get(row.pet_id);
+    if (list) list.push(row);
+    else stays.set(row.pet_id, [row]);
+  }
+  return [...stays.values()].map((list) => {
+    const [current, ...earlier] = [...list].sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+    );
+    return { current, earlier };
+  });
+}
+
 export const hasReportCard = (pet: ShelterPet) =>
   Object.keys(pet.report_card ?? {}).length > 0;
 

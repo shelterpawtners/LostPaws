@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   currentStep,
+  petStays,
   shelterPetErrorMessage,
   type ShelterPet,
 } from "./shelter-pets";
@@ -45,5 +46,21 @@ describe("shelter pet steps", () => {
       shelterPetErrorMessage({ code: "23514", hint: "certify_first" }),
     ).toBe("Certify the pet’s current details first.");
     expect(shelterPetErrorMessage({ code: "42501" })).toContain("verified");
+  });
+});
+
+describe("a returned pet", () => {
+  it("is one pet: the newest stay, with the earlier one as history", () => {
+    const adopted = pet({
+      pet_id: "a",
+      pet_status: "adopted",
+      created_at: "2026-01-01T00:00:00Z",
+    });
+    const back = pet({ pet_id: "a", created_at: "2026-02-01T00:00:00Z" });
+    const other = pet({ pet_id: "b", created_at: "2026-01-15T00:00:00Z" });
+    expect(petStays([adopted, other, back])).toEqual([
+      { current: back, earlier: [adopted] },
+      { current: other, earlier: [] },
+    ]);
   });
 });
