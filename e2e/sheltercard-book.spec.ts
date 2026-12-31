@@ -256,7 +256,9 @@ for (const width of [390, 768, 1280]) {
     ).toBeVisible();
     await expect(cover).toContainText("SP0006100");
     await expect(
-      cover.getByRole("img", { name: /Shelter Certified Stamp/ }),
+      cover.getByRole("img", {
+        name: "Seal of certification: Certified Adopted Shelter Pet",
+      }),
     ).toBeVisible();
     await expect(
       cover.getByRole("link", { name: "Show my card at the counter" }),
@@ -475,7 +477,9 @@ for (const width of [390, 1280]) {
     await page.goto(`/pets/${petId}/book#back`);
     const back = page.getByRole("region", { name: "Back cover" });
     await expect(
-      back.getByRole("img", { name: "Certified Adopted Shelter Pet seal" }),
+      back.getByRole("img", {
+        name: "Seal of certification: Certified Adopted Shelter Pet",
+      }),
     ).toBeVisible();
     await expect(back).toContainText("Synthetic County Animal Shelter");
     await expect(back).toContainText("SC-6100-BOOK");
@@ -500,6 +504,8 @@ test("no back cover without a verified adoption", async ({ page }) => {
     0,
   );
   await expect(
-    page.getByRole("img", { name: "Certified Adopted Shelter Pet seal" }),
+    page.getByRole("img", {
+      name: "Seal of certification: Certified Adopted Shelter Pet",
+    }),
   ).toHaveCount(0);
 });
