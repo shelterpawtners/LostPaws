@@ -769,7 +769,11 @@ function Footer({ hasDock }: { hasDock: boolean }) {
 function Page({ children }: { children: React.ReactNode }) {
   const { activeRole } = useActiveRole();
   const { session, loading, signingOut } = useAuth();
-  const mobileRole = mobileNavigationRole(activeRole);
+  const { pathname } = useLocation();
+  // Administration has its own menu, so the Guardian dock stays out of it.
+  const mobileRole = pathname.startsWith("/administration")
+    ? null
+    : mobileNavigationRole(activeRole);
   // Visitors who are not signed in get the public dock (R5.16); it waits for
   // the session check so a signed-in visitor never sees it flash.
   const publicDock = !session && !loading && !signingOut;

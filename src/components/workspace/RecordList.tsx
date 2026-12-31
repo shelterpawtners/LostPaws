@@ -125,6 +125,56 @@ export function RecordList<T>({
           : "ascending",
     }));
 
+  const active = Object.values(filters).filter(Boolean).length;
+  // Phones fold these away so the first record is on the first screen.
+  const narrowing = (
+    <>
+      {columns
+        .filter((c) => c.filter)
+        .map((c) => (
+          <Field key={c.id} label={c.label}>
+            <select
+              value={filters[c.id] ?? ""}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, [c.id]: e.target.value }))
+              }
+            >
+              <option value="">All</option>
+              {filterChoices(rows, c).map((choice) => (
+                <option key={choice}>{choice}</option>
+              ))}
+            </select>
+          </Field>
+        ))}
+      {/* The column headings are hidden on phones, so sorting moves here. */}
+      <Field label="Sort by" className="gridTools__sort">
+        <select
+          value={sort ? `${sort.column}:${sort.direction}` : ""}
+          onChange={(e) => {
+            const [column, direction] = e.target.value.split(":");
+            setSort(
+              column
+                ? { column, direction: direction as Sort["direction"] }
+                : undefined,
+            );
+          }}
+        >
+          <option value="">As listed</option>
+          {shown.flatMap((c) =>
+            (["ascending", "descending"] as const).map((direction) => (
+              <option
+                key={`${c.id}:${direction}`}
+                value={`${c.id}:${direction}`}
+              >
+                {c.label}, {direction}
+              </option>
+            )),
+          )}
+        </select>
+      </Field>
+    </>
+  );
+
   // Phones reach the records sooner with these below the list.
   const tools = (
     <>
@@ -194,49 +244,16 @@ export function RecordList<T>({
               onChange={(e) => setQuery(e.target.value)}
             />
           </Field>
-          {columns
-            .filter((c) => c.filter)
-            .map((c) => (
-              <Field key={c.id} label={c.label}>
-                <select
-                  value={filters[c.id] ?? ""}
-                  onChange={(e) =>
-                    setFilters((f) => ({ ...f, [c.id]: e.target.value }))
-                  }
-                >
-                  <option value="">All</option>
-                  {filterChoices(rows, c).map((choice) => (
-                    <option key={choice}>{choice}</option>
-                  ))}
-                </select>
-              </Field>
-            ))}
-          {/* The column headings are hidden on phones, so sorting moves here. */}
-          <Field label="Sort by" className="gridTools__sort">
-            <select
-              value={sort ? `${sort.column}:${sort.direction}` : ""}
-              onChange={(e) => {
-                const [column, direction] = e.target.value.split(":");
-                setSort(
-                  column
-                    ? { column, direction: direction as Sort["direction"] }
-                    : undefined,
-                );
-              }}
-            >
-              <option value="">As listed</option>
-              {shown.flatMap((c) =>
-                (["ascending", "descending"] as const).map((direction) => (
-                  <option
-                    key={`${c.id}:${direction}`}
-                    value={`${c.id}:${direction}`}
-                  >
-                    {c.label}, {direction}
-                  </option>
-                )),
-              )}
-            </select>
-          </Field>
+          {phone ? (
+            <details className="gridFilters">
+              <summary>
+                Filter and sort{active > 0 && ` (${active} on)`}
+              </summary>
+              <div>{narrowing}</div>
+            </details>
+          ) : (
+            narrowing
+          )}
           {!phone && tools}
         </div>
 
@@ -245,7 +262,11 @@ export function RecordList<T>({
         </p>
         {list.length === 0 ? (
           <p className="gridEmpty">
-            {rows.length === 0 ? emptyText : "No records match."}
+            {rows.length === 0
+              ? emptyText
+              : query || active > 0
+                ? "No records match."
+                : "Nothing in this view."}
           </p>
         ) : (
           // Explicit roles keep table meaning when phones stack the cells.

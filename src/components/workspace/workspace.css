@@ -1,6 +1,7 @@
 /* CRM workspace kit (issue 607): menu, saved views, grid, side panel, record page. */
 .workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   width: min(100% - 1.75rem, 90rem);
   margin-inline: auto;
@@ -88,6 +89,7 @@
 
 .recordList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
@@ -351,6 +353,13 @@
   }
 }
 
+/* A grid with many columns scrolls inside itself, never the whole page. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .recordList__main {
+    overflow-x: auto;
+  }
+}
+
 /* Below this width the panel takes the grid's place. */
 @media (max-width: 1199px) {
   .recordList[data-open] .recordList__main {
@@ -373,7 +382,38 @@
 }
 .workspacePageTitle {
   margin: 0 0 0.75rem;
+  font-family: var(--font-display);
   font-size: var(--text-3xl);
+}
+.workspaceMenu:has(.workspaceMenuFold) {
+  display: block;
+}
+.workspaceMenuFold summary,
+.gridFilters summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  cursor: pointer;
+}
+.workspaceMenuFold > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+.gridFilters {
+  grid-column: 1 / -1;
+}
+.gridFilters > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.5rem;
 }
 
 /* Phones: tighter menu and saved views and paired filters, so the first
