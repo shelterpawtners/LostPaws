@@ -77,6 +77,9 @@ type Calls = { name: string; args: Record<string, unknown> }[];
 async function install(page: Page): Promise<Calls> {
   const calls: Calls = [];
   let rescueStatus = "draft";
+  let stage = "new";
+  let followUp: string | null = "2026-12-01";
+  const notes: Record<string, unknown>[] = [];
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
@@ -118,6 +121,49 @@ async function install(page: Page): Promise<Calls> {
       case "platform_set_organization_status":
         rescueStatus = "active";
         await json(route, [{ organization_id: shelterId, status: "active" }]);
+        return true;
+      case "platform_partner_tracking":
+        await json(route, [
+          {
+            organization_id: shelterId,
+            stage,
+            next_follow_up_on: followUp,
+            last_contact_on: null,
+            last_contact_kind: null,
+            total_count: 1,
+          },
+        ]);
+        return true;
+      case "platform_set_partner_tracking":
+        stage = args.p_stage;
+        followUp = args.p_next_follow_up_on;
+        await json(route, []);
+        return true;
+      case "platform_partner_notes":
+        await json(route, notes);
+        return true;
+      case "platform_add_partner_note":
+        notes.unshift({
+          note_id: "note-1",
+          kind: args.p_kind,
+          body: args.p_body,
+          occurred_on: args.p_occurred_on,
+          author_name: "Synthetic Founder",
+          total_count: 1,
+        });
+        await json(route, "note-1");
+        return true;
+      case "platform_partner_history":
+        await json(route, [
+          {
+            event_id: 1,
+            action: "partner_tracking.update",
+            actor_name: "Synthetic Founder",
+            details: { from: "new", to: "at_risk" },
+            created_at: "2026-12-29T12:00:00Z",
+            total_count: 1,
+          },
+        ]);
         return true;
       case "platform_organization_members":
         await json(route, []);
@@ -225,7 +271,9 @@ for (const width of [390, 768, 1280]) {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();
     const csv = readFileSync(await (await download).path(), "utf8");
-    expect(csv).toContain('"Name","Type","Status","Live offers","Added"');
+    expect(csv).toContain(
+      '"Name","Type","Status","Stage","Follow-up","Live offers","Added"',
+    );
     expect(csv).toContain('"Synthetic Royal Oak Rescue","Rescue"');
     expect(csv).not.toContain("Main Street");
     await search.fill("");
@@ -291,10 +339,46 @@ for (const width of [390, 768, 1280]) {
       }),
     ).toBeFocused();
     await expect(page).toHaveURL(new RegExp(`record=${shelterId}`));
-    await expect(page.getByRole("tab", { name: "People" })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: "Activity" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    // Log a contact, then set the stage and follow-up.
+    await page.getByLabel("What happened").fill("Spoke with the manager");
+    await page.getByRole("button", { name: "Log it" }).click();
+    await expect(
+      page.getByRole("list", { name: "Contacts and notes" }),
+    ).toContainText("Spoke with the manager");
+    expect(
+      calls.find((c) => c.name === "platform_add_partner_note")?.args,
+    ).toMatchObject({
+      p_organization_id: shelterId,
+      p_kind: "call",
+      p_body: "Spoke with the manager",
+    });
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page
+      .getByRole("form", { name: "Stage and follow-up" })
+      .getByRole("combobox", { name: "Stage" })
+      .selectOption("onboarding");
+    await page.getByLabel("Next follow-up").fill("2099-01-05");
+    await sound(page);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("region", { name: "Details" })).toContainText(
+      "Onboarding",
+    );
+    expect(
+      calls.find((c) => c.name === "platform_set_partner_tracking")?.args,
+    ).toEqual({
+      p_organization_id: shelterId,
+      p_stage: "onboarding",
+      p_next_follow_up_on: "2099-01-05",
+    });
+    await page.getByRole("tab", { name: "History" }).click();
+    await expect(page.getByRole("list", { name: "History" })).toContainText(
+      "New to At risk",
+    );
+    await page.getByRole("tab", { name: "People" }).click();
     const tabs = (await page.getByRole("tablist").boundingBox())!;
     const details = (await page
       .getByRole("region", { name: "Details" })

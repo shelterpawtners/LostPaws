@@ -1,0 +1,12 @@
+/* Admin CRM screens (issue 607), on top of the workspace kit. */
+.crmContactFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.crmContactFields > * {
+  flex: 1 1 10rem;
+}
+.recordPage__details .workspaceFacts dd {
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge } from "../../design/ui";
 import type { PlatformOrganization } from "../../lib/business-approval";
 import { supabase } from "../../lib/supabase";
@@ -22,8 +22,21 @@ import {
   type Column,
   type SavedView,
 } from "../workspace";
+import { PartnerHistory, PartnerNotes } from "./PartnerActivity";
+import "./admin-crm.css";
+import { TrackingForm } from "./PartnerTracking";
+import {
+  calendarDate,
+  contactText,
+  loadTracking,
+  stageText,
+  today,
+  type Tracking,
+} from "./partner-tracking";
 
 const batch = 100;
+
+type Row = PlatformOrganization & { tracking?: Tracking };
 
 /** Every partner, newest first: the function returns at most 100 at a time. */
 async function loadPartners() {
@@ -40,6 +53,14 @@ async function loadPartners() {
   }
 }
 
+const stage = (row: Row) => (row.tracking ? stageText[row.tracking.stage] : "");
+const followUp = (row: Row) => row.tracking?.next_follow_up_on ?? "";
+const followUpDue = (row: Row) => !!followUp(row) && followUp(row) <= today();
+const lastContact = (row: Row) =>
+  row.tracking?.last_contact_on && row.tracking.last_contact_kind
+    ? `${contactText[row.tracking.last_contact_kind]}, ${calendarDate(row.tracking.last_contact_on)}`
+    : "";
+
 const type = (row: PlatformOrganization) =>
   kindText[row.organization_kind] ?? words(row.organization_kind);
 const day = (value: string | null) => value?.slice(0, 10) ?? "";
@@ -49,7 +70,7 @@ const badge = (row: PlatformOrganization) => (
   </Badge>
 );
 
-const columns: Column<PlatformOrganization>[] = [
+const columns: Column<Row>[] = [
   { id: "name", label: "Name", value: (r) => r.public_name },
   { id: "type", label: "Type", value: type, filter: true },
   {
@@ -57,6 +78,22 @@ const columns: Column<PlatformOrganization>[] = [
     label: "Status",
     value: (r) => filterText[filterOf(r.status)],
     render: badge,
+  },
+  { id: "stage", label: "Stage", value: stage, filter: true },
+  {
+    id: "followUp",
+    label: "Follow-up",
+    value: followUp,
+    render: (r) =>
+      followUp(r) &&
+      `${calendarDate(followUp(r))}${followUpDue(r) ? " (due)" : ""}`,
+  },
+  {
+    id: "lastContact",
+    label: "Last contact",
+    value: (r) => r.tracking?.last_contact_on ?? "",
+    render: lastContact,
+    optional: true,
   },
   {
     id: "offers",
@@ -94,21 +131,25 @@ const status = (id: ReturnType<typeof filterOf>) =>
   ({
     id,
     label: filterText[id],
-    match: (row: PlatformOrganization) => filterOf(row.status) === id,
-  }) satisfies SavedView<PlatformOrganization>;
-const views: SavedView<PlatformOrganization>[] = [
+    match: (row: Row) => filterOf(row.status) === id,
+  }) satisfies SavedView<Row>;
+const views: SavedView<Row>[] = [
   { id: "all", label: "All", match: () => true },
   status("waiting"),
+  { id: "due", label: "Follow-up due", match: followUpDue },
   status("active"),
   status("suspended"),
   status("rejected"),
 ];
 
-function facts(row: PlatformOrganization) {
+function facts(row: Row) {
   return (
     <Facts
       items={[
         ["Type", type(row)],
+        ["Stage", stage(row)],
+        ["Next follow-up", followUp(row) && calendarDate(followUp(row))],
+        ["Last contact", lastContact(row)],
         ["Owner", row.owner_name],
         [
           "Owner email",
@@ -140,7 +181,9 @@ function facts(row: PlatformOrganization) {
 
 /** Issue 607: the founder's partner list, built on the workspace kit. */
 export function PartnersWorkspace() {
-  const [rows, setRows] = useState<PlatformOrganization[]>();
+  const [partners, setPartners] = useState<PlatformOrganization[]>();
+  const [tracking, setTracking] = useState<Map<string, Tracking>>();
+  const [trackingProblem, setTrackingProblem] = useState("");
   const [problem, setProblem] = useState("");
   const [message, setMessage] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -148,15 +191,32 @@ export function PartnersWorkspace() {
 
   const load = useCallback(async () => {
     try {
-      setRows(await loadPartners());
+      setPartners(await loadPartners());
       setProblem("");
     } catch {
       setProblem("Partners could not be loaded.");
     }
   }, []);
+  const loadStages = useCallback(async () => {
+    try {
+      setTracking(await loadTracking());
+      setTrackingProblem("");
+    } catch {
+      setTrackingProblem("Stages and follow-ups could not be loaded.");
+    }
+  }, []);
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadStages();
+  }, [load, loadStages]);
+  const rows = useMemo<Row[] | undefined>(
+    () =>
+      partners?.map((row) => ({
+        ...row,
+        tracking: tracking?.get(row.organization_id),
+      })),
+    [partners, tracking],
+  );
 
   const select = (id: string | null) => {
     setSelectedId(id);
@@ -181,6 +241,7 @@ export function PartnersWorkspace() {
       record={
         record && (
           <RecordPage
+            key={record.organization_id}
             title={record.public_name}
             badge={badge(record)}
             backLabel="Back to partners"
@@ -188,11 +249,44 @@ export function PartnersWorkspace() {
             status={message}
             actions={actions(record)}
             details={facts(record)}
+            editor={(close) => (
+              <TrackingForm
+                organizationId={record.organization_id}
+                tracking={record.tracking}
+                onCancel={close}
+                onSaved={() => {
+                  close();
+                  setMessage("Stage and follow-up saved.");
+                  void loadStages();
+                }}
+              />
+            )}
             tabs={[
+              {
+                id: "activity",
+                label: "Activity",
+                panel: (
+                  <PartnerNotes
+                    key={record.organization_id}
+                    organizationId={record.organization_id}
+                    onAdded={() => void loadStages()}
+                  />
+                ),
+              },
               {
                 id: "people",
                 label: "People",
                 panel: <Staff organization={record} />,
+              },
+              {
+                id: "history",
+                label: "History",
+                panel: (
+                  <PartnerHistory
+                    key={record.organization_id}
+                    organizationId={record.organization_id}
+                  />
+                ),
               },
             ]}
           />
@@ -201,6 +295,7 @@ export function PartnersWorkspace() {
     >
       <h1 className="workspacePageTitle">Partners</h1>
       {problem && <p role="alert">{problem}</p>}
+      {trackingProblem && <p role="alert">{trackingProblem}</p>}
       {!rows && !problem && <p role="status">Loading partners…</p>}
       {rows && (
         <RecordList
