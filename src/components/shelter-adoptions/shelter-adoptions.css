@@ -408,3 +408,13 @@
   object-fit: cover;
   border-radius: var(--radius-md);
 }
+
+/* Phones: drop the stacked top spacing so the pet list starts sooner. */
+@media (max-width: 767px) {
+  .section:has(> .workspace .shelterAdoptions) {
+    padding-top: 0;
+  }
+  .shelterAdoptions .sp-page-header {
+    padding-top: 0;
+  }
+}
