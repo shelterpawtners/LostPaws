@@ -712,6 +712,20 @@
   text-wrap: balance;
 }
 
+.scAdopt__photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-border);
+}
+
+.scAdopt__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .scAdopt__share {
   display: grid;
   justify-items: start;

@@ -26,6 +26,7 @@ export type HealthFact = { fact: string; reported_on: string };
 export type ShelterPet = {
   shelter_pet_id: string;
   pet_id: string;
+  shelter_organization_id: string;
   pet_status: PetStatus;
   invite_status: InviteStatus | null;
   pet_name: string;
@@ -35,6 +36,7 @@ export type ShelterPet = {
   approximate_birth_date: string | null;
   microchip_number: string | null;
   source_animal_id: string | null;
+  photo_path: string | null;
   report_card: ReportCard;
   certified_at: string | null;
   certified_by_name: string | null;

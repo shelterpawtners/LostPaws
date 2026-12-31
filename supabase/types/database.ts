@@ -8304,6 +8304,7 @@ export type Database = {
           pet_id: string;
           pet_name: string;
           pet_status: string;
+          photo_path: string;
           reminder_sent_at: string;
           report_card: Json;
           report_card_updated_at: string;
@@ -9025,6 +9026,18 @@ export type Database = {
         Args: { p_slug: string };
         Returns: string;
       };
+      public_adoptable_pet: {
+        Args: { p_ref: string };
+        Returns: {
+          birth_year: number;
+          breed: string;
+          pet_name: string;
+          photo_path: string;
+          sex: string;
+          shelter_name: string;
+          species: string;
+        }[];
+      };
       public_community_participants: {
         Args: { p_market_side?: string; p_program_id: string };
         Returns: {
@@ -9188,17 +9201,6 @@ export type Database = {
       public_partner_profile_details: {
         Args: { p_organization_id: string };
         Returns: Json;
-      };
-      public_adoptable_pet: {
-        Args: { p_ref: string };
-        Returns: {
-          birth_year: number;
-          breed: string;
-          pet_name: string;
-          sex: string;
-          shelter_name: string;
-          species: string;
-        }[];
       };
       public_sheltercard: {
         Args: { p_ref: string };
@@ -9767,6 +9769,16 @@ export type Database = {
         Returns: {
           adoptable: boolean;
           changed: boolean;
+          shelter_pet_id: string;
+        }[];
+      };
+      set_shelter_pet_photo: {
+        Args: { p_photo_path: string; p_shelter_pet_id: string };
+        Returns: {
+          changed: boolean;
+          needs_recertify: boolean;
+          photo_path: string;
+          previous_photo_path: string;
           shelter_pet_id: string;
         }[];
       };
