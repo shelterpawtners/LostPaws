@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Badge,
   Button,
@@ -14,7 +15,6 @@ import {
   RecordPage,
   RecordWorkspace,
   useRecordParam,
-  WorkspaceShell,
   type Column,
   type SavedView,
 } from "../workspace";
@@ -31,6 +31,7 @@ import {
   type ShelterOrg,
 } from "../../lib/shelter-organizations";
 import { supabase } from "../../lib/supabase";
+import { ShelterWorkspace } from "../shelter-dashboard/ShelterWorkspace";
 import { petFacts, PetForm, type PetFacts } from "./PetForm";
 import { PetOffers } from "./PetOffers";
 import { PetSteps } from "./PetSteps";
@@ -142,6 +143,9 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
   const [status, setStatus] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recordId, setRecordId] = useRecordParam();
+  // A link from the shelter dashboard names the shelter its pet is at.
+  const askedOrg = useSearchParams()[0].get("shelter");
+  const firstOrg = useRef(askedOrg);
   const shownOrg = useRef("");
 
   useEffect(() => {
@@ -151,7 +155,13 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
       (list) => {
         if (!current) return;
         setOrgs(list);
-        setOrgId((id) => id || list[0]?.id || "");
+        setOrgId(
+          (id) =>
+            id ||
+            list.find((o) => o.id === firstOrg.current)?.id ||
+            list[0]?.id ||
+            "",
+        );
       },
       () => {
         if (current) setOrgs(null);
@@ -258,12 +268,7 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     );
 
   return (
-    <WorkspaceShell
-      label="Shelter pages"
-      items={[{ id: "pets", label: "Pets" }]}
-      current="pets"
-      onSelect={() => open(null)}
-    >
+    <ShelterWorkspace current="pets" onCurrent={() => open(null)}>
       <RecordWorkspace
         recordId={recordId}
         record={
@@ -459,6 +464,6 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
           </section>
         </div>
       </RecordWorkspace>
-    </WorkspaceShell>
+    </ShelterWorkspace>
   );
 }

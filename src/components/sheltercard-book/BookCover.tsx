@@ -1,7 +1,7 @@
 import { Button } from "../../design/ui";
 import { ShelterCertifiedStamp } from "../pawsport/PawsPortBook";
 import type { PetRecord } from "../pawsport/pawsport-record";
-import { CertifiedSeal } from "./CertifiedSeal";
+import { CertifiedSeal } from "../sheltercard/CertifiedSeal";
 
 /** The cover is the card: navy cloth, a spine and the Shelter Certified patch. */
 export function BookCover({
@@ -31,7 +31,15 @@ export function BookCover({
             Card number <span className="scbMono">{pet.passportNo}</span>
           </p>
         )}
-        {cert ? (
+        {cert && pet?.edition === "certified" ? (
+          <>
+            <CertifiedSeal className="scbSeal" />
+            <p className="scbCoverNo">
+              Certified {cert.issued} ·{" "}
+              <span className="scbMono">{cert.code}</span>
+            </p>
+          </>
+        ) : cert ? (
           <div className="scbPatch">
             <ShelterCertifiedStamp issued={cert.issued} code={cert.code} />
           </div>
@@ -75,7 +83,7 @@ export function BookBackCover({ pet }: { pet: PetRecord }) {
   return (
     <div className="scbCover">
       <div className="scbCoverBody scbBackBody">
-        <CertifiedSeal />
+        <CertifiedSeal className="scbSeal" />
         <p className="scbBackName">{pet.identity.name}</p>
         {cert?.shelter && <p>Adopted from {cert.shelter}</p>}
         {cert && (

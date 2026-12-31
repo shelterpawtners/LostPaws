@@ -143,6 +143,9 @@ export async function mockBackend(
     // Opening an offer notes the first view for the sign-ups list (issue 607).
     if (method === "POST" && path === "/rest/v1/rpc/record_offer_open")
       return route.fulfill({ status: 204 });
+    // A pet page lists its returns and rehoming requests (issue 607).
+    if (method === "POST" && path === "/rest/v1/rpc/list_pet_moves")
+      return json(route, []);
     if (method === "POST" && path === "/rest/v1/rpc/offer_claim_details")
       return json(route, []);
     // Organization dashboards read pending access requests (issue 252).

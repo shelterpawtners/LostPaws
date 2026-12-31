@@ -60,6 +60,14 @@ async function install(page: Page): Promise<Calls> {
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
     if (method === "GET") {
+      if (path.includes("/storage/v1/object/adoption-evidence/")) {
+        await route.fulfill({
+          contentType: "application/pdf",
+          headers: { "access-control-allow-origin": "*" },
+          body: "%PDF-1.4 synthetic",
+        });
+        return true;
+      }
       if (name === "user_roles") {
         await json(route, [{ role_code: "platform_admin", user_id: userId }]);
         return true;
@@ -94,6 +102,20 @@ async function install(page: Page): Promise<Calls> {
           adoption("a2", { accepted_at: "2026-12-18T12:00:00Z" }),
         ]);
         return true;
+      case "adoption_paperwork": {
+        // Biscuit's shelter has not uploaded anything; Pepper's has.
+        const uploaded = args.p_activation_id === "a2";
+        await json(route, [
+          {
+            activation_id: args.p_activation_id,
+            paperwork_path: uploaded ? "shelter/s/a2/paper.pdf" : null,
+            uploaded_at: uploaded ? "2026-12-16T12:00:00Z" : null,
+            uploaded_by_name: uploaded ? "Sam Shelter" : null,
+            can_change: false,
+          },
+        ]);
+        return true;
+      }
       case "platform_organizations":
         await json(route, [
           {
@@ -195,6 +217,12 @@ for (const width of [390, 768, 1280]) {
 
     await page.getByRole("button", { name: "Needs review 1" }).click();
     await page.getByRole("button", { name: "Preview Biscuit" }).click();
+    await expect(
+      page.getByText("The shelter has not uploaded the adoption paperwork."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Download paperwork" }),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: "Approve: Biscuit" }).click();
     // A note is required.
     await page.getByRole("button", { name: "Approve", exact: true }).click();
@@ -213,6 +241,22 @@ for (const width of [390, 768, 1280]) {
       p_decision: "approve",
       p_note: "Shelter confirmed by phone",
     });
+  });
+
+  test(`adoption paperwork at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await install(page);
+    await page.goto("/administration?page=adoptions&record=a2");
+    await expect(page.getByText("by Sam Shelter")).toBeVisible();
+    await expect(
+      page.getByText("Synthetic Royal Oak Shelter recorded this adoption"),
+    ).toBeVisible();
+    await sound(page);
+    await touchable(page);
+    await shot(page, `adoption-proof-${width}`);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download paperwork" }).click();
+    expect((await download).suggestedFilename()).toBe("adoption-evidence.pdf");
   });
 
   test(`shelter savers record at ${width}px`, async ({ page }) => {

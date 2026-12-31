@@ -40,3 +40,16 @@
   gap: 1rem;
   grid-template-columns: minmax(0, 1fr);
 }
+.crmProof {
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+.crmProof p,
+.crmProof h3 {
+  margin: 0;
+}
+.crmProof p:empty {
+  display: none;
+}

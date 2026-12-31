@@ -16,6 +16,7 @@ import {
   type PunchState,
   type ShelterCardModel,
 } from "../../lib/sheltercard-card";
+import { CertifiedSeal } from "./CertifiedSeal";
 import "./sheltercard.css";
 import "./shelter-strip.css";
 
@@ -222,12 +223,7 @@ export function ShelterCardBack({
             </span>
           )}
           {model.status === "certified" && (
-            <span className="scBadge">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              Certified Shelter Pet
-            </span>
+            <CertifiedSeal compact className="scBack__seal" />
           )}
         </div>
         <div className="scBack__details">

@@ -62,6 +62,7 @@ const allSpecs = [
   "adoption-queue.spec.ts",
   "crm-workspace.spec.ts",
   "crm-adoptions.spec.ts",
+  "shelter-business-pages.spec.ts",
   "shop-addresses.spec.ts",
   "persona-landing-cta-smoke.spec.ts",
   "marketplace-certified-locked.spec.ts",

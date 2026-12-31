@@ -35,6 +35,7 @@ import {
   Store,
   UserRound,
   X,
+  ClipboardList,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { accountRegistrationPath, legacyRegistrationTarget } from "./domain";
@@ -305,6 +306,21 @@ const AdminPetReviews = lazyPage(() =>
 const OrganizationsAndOffersAdmin = lazyPage(() =>
   import("./components/requests/OrganizationsAndOffersAdmin").then(
     (m) => m.OrganizationsAndOffersAdmin,
+  ),
+);
+const ShelterDashboardPage = lazyPage(() =>
+  import("./components/shelter-dashboard/ShelterDashboardPage").then(
+    (m) => m.ShelterDashboardPage,
+  ),
+);
+const ShelterReturnsPage = lazyPage(() =>
+  import("./components/pet-transfers/ShelterReturnsPage").then(
+    (m) => m.ShelterReturnsPage,
+  ),
+);
+const BusinessReportsPage = lazyPage(() =>
+  import("./components/business-reports/BusinessReportsPage").then(
+    (m) => m.BusinessReportsPage,
   ),
 );
 const AdminWorkspace = lazyPage(() =>
@@ -2708,6 +2724,14 @@ function Dashboard() {
                 kind === "platform_admin" ? null : hasOrg ? (
                   <>
                     {session && <AdoptedOutCard userId={session.user.id} />}
+                    <Link className="next" to="/shelter/dashboard">
+                      <ClipboardList aria-hidden="true" />
+                      <div>
+                        <b>Shelter to-do list and reports</b>
+                        <p>See what needs doing today, and your results.</p>
+                      </div>
+                      <ArrowRight aria-hidden="true" />
+                    </Link>
                     <Link className="next" to="/business">
                       <Store />
                       <div>
@@ -2793,6 +2817,45 @@ function AdoptionCodeRoute() {
             key={session?.user.id ?? "anonymous"}
             signedIn={!!session}
           />
+        )}
+      </section>
+    </Page>
+  );
+}
+function ShelterDashboardRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <ShelterDashboardPage
+            key={session.user.id}
+            userId={session.user.id}
+          />
+        )}
+      </section>
+    </Page>
+  );
+}
+function ShelterReturnsRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <ShelterReturnsPage key={session.user.id} userId={session.user.id} />
+        )}
+      </section>
+    </Page>
+  );
+}
+function BusinessReportsRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <BusinessReportsPage key={session.user.id} userId={session.user.id} />
         )}
       </section>
     </Page>
@@ -3285,6 +3348,30 @@ function App() {
         <Route
           path="/adopted/stop-email"
           element={<StopAdoptionEmailRoute />}
+        />
+        <Route
+          path="/shelter/dashboard"
+          element={
+            <Protected>
+              <ShelterDashboardRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path="/shelter/returns"
+          element={
+            <Protected>
+              <ShelterReturnsRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path="/business/reports"
+          element={
+            <Protected>
+              <BusinessReportsRoute />
+            </Protected>
+          }
         />
         <Route
           path="/shelter/adoptions"

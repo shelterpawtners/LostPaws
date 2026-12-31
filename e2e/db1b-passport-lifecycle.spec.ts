@@ -599,6 +599,63 @@ test("primary can report and withdraw with distinct dates and informational tran
   await expect(life.getByText(/Report a pet’s death/)).toBeVisible();
 });
 
+test("primary asks the shelter to take the pet back, once", async ({
+  page,
+}) => {
+  const moves: Record<string, unknown>[] = [];
+  const starts: unknown[] = [];
+  await install(page, fixture(), async (route) => {
+    if (rpc(route, "list_pet_moves")) await json(route, moves);
+    else if (rpc(route, "start_pet_move")) {
+      starts.push(route.request().postDataJSON());
+      moves.push({
+        move_id: reportId,
+        pet_id: petId,
+        pet_name: "Pepper",
+        move_kind: "return",
+        move_status: "requested",
+        started_side: "guardian",
+        shelter_name: "Synthetic Shelter",
+        reason: "Moving abroad",
+        new_guardian_name: null,
+        new_guardian_email: null,
+        requested_at: now,
+        decided_at: null,
+        can_confirm: false,
+        can_close: true,
+        can_review: false,
+      });
+      await json(route, []);
+    } else return false;
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 820 });
+  await openPassport(page);
+  const section = page.getByRole("region", { name: "Return or rehome" });
+  await section
+    .getByRole("button", { name: "Start a return or rehome" })
+    .click();
+  await section.getByRole("button", { name: "Ask the shelter" }).click();
+  await expect(section.getByRole("alert")).toHaveText("Add a short reason.");
+  await section.getByLabel("Reason").fill("Moving abroad");
+  await section.getByRole("button", { name: "Ask the shelter" }).click();
+  await expect(section.getByText("Waiting for the shelter")).toBeVisible();
+  await expect(
+    section.getByRole("button", { name: "Start a return or rehome" }),
+  ).toHaveCount(0);
+  await expect(
+    section.getByRole("button", { name: "Cancel move" }),
+  ).toBeVisible();
+  expect(starts).toEqual([
+    {
+      p_pet_id: petId,
+      p_move_kind: "return",
+      p_reason: "Moving abroad",
+      p_new_guardian: null,
+    },
+  ]);
+});
+
 test("primary archives behind a confirm, the dashboard hides the pet, and restore brings it back", async ({
   page,
 }) => {

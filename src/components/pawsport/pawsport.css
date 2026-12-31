@@ -1055,6 +1055,9 @@
   place-items: center;
   height: calc(var(--w) * 0.56);
 }
+.ppSeal {
+  width: calc(var(--w) * 0.56);
+}
 .ppCertStamp {
   display: block;
   width: calc(var(--w) * 0.54);

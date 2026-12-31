@@ -729,6 +729,7 @@ export function GuardianPetPassport({
                 {session && (
                   <PassportLifecycleSections
                     petId={pet.id}
+                    petName={pet.name}
                     userId={session.user.id}
                   />
                 )}

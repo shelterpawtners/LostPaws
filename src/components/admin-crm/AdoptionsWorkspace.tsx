@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, type BadgeTone } from "../../design/ui";
+import { Badge, Button, type BadgeTone } from "../../design/ui";
 import type { PlatformOrganization } from "../../lib/business-approval";
+import { downloadAdoptionEvidence } from "../../lib/passport-lifecycle";
 import { supabase } from "../../lib/supabase";
 import { requestDate } from "../requests/OrganizationAccessRequests";
 import "../requests/requests.css";
@@ -184,7 +185,7 @@ function decisions(row: Adoption): Choice[] {
       label: "Approve",
       title: `Approve the adoption of ${petName(row)}`,
       effect:
-        "The invitation opens again, and the same person can accept it. Approve only with the adoption paperwork and confirmation from the shelter or rescue.",
+        "The invitation opens again, and the same person can accept it. Check the paperwork and the shelter's confirmation first. The adoption can't complete without the paperwork.",
       variant: "save",
       run: review("approve"),
       done: "Approved. The invitation is open again.",
@@ -199,6 +200,106 @@ function decisions(row: Adoption): Choice[] {
       done: "Declined. The adoption is withdrawn.",
     },
   ];
+}
+
+/** The states in which missing paperwork is something to act on. */
+const needsProof: State[] = ["staged", "invited", "conflict", "accepted"];
+/** The person accepting is on the shelter's side, so its record is not independent. */
+const notIndependent = ["recorder_is_invitee", "shelter_member"];
+
+type Paperwork = {
+  paperwork_path: string | null;
+  uploaded_at: string | null;
+  uploaded_by_name: string | null;
+};
+
+/** The two things proof of adoption needs, and a flag on whichever is weak. */
+function Proof({ row }: { row: Adoption }) {
+  const [paperwork, setPaperwork] = useState<Paperwork>();
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    void supabase!
+      .rpc("adoption_paperwork", { p_activation_id: row.activation_id })
+      .then(({ data, error }) => {
+        const found = (data as Paperwork[] | null)?.[0];
+        if (error || !found) setProblem("The paperwork could not be loaded.");
+        else setPaperwork(found);
+      });
+  }, [row.activation_id]);
+
+  const path = paperwork?.paperwork_path;
+  const doubt =
+    row.status === "conflict" &&
+    notIndependent.includes(row.conflict_reason ?? "");
+
+  async function download(file: string) {
+    setProblem("");
+    try {
+      await downloadAdoptionEvidence(file);
+    } catch {
+      setProblem("The paperwork could not be downloaded. Try again.");
+    }
+  }
+
+  return (
+    <div className="crmProof">
+      <h3>Proof of adoption</h3>
+      {!paperwork && !problem && <p role="status">Loading paperwork…</p>}
+      {paperwork && (
+        <>
+          <p>
+            <b>Paperwork</b>{" "}
+            {path ? (
+              <Badge tone="success">Uploaded</Badge>
+            ) : needsProof.includes(row.status) ? (
+              <Badge tone="warning">Missing</Badge>
+            ) : (
+              <Badge tone="neutral">None on file</Badge>
+            )}
+          </p>
+          <p>
+            {path
+              ? [
+                  paperwork.uploaded_at &&
+                    `Uploaded ${requestDate(paperwork.uploaded_at)}`,
+                  paperwork.uploaded_by_name &&
+                    `by ${paperwork.uploaded_by_name}`,
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              : needsProof.includes(row.status)
+                ? "The shelter has not uploaded the adoption paperwork."
+                : null}
+          </p>
+          {path && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void download(path)}
+            >
+              Download paperwork
+            </Button>
+          )}
+        </>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+      <p>
+        <b>Shelter confirmation</b>{" "}
+        {doubt ? (
+          <Badge tone="warning">Check separately</Badge>
+        ) : (
+          <Badge tone="success">Recorded</Badge>
+        )}
+      </p>
+      <p>
+        {row.shelter_name} recorded this adoption on{" "}
+        {requestDate(row.created_at)}.
+        {doubt &&
+          " The person accepting is connected to the shelter, so confirm it with someone else there."}
+      </p>
+    </div>
+  );
 }
 
 const facts = (row: Adoption) => (
@@ -283,7 +384,18 @@ export function AdoptionsWorkspace() {
             status={message}
             actions={review(record)}
             details={null}
-            tabs={[{ id: "adoption", label: "Adoption", panel: facts(record) }]}
+            tabs={[
+              {
+                id: "adoption",
+                label: "Adoption",
+                panel: (
+                  <>
+                    <Proof key={record.activation_id} row={record} />
+                    {facts(record)}
+                  </>
+                ),
+              },
+            ]}
           />
         )
       }
@@ -319,6 +431,7 @@ export function AdoptionsWorkspace() {
           panel={(row) => (
             <>
               {badge(row)}
+              <Proof key={row.activation_id} row={row} />
               {review(row)}
               {facts(row)}
             </>

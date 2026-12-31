@@ -89,7 +89,7 @@ describe("Ruby's community edition card", () => {
     expect(html).toContain("Royal Oak edition");
     expect(html).toContain("Local shelter");
     expect(html).not.toContain("Adopted from");
-    expect(html).not.toContain("Certified Shelter Pet");
+    expect(html).not.toContain("Certified Adopted Shelter Pet");
     expect(html).toContain("Ruby’s ShelterCARD and offer booklet");
     expect(html).toContain("3 of 10 punches");
   });

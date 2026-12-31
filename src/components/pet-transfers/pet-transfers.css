@@ -1,5 +1,6 @@
 /* Returns and rehoming (issue 607 L4). */
 .petMoves,
+.petMovesPage,
 .petMoves__card,
 .petMoves__confirm {
   display: grid;

@@ -101,8 +101,7 @@
   --color-card-punch-milestone: #a97ff0; /* every fifth punch, 6.11:1 on the face */
   --color-card-punch-empty: #7c879c; /* empty punch outline, 5.08:1 on the face */
   /* Gold foil of the certification seal (offer book back cover). Graphics on
-     the navy face; the lettering is large and uses the light stops. */
-  --color-seal-deep: #9a7420;
+     navy, and navy lettering on the gold band. */
   --color-seal-gold: #d9ac3f;
   --color-seal-light: #f3d57a;
   --color-seal-shine: #fff4c9;

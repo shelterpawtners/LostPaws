@@ -6,11 +6,17 @@ import { OrganizationAccessRequests } from "../requests/OrganizationAccessReques
 import { SupportRequests } from "../requests/OrganizationsAndOffersAdmin";
 import { StoreRequestsAdmin } from "../requests/StoreRequestsAdmin";
 import { WorkspaceShell } from "../workspace";
+import { AdminReportQueue } from "../business-reports/AdminReportQueue";
+import { createBusinessReportsApi } from "../business-reports/api";
+import { PetMoves } from "../pet-transfers/PetMoves";
+import { supabase } from "../../lib/supabase";
 import "./admin-crm.css";
 import { AdoptionsWorkspace } from "./AdoptionsWorkspace";
+import { GuardianLeads } from "./leads/GuardianLeads";
 import { OffersWorkspace } from "./OffersWorkspace";
 import { PartnersWorkspace } from "./PartnersWorkspace";
 import { SaversWorkspace } from "./SaversWorkspace";
+import { SignupsWorkspace } from "./signups/SignupsWorkspace";
 import { TransactionsWorkspace } from "./TransactionsWorkspace";
 
 const pages = [
@@ -19,12 +25,16 @@ const pages = [
   { id: "offers", label: "Offers" },
   { id: "transactions", label: "Transactions" },
   { id: "adoptions", label: "Adoptions" },
+  { id: "leads", label: "Guardian leads" },
+  { id: "moves", label: "Returns and rehoming" },
   { id: "savers", label: "Shelter Savers" },
+  { id: "signups", label: "Sign-ups" },
   { id: "claims", label: "Claims" },
   { id: "access", label: "Access" },
   { id: "store", label: "Store" },
   { id: "support", label: "Support" },
   { id: "reports", label: "Reports" },
+  { id: "disputes", label: "Report disputes" },
 ];
 
 /** Links saved while these tools were sections of the work queues page. */
@@ -36,6 +46,8 @@ const oldAnchors: Record<string, string> = {
   "#give-back-report": "reports",
 };
 
+const reportsApi = supabase ? createBusinessReportsApi(supabase) : null;
+
 const tools: Record<string, { title: string; body: ReactNode }> = {
   claims: { title: "Claims", body: <ClaimReviewAdmin /> },
   access: {
@@ -45,6 +57,11 @@ const tools: Record<string, { title: string; body: ReactNode }> = {
   store: { title: "Store", body: <StoreRequestsAdmin /> },
   support: { title: "Support", body: <SupportRequests /> },
   reports: { title: "Reports", body: <GiveBackSettlementReport /> },
+  moves: { title: "Returns and rehoming", body: <PetMoves /> },
+  disputes: {
+    title: "Report disputes",
+    body: reportsApi && <AdminReportQueue api={reportsApi} />,
+  },
 };
 
 /**
@@ -82,6 +99,10 @@ export function AdminWorkspace({
         <AdoptionsWorkspace />
       ) : page === "savers" ? (
         <SaversWorkspace />
+      ) : page === "leads" ? (
+        <GuardianLeads />
+      ) : page === "signups" ? (
+        <SignupsWorkspace />
       ) : tool ? (
         <div className="section adminTool">
           <h1 className="workspacePageTitle">{tool.title}</h1>
