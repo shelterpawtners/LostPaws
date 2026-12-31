@@ -107,6 +107,7 @@ type Fixture = {
   program?: Record<string, unknown>;
   listings?: unknown[];
   offers?: unknown[];
+  cityOfferIds?: string[];
   participants?: unknown[];
   events?: unknown[];
 };
@@ -126,6 +127,11 @@ async function install(page: Page, fixture: Fixture) {
         await json(route, fixture.listings ?? []);
       } else if (method === "POST" && rpc === "public_structured_offers") {
         await json(route, fixture.offers ?? []);
+      } else if (method === "POST" && rpc === "public_city_offer_ids") {
+        await json(
+          route,
+          (fixture.cityOfferIds ?? []).map((offer_id) => ({ offer_id })),
+        );
       } else if (method === "POST" && rpc === "public_community_participants") {
         await json(route, fixture.participants ?? []);
       } else if (
@@ -250,6 +256,29 @@ for (const width of [390, 1440]) {
     await expect(book.getByText("Fits Ruby’s diet")).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await capture(page, "royal-oak-today", width);
+    expect(blocked).toEqual([]);
+  });
+
+  test(`Royal Oak with no program lists offers from city businesses (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const local = "40000000-0000-4000-8000-000000000040";
+    await install(page, {
+      listings: [royalOakListing],
+      offers: [
+        offer(local, "Synthetic local bath"),
+        offer("40000000-0000-4000-8000-000000000041", "Offer from elsewhere"),
+      ],
+      cityOfferIds: [local],
+    });
+    await page.goto("/royal-oak");
+    const offers = page.getByRole("region", { name: "Local offers" });
+    await expect(offers.getByRole("article")).toHaveCount(1);
+    await expect(offers.getByText("Synthetic local bath")).toBeVisible();
+    await expect(page.getByText("No local program is listed")).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await capture(page, "royal-oak-city-offers", width);
     expect(blocked).toEqual([]);
   });
 

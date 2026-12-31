@@ -92,6 +92,13 @@ async function openPublicRoute(page: Page, route: string) {
           await json(request, []);
           return true;
         }
+        if (
+          method === "POST" &&
+          path === "/rest/v1/rpc/public_city_offer_ids"
+        ) {
+          await json(request, []);
+          return true;
+        }
         if (method === "GET" && path === "/rest/v1/store_products") {
           await json(request, []);
           return true;
