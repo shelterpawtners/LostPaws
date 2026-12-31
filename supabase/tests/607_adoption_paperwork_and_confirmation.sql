@@ -108,6 +108,11 @@ select ok(not pg_temp.verified(1), 'a recorded confirmation alone does not verif
 select results_eq($$select missing, confirmation_source, confirmed_by, method, note, shelter_name_matches from public.platform_adoption_proof(array[pg_temp.i('ev1')])$$,
   $$values (null::text, 'recorded_by_admin', 'Sam at the desk', 'phone', 'Called the listed number', true)$$, 'the administrator sees the confirmation');
 select is(pg_temp.verify(pg_temp.i('ev1')), 'verified/true', 'file and confirmation together are approved');
+select is((select count(*)::integer from public.my_adoption_paper(pg_temp.pet(1))), 0, 'an administrator has no paper of their own there');
+select pg_temp.as_user('01');
+select is((select paper_path from public.my_adoption_paper(pg_temp.pet(1))), '10000000-0000-0000-0000-000000000001/contract.pdf', 'the Guardian finds their approved paper on the profile');
+select is((select count(*)::integer from public.my_adoption_paper(pg_temp.pet(2))), 0, 'and none for a pet without an approved one');
+select pg_temp.as_user('05');
 select ok(pg_temp.verified(1), 'the adoption is verified');
 select is((select string_agg(verification_path || ':' || provenance_code, ',' order by verification_path) from public.pet_adoption_record_sources where pet_id = pg_temp.pet(1)),
   'administrator_evidence_review:platform_admin,shelter_confirmation:platform_admin', 'both halves are kept as sources');
@@ -268,7 +273,42 @@ update private.adoption_activations a set paperwork_path = k.paperwork_path, pap
 set local role authenticated;
 select is((select result from public.accept_adoption_signup_code(pg_temp.v('code'))), 'accepted', 'once it is there the Guardian completes the adoption');
 select ok(pg_temp.certified(pg_temp.v('sp')::uuid), 'and it is verified');
-select ok(not pg_temp.sees(pg_temp.path('2')), 'the new Guardian still cannot open the shelter''s file');
+-- The adopter keeps the paper on the pet's profile (20270101610000).
+select ok(pg_temp.sees(pg_temp.path('2')), 'the adopter can open their own adoption paper');
+select ok(not pg_temp.sees(pg_temp.path('1')), 'and no other file of the shelter');
+select results_eq($$select paper_path, shelter_name from public.my_adoption_paper(pg_temp.v('sp')::uuid)$$,
+  $$values (pg_temp.path('2'), 'Paper Humane Society')$$, 'and finds it on the profile');
+select is(pg_temp.remove(pg_temp.path('2')), 0, 'but cannot remove it');
+select throws_ok($$select * from private.own_adoption_papers('10000000-0000-0000-0000-000000000003')$$, '42501', null, 'nobody can ask for another person''s papers');
+select pg_temp.as_user('02');
+select ok(not pg_temp.sees(pg_temp.path('2')), 'someone else cannot open it');
+select is((select count(*)::integer from public.my_adoption_paper(pg_temp.v('sp')::uuid)), 0, 'or find it');
+select pg_temp.as_user('06');
+select ok(not pg_temp.sees(pg_temp.path('2')), 'nor can another shelter');
+set local role anon;
+select set_config('request.jwt.claim.sub', '', true);
+select ok(not pg_temp.sees(pg_temp.path('2')), 'nor can a visitor');
+select throws_ok($$select * from public.my_adoption_paper(pg_temp.v('sp')::uuid)$$, '42501', null, 'who cannot ask either');
+-- A change of Guardian: the new one never sees the earlier adopter's paper.
+set local role postgres;
+insert into public.guardianships(pet_id, guardian_id, relationship, status)
+values (pg_temp.v('sp')::uuid, '10000000-0000-0000-0000-000000000002', 'co_guardian', 'active');
+set local role authenticated;
+select pg_temp.as_user('02');
+select ok(not pg_temp.sees(pg_temp.path('2')), 'a co-Guardian cannot open the adopter''s paper');
+set local role postgres;
+update public.guardianships set status = 'ended', ended_at = clock_timestamp(), end_reason = 'transferred'
+where pet_id = pg_temp.v('sp')::uuid and guardian_id = '10000000-0000-0000-0000-000000000003';
+update public.guardianships set relationship = 'primary'
+where pet_id = pg_temp.v('sp')::uuid and guardian_id = '10000000-0000-0000-0000-000000000002' and status = 'active';
+set local role authenticated;
+select ok(not pg_temp.sees(pg_temp.path('2')), 'a later primary Guardian cannot open it');
+select is((select count(*)::integer from public.my_adoption_paper(pg_temp.v('sp')::uuid)), 0, 'or find it on the profile');
+select pg_temp.as_user('03');
+select ok(not pg_temp.sees(pg_temp.path('2')), 'the adopter loses it when they stop being a Guardian');
+select is((select count(*)::integer from public.my_adoption_paper(pg_temp.v('sp')::uuid)), 0, 'also on the profile');
+select pg_temp.as_user('04');
+select ok(pg_temp.sees(pg_temp.path('2')), 'the shelter keeps its file');
 select pg_temp.as_user('04');
 select throws_ok($$select * from public.set_adoption_paperwork(pg_temp.i('act'), pg_temp.path('2'))$$, '23514', null, 'the paperwork is fixed after adoption');
 select throws_ok($$select pg_temp.upload(pg_temp.path('4'))$$, '42501', null, 'and no file can be added');
