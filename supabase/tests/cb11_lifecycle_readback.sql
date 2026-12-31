@@ -137,6 +137,8 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006
 select results_eq($$select publication_status from public.save_partner_profile('2cb11000-0000-4000-8000-000000000001', '{}',
     (select updated_at from public.organization_partner_profiles where organization_id = '2cb11000-0000-4000-8000-000000000001'), 'publish')$$,
   $$values ('published'::text)$$, 'the owner publishes the profile');
+-- The city is public once the owner confirms the address (sa1_shop_addresses covers before).
+select * from public.save_business_address('2cb11000-0000-4000-8000-000000000001', '1 Main St', 'Royal Oak', 'MI', '48067');
 set local role anon;
 select results_eq($$select d->>'business_name', d->>'description', d->>'website_url', d->>'public_phone', d->>'service_area',
                            d->'social_links'->0->>'url', (d->'hours'->0->>'day')::integer, d->'locations'->0->>'city'

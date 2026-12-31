@@ -58,6 +58,7 @@ const exactTitles: Record<string, string> = {
   "/administration": "Administration",
   "/guardianship/invite": "Guardianship invitation",
   "/adopted/invite": "Your shelter's invitation",
+  "/adopted/stop-email": "Stop adoption emails",
 };
 
 export function titleForPath(pathname: string, contentTitle?: string): string {

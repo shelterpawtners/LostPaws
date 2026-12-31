@@ -25,6 +25,13 @@ const conversationTopics: Record<
   string,
   { title: string; prompt: string; subject: string; category: string }
 > = {
+  "offer-use": {
+    title: "Report an offer you didn’t use",
+    prompt:
+      "Tell us the business, the offer and the date it was marked used. The business can undo a use for 30 days.",
+    subject: "An offer was marked used, but I didn’t use it",
+    category: "marketplace_offer",
+  },
   care: {
     title: "Start a conversation about your practice",
     prompt:

@@ -46,7 +46,7 @@ select lives_ok(format('select * from public.set_organization_market_side(%L, %L
 
 -- A sign-up address is not shown and does not count until it is confirmed -----
 select is(public.public_partner_profile_details(pg_temp.id('shop'))->'locations'->0->>'street', null, 'a sign-up address is not shown');
-select is(public.public_partner_profile_details(pg_temp.id('shop'))->'locations'->0->>'city', 'Royal Oak', 'its city still is');
+select is(public.public_partner_profile_details(pg_temp.id('shop'))->'locations'->0->>'city', null, 'nor is its city');
 select pg_temp.draft('store', 'all_organization_locations');
 select pg_temp.draft('nation', 'national');
 select pg_temp.draft('web', 'online');

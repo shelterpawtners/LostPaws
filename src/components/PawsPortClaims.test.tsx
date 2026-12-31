@@ -31,6 +31,7 @@ it("shows the pet's redeemed offer with its claim-time terms", () => {
           tier_applied: "certified",
           claimed_at: claimedAt,
           redeemed_at: "2026-12-03T12:00:00Z",
+          marked_by_business: true,
           pet_name: "Maple",
           scope_item_names: ["Annual exam"],
           claimed_item_name: "Annual exam",
@@ -57,6 +58,8 @@ it("shows the pet's redeemed offer with its claim-time terms", () => {
   expect(markup).toContain("<dt>Offer ends</dt><dd>No expiration</dd>");
   expect(markup).toContain("<dt>Merchant terms</dt><dd>One exam per pet.</dd>");
   expect(markup).toContain("Show the claim at check-in.");
+  expect(markup).toContain("marked this used without your code.");
+  expect(markup).toContain('href="/support?topic=offer-use"');
 });
 
 it("shows an active household claim separately from redeemed offers", () => {

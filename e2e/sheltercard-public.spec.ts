@@ -27,6 +27,7 @@ const card = {
   pet_name: "Biscuit" as string | null,
   species: "dog" as string | null,
   breed: "Weimaraner mix" as string | null,
+  adopted: true,
 };
 const hidden = { pet_name: null, species: null, breed: null };
 const unknown = {
@@ -158,6 +159,7 @@ for (const width of [390, 768, 1280] as const) {
     await expect(facts).toContainText("Dog, weimaraner mix");
     await expect(facts).toContainText("Synthetic County Animal Shelter");
     await expect(facts).toContainText("8 Nov 2026");
+    await expect(facts).toContainText("Adopted from");
 
     // The card's front, with no punches: offer activity is the Guardian's own.
     await expect(
@@ -200,6 +202,18 @@ for (const width of [390, 768, 1280] as const) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("a certified pet still in the shelter is not called adopted", async ({
+  page,
+}) => {
+  await install(page, { row: { ...card, adopted: false } });
+  await page.goto(`/verify/${code}`);
+  await expect(page.locator(".scPublic__facts")).toContainText("Shelter");
+  await expect(
+    page.getByRole("region", { name: "Biscuit’s ShelterCARD, front" }),
+  ).toContainText("From");
+  await expect(page.locator(".scPublic")).not.toContainText("Adopted from");
+});
 
 const listed = {
   shelter_name: "Synthetic County Animal Shelter",

@@ -27,7 +27,11 @@ const preview = {
   link_candidate_pet_ids: [] as string[],
 };
 
-async function install(page: Page, availability = "open") {
+async function install(
+  page: Page,
+  availability = "open",
+  accepted: Record<string, unknown> = { result: "accepted", pet_id: petId },
+) {
   const calls: { rpc: string; body: unknown }[] = [];
   await mockBackend(page, async (route, path) => {
     const rpc = path.split("/rpc/")[1];
@@ -39,7 +43,7 @@ async function install(page: Page, availability = "open") {
         ? [{ ...preview, availability }]
         : rpc === "decline_adoption_activation"
           ? [{ result: "declined" }]
-          : [{ result: "accepted", pet_id: petId }],
+          : [accepted],
     );
     return true;
   });
@@ -142,4 +146,41 @@ test.describe("adoption invitation (#607 S4)", () => {
     ).toBeVisible();
     expect(blocked).toEqual([]);
   });
+
+  test("an acceptance that needs a review says so", async ({ page }) => {
+    await install(page, "open", {
+      result: "conflict",
+      pet_id: null,
+      conflict_reason: "email_mismatch",
+    });
+    await page.goto(`/adopted/invite#token=${token}`);
+    await page.getByRole("button", { name: "Yes, add Biscuit" }).click();
+    await expect(
+      page.getByRole("heading", { name: "We need to check this one" }),
+    ).toBeVisible();
+  });
+
+  for (const width of [390, 1280]) {
+    test(`email can be stopped signed out at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const bodies: unknown[] = [];
+      await mockBackend(page, async (route, path) => {
+        if (!path.endsWith("/rpc/stop_adoption_invitation_email")) return false;
+        bodies.push(route.request().postDataJSON());
+        await json(route, "stopped");
+        return true;
+      });
+      await page.goto(`/adopted/stop-email#token=${token}`);
+      const stop = page.getByRole("button", { name: "Stop emailing me" });
+      await expect(stop).toBeVisible();
+      expect(bodies).toEqual([]);
+      expect(page.url()).not.toContain(token);
+      await checkPage(page, width, "stop-email");
+      await stop.click();
+      await expect(
+        page.getByRole("heading", { name: "You’re off the list" }),
+      ).toBeVisible();
+      expect(bodies).toEqual([{ p_token: token }]);
+    });
+  }
 });
