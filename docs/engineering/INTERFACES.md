@@ -704,3 +704,27 @@ Off until the owner approves a release. The first opening is a reviewed SQL inse
 **Administrators.** `platform_set_pet_directory_open(p_open, p_reason)` (hint `not_released` before the first opening) and `platform_set_pet_listing_hidden(p_pet_id, p_hidden, p_reason)`.
 
 **Server only.** `service_pet_directory_photos_due(p_limit?)` and `service_set_pet_directory_photo(...)`, for the one-time copy of photos uploaded earlier.
+
+## Direct offers (#862, packet 4)
+
+Off until the owner approves a release. The first opening is a reviewed SQL insert into `private.direct_offer_switch`. Migration `20270103510000`. Every function needs a signed-in caller. Claims use `claim_structured_offer` as before.
+
+**The business** (`owner`, `administrator` or `publisher` sends; `member` can read).
+
+- `business_direct_offers_status(p_organization_id)` returns `(can_send, reason)`. Reasons: `closed`, `not_approved`, `terms_required`, `stopped`. The same codes come back as error hints.
+- `direct_offer_reach(p_organization_id, p_offer_id, p_target)` returns `(reached, fewer_than_five)`. `p_target` is `{"listing_id"}` for one listed pet, or `{"pet_type", "city"}` for a group; leave either out for any.
+- `send_direct_offer(p_organization_id, p_offer_id, p_target, p_request_id)` returns `(send_id, reached, fewer_than_five)`. The offer must be live and for pets. Reuse the request id when retrying. Hints: `offer_not_live`, `not_listed`, `sent_recently`, `too_many_sends` (20 a day), or the offer's own limit.
+- `business_direct_offer_sends(p_organization_id, p_limit?, p_offset?)` returns each send with `reached`, `opened`, `claimed` and `used`.
+
+**Say this on the send screen.** A pet gets one direct offer from a business in 15 days. `reached` and `opened` are null below five. A send to one pet always answers "fewer than five", so it never shows whether that pet takes offers. Word it as "We passed this on. It arrives unless the Guardian has turned offers off", not as "delivered". `reached` also counts pets that already had an offer from this business through a small send in the last 15 days.
+
+**The Guardian.** Primary and co-Guardians. `direct_offers` in the pet directory settings turns them off for a pet.
+
+- `my_direct_offers(p_pet_id?)` lists the open offers on their pets, with the benefit, `claimable` and `open_claim_id`. Call `open_direct_offer(p_delivery_id)` when one is opened.
+- `my_direct_offer_notice()` returns a row for each pet with new offers; show them as one notice. `mark_direct_offer_notice_seen()` closes it until the next day.
+- `set_direct_offers_from(p_organization_id, p_allowed)` stops or allows one business for all their pets. `my_stopped_direct_offer_businesses()` lists the stopped ones.
+- `report_direct_offer(p_delivery_id, p_reason, p_note?)` opens a support case and returns its reference. Reasons: `misleading`, `inappropriate`, `not_honored`, `too_many`, `other`.
+
+**Who gets one.** Pets with a Guardian, hidden from the directory or not, and adopted pets whose adopter has no account yet: the offer waits until the Guardian joins. Not adoptable pets, pets in an open return or rehoming, or pets that cannot use the offer. A new home does not see offers sent to the last one.
+
+**Administrators.** `platform_set_direct_offers_open(p_open, p_reason)`, `platform_set_direct_offer_business(p_organization_id, p_stopped, p_reason)` and `platform_direct_offer_businesses()`.

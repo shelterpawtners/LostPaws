@@ -134,25 +134,26 @@ language sql stable security definer set search_path = '' as $$
      where a.organization_id = p_organization_id and a.is_primary and private.sa1_is_shop_address(a)))
 $$;
 
--- Every listed pet, whether or not the directory is open.
+-- Every pet the directory and direct offers may use, listed or not: shown says
+-- whether it may be listed, and waiting that its adopter has no account yet.
 -- place: home (the city its Guardian entered), adopted (the city of the shelter
 -- it came from) or shelter (waiting there now). Null when there is no city.
-create function private.pd_listed()
+create function private.pd_known()
 returns table(pet_id uuid, listing_id uuid, pet_name text, pet_type text, city text, place text,
-              photo_bucket text, photo_path text, adoptable boolean, adopt_code text)
+              photo_bucket text, photo_path text, adoptable boolean, adopt_code text, shown boolean, waiting boolean)
 language sql stable security definer set search_path = '' as $$
   -- With a Guardian.
   select p.id, d.listing_id, private.pd_first_name(p.name), private.pd_type(p.species),
          coalesce(h.city, s.city), case when h.city is not null then 'home' when s.city is not null then 'adopted' end,
-         case when f.path is not null then 'pet-directory-photos' end, f.path, false, null::text
+         case when f.path is not null then 'pet-directory-photos' end, f.path, false, null::text,
+         d.show_in_directory and not d.hidden_by_admin, false
   from public.pets p
   join private.pet_directory_settings d on d.pet_id = p.id
   left join lateral (select private.pd_city(x.city) as city from public.pet_profile_details x where x.pet_id = p.id) h on true
   left join lateral (select private.pd_shelter_city((private.l4_adoption(p.id)).shelter_organization_id) as city
                      where h.city is null) s on true
   left join lateral (select d.photo_path as path where d.photo_source_path = p.primary_photo_path) f on true
-  where d.show_in_directory and not d.hidden_by_admin
-    and p.life_status = 'living' and p.record_status = 'active' and not p.is_demo
+  where p.life_status = 'living' and p.record_status = 'active' and not p.is_demo
     and exists (select 1 from public.guardianships g
                 where g.pet_id = p.id and g.relationship = 'primary' and g.status = 'active' and g.ended_at is null)
     and not exists (select 1 from private.pet_moves m
@@ -162,7 +163,7 @@ language sql stable security definer set search_path = '' as $$
   select p.id, d.listing_id, private.pd_first_name(a.facts ->> 'pet_name'), private.pd_type(a.facts ->> 'species'),
          c.city, case when c.city is not null then 'shelter' end,
          case when a.facts ->> 'photo_path' is not null then 'shelter-pet-photos' end, a.facts ->> 'photo_path',
-         true, k.certificate_code
+         true, k.certificate_code, not d.hidden_by_admin, false
   from private.shelter_pets s
   join public.pets p on p.id = s.pet_id
   join private.pet_directory_settings d on d.pet_id = p.id
@@ -172,14 +173,14 @@ language sql stable security definer set search_path = '' as $$
                 where x.shelter_pet_id = s.id and not x.is_demo and private.s1_certificate_stands(x)
                 order by x.issued_at desc limit 1) k on true
   where s.custody_status = 'in_care' and s.adoptable_at is not null and a.facts is not null
-    and not d.hidden_by_admin
     and not exists (select 1 from public.guardianships g where g.pet_id = p.id and g.ended_at is null)
   union all
   -- Adopted, and the adopter has no account yet (owner decision, 2026-12-31).
   -- No photo: the shelter's photo is public only while the pet is adoptable.
   -- An adopter who declined, or asked not to be emailed, takes the pet off.
   select p.id, d.listing_id, private.pd_first_name(s.pet_name), private.pd_type(s.species),
-         c.city, case when c.city is not null then 'adopted' end, null, null, false, null
+         c.city, case when c.city is not null then 'adopted' end, null, null, false, null,
+         not d.hidden_by_admin, true
   from private.shelter_pets s
   join public.pets p on p.id = s.pet_id
   join public.organizations o on o.id = s.shelter_organization_id
@@ -188,13 +189,23 @@ language sql stable security definer set search_path = '' as $$
                 where a.shelter_pet_id = s.id order by a.created_at desc, a.id limit 1) a
     on a.status in ('staged', 'invited', 'expired')
   cross join lateral (select private.pd_shelter_city(s.shelter_organization_id) as city) c
-  where s.custody_status = 'in_care' and not s.is_demo and not p.is_demo and not d.hidden_by_admin
+  where s.custody_status = 'in_care' and not s.is_demo and not p.is_demo
     and p.life_status = 'living' and p.record_status = 'active'
     and o.status = 'active' and o.verified_at is not null and not coalesce(o.is_demo, false)
     and o.organization_type_code in ('shelter', 'rescue')
     and not coalesce(private.adoption_email_opted_out(a.adopter_email), false)
     and (s.adoptable_at is null or private.adoptable_facts(s.id) is null)
     and not exists (select 1 from public.guardianships g where g.pet_id = p.id and g.ended_at is null)
+$$;
+
+-- Every listed pet, whether or not the directory is open.
+create function private.pd_listed()
+returns table(pet_id uuid, listing_id uuid, pet_name text, pet_type text, city text, place text,
+              photo_bucket text, photo_path text, adoptable boolean, adopt_code text)
+language sql stable security definer set search_path = '' as $$
+  select k.pet_id, k.listing_id, k.pet_name, k.pet_type, k.city, k.place, k.photo_bucket, k.photo_path,
+         k.adoptable, k.adopt_code
+  from private.pd_known() k where k.shown
 $$;
 
 -------------------------------------------------------------------------------
@@ -516,7 +527,7 @@ end $$;
 -- 8. Grants
 -------------------------------------------------------------------------------
 revoke all on function private.pd_new_pet(), private.pd_new_home(), private.pd_first_name(text), private.pd_type(text),
-  private.pd_city(text), private.pd_shelter_city(uuid), private.pd_listed(), private.pd_photo_guardian(text, text),
+  private.pd_city(text), private.pd_shelter_city(uuid), private.pd_known(), private.pd_listed(), private.pd_photo_guardian(text, text),
   private.pd_photo_public(text), private.pd_set_photo(uuid, text, text), private.pd_count_page(),
   private.pd_notice_version()
   from public, anon, authenticated;
