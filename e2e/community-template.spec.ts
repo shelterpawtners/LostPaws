@@ -108,6 +108,7 @@ type Fixture = {
   listings?: unknown[];
   offers?: unknown[];
   cityOfferIds?: string[];
+  addresses?: unknown[];
   participants?: unknown[];
   events?: unknown[];
 };
@@ -132,6 +133,12 @@ async function install(page: Page, fixture: Fixture) {
           route,
           (fixture.cityOfferIds ?? []).map((offer_id) => ({ offer_id })),
         );
+      } else if (
+        fixture.addresses &&
+        method === "POST" &&
+        rpc === "offer_shop_addresses"
+      ) {
+        await json(route, fixture.addresses);
       } else if (method === "POST" && rpc === "public_community_participants") {
         await json(route, fixture.participants ?? []);
       } else if (
@@ -318,6 +325,57 @@ for (const width of [390, 1440]) {
       .getByRole("button", { name: /Show offers from everywhere/ })
       .click();
     await expect(page.getByText("Offer from elsewhere")).toBeVisible();
+    expect(blocked).toEqual([]);
+  });
+
+  test(`Marketplace map places shops around Royal Oak (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const here = "40000000-0000-4000-8000-000000000060";
+    const online = "40000000-0000-4000-8000-000000000061";
+    await install(page, {
+      offers: [
+        offer(here, "Synthetic local bath"),
+        { ...offer(online, "Online only deal"), applicability: ["online"] },
+      ],
+      cityOfferIds: [here],
+      // A public building's address, standing in for a synthetic shop.
+      addresses: [
+        {
+          offer_id: here,
+          street_address_1: "203 South Troy Street",
+          city: "Royal Oak",
+          state: "MI",
+          postal_code: "48067",
+        },
+      ],
+    });
+    await page.goto("/marketplace?city=Royal+Oak&state=MI&channel=all");
+    await page.getByRole("button", { name: "Map", exact: true }).click();
+    await expect(page).toHaveURL(/view=map/);
+    const map = page.getByRole("application", {
+      name: /Street map of Royal Oak/,
+    });
+    await expect(map).toBeVisible();
+    await expect(map.locator(".cityMapPin")).toHaveCount(1);
+    await expect(
+      page.getByText("203 South Troy Street, Royal Oak, MI 48067"),
+    ).toBeVisible();
+    await expect(page.getByText(/1 offer has no street address/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Directions" })).toBeVisible();
+    await capture(page, "royal-oak-map", width);
+    const whole = await map.getAttribute("viewBox");
+    await page.getByRole("button", { name: "Show on map" }).click();
+    await expect(map).not.toHaveAttribute("viewBox", whole!);
+    await capture(page, "royal-oak-map-close", width);
+    await map.focus();
+    await page.keyboard.press("-");
+    await page.getByRole("button", { name: "Show the whole city" }).click();
+    await expect(map).toHaveAttribute("viewBox", whole!);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("button", { name: "List", exact: true }).click();
+    await expect(page).not.toHaveURL(/view=map/);
     expect(blocked).toEqual([]);
   });
 
