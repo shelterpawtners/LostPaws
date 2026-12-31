@@ -19,6 +19,10 @@ import {
   userId,
   type Handler,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 const petId = "30000000-0000-4000-8000-000000000311";
 const guardianId = "31000000-0000-4000-8000-000000000311";
@@ -1196,6 +1200,7 @@ for (const [width, extension] of [
       } else return false;
       return true;
     });
+    await applySitePolicy(page);
     await page.goto(petPath);
     const cards = page.getByLabel("Pet photo gallery").getByRole("article");
     await expect(cards).toHaveCount(3);
@@ -1206,9 +1211,9 @@ for (const [width, extension] of [
     await expect(paper.getByText("County Shelter · Jan 2, 2025")).toBeVisible();
     if (extension === "pdf") await expect(paper.getByText("PDF")).toBeVisible();
     else
-      await expect(
+      await expectImageLoads(
         paper.getByRole("img", { name: "Adoption paper" }),
-      ).toHaveAttribute("src", /^data:image\/png/);
+      );
     await expect(paper.getByRole("button", { name: /primary/i })).toHaveCount(
       0,
     );

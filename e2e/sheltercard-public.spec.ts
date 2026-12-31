@@ -10,6 +10,10 @@ import {
   requireInterceptedConfig,
   resetBlocked,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 // ShelterCARD pet page, public layer (#610 P1b): what a scan shows, what it
 // never shows, and who gets it at /pets/:petId/card. Synthetic data.
@@ -241,6 +245,7 @@ for (const width of [390, 768, 1280] as const) {
     page,
   }, info) => {
     await install(page, { listed });
+    await applySitePolicy(page);
     await page.addInitScript(() => {
       // The fallback path: no share sheet, so the link is copied.
       Object.defineProperty(navigator, "share", { value: undefined });
@@ -261,7 +266,7 @@ for (const width of [390, 768, 1280] as const) {
         name: "I’m Biscuit, and I’m adoptable",
       }),
     ).toBeInViewport();
-    await expect(page.getByAltText("Photo of Biscuit")).toBeVisible();
+    await expectImageLoads(page.getByAltText("Photo of Biscuit"));
     const facts = page.locator(".scPublic__facts");
     await expect(facts).toContainText("About 2023");
     await expect(facts).toContainText("Synthetic County Animal Shelter");
