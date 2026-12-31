@@ -19,6 +19,10 @@ import {
   userId,
   type Handler,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 const petId = "30000000-0000-4000-8000-000000000311";
 const guardianId = "31000000-0000-4000-8000-000000000311";
@@ -504,11 +508,11 @@ test("co-Guardian can view a verified report and leave, with primary-only action
     page.getByRole("button", { name: "Invite a co-Guardian" }),
   ).toHaveCount(0);
   await expect(
-    page.getByText("COPY REVIEW · Report a pet’s death", { exact: true }),
+    page.getByText("Report a pet’s death", { exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText("COPY REVIEW · Withdraw report", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Withdraw report", { exact: true })).toHaveCount(
+    0,
+  );
   await expect(
     page.getByText("Submit adoption evidence", { exact: true }),
   ).toHaveCount(0);
@@ -573,11 +577,11 @@ test("primary can report and withdraw with distinct dates and informational tran
   await openPassport(page);
   const life = page.getByRole("region", { name: /Life status/ });
   await life.getByText("Report a pet’s death", { exact: false }).click();
-  const date = life.getByLabel("COPY REVIEW · Date of death", { exact: true });
+  const date = life.getByLabel("Date of death", { exact: true });
   await date.fill("2019-01-01");
   await life.getByRole("button", { name: /Submit death report/ }).click();
   await expect(life.getByRole("alert")).toHaveText(
-    "COPY REVIEW · The date of death is before the pet's birth date",
+    "The date of death is before the pet's birth date",
   );
   await expect(date).toHaveValue("2019-01-01");
   await date.fill(pastDate);
@@ -590,9 +594,66 @@ test("primary can report and withdraw with distinct dates and informational tran
   await expect(page.getByText(/transfer is unavailable/)).toBeVisible();
   await life.getByText(/Withdraw report/).click();
   await life.getByRole("button", { name: /Confirm withdrawal/ }).click();
-  await expect(life.getByText("COPY REVIEW · Report withdrawn.")).toBeVisible();
+  await expect(life.getByText("Report withdrawn.")).toBeVisible();
   await expect(life.getByText(/Compassionate transition/)).toHaveCount(0);
   await expect(life.getByText(/Report a pet’s death/)).toBeVisible();
+});
+
+test("primary asks the shelter to take the pet back, once", async ({
+  page,
+}) => {
+  const moves: Record<string, unknown>[] = [];
+  const starts: unknown[] = [];
+  await install(page, fixture(), async (route) => {
+    if (rpc(route, "list_pet_moves")) await json(route, moves);
+    else if (rpc(route, "start_pet_move")) {
+      starts.push(route.request().postDataJSON());
+      moves.push({
+        move_id: reportId,
+        pet_id: petId,
+        pet_name: "Pepper",
+        move_kind: "return",
+        move_status: "requested",
+        started_side: "guardian",
+        shelter_name: "Synthetic Shelter",
+        reason: "Moving abroad",
+        new_guardian_name: null,
+        new_guardian_email: null,
+        requested_at: now,
+        decided_at: null,
+        can_confirm: false,
+        can_close: true,
+        can_review: false,
+      });
+      await json(route, []);
+    } else return false;
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 820 });
+  await openPassport(page);
+  const section = page.getByRole("region", { name: "Return or rehome" });
+  await section
+    .getByRole("button", { name: "Start a return or rehome" })
+    .click();
+  await section.getByRole("button", { name: "Ask the shelter" }).click();
+  await expect(section.getByRole("alert")).toHaveText("Add a short reason.");
+  await section.getByLabel("Reason").fill("Moving abroad");
+  await section.getByRole("button", { name: "Ask the shelter" }).click();
+  await expect(section.getByText("Waiting for the shelter")).toBeVisible();
+  await expect(
+    section.getByRole("button", { name: "Start a return or rehome" }),
+  ).toHaveCount(0);
+  await expect(
+    section.getByRole("button", { name: "Cancel move" }),
+  ).toBeVisible();
+  expect(starts).toEqual([
+    {
+      p_pet_id: petId,
+      p_move_kind: "return",
+      p_reason: "Moving abroad",
+      p_new_guardian: null,
+    },
+  ]);
 });
 
 test("primary archives behind a confirm, the dashboard hides the pet, and restore brings it back", async ({
@@ -924,7 +985,7 @@ test("administrator reviews both queues with required rejection notes and privat
   await deathRow.getByLabel(/Corrected date of death/).fill("2026-01-04");
   await deathRow.getByRole("button", { name: /Save review/ }).click();
   await expect(deathRow.getByRole("alert")).toHaveText(
-    "COPY REVIEW · Administrator access is required to save this review.",
+    "Administrator access is required to save this review.",
   );
   await expect(deathRow.getByLabel(/Corrected date of death/)).toHaveValue(
     "2026-01-04",
@@ -943,16 +1004,14 @@ test("administrator reviews both queues with required rejection notes and privat
   await secondDeathRow.getByLabel(/Review note/).fill("   ");
   await secondDeathRow.getByRole("button", { name: /Save review/ }).click();
   await expect(secondDeathRow.getByRole("alert")).toHaveText(
-    "COPY REVIEW · Enter a note to reject this submission.",
+    "Enter a note to reject this submission.",
   );
   expect(reportsReviewed).toBe(2);
   await secondDeathRow
     .getByLabel(/Review note/)
     .fill("Could not verify the report.");
   await secondDeathRow.getByRole("button", { name: /Save review/ }).click();
-  await expect(
-    death.getByText("COPY REVIEW · Death report rejected."),
-  ).toBeVisible();
+  await expect(death.getByText("Death report rejected.")).toBeVisible();
   await expect(secondDeathRow).toHaveCount(0);
 
   const evidence = adoption
@@ -1143,4 +1202,153 @@ test("a waiting adoption request promises a follow-up and offers the upload", as
   await expect(
     page.getByRole("heading", { name: "Adoption evidence" }),
   ).toBeFocused();
+});
+
+const pixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+for (const [width, extension] of [
+  [390, "jpg"],
+  [1280, "pdf"],
+] as const)
+  test(`the adoption paper sits beside the main photo at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const paperPath = `shelter/${guardianId}/${inviteId}/${evidenceId}.${extension}`;
+    const photo = (n: number, primary: boolean) => ({
+      id: `3600000${n}-0000-4000-8000-000000000311`,
+      media_type: "image",
+      storage_bucket: null,
+      storage_path: null,
+      external_url: `data:image/png;base64,${pixel.toString("base64")}`,
+      external_permalink: null,
+      caption: null,
+      alt_text: `Photo ${n}`,
+      sort_order: n,
+      is_primary: primary,
+      provenance_code: "guardian_entered",
+      captured_at: null,
+      created_at: now,
+    });
+    await install(page, fixture(), async (route, path, method) => {
+      if (path.endsWith("/rpc/my_adoption_paper")) {
+        expect(route.request().postDataJSON()).toEqual({ p_pet_id: petId });
+        await json(route, [
+          {
+            paper_path: paperPath,
+            adoption_date: "2025-01-02",
+            shelter_name: "County Shelter",
+          },
+        ]);
+      } else if (method === "GET" && path.endsWith("/pet_media")) {
+        await json(route, [photo(1, true), photo(2, false)]);
+      } else if (
+        method === "GET" &&
+        path.endsWith(`/adoption-evidence/${paperPath}`)
+      ) {
+        await route.fulfill({
+          status: 200,
+          contentType: extension === "pdf" ? "application/pdf" : "image/png",
+          headers: { "access-control-allow-origin": "*" },
+          body: extension === "pdf" ? "%PDF-fixture" : pixel,
+        });
+      } else return false;
+      return true;
+    });
+    await applySitePolicy(page);
+    await page.goto(petPath);
+    const cards = page.getByLabel("Pet photo gallery").getByRole("article");
+    await expect(cards).toHaveCount(3);
+    // Right after the primary photo, before the others.
+    const paper = cards.nth(1);
+    await expect(paper).toHaveAccessibleName("Adoption paper");
+    await expect(paper.getByText("Private")).toBeVisible();
+    await expect(paper.getByText("County Shelter · Jan 2, 2025")).toBeVisible();
+    if (extension === "pdf") await expect(paper.getByText("PDF")).toBeVisible();
+    else
+      await expectImageLoads(
+        paper.getByRole("img", { name: "Adoption paper" }),
+      );
+    await expect(paper.getByRole("button", { name: /primary/i })).toHaveCount(
+      0,
+    );
+    const results = await new AxeBuilder({ page })
+      .include(".petMediaPanel")
+      .analyze();
+    expect(results.violations).toEqual([]);
+    await page
+      .locator(".petMediaPanel")
+      .screenshot({ path: test.info().outputPath("adoption-paper.png") });
+    const downloaded = page.waitForEvent("download");
+    await paper.getByRole("button", { name: "Download paper" }).click();
+    expect((await downloaded).suggestedFilename()).toMatch(
+      /^adoption-evidence\./,
+    );
+  });
+
+test("the Guardian answers a return the shelter started, from their home", async ({
+  page,
+}) => {
+  let agreed = false;
+  const answers: unknown[] = [];
+  await install(page, fixture(), async (route) => {
+    if (rpc(route, "list_pet_moves"))
+      await json(route, [
+        {
+          move_id: reportId,
+          pet_id: petId,
+          pet_name: "Pepper",
+          move_kind: "return",
+          move_status: "requested",
+          started_side: "shelter",
+          shelter_name: "Synthetic Shelter",
+          reason: "Found as a stray",
+          new_guardian_name: null,
+          new_guardian_email: null,
+          requested_at: now,
+          decided_at: null,
+          can_confirm: false,
+          can_close: true,
+          can_review: false,
+          consent_state: agreed ? "agreed" : "waiting",
+          can_agree: !agreed,
+          can_decide: false,
+          decision_opens_at: agreed ? null : now,
+        },
+      ]);
+    else if (rpc(route, "agree_pet_return")) {
+      answers.push(route.request().postDataJSON());
+      agreed = true;
+      await json(route, []);
+    } else return false;
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto("/dashboard");
+  await expect(
+    page.getByText(/Synthetic Shelter started a return for Pepper/),
+  ).toBeVisible();
+  if (process.env.CRM_SHOTS)
+    await page.screenshot({
+      path: `${process.env.CRM_SHOTS}/guardian-home-390.png`,
+      fullPage: true,
+    });
+  await page.getByRole("link", { name: "Answer for Pepper" }).click();
+  const section = page.getByRole("region", { name: "Return or rehome" });
+  await expect(section.getByText("Waiting for your answer")).toBeVisible();
+  await expect(
+    section.getByRole("heading", { name: "Return or rehome" }),
+  ).toBeFocused();
+  await expect(
+    section.getByRole("button", { name: "Don’t agree: Pepper" }),
+  ).toBeVisible();
+  if (process.env.CRM_SHOTS)
+    await section.screenshot({
+      path: `${process.env.CRM_SHOTS}/guardian-answer-390.png`,
+    });
+  await section.getByRole("button", { name: "Agree to the return" }).click();
+  await expect(section.getByText("The Guardian agreed.")).toBeVisible();
+  expect(answers).toEqual([{ p_move_id: reportId }]);
 });

@@ -30,7 +30,7 @@ const participants = [
   {
     title: "Veterinary practices and technology providers",
     copy: "A more continuous pet history can help Guardians ask better care questions. Our long-term aim is to work with existing tools where authorized sharing is possible.",
-    action: "Read about the Passport",
+    action: "Read about the ShelterCARD profile",
     to: "/passport",
   },
   {

@@ -8,6 +8,17 @@ create extension if not exists pgtap with schema extensions;
 select no_plan();
 
 set local role postgres;
+
+-- These adoptions have their paperwork; 607_adoption_paperwork_and_confirmation.sql tests that rule.
+create function pg_temp.with_paperwork() returns trigger language plpgsql security definer as $$
+begin
+  new.paperwork_path := 'shelter/' || new.shelter_organization_id || '/' || new.id || '/' || gen_random_uuid() || '.pdf';
+  new.paperwork_uploaded_at := clock_timestamp();
+  insert into storage.objects(bucket_id, name) values ('adoption-evidence', new.paperwork_path);
+  return new;
+end $$;
+create trigger t_with_paperwork before insert on private.adoption_activations
+  for each row execute function pg_temp.with_paperwork();
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, verified_at, is_demo) values
   ('5a100000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'shelter', 'shelter', 'S1 Humane Society', 'active', now(), false),
   ('5a100000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000003', 'rescue', 'rescue', 'S1 Other Rescue', 'active', now(), false),
@@ -223,7 +234,7 @@ select is(pg_temp.claim('juno'), 1, 'a new invitation goes out');
 select is((select email from t_tok where k = 'juno'), 'right@example.invalid', 'to the corrected address');
 set local role authenticated;
 select pg_temp.as_user('04');
-select is((select status from public.correct_adoption_adopter(pg_temp.act('juno'), 'third@example.invalid')), 'staged', 'corrected while the mailer holds it');
+select is((select status from public.correct_adoption_adopter(pg_temp.act('juno'), 'guardian-b@example.invalid')), 'staged', 'corrected while the mailer holds it');
 set local role service_role;
 select is(pg_temp.done('juno', true), 'stale_lease', 'the mailer''s late report changes nothing');
 set local role authenticated;
@@ -369,7 +380,7 @@ set local role service_role;
 select set_config('request.jwt.claim.role', 'service_role', true);
 select public.purge_adoption_activations();
 reset role;
-select is((select microchip_number from private.shelter_pets where id = pg_temp.sp('juno')), null, 'the shelter''s copy of the microchip goes with the contact data');
+select is((select microchip_number from private.shelter_pets where id = pg_temp.sp('juno')), '985112000000911', 'the shelter keeps the microchip');
 
 select * from finish();
 rollback;

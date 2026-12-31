@@ -1,0 +1,97 @@
+/* Shelter dashboard (issue 607 L3). Ink on white and white on navy, both above 7:1. */
+.shelterDash {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 60rem;
+  color: var(--color-ink);
+}
+.shelterDash h2,
+.shelterDash h3 {
+  margin: 0 0 0.75rem;
+}
+.shelterDash ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelterDash__todo,
+.shelterDash__stages {
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+}
+.shelterDash__count {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  width: 100%;
+  height: 100%;
+  min-height: 5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-decoration: none;
+  font: inherit;
+  text-align: left;
+}
+.shelterDash__count {
+  cursor: pointer;
+}
+.shelterDash__count strong {
+  font-size: var(--text-2xl);
+}
+.shelterDash__count[aria-pressed="true"] {
+  border-color: var(--color-surface-inverse);
+  background: var(--color-surface-inverse);
+  color: var(--color-ink-inverse);
+}
+.shelterDash__count:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.shelterDash__list li,
+.shelterDash__reports li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.shelterDash__list a,
+.shelterDash__reports a {
+  color: var(--color-link);
+  font-weight: 600;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+.shelterDash__reports {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.shelterDash__reports form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+.shelterDash__reports dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+}
+.shelterDash__reports dd {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+.shelterDash__reports details {
+  width: 100%;
+}

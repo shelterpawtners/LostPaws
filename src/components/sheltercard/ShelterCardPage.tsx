@@ -19,6 +19,7 @@ import { LoadingState } from "../LoadingState";
 import { NewPunch, useNewPunch } from "../sheltercard-motion/NewPunch";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { CardOffers } from "./CardOffers";
+import { useGuardianName, useShelterPagePath } from "./card-hooks";
 import { PublicShelterCard } from "./PublicShelterCard";
 import { ShelterCard } from "./ShelterCard";
 
@@ -27,34 +28,6 @@ type Load =
   | { state: "public" }
   | { state: "error" }
   | { state: "ready"; record: PetRecord };
-
-/** The signed-in Guardian's full name: profile first, then sign-up details. */
-function useGuardianName() {
-  const [name, setName] = useState<string>();
-  useEffect(() => {
-    const client = supabase;
-    if (!client) return;
-    let current = true;
-    void client.auth.getSession().then(async ({ data }) => {
-      const user = data.session?.user;
-      if (!user || !current) return;
-      const fallback =
-        typeof user.user_metadata?.full_name === "string"
-          ? user.user_metadata.full_name
-          : undefined;
-      const { data: profile } = await client
-        .from("profiles")
-        .select("full_name")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (current) setName(profile?.full_name || fallback);
-    });
-    return () => {
-      current = false;
-    };
-  }, []);
-  return name;
-}
 
 export function PetShelterCardPage() {
   const { petId = "" } = useParams();
@@ -115,6 +88,9 @@ export function PetShelterCardPage() {
     [record, guardianName, photo],
   );
 
+  const code = model?.status === "certified" ? model.code : undefined;
+  const shelterPage = useShelterPagePath(petId, code);
+
   const newPunch = useNewPunch(
     petId,
     model?.status === "certified" ? model.redeemed : undefined,
@@ -174,6 +150,7 @@ export function PetShelterCardPage() {
       <NewPunch redeemed={model.redeemed} play={newPunch}>
         <ShelterCard
           model={model}
+          shelterPage={{ href: shelterPage }}
           qrValue={
             model.code
               ? cardQrUrl(

@@ -76,8 +76,8 @@ export function ShelterConfirmationReview({
         decision === "reject"
           ? "Shelter confirmation declined."
           : result.approved_contact_id && approveEmail
-            ? "Adoption verified and the exact shelter contact approved for future confirmations."
-            : "Adoption verified.",
+            ? "Shelter confirmation accepted and the exact shelter contact approved for future confirmations. The adoption is verified once its paperwork is approved."
+            : "Shelter confirmation accepted. The adoption is verified once its paperwork is approved.",
       );
     });
   }
@@ -119,7 +119,7 @@ export function ShelterConfirmationReview({
           disabled={action.pending}
           onClick={() => review("verify")}
         >
-          Approve adoption verification
+          Accept confirmation
         </Button>
         <Button
           variant="cancel"

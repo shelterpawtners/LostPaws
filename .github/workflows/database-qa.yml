@@ -13,12 +13,16 @@ concurrency:
 
 permissions:
   contents: read
+  # Lets the post-merge run look up the pull-request run for the same tree.
+  actions: read
 
 jobs:
-  classify:
+  # One job that always reports the required check name. The database steps run
+  # only when the change needs them.
+  database-gate:
+    name: Database QA Gate
     runs-on: ubuntu-latest
-    outputs:
-      requires_db_qa: ${{ steps.impact.outputs.requires_db_qa }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,44 +32,40 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash scripts/classify-change-impact.sh "$BASE_SHA" "$HEAD_SHA"
-
-  database:
-    needs: classify
-    if: github.event_name == 'workflow_dispatch' || needs.classify.outputs.requires_db_qa == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+      - id: verified
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tree-already-verified.sh database-qa.yml "$GITHUB_SHA"
+      - id: need
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          REQUIRED: ${{ steps.impact.outputs.requires_db_qa }}
+          VERIFIED: ${{ steps.verified.outputs.verified }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run=false
+          if [[ "$MANUAL" == "true" || ( "$REQUIRED" == "true" && "$VERIFIED" != "true" ) ]]; then
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Database QA needed: $run"
       - uses: actions/setup-node@v7
+        if: steps.need.outputs.run == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.need.outputs.run == 'true'
       - name: Start database-only Supabase stack
+        if: steps.need.outputs.run == 'true'
         run: >-
           bash scripts/supabase-cli.sh start
           -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Reset and seed local database
+        if: steps.need.outputs.run == 'true'
         run: bash scripts/supabase-cli.sh db reset
       - name: Run pgTAP database and RLS tests
+        if: steps.need.outputs.run == 'true'
         run: bash scripts/supabase-cli.sh test db
-
-  database-gate:
-    name: Database QA Gate
-    if: always()
-    needs: [classify, database]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require database QA when applicable
-        env:
-          CLASSIFY: ${{ needs.classify.result }}
-          REQUIRED: ${{ needs.classify.outputs.requires_db_qa }}
-          RESULT: ${{ needs.database.result }}
-          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$CLASSIFY" == "success" ]] || { echo "Change classification failed."; exit 1; }
-          if [[ "$MANUAL" == "true" || "$REQUIRED" == "true" ]]; then
-            [[ "$RESULT" == "success" ]] || { echo "Required database QA did not pass."; exit 1; }
-          fi
-          echo "Database QA requirement satisfied."

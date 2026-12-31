@@ -18,16 +18,6 @@ import {
 import { ReasonedActions, type Choice } from "../workspace";
 import "./requests.css";
 
-type SupportTicket = {
-  id: string;
-  reference_code: string;
-  category: string;
-  severity: string;
-  status: string;
-  subject: string;
-  description: string;
-  created_at: string;
-};
 type Filter = "waiting" | "active" | "suspended" | "rejected";
 
 const pageSize = 50;
@@ -86,7 +76,9 @@ function Group({
   problem,
   status,
   children,
+  level: Heading = "h3",
 }: {
+  level?: "h2" | "h3";
   anchor: string;
   title: string;
   help: string;
@@ -97,9 +89,9 @@ function Group({
   const id = anchor;
   return (
     <section className="requestGroup" aria-labelledby={id}>
-      <h3 id={id} tabIndex={-1}>
+      <Heading id={id} tabIndex={-1}>
         {title}
-      </h3>
+      </Heading>
       <p>{help}</p>
       <p role="status" aria-live="polite" className="requestQueueStatus">
         {status}
@@ -563,70 +555,6 @@ function Organizations({
   );
 }
 
-function SupportRequests() {
-  const [rows, setRows] = useState<SupportTicket[]>();
-  const [problem, setProblem] = useState("");
-  useEffect(() => {
-    let current = true;
-    void supabase
-      ?.from("support_tickets")
-      .select(
-        "id,reference_code,category,severity,status,subject,description,created_at",
-      )
-      .not("status", "in", "(resolved,closed)")
-      .order("severity")
-      .order("created_at")
-      .limit(100)
-      .then(({ data, error }) => {
-        if (!current) return;
-        if (error) setProblem("Support requests could not be loaded.");
-        else setRows((data as SupportTicket[]) ?? []);
-      });
-    return () => {
-      current = false;
-    };
-  }, []);
-  return (
-    <Group
-      anchor="admin-support"
-      title="Open support requests"
-      help="Most urgent first, then oldest. This list is read only."
-      problem={problem}
-    >
-      {!rows && !problem && <p>Loading support requests…</p>}
-      {rows?.length === 0 && <p>No open support requests.</p>}
-      {!!rows?.length && (
-        <ul className="requestList">
-          {rows.map((row) => (
-            <li key={row.id} className="requestItem">
-              <div className="requestItemHead">
-                <h4>{row.subject}</h4>
-                <Badge
-                  tone={
-                    row.severity === "p0" || row.severity === "p1"
-                      ? "danger"
-                      : "info"
-                  }
-                >
-                  {row.severity.toUpperCase()} · {words(row.status)}
-                </Badge>
-              </div>
-              <Facts
-                items={[
-                  ["Reference", row.reference_code],
-                  ["About", words(row.category)],
-                  ["Sent", requestDate(row.created_at)],
-                ]}
-              />
-              <p className="requestText">{row.description}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Group>
-  );
-}
-
 const newestCount = 10;
 
 type PublishedOffer = {
@@ -807,7 +735,7 @@ function NewPartnersAndOffers({
       <Group
         anchor="admin-new-offers"
         title="Newest offers"
-        help="Published and held offers, newest first. To stop a published offer, suspend its business."
+        help="Published and held offers, newest first. To stop one, put it on hold under Offers."
         problem={offerProblem}
       >
         {!offers && !offerProblem && <p>Loading new offers…</p>}
@@ -866,7 +794,6 @@ export function OrganizationsAndOffersAdmin() {
         <h2 id="orgs-and-offers">Organizations and offers</h2>
         <Organizations key={find?.at ?? 0} find={find} onChange={onChange} />
         <HeldOffers onChange={onChange} />
-        <SupportRequests />
       </section>
     </>
   );

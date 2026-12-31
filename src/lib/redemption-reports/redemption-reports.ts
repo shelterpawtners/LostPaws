@@ -1,4 +1,7 @@
 /**
+ * SUPERSEDED 2026-12-31 by D-060 for monthly reports: a late report no longer
+ * suspends a business, and the schedule lives in the database.
+ *
  * Unanswered redemption reports (owner decision OWN-15, issue 750; 607).
  * Synthetic pure logic: nothing imports it, it sends nothing, and it suspends
  * nobody. It only says what state a Guardian's report is in and what is due.

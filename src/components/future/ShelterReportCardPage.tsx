@@ -84,7 +84,7 @@ export function ShelterReportCardPage() {
           share. Shelter staff would keep access to their own records.
         </p>
         <Button to="/passport" variant="secondary">
-          Learn about the Digital Pet Passport <ArrowRight aria-hidden="true" />
+          Learn about the ShelterCARD profile <ArrowRight aria-hidden="true" />
         </Button>
       </Section>
     </article>

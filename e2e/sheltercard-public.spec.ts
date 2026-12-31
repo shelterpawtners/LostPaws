@@ -10,6 +10,10 @@ import {
   requireInterceptedConfig,
   resetBlocked,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 // ShelterCARD pet page, public layer (#610 P1b): what a scan shows, what it
 // never shows, and who gets it at /pets/:petId/card. Synthetic data.
@@ -27,6 +31,7 @@ const card = {
   pet_name: "Biscuit" as string | null,
   species: "dog" as string | null,
   breed: "Weimaraner mix" as string | null,
+  adopted: true,
 };
 const hidden = { pet_name: null, species: null, breed: null };
 const unknown = {
@@ -70,6 +75,8 @@ async function install(
     signedIn = false,
     offersFail = false,
     limited = false,
+    listed = undefined as object | undefined,
+    photoFails = false,
   } = {},
 ) {
   await blockEverythingElse(page);
@@ -90,6 +97,21 @@ async function install(
             400,
           );
         else await json(route, [row]);
+        return true;
+      }
+      if (method === "POST" && path === "/rest/v1/rpc/public_adoptable_pet") {
+        expect(refs).toContain(route.request().postDataJSON().p_ref);
+        await json(route, listed ? [listed] : []);
+        return true;
+      }
+      if (path.startsWith("/storage/v1/object/shelter-pet-photos/")) {
+        if (photoFails) await json(route, { message: "not found" }, 400);
+        else
+          await route.fulfill({
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>',
+            contentType: "image/svg+xml",
+            headers: { "access-control-allow-origin": "*" },
+          });
         return true;
       }
       if (method === "POST" && path === "/rest/v1/rpc/pawsport_view") {
@@ -152,6 +174,7 @@ for (const width of [390, 768, 1280] as const) {
     await expect(facts).toContainText("Dog, weimaraner mix");
     await expect(facts).toContainText("Synthetic County Animal Shelter");
     await expect(facts).toContainText("8 Nov 2026");
+    await expect(facts).toContainText("Adopted from");
 
     // The card's front, with no punches: offer activity is the Guardian's own.
     await expect(
@@ -194,6 +217,100 @@ for (const width of [390, 768, 1280] as const) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("a certified pet still in the shelter is not called adopted", async ({
+  page,
+}) => {
+  await install(page, { row: { ...card, adopted: false } });
+  await page.goto(`/verify/${code}`);
+  await expect(page.locator(".scPublic__facts")).toContainText("Shelter");
+  await expect(
+    page.getByRole("region", { name: "Biscuit’s ShelterCARD, front" }),
+  ).toContainText("From");
+  await expect(page.locator(".scPublic")).not.toContainText("Adopted from");
+});
+
+const listed = {
+  shelter_name: "Synthetic County Animal Shelter",
+  pet_name: "Biscuit",
+  species: "dog",
+  breed: "Weimaraner mix",
+  sex: "male",
+  birth_year: 2023,
+  photo_path: "shelter/pet/photo.jpg",
+};
+
+for (const width of [390, 768, 1280] as const) {
+  test(`at ${width}px an adoptable pet has its own page and a share link`, async ({
+    page,
+  }, info) => {
+    await install(page, { listed });
+    await applySitePolicy(page);
+    await page.addInitScript(() => {
+      // The fallback path: no share sheet, so the link is copied.
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            document.body.dataset.copied = text;
+          },
+        },
+      });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`/verify/${code}`);
+
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "I’m Biscuit, and I’m adoptable",
+      }),
+    ).toBeInViewport();
+    await expectImageLoads(page.getByAltText("Photo of Biscuit"));
+    const facts = page.locator(".scPublic__facts");
+    await expect(facts).toContainText("About 2023");
+    await expect(facts).toContainText("Synthetic County Animal Shelter");
+    await expect(page.locator(".scPublic")).toContainText(
+      "This page does not show health information.",
+    );
+    await expect(page.locator(".scPublic")).not.toContainText("Adopted from");
+
+    await page.getByRole("button", { name: "Share Biscuit" }).click();
+    await expect(page.getByText("Link copied.")).toBeVisible();
+    expect(await page.evaluate(() => document.body.dataset.copied)).toBe(
+      `${new URL(page.url()).origin}/verify/${code}`,
+    );
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: info.outputPath(`adoptable-${width}.png`),
+      fullPage: true,
+    });
+    if (tourDir) {
+      mkdirSync(tourDir, { recursive: true });
+      await page.screenshot({
+        path: join(tourDir, `adoptable-${width}.png`),
+        fullPage: true,
+      });
+    }
+    const axe = await new AxeBuilder({ page }).include(".scPublic").analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+}
+
+test("the adoptable page leaves out a photo it cannot open", async ({
+  page,
+}) => {
+  await install(page, { listed, photoFails: true });
+  await page.goto(`/verify/${code}`);
+  await expect(
+    page.getByRole("heading", { name: "I’m Biscuit, and I’m adoptable" }),
+  ).toBeVisible();
+  await expect(page.locator(".scAdopt__photo")).toHaveCount(0);
+});
 
 test("a withdrawn card says so and offers nothing", async ({ page }, info) => {
   await install(page, { row: { ...card, ...hidden, status: "withdrawn" } });

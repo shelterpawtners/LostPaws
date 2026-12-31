@@ -1,3 +1,4 @@
+import { isPhone } from "../../lib/use-phone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Database } from "../../../supabase/types/database";
@@ -9,6 +10,7 @@ import {
   MapPin,
   Tag,
 } from "lucide-react";
+import { guardianJoinPath } from "../../lib/sign-in-return";
 import { isSafeHttpsUrl } from "../../lib/offer-media";
 import { marketSideNames } from "../../lib/business-catalog";
 import { applicabilityNames } from "../../lib/structured-offer";
@@ -671,6 +673,11 @@ function ClaimPanel({
                 ? "Sign in to check eligibility"
                 : "Get my code"}
         </Button>
+        {!recoverySession && !soldOut && !authLoading && (
+          <Link className="marketSource" to={guardianJoinPath(offerPath)}>
+            New here? Join free
+          </Link>
+        )}
       </StickyAction>
     );
 
@@ -825,7 +832,10 @@ function ClaimPanel({
         !previewFailed &&
         pets.length === 0 &&
         (forPet || offer.certified_benefit) && (
-          <Link className="marketSource" to="/pets/new">
+          <Link
+            className="marketSource"
+            to={`/onboarding/guardian?${new URLSearchParams({ next: offerPath })}`}
+          >
             Add your pet
           </Link>
         )}
@@ -879,6 +889,121 @@ export function MarketplaceOfferDetail({
     offer.organization_id && published?.has(offer.organization_id)
       ? offer.organization_id
       : undefined;
+  // On phones the value and the claim button come before the picture and the
+  // business details. Decided once, so turning the phone never remounts the
+  // claim panel and loses a code on screen.
+  const [phone] = useState(isPhone);
+  const media = (
+    <>
+      <OfferMedia
+        name={offer.business_name}
+        logoPath={offer.business_logo_path}
+        photoPath={offer.image_path}
+        side={offer.market_side}
+      />
+    </>
+  );
+  const intro = (
+    <>
+      <BusinessIdentity
+        name={offer.business_name}
+        logoPath={offer.business_logo_path}
+        organizationId={profileId}
+        detail="Participating business"
+        showLogo={false}
+      />
+      <div className="marketChips">
+        <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
+      </div>
+      <h1>{offer.title}</h1>
+      {offer.summary !== offer.title && <p>{offer.summary}</p>}
+    </>
+  );
+  const facts = <StructuredOfferFacts offer={offer} />;
+  const where = (
+    <>
+      {addresses.length > 0 && (
+        <section aria-label="Where to use it">
+          <ShopAddressList name={offer.business_name} addresses={addresses} />
+        </section>
+      )}
+      <PoweredBy />
+    </>
+  );
+  const benefits = (
+    <>
+      <section>
+        <h2>Benefits and eligibility</h2>
+        <StructuredBenefits offer={offer} />
+        <GuardianPrices price={price} offer={offer} />
+        <p>
+          Certified benefits are based on verified shelter adoption. Got a
+          sign-up code from your shelter?{" "}
+          <Link to="/adopted">Add your pet with it</Link>.
+        </p>
+      </section>
+    </>
+  );
+  const limits = (
+    <>
+      <OfferClaimLimits
+        limits={offer}
+        side={offer.market_side}
+        headingLevel={2}
+      />
+    </>
+  );
+  const terms = (
+    <>
+      <section>
+        <h2>Terms</h2>
+        <p className="marketOfferTerms">{offer.terms}</p>
+        {!!offer.applicability.length && (
+          <p>
+            {offer.applicability
+              .map(
+                (value) =>
+                  applicabilityNames[
+                    value as keyof typeof applicabilityNames
+                  ] ?? value.replaceAll("_", " "),
+              )
+              .join(" · ")}
+          </p>
+        )}
+        {offer.redemption_instructions && (
+          <p className="marketOfferTerms">{offer.redemption_instructions}</p>
+        )}
+      </section>
+      {offer.details && offer.details !== offer.summary && (
+        <p>{offer.details}</p>
+      )}
+      {offer.disclosure && (
+        <p className="marketDisclosure">{offer.disclosure}</p>
+      )}
+      <OfferGiveBack offerId={offer.offer_id} />
+      {destination && isSafeHttpsUrl(destination) && (
+        <a
+          className="marketSource"
+          href={destination}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Visit provider website <ArrowUpRight aria-hidden="true" />
+        </a>
+      )}
+    </>
+  );
+  const claim = (
+    <>
+      <ClaimPanel
+        offer={offer}
+        addresses={addresses}
+        refreshOffer={refreshOffer}
+        onAllClaimed={onAllClaimed}
+        {...session}
+      />
+    </>
+  );
   return (
     <section
       className="marketJ1 marketDetail shell"
@@ -888,98 +1013,39 @@ export function MarketplaceOfferDetail({
         ← Marketplace
       </Link>
       <div className="marketDetailLayout">
-        <div className="marketDetailHead">
-          <OfferMedia
-            name={offer.business_name}
-            logoPath={offer.business_logo_path}
-            photoPath={offer.image_path}
-            side={offer.market_side}
-          />
-          <BusinessIdentity
-            name={offer.business_name}
-            logoPath={offer.business_logo_path}
-            organizationId={profileId}
-            detail="Participating business"
-            showLogo={false}
-          />
-          <div className="marketChips">
-            <StatusChip>{marketSideNames[offer.market_side]}</StatusChip>
-          </div>
-          <h1>{offer.title}</h1>
-          {offer.summary !== offer.title && <p>{offer.summary}</p>}
-          <StructuredOfferFacts offer={offer} />
-          {addresses.length > 0 && (
-            <section aria-label="Where to use it">
-              <ShopAddressList
-                name={offer.business_name}
-                addresses={addresses}
-              />
-            </section>
-          )}
-          <PoweredBy />
-        </div>
-        <div className="marketDetailInfo">
-          <section>
-            <h2>Benefits and eligibility</h2>
-            <StructuredBenefits offer={offer} />
-            <GuardianPrices price={price} offer={offer} />
-            <p>
-              Certified benefits are based on verified shelter adoption. Got a
-              sign-up code from your shelter?{" "}
-              <Link to="/adopted">Add your pet with it</Link>.
-            </p>
-          </section>
-          <OfferClaimLimits
-            limits={offer}
-            side={offer.market_side}
-            headingLevel={2}
-          />
-          <section>
-            <h2>Terms</h2>
-            <p className="marketOfferTerms">{offer.terms}</p>
-            {!!offer.applicability.length && (
-              <p>
-                {offer.applicability
-                  .map(
-                    (value) =>
-                      applicabilityNames[
-                        value as keyof typeof applicabilityNames
-                      ] ?? value.replaceAll("_", " "),
-                  )
-                  .join(" · ")}
-              </p>
-            )}
-            {offer.redemption_instructions && (
-              <p className="marketOfferTerms">
-                {offer.redemption_instructions}
-              </p>
-            )}
-          </section>
-          {offer.details && offer.details !== offer.summary && (
-            <p>{offer.details}</p>
-          )}
-          {offer.disclosure && (
-            <p className="marketDisclosure">{offer.disclosure}</p>
-          )}
-          <OfferGiveBack offerId={offer.offer_id} />
-          {destination && isSafeHttpsUrl(destination) && (
-            <a
-              className="marketSource"
-              href={destination}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Visit provider website <ArrowUpRight aria-hidden="true" />
-            </a>
-          )}
-          <ClaimPanel
-            offer={offer}
-            addresses={addresses}
-            refreshOffer={refreshOffer}
-            onAllClaimed={onAllClaimed}
-            {...session}
-          />
-        </div>
+        {phone ? (
+          <>
+            <div className="marketDetailHead">
+              {intro}
+              {facts}
+            </div>
+            <div className="marketDetailInfo">
+              {benefits}
+              {limits}
+              {claim}
+            </div>
+            <div className="marketDetailHead">
+              {media}
+              {where}
+            </div>
+            <div className="marketDetailInfo">{terms}</div>
+          </>
+        ) : (
+          <>
+            <div className="marketDetailHead">
+              {media}
+              {intro}
+              {facts}
+              {where}
+            </div>
+            <div className="marketDetailInfo">
+              {benefits}
+              {limits}
+              {terms}
+              {claim}
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

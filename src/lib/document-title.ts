@@ -22,7 +22,7 @@ const exactTitles: Record<string, string> = {
   "/learn/adoption-savings": "Adoption savings calculator",
   "/faq": "Frequently asked questions",
   "/hero-vendor": "RAVE Shelter Hero Pawtner program",
-  "/passport": "Pet profile",
+  "/passport": "ShelterCARD profile",
   "/partners": "Pet businesses and community partners",
   "/shelters": "Michigan shelters and rescues",
   "/about": "About ShelterPawtners",
@@ -38,7 +38,7 @@ const exactTitles: Record<string, string> = {
   "/directory": "Partner directory",
   "/support": "Help and support",
   "/shelter-report-card": "Digital Shelter Report Card (planned)",
-  "/sheltercard": "ShelterCARD (planned)",
+  "/sheltercard": "ShelterCARD",
   "/how-it-works": "How ShelterPawtners works",
   "/impact": "Impact reporting (planned)",
   "/lost-and-found": "LostPaws lost and found (planned)",
@@ -54,9 +54,15 @@ const exactTitles: Record<string, string> = {
   "/royal-oak/animal-shelter": "Royal Oak Animal Shelter",
   "/dashboard": "My dashboard",
   "/business/catalog": "Business catalog",
+  "/business/reports": "Business reports",
+  "/shelter/dashboard": "Shelter dashboard",
+  "/shelter/adoptions": "Shelter pets",
+  "/shelter/returns": "Returns and rehoming",
   "/partner/offers": "Structured offer builder",
   "/administration": "Administration",
   "/guardianship/invite": "Guardianship invitation",
+  "/adopted/invite": "Your shelter's invitation",
+  "/adopted/stop-email": "Stop adoption emails",
 };
 
 export function titleForPath(pathname: string, contentTitle?: string): string {

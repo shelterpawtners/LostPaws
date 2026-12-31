@@ -6,7 +6,7 @@
 -- Penny (Guardian 10..03's only pet: verified, then reported deceased).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(47);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -248,11 +248,11 @@ select throws_ok($$select * from public.review_shelter_confirmation((select id f
 select is((select review_status || '/' || (adoption_record_id is not null)::text || '/' || (approved_contact_id is not null)::text
            from public.review_shelter_confirmation((select id from public.shelter_confirmation_reviews
              where adoption_verification_request_id = pg_temp.o('req_rex')), 'verify', 'Called the shelter', 'email')),
-  'verified/true/true', 'an administrator verifies the confirmation and approves the contact');
+  'verified/false/true', 'an administrator accepts the confirmation and approves the contact');
 select is((select match_kind || ':' || match_value from public.approved_shelter_contacts where status = 'active'),
   'email:adopt@huron.example', 'the exact address is approved, normalised');
 
--- Later confirmations from the approved contact certify at once.
+-- Later confirmations from the approved contact need no review.
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 insert into t_ids values ('req_milo', public.request_adoption_verification('6f000000-0000-4000-8000-000000000003', 'Huron Valley Humane',
   'Sam', 'adopt@huron.example', null, null, 'Milo', '2022-01-01'));
@@ -262,12 +262,28 @@ select public.record_adoption_verification_delivery(pg_temp.o('req_milo'), true)
 set local role anon;
 select public.respond_to_adoption_verification((select token from t_tok where k = 'milo'), true, '2022-01-01', 'Jordan', null, null);
 set local role authenticated;
+-- #607: neither is certified until its paperwork is approved.
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+select is((select count(*)::integer from public.preview_offer_claim(pg_temp.o('gv'))
+  where pet_id in ('6f000000-0000-4000-8000-000000000002', '6f000000-0000-4000-8000-000000000003') and tier = 'certified'), 0,
+  'a shelter reply alone certifies no pet');
+set local role postgres;
+insert into storage.objects(bucket_id, name) values ('adoption-evidence', '10000000-0000-0000-0000-000000000001/contract.pdf');
+set local role authenticated;
+insert into t_ids select 'ev_' || x.k, r.evidence_review_id
+from (values ('rex', '6f000000-0000-4000-8000-000000000002'::uuid), ('milo', '6f000000-0000-4000-8000-000000000003'::uuid)) x(k, pet),
+  lateral public.submit_adoption_evidence(x.pet, 'Huron Valley Humane', 'adoption_contract', null,
+    '10000000-0000-0000-0000-000000000001/contract.pdf') r;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+select is((select string_agg(r.review_status, ',') from (values ('ev_rex'), ('ev_milo')) x(k),
+             lateral public.review_adoption_evidence(pg_temp.o(x.k), 'verify') r), 'verified,verified',
+  'an administrator approves both pets'' paperwork');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select set_eq($$select pet_id::text, tier, reason from public.preview_offer_claim(pg_temp.o('gv'))
   where pet_id in ('6f000000-0000-4000-8000-000000000002', '6f000000-0000-4000-8000-000000000003')$$,
   $$values ('6f000000-0000-4000-8000-000000000002', 'certified', 'certified'),
            ('6f000000-0000-4000-8000-000000000003', 'certified', 'certified')$$,
-  'both pets are certified: one by review, one by the approved contact');
+  'both pets are certified: one reply accepted by review, one from the approved contact');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
 select is((select status from public.revoke_shelter_contact((select id from public.approved_shelter_contacts where status = 'active'), 'Staff left')),
   'revoked', 'an administrator revokes an approved contact');

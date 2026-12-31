@@ -9,6 +9,8 @@ import {
   reportCardRows,
   type ReportCard,
 } from "../../lib/adopted-out";
+import { forgetSignupCode, keptSignupCode } from "../../lib/adoption-invite";
+import { guardianJoinPath } from "../../lib/sign-in-return";
 import { supabase } from "../../lib/supabase";
 import "./shelter-adoptions.css";
 
@@ -26,7 +28,9 @@ type Preview = {
 export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
   const { hash } = useLocation();
   const navigate = useNavigate();
-  const [code, setCode] = useState(() => codeFromHash(hash));
+  const [code, setCode] = useState(
+    () => codeFromHash(hash) || keptSignupCode(),
+  );
   const [preview, setPreview] = useState<Preview | null>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +58,7 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
       );
     }
     setPreview(row);
+    if (row.availability !== "open") forgetSignupCode();
     if (row.availability === "expired")
       setError("This code has expired. Ask your shelter for a new one.");
     else if (row.availability === "closed")
@@ -61,8 +66,7 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
   }
 
   useEffect(() => {
-    const initial = codeFromHash(hash);
-    if (initial && signedIn) void look(initial);
+    if (code && signedIn) void look(code);
     // Run once for a scanned QR.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -83,16 +87,22 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
           conflict_reason: string | null;
         }
       | undefined;
+    if (error?.hint === "paperwork_needed")
+      return setError(
+        "The shelter still has to add the adoption paperwork. Ask them, then enter your code again.",
+      );
     if (error || !row)
       return setError("That didn’t work. Check your connection and try again.");
     if (
       (row.result === "accepted" || row.result === "already_accepted") &&
       row.pet_id
-    )
+    ) {
+      forgetSignupCode();
       return navigate(`/pets/${row.pet_id}/book`, {
         replace: true,
         state: { adoptionConfirmed: true },
       });
+    }
     if (row.result === "conflict")
       return setError(
         "This pet is already linked to another account. Your shelter will sort it out with us.",
@@ -117,11 +127,18 @@ export function AdoptionCodeClaim({ signedIn }: { signedIn: boolean }) {
       <div className="adoptionClaim">
         <PageHeader
           title="Add your adopted pet"
-          lead="Sign in to use your shelter’s sign-up code. New to ShelterPawtners? Join free first, then come back to this page or scan the code again."
+          lead="Sign in to use your shelter’s sign-up code. New to ShelterPawtners? Join free and we’ll bring you back here."
         />
         <div className="adoptionForm__actions">
           <Button to={back}>Sign in to add your pet</Button>
-          <Button variant="secondary" to="/register?type=guardian">
+          <Button
+            variant="secondary"
+            to={guardianJoinPath(
+              normal
+                ? `${adoptionClaimPath}#code=${formatSignupCode(normal)}`
+                : adoptionClaimPath,
+            )}
+          >
             Join free
           </Button>
         </div>

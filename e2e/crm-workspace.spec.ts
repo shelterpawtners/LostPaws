@@ -52,31 +52,96 @@ const pet = (
   name: string,
   extra: Record<string, unknown> = {},
 ) => ({
-  activation_id: id,
-  status: "invited",
-  source_adoption_id: `A-${name}`,
-  adopter_name: "Pat Adopter",
-  adopter_email: "pat@example.invalid",
+  shelter_pet_id: id,
+  pet_id: id,
+  pet_status: "waiting_for_guardian",
+  invite_status: "code_issued",
   pet_name: name,
   species: "dog",
   breed: "Terrier mix",
   sex: "female",
   microchip_number: null,
+  adopter_name: "Pat Adopter",
+  adopter_email: "pat@example.invalid",
   adoption_date: "2026-12-15",
+  activation_id: id,
   report_card: { personality: "Loves fetch" },
+  needs_recertify: false,
   signup_code: "ABCDE23456",
   expires_at: "2099-01-14T12:00:00Z",
   can_issue_code: true,
   can_edit: true,
-  can_withdraw: true,
+  can_withdraw_invite: true,
+  can_withdraw_pet: true,
+  created_at: "2026-12-16T12:00:00Z",
+  total_count: 2,
   ...extra,
 });
 
 type Calls = { name: string; args: Record<string, unknown> }[];
 
+const offerId = "16000000-0000-4000-8000-000000000609";
+const offer = (held: boolean) => ({
+  offer_id: offerId,
+  organization_id: orgId,
+  business_name: "Main Street Pet Supply",
+  organization_status: "active",
+  title: "Ten dollars off food",
+  state: held ? "on_hold" : "live",
+  starts_at: null,
+  ends_at: "2099-01-31T12:00:00Z",
+  published_at: "2026-12-29T12:00:00Z",
+  hold_reason: held ? "Check the price" : null,
+  held_at: held ? "2026-12-30T12:00:00Z" : null,
+  held_by_name: held ? "Synthetic Founder" : null,
+  review_hold_id: null,
+  claimed_count: 1,
+  redeemed_count: 1,
+  remaining_count: null,
+  summary: "Any bag of food.",
+  details: null,
+  terms: "One per visit.",
+  redemption_instructions: "Show your code.",
+  disclosure: null,
+  destination_url: null,
+  image_path: null,
+  scope_names: ["Food"],
+  standard_benefit: null,
+  certified_benefit: null,
+  created_at: "2026-12-29T12:00:00Z",
+  total_count: 1,
+});
+const transaction = (reversed: boolean) => ({
+  claim_id: "16000000-0000-4000-8000-000000000610",
+  redemption_id: "16000000-0000-4000-8000-000000000611",
+  offer_id: offerId,
+  offer_title: "Ten dollars off food",
+  organization_id: orgId,
+  business_name: "Main Street Pet Supply",
+  member_id: userId,
+  member_name: "Pat Guardian",
+  pet_name: "Pepper",
+  state: reversed ? "reversed" : "redeemed",
+  claimed_at: "2026-12-29T12:00:00Z",
+  expires_at: null,
+  redeemed_at: "2026-12-30T12:00:00Z",
+  redeemed_by_name: "Shop Owner",
+  retail_amount_minor: 4000,
+  paid_amount_minor: 3000,
+  reversed_at: reversed ? "2026-12-31T12:00:00Z" : null,
+  reversal_reason: reversed ? "Wrong customer" : null,
+  can_reverse: !reversed,
+  total_count: 1,
+});
+
 async function install(page: Page): Promise<Calls> {
   const calls: Calls = [];
   let rescueStatus = "draft";
+  let stage = "new";
+  let followUp: string | null = "2026-12-01";
+  let held = false;
+  let reversed = false;
+  const notes: Record<string, unknown>[] = [];
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
@@ -112,6 +177,15 @@ async function install(page: Page): Promise<Calls> {
     const args = route.request().postDataJSON() ?? {};
     calls.push({ name, args });
     switch (name) {
+      case "adoption_paperwork":
+        await json(route, [
+          {
+            paperwork_path: `shelter/${shelterId}/fixture/contract.pdf`,
+            uploaded_at: "2026-12-15T12:00:00Z",
+            can_change: true,
+          },
+        ]);
+        return true;
       case "platform_organizations":
         await json(route, [shop, partner(shelterId, { status: rescueStatus })]);
         return true;
@@ -119,18 +193,97 @@ async function install(page: Page): Promise<Calls> {
         rescueStatus = "active";
         await json(route, [{ organization_id: shelterId, status: "active" }]);
         return true;
+      case "platform_offers":
+        await json(route, [offer(held)]);
+        return true;
+      case "platform_hold_offer":
+      case "platform_release_offer_hold":
+        held = name === "platform_hold_offer";
+        await json(route, []);
+        return true;
+      case "platform_transactions": {
+        const shelterClaim = {
+          ...transaction(false),
+          claim_id: "16000000-0000-4000-8000-000000000612",
+          redemption_id: null,
+          offer_title: "Free nail trim",
+          member_id: null,
+          member_name: null,
+          shelter_name: "Synthetic Royal Oak Shelter",
+          state: "claimed",
+          redeemed_at: null,
+          can_reverse: false,
+          total_count: 2,
+        };
+        await json(route, [
+          { ...transaction(reversed), total_count: 2 },
+          shelterClaim,
+        ]);
+        return true;
+      }
+      case "reverse_redemption":
+        reversed = true;
+        await json(route, []);
+        return true;
+      case "platform_partner_tracking":
+        await json(route, [
+          {
+            organization_id: shelterId,
+            stage,
+            next_follow_up_on: followUp,
+            last_contact_on: null,
+            last_contact_kind: null,
+            total_count: 1,
+          },
+        ]);
+        return true;
+      case "platform_set_partner_tracking":
+        stage = args.p_stage;
+        followUp = args.p_next_follow_up_on;
+        await json(route, []);
+        return true;
+      case "platform_partner_notes":
+        await json(route, notes);
+        return true;
+      case "platform_add_partner_note":
+        notes.unshift({
+          note_id: "note-1",
+          kind: args.p_kind,
+          body: args.p_body,
+          occurred_on: args.p_occurred_on,
+          author_name: "Synthetic Founder",
+          total_count: 1,
+        });
+        await json(route, "note-1");
+        return true;
+      case "platform_partner_history":
+        await json(route, [
+          {
+            event_id: 1,
+            action: "partner_tracking.update",
+            actor_name: "Synthetic Founder",
+            details: { from: "new", to: "at_risk" },
+            created_at: "2026-12-29T12:00:00Z",
+            total_count: 1,
+          },
+        ]);
+        return true;
+      case "platform_support_cases":
       case "platform_organization_members":
         await json(route, []);
         return true;
-      case "list_adopted_out_pets":
+      case "list_shelter_pets":
         await json(route, [
           pet("50000000-0000-4000-8000-000000000001", "Pepper"),
           pet("50000000-0000-4000-8000-000000000002", "Biscuit", {
-            status: "accepted",
+            pet_status: "adopted",
+            invite_status: "accepted",
             signup_code: null,
             can_issue_code: false,
-            can_withdraw: false,
-            adoption_date: "2026-12-20",
+            can_edit: false,
+            can_withdraw_invite: false,
+            can_withdraw_pet: false,
+            created_at: "2026-12-20T12:00:00Z",
           }),
         ]);
         return true;
@@ -225,7 +378,9 @@ for (const width of [390, 768, 1280]) {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();
     const csv = readFileSync(await (await download).path(), "utf8");
-    expect(csv).toContain('"Name","Type","Status","Live offers","Added"');
+    expect(csv).toContain(
+      '"Name","Type","Status","Stage","Follow-up","Live offers","Added"',
+    );
     expect(csv).toContain('"Synthetic Royal Oak Rescue","Rescue"');
     expect(csv).not.toContain("Main Street");
     await search.fill("");
@@ -291,10 +446,46 @@ for (const width of [390, 768, 1280]) {
       }),
     ).toBeFocused();
     await expect(page).toHaveURL(new RegExp(`record=${shelterId}`));
-    await expect(page.getByRole("tab", { name: "People" })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: "Activity" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    // Log a contact, then set the stage and follow-up.
+    await page.getByLabel("What happened").fill("Spoke with the manager");
+    await page.getByRole("button", { name: "Log it" }).click();
+    await expect(
+      page.getByRole("list", { name: "Contacts and notes" }),
+    ).toContainText("Spoke with the manager");
+    expect(
+      calls.find((c) => c.name === "platform_add_partner_note")?.args,
+    ).toMatchObject({
+      p_organization_id: shelterId,
+      p_kind: "call",
+      p_body: "Spoke with the manager",
+    });
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page
+      .getByRole("form", { name: "Stage and follow-up" })
+      .getByRole("combobox", { name: "Stage" })
+      .selectOption("onboarding");
+    await page.getByLabel("Next follow-up").fill("2099-01-05");
+    await sound(page);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Details" })).toContainText(
+      "Onboarding",
+    );
+    expect(
+      calls.find((c) => c.name === "platform_set_partner_tracking")?.args,
+    ).toEqual({
+      p_organization_id: shelterId,
+      p_stage: "onboarding",
+      p_next_follow_up_on: "2099-01-05",
+    });
+    await page.getByRole("tab", { name: "History" }).click();
+    await expect(page.getByRole("list", { name: "History" })).toContainText(
+      "New to At risk",
+    );
+    await page.getByRole("tab", { name: "People" }).click();
     const tabs = (await page.getByRole("tablist").boundingBox())!;
     const details = (await page
       .getByRole("region", { name: "Details" })
@@ -313,36 +504,142 @@ for (const width of [390, 768, 1280]) {
     await expect(search).toHaveValue("");
   });
 
-  test(`shelter adoptions grid and record at ${width}px`, async ({ page }) => {
+  test(`offers and transactions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const calls = await install(page);
+    await page.goto("/administration?page=offers");
+    await page
+      .getByRole("button", { name: "Preview Ten dollars off food" })
+      .click();
+    const panel = page.getByRole("region", { name: "Ten dollars off food" });
+    await expect(panel).toContainText("One per visit.");
+    await panel.getByRole("button", { name: /^Put on hold/ }).click();
+    await panel.getByLabel("Reason").fill("Check the price");
+    await sound(page);
+    await panel.getByRole("button", { name: "Put on hold" }).click();
+    await expect(panel.getByRole("status")).toHaveText(
+      "“Ten dollars off food” is on hold.",
+    );
+    await expect(panel).toContainText("Check the price");
+    await expect(
+      panel.getByRole("button", { name: /^Release hold/ }),
+    ).toBeVisible();
+    expect(calls.find((c) => c.name === "platform_hold_offer")?.args).toEqual({
+      p_offer_id: offerId,
+      p_reason: "Check the price",
+    });
+    await shot(page, `offers-panel-${width}`);
+    await panel.getByRole("button", { name: "View record" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Ten dollars off food" }),
+    ).toBeFocused();
+    await sound(page);
+    await touchable(page);
+    await shot(page, `offers-record-${width}`);
+
+    await page.getByRole("tab", { name: "Transactions" }).click();
+    const list = page.getByRole("list", { name: "Transactions" });
+    await expect(list).toContainText("Pat Guardian");
+    await list.getByRole("button", { name: /^Reverse redemption/ }).click();
+    await list.getByLabel("Reason").fill("Wrong customer");
+    await list.getByRole("button", { name: "Reverse redemption" }).click();
+    await expect(list).toContainText("Reversed: Wrong customer");
+
+    await page
+      .getByRole("navigation", { name: "Administration pages" })
+      .getByRole("button", { name: "Transactions" })
+      .click();
+    const table = page.getByRole("table", { name: "Transactions" });
+    await expect(table).toContainText("Reversed");
+    await expect(table).toContainText("Synthetic Royal Oak Shelter");
+    await sound(page);
+    await touchable(page);
+    await shot(page, `transactions-${width}`);
+    await table
+      .getByRole("button", { name: "Ten dollars off food", exact: true })
+      .click();
+    await expect(page.getByRole("tabpanel")).toContainText("$30.00");
+    await sound(page);
+    await shot(page, `transactions-record-${width}`);
+  });
+
+  test(`shelter pet grid and record at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await install(page);
     await page.goto("/shelter/adoptions");
-    const table = page.getByRole("table", { name: "Adoptions" });
+    const table = page.getByRole("table", { name: "Pets" });
     await expect(table.getByRole("row")).toHaveCount(3);
     await sound(page);
     await touchable(page);
-    await shot(page, `adoptions-${width}`);
+    await shot(page, `pets-${width}`);
 
     await page.getByRole("button", { name: "Preview Pepper" }).click();
     const panel = page.getByRole("region", { name: "Pepper" });
-    await panel.getByRole("button", { name: "Show QR code" }).click();
-    await expect(panel.getByTestId("signup-code")).toBeVisible();
+    await expect(panel).toContainText("ABCDE-23456");
     await sound(page);
-    await shot(page, `adoptions-panel-${width}`);
+    await shot(page, `pets-panel-${width}`);
     await panel.getByRole("button", { name: "View record" }).click();
 
     const heading = page.getByRole("heading", { level: 1, name: "Pepper" });
     await expect(heading).toBeFocused();
-    await expect(page.getByRole("tabpanel")).toContainText("Loves fetch");
-    for (const action of ["Show QR code", "Replace code", /^Withdraw/])
+    for (const action of ["Show QR code", "Replace code", /^Withdraw pet/])
       await expect(page.getByRole("button", { name: action })).toBeVisible();
+    await page.getByRole("button", { name: "Show QR code" }).click();
+    await expect(page.getByTestId("signup-code")).toBeVisible();
     await sound(page);
-    await shot(page, `adoptions-record-${width}`);
+    await shot(page, `pets-record-${width}`);
+    await page.getByRole("tab", { name: "Report card" }).click();
+    await expect(page.getByRole("tabpanel")).toContainText("Loves fetch");
 
     // Browser Back closes the record and returns to the row.
     await page.goBack();
     await expect(
       table.getByRole("button", { name: "Pepper", exact: true }),
     ).toBeFocused();
+  });
+}
+
+for (const width of [390, 768, 1280]) {
+  test(`the other admin tools are menu pages at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await install(page);
+    await page.goto("/administration");
+    const menu = page.getByRole("navigation", { name: "Administration pages" });
+    for (const [item, heading] of [
+      ["Claims", "Listing claims"],
+      ["Access", "Access requests"],
+      ["Store", "Store requests"],
+      ["Reports", "Monthly redemptions"],
+    ]) {
+      await menu.getByRole("button", { name: item, exact: true }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: item }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: heading }),
+      ).toBeVisible();
+      await sound(page);
+      await shot(page, `${item.toLowerCase()}-${width}`);
+    }
+    // Links saved while these were sections of the queues page.
+    for (const [anchor, item] of [
+      ["claim-review", "Claims"],
+      ["store-requests", "Store"],
+      ["admin-support", "Support"],
+    ]) {
+      await page.goto(`/administration#${anchor}`);
+      await expect(
+        page.getByRole("heading", { level: 1, name: item }),
+      ).toBeVisible();
+    }
+    // The waiting counts open the page the work is on.
+    await menu.getByRole("button", { name: "Work queues" }).click();
+    await page
+      .getByRole("navigation", { name: "Waiting on you" })
+      .getByRole("link", { name: /support request/ })
+      .click();
+    await expect(page).toHaveURL(/page=support/);
   });
 }

@@ -69,6 +69,17 @@
   padding: calc(var(--u) * 22) calc(var(--u) * 24) calc(var(--u) * 20);
 }
 
+/* The certification seal, small, in the bottom right corner. */
+.scFront {
+  position: relative;
+}
+.scFront__seal {
+  position: absolute;
+  right: calc(var(--u) * 18);
+  bottom: calc(var(--u) * 14);
+  width: calc(var(--u) * 104);
+}
+
 .scFront__top {
   display: flex;
   justify-content: space-between;
@@ -272,28 +283,13 @@
   stroke-linejoin: round;
 }
 
-.scBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 5);
-  padding: calc(var(--u) * 5) calc(var(--u) * 8);
-  border-radius: var(--radius-pill);
-  background: var(--color-card-tag);
-  color: var(--color-on-action);
-  font-size: calc(var(--u) * 11);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.scBadge svg {
-  width: calc(var(--u) * 13);
-  height: calc(var(--u) * 13);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* The seal of certification sits on the photo's lower edge, like a seal on a
+   certificate. */
+.scBack__seal {
+  align-self: center;
+  width: calc(var(--u) * 114);
+  margin-top: calc(var(--u) * -44);
+  position: relative;
 }
 
 .scBack__details {
@@ -392,7 +388,7 @@
 
 .scBack__shelter span,
 .scBack__fine {
-  color: var(--color-ink-muted);
+  color: var(--color-ink); /* 7:1 on the strip; muted ink is 6.63:1 there */
 }
 
 .scBack__fine {
@@ -700,4 +696,52 @@
 
 .scPublic__note {
   color: var(--color-ink-muted);
+}
+
+/* "I'm adoptable" (issue 607 S6). */
+.scAdopt__head h1 {
+  margin: 0 0 calc(var(--spacing) * 2);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.scAdopt__photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-border);
+}
+
+.scAdopt__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scAdopt__share {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--spacing) * 2);
+  width: 100%;
+}
+
+.scAdopt__share label {
+  display: grid;
+  gap: var(--spacing);
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.scAdopt__share input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: inherit;
 }

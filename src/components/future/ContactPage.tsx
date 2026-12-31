@@ -28,7 +28,7 @@ const sections: OutlineSection[] = [
       "Email adoptions@shelterpawtners.com",
       "Help linking a verified shelter adoption to your Digital Pet Passport",
       "Questions about ShelterCARD eligibility",
-      "Shelter staff questions about the Digital Shelter Report Card",
+      "Shelter staff questions about the planned Digital Shelter Report Card",
     ],
   },
   {
@@ -38,7 +38,7 @@ const sections: OutlineSection[] = [
       "For pet businesses interested in offering adoption-exclusive benefits.",
     items: [
       "Email petbiz@shelterpawtners.com",
-      "Listing a business profile or offer on the planned marketplace",
+      "Listing a business profile or offer in the Marketplace",
       "Updating offer terms, dates or availability",
       "Partnership enquiries are reviewed before anything is published",
     ],
@@ -46,6 +46,7 @@ const sections: OutlineSection[] = [
   {
     heading: "Planned contact form",
     icon: MessageSquareText,
+    planned: true,
     summary:
       "A short form that routes your message to the right team. Not built yet.",
     items: [
@@ -84,7 +85,7 @@ export function ContactPage() {
       eyebrow="Contact"
       title="Reach the right ShelterPawtners team"
       lead="Contact cards for general questions, adoption support and pet businesses, plus a planned contact form that routes your message to the right people."
-      status="Planned"
+      status={null}
       sections={sections}
       primary={{ label: "Get support", to: "/support" }}
       secondary={{ label: "Read the FAQ", to: "/faq" }}

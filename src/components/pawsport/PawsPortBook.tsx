@@ -39,6 +39,7 @@ import type {
   OfferStampData,
   PetRecord,
 } from "./pawsport-record";
+import { CertifiedSeal } from "../sheltercard/CertifiedSeal";
 import "./pawsport.css";
 
 const base = import.meta.env.BASE_URL;
@@ -550,11 +551,16 @@ function CertificationPage({ r, num }: { r: PetRecord; num: number }) {
       icon={<ShieldCheck aria-hidden="true" />}
     >
       <div className="ppStampSlot">
-        <ShelterCertifiedStamp
-          issued={c.issued}
-          code={c.code}
-          revoked={c.revoked}
-        />
+        {/* The seal is for a verified adoption; anything else keeps the stamp. */}
+        {r.edition === "certified" && !c.revoked ? (
+          <CertifiedSeal className="ppSeal" />
+        ) : (
+          <ShelterCertifiedStamp
+            issued={c.issued}
+            code={c.code}
+            revoked={c.revoked}
+          />
+        )}
       </div>
       <div className="ppCertRow">
         <dl className="ppFields">

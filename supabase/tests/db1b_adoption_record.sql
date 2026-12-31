@@ -4,7 +4,7 @@
 -- Demo Pet B (30..02); C 10..03 primary of a fixture pet (6c..01); admin 10..05.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(49);
 
 set local role postgres;
 create temporary table t_ids(name text primary key, id uuid, token text, note text) on commit drop;
@@ -14,7 +14,13 @@ insert into public.pets(id, created_by, name, species) values
 insert into public.guardianships(pet_id, guardian_id, relationship, status) values
   ('6c000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000003', 'primary', 'active');
 
--- IF-05 E2: these fixtures' shelter contacts are approved, so confirmations certify at once.
+-- Uploaded paperwork.
+create function pg_temp.upload(p_name text) returns void language sql security definer as $$
+  insert into storage.objects(bucket_id, name) values ('adoption-evidence', p_name) $$;
+select pg_temp.upload('10000000-0000-0000-0000-000000000001/letter.pdf'), pg_temp.upload('10000000-0000-0000-0000-000000000002/contract.pdf'),
+       pg_temp.upload('10000000-0000-0000-0000-000000000003/receipt.pdf');
+
+-- IF-05 E2: these fixtures' shelter contacts are approved, so no administrator reviews the reply.
 insert into public.approved_shelter_contacts(match_kind, match_value, shelter_name)
 values ('domain', 'example.invalid', 'Fixture shelters');
 
@@ -32,17 +38,26 @@ select is(public.respond_to_adoption_verification((select token from t_ids where
   'confirmed', 'the shelter confirms by token (unchanged path)');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+select is((select count(*)::integer from public.pet_adoption_records where pet_id = '30000000-0000-0000-0000-000000000001'), 0,
+  '#607: the reply alone does not verify the adoption');
+insert into t_ids(name, id) select 'ev_a', evidence_review_id
+from public.submit_adoption_evidence('30000000-0000-0000-0000-000000000001', 'Huron Valley Humane', 'adoption_contract',
+  '2023-03-01', '10000000-0000-0000-0000-000000000001/letter.pdf');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+select is((select review_status from public.review_adoption_evidence((select id from t_ids where name = 'ev_a'), 'verify')), 'verified',
+  'an administrator approves the paperwork the shelter confirmed');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select is((select record_status || '/' || adoption_date::text || '/' || first_verification_path || '/' || date_provenance_code || '/' || date_conflict
            from public.pet_adoption_records where pet_id = '30000000-0000-0000-0000-000000000001'),
-  'verified/2023-03-01/shelter_confirmation/shelter_verified/false', 'shelter confirmation creates the canonical record');
+  'verified/2023-03-01/administrator_evidence_review/platform_admin/false', 'both together create the canonical record');
 select is((select verification_path || '/' || provenance_code || '/' || (adoption_verification_request_id = (select id from t_ids where name = 'req_a'))::text
            || '/' || (verified_by is null)::text
-           from public.pet_adoption_record_sources where pet_id = '30000000-0000-0000-0000-000000000001'),
-  'shelter_confirmation/shelter_verified/true/true', 'the source row keeps the request and its provenance');
+           from public.pet_adoption_record_sources where pet_id = '30000000-0000-0000-0000-000000000001' and verification_path = 'shelter_confirmation'),
+  'shelter_confirmation/shelter_verified/true/true', 'the shelter''s source row keeps the request and its provenance');
 select ok((select shelter_confirmed_at is not null from public.pets where id = '30000000-0000-0000-0000-000000000001'),
   'the legacy shelter-confirmed flag is still set');
 select is((select count(*)::integer from public.pet_guardian_events
-           where pet_id = '30000000-0000-0000-0000-000000000001' and event_type = 'adoption_recorded' and actor_role = 'shelter'), 1,
+           where pet_id = '30000000-0000-0000-0000-000000000001' and event_type = 'adoption_corroborated' and actor_role = 'shelter'), 1,
   'the history records the shelter verification');
 select throws_ok($$select * from public.submit_adoption_evidence('30000000-0000-0000-0000-000000000001', 'Huron Valley Humane', 'adoption_contract')$$,
   '23514', 'This adoption is already verified', 'evidence is not taken for an already verified adoption');
@@ -89,6 +104,8 @@ select throws_ok($$select * from public.review_adoption_evidence((select id from
   '23503', 'Shelter organization not found', 'an unknown shelter organization is refused');
 select is((select count(*)::integer from public.adoption_evidence_reviews where review_status = 'pending'), 1,
   'the administrator sees the evidence queue');
+select lives_ok($$select * from public.platform_record_shelter_confirmation((select id from t_ids where name = 'ev_b'),
+  'phone', 'Riley Rescue', now(), 'Confirmed on the phone')$$, 'the administrator records the shelter''s confirmation');
 select lives_ok($$insert into t_ids(name, id, note) select 'rec_b', adoption_record_id, review_status || '/' || changed
   from public.review_adoption_evidence((select id from t_ids where name = 'ev_b'), 'verify', null, 'Contract matches')$$,
   'the administrator verifies the evidence');
@@ -119,17 +136,18 @@ select is(public.respond_to_adoption_verification((select token from t_ids where
 set local role postgres;
 select is((select count(*)::integer from public.pet_adoption_records where pet_id = '30000000-0000-0000-0000-000000000002'), 1,
   'still one canonical record');
-select is((select count(*)::integer from public.pet_adoption_record_sources where adoption_record_id = (select id from t_ids where name = 'rec_b')), 2,
-  'the record now has two sources');
+select is((select count(*)::integer from public.pet_adoption_record_sources where adoption_record_id = (select id from t_ids where name = 'rec_b')), 3,
+  'the reply is added to the paperwork and the recorded confirmation');
 select is((select adoption_date::text || '/' || date_provenance_code || '/' || date_conflict from public.pet_adoption_records
            where id = (select id from t_ids where name = 'rec_b')), '2022-06-01/platform_admin/true',
   'the administrator date (higher trust) stays; the shelter''s different date is flagged');
 
--- Pending evidence, then shelter, then administrator: the administrator date replaces the shelter date
+-- Pending evidence, then shelter, then administrator: the administrator date stays
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 insert into t_ids(name, id) select 'ev_c', evidence_review_id
-from public.submit_adoption_evidence('6c000000-0000-4000-8000-000000000001', 'Macomb Animal Control', 'adoption_receipt', '2021-01-02');
+from public.submit_adoption_evidence('6c000000-0000-4000-8000-000000000001', 'Macomb Animal Control', 'adoption_receipt', '2021-01-02',
+  '10000000-0000-0000-0000-000000000003/receipt.pdf');
 insert into t_ids(name, id) values ('req_c', public.request_adoption_verification(
   '6c000000-0000-4000-8000-000000000001', 'Macomb Animal Control', null, null, '555-0101', null, 'Clover', '2021-01-01'));
 set local role postgres;
@@ -149,10 +167,10 @@ select is((select review_status from public.review_adoption_evidence((select id 
 set local role postgres;
 select is((select adoption_date::text || '/' || date_provenance_code || '/' || date_conflict || '/' || first_verification_path
            from public.pet_adoption_records where pet_id = '6c000000-0000-4000-8000-000000000001'),
-  '2021-01-02/platform_admin/true/shelter_confirmation', 'the higher-trust date replaces the shelter date and the conflict is kept');
+  '2021-01-02/platform_admin/true/administrator_evidence_review', 'the higher-trust date is used and the conflict is kept');
 select is((select from_value || '>' || to_value from public.pet_guardian_events
-           where pet_id = '6c000000-0000-4000-8000-000000000001' and event_type = 'adoption_corroborated'), '2021-01-01>2021-01-02',
-  'the date change is in the history');
+           where pet_id = '6c000000-0000-4000-8000-000000000001' and event_type = 'adoption_corroborated'), '2021-01-02>2021-01-02',
+  'the confirmation is in the history and did not change the date');
 
 -- Revocation -------------------------------------------------------------------------------------------
 set local role authenticated;
@@ -169,7 +187,8 @@ select is((select changed from public.revoke_pet_adoption_record((select id from
   'revoking again changes nothing');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
-select is((select review_status from public.submit_adoption_evidence('30000000-0000-0000-0000-000000000001', 'Huron Valley Humane', 'shelter_letter')),
+select is((select review_status from public.submit_adoption_evidence('30000000-0000-0000-0000-000000000001', 'Huron Valley Humane', 'shelter_letter',
+    null, '10000000-0000-0000-0000-000000000001/letter.pdf')),
   'pending', 'after a revocation the Guardian may submit evidence again');
 
 -- Direct writes and history ------------------------------------------------------------------------------

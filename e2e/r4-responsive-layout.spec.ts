@@ -812,7 +812,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
       name: "Shelter confirmations needing review",
     });
     await expect(
-      review.getByRole("button", { name: "Approve adoption verification" }),
+      review.getByRole("button", { name: "Accept confirmation" }),
     ).toBeVisible();
     expect.soft(await layoutIssues(page), "administration").toEqual([]);
     if (width === 360 || width === 1280) {

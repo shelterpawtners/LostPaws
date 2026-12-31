@@ -22,6 +22,7 @@ import {
   listShelterConfirmations,
   ShelterConfirmationReview,
 } from "./ShelterConfirmationReview";
+import { ShelterConfirmationRecord } from "./ShelterConfirmationRecord";
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
@@ -136,7 +137,6 @@ function ReviewQueue<T extends { id: string }>({
   );
   const { data, loading, failed, reload } = useLifecycleRead(loadPage);
   const rows = data?.page === page ? data.rows : undefined;
-  const copy = death ? copyReview : (value: string) => value;
 
   function movePage(next: number) {
     setMessage("");
@@ -145,7 +145,9 @@ function ReviewQueue<T extends { id: string }>({
     titleRef.current?.focus();
   }
   function reviewed(result: string) {
-    setMessage(copy(result));
+    setMessage(
+      result === "Death report verified." ? copyReview(result) : result,
+    );
     titleRef.current?.focus();
     reload();
   }
@@ -153,22 +155,19 @@ function ReviewQueue<T extends { id: string }>({
   return (
     <section className="panel lifecycleStack" aria-labelledby={id}>
       <h2 id={id} tabIndex={-1} ref={titleRef}>
-        {copy(title)}
+        {title}
       </h2>
       <FormStatus message={message} />
-      {loading && <FormStatus message={copy("Loading pending reviews…")} />}
+      {loading && <FormStatus message="Loading pending reviews…" />}
       {failed && (
         <>
-          <FormStatus
-            message={copy("The queue could not be loaded.")}
-            isError
-          />
+          <FormStatus message="The queue could not be loaded." isError />
           <Button
             variant="secondary"
             className="lifecycleRetry"
             onClick={reload}
           >
-            {copy("Reload queue")}
+            Reload queue
           </Button>
         </>
       )}
@@ -181,7 +180,7 @@ function ReviewQueue<T extends { id: string }>({
           ))}
         </ul>
       ) : (
-        !loading && !failed && <p>{copy("No pending reviews on this page.")}</p>
+        !loading && !failed && <p>No pending reviews on this page.</p>
       )}
       {!loading &&
         !failed &&
@@ -189,12 +188,12 @@ function ReviewQueue<T extends { id: string }>({
           <div className="lifecycleActions">
             {page > 0 && (
               <Button variant="secondary" onClick={() => movePage(page - 1)}>
-                {copy("Previous page")}
+                Previous page
               </Button>
             )}
             {(rows?.length ?? 0) > reviewPageSize && (
               <Button variant="secondary" onClick={() => movePage(page + 1)}>
-                {copy("Next page")}
+                Next page
               </Button>
             )}
           </div>
@@ -214,15 +213,15 @@ function DeathReview({
 }: ReviewCallbacks & { report: DeathReport }) {
   return (
     <>
-      <h3>{copyReview(`Pet reference ${report.pet_id}`)}</h3>
+      <h3>{`Pet reference ${report.pet_id}`}</h3>
       <dl className="lifecycleFacts">
-        <dt>{copyReview("Date of death")}</dt>
+        <dt>Date of death</dt>
         <dd>
           <time dateTime={report.death_date}>
             {formatDate(report.death_date)}
           </time>
         </dd>
-        <dt>{copyReview("Reported on")}</dt>
+        <dt>Reported on</dt>
         <dd>
           <time dateTime={report.reported_at}>
             {formatTime(report.reported_at)}
@@ -230,7 +229,7 @@ function DeathReview({
         </dd>
         {report.guardian_note && (
           <>
-            <dt>{copyReview("Guardian note")}</dt>
+            <dt>Guardian note</dt>
             <dd>{report.guardian_note}</dd>
           </>
         )}
@@ -326,6 +325,12 @@ function EvidenceReview({
         <p>No evidence file was submitted.</p>
       )}
       <ActionFeedback action={download} />
+      <ShelterConfirmationRecord
+        reviewId={evidence.id}
+        proof={evidence.proof}
+        reviewed={reviewed}
+        reload={reload}
+      />
       <ReviewForm
         reload={reload}
         save={async (decision, date, note) => {
@@ -363,13 +368,11 @@ function ReviewForm({
   const [saved, setSaved] = useState(false);
   const action = useLifecycleAction(
     "Administrator access is required to save this review.",
-    death,
   );
-  const copy = death ? copyReview : (value: string) => value;
   return (
     <details className="gfAccordion">
       <summary>
-        {copy(death ? "Review death report" : "Review adoption evidence")}
+        {death ? "Review death report" : "Review adoption evidence"}
       </summary>
       <form
         className="gfAccordionBody gfFields"
@@ -389,7 +392,7 @@ function ReviewForm({
         }}
       >
         <label>
-          {copy("Review decision")}
+          Review decision
           <select
             required
             value={decision}
@@ -398,18 +401,16 @@ function ReviewForm({
             }
           >
             <option value="" disabled>
-              {copy("Choose a decision")}
+              Choose a decision
             </option>
-            <option value="verify">{copy("Verify")}</option>
-            <option value="reject">{copy("Reject")}</option>
+            <option value="verify">Verify</option>
+            <option value="reject">Reject</option>
           </select>
         </label>
         <label hidden={decision !== "verify"} className="lifecycleOptionalDate">
-          {copy(
-            death
-              ? "Corrected date of death (optional)"
-              : "Verified adoption date (optional)",
-          )}
+          {death
+            ? "Corrected date of death (optional)"
+            : "Verified adoption date (optional)"}
           <input
             name="date"
             type="date"
@@ -418,11 +419,9 @@ function ReviewForm({
           />
         </label>
         <label>
-          {copy(
-            decision === "reject"
-              ? "Review note (required to reject)"
-              : "Review note (optional)",
-          )}
+          {decision === "reject"
+            ? "Review note (required to reject)"
+            : "Review note (optional)"}
           <textarea
             name="note"
             maxLength={1000}
@@ -430,9 +429,13 @@ function ReviewForm({
           />
         </label>
         <Button variant="save" type="submit" disabled={action.pending || saved}>
-          {copy(action.pending ? "Saving review…" : "Save review")}
+          {action.pending ? "Saving review…" : "Save review"}
         </Button>
-        <ActionFeedback action={action} reload={reload} reviewCopy={death} />
+        <ActionFeedback
+          action={action}
+          reload={reload}
+          reloadLabel={death ? "Reload report" : undefined}
+        />
       </form>
     </details>
   );

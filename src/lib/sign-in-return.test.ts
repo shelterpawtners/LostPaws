@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { signInNavigationState, signInReturnPath } from "./sign-in-return";
+import {
+  guardianJoinPath,
+  guardianSignupReturn,
+  signInNavigationState,
+  signInReturnPath,
+} from "./sign-in-return";
 
 describe("sign-in return path", () => {
   it("returns to the adoption code page to enter a printed code", () => {
@@ -66,5 +71,44 @@ describe("signInNavigationState", () => {
   it("leaves other destinations alone", () => {
     expect(signInNavigationState("/marketplace")).toBeUndefined();
     expect(signInNavigationState("/dashboard?tab=pets")).toBeUndefined();
+  });
+});
+
+describe("Guardian sign-up return", () => {
+  it("keeps the offer a new Guardian came from", () => {
+    const offer = "/offers/structured/fixture-123";
+    expect(guardianSignupReturn(offer)).toBe(offer);
+    expect(guardianJoinPath(offer)).toBe(
+      "/register?type=guardian&next=%2Foffers%2Fstructured%2Ffixture-123",
+    );
+  });
+
+  it.each([
+    null,
+    "/dashboard",
+    "https://example.invalid/offers/a",
+    "//example.invalid/offers/a",
+    "/offers/../admin",
+    "/offers/a?next=//example.invalid",
+    "/offers/a#access_token=x",
+    "/administration",
+  ])("uses normal onboarding for %s", (next) => {
+    expect(guardianSignupReturn(next)).toBeNull();
+  });
+});
+
+describe("adopter sign-up return", () => {
+  it("returns to the invitation or the scanned code", () => {
+    expect(guardianSignupReturn("/adopted/invite")).toBe("/adopted/invite");
+    const code = "/adopted#code=ABCDE-12345";
+    expect(guardianSignupReturn("/adopted", "#code=ABCDE-12345")).toBe(code);
+    expect(guardianJoinPath(code)).toBe(
+      "/register?type=guardian&next=%2Fadopted#code=ABCDE-12345",
+    );
+  });
+
+  it("rejects anything added to the invitation path", () => {
+    expect(guardianSignupReturn("/adopted/invite?token=x")).toBeNull();
+    expect(guardianSignupReturn("/adopted/invite/../admin")).toBeNull();
   });
 });

@@ -88,6 +88,8 @@ export type ShelterCardModel = {
   /** "Dog, Weimaraner mix". */
   petLine?: string;
   shelter?: string;
+  /** Public card only: the pet has left the shelter with a Guardian. */
+  adopted?: boolean;
   /** Where the pet came from when no adoption shelter is known ("Rescued in Detroit"). */
   origin?: string;
   shelterInitials: string;
@@ -160,6 +162,8 @@ export type PublicCardRow = {
   pet_name: string | null;
   species: string | null;
   breed: string | null;
+  /** False while the pet is still in the shelter's care. */
+  adopted?: boolean | null;
 };
 
 export type PublicCard =
@@ -182,6 +186,7 @@ export function toPublicCard(row: PublicCardRow | undefined): PublicCard {
       petName: row.pet_name?.trim() || "",
       petLine: petLine(row.species, row.breed),
       shelter: row.shelter_name ?? undefined,
+      adopted: row.adopted === true,
       shelterInitials: shelterInitials(row.shelter_name ?? undefined),
       confirmed: formatDate(row.issued_on),
       code: row.certificate_code ?? undefined,

@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { adoptionPaperwork } from "../helpers/adoption-paperwork";
 import {
   fillStructuredOffer,
   publishStructuredOffer,
@@ -194,25 +195,33 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
     await founder.screenshot({ path: info.outputPath("02-approved.png") });
   });
 
-  await test.step("Shelter records an adoption", async () => {
+  await test.step("Shelter adds a pet and names its Guardian", async () => {
     await signIn(
       shelter,
       "shelter-admin@example.invalid",
       "Demo-only-Shelter!",
     );
     await shelter.goto("/shelter/adoptions");
-    await shelter.getByRole("button", { name: "Record an adoption" }).click();
+    await shelter.getByRole("button", { name: "Add a pet" }).click();
     await shelter.getByLabel("Name", { exact: true }).fill(adoptedName);
-    await shelter.getByLabel("Adopter’s name").fill("Pat Adopter");
     await shelter
-      .getByLabel("Adopter’s email")
+      .getByRole("button", { name: "Add pet and create ShelterCARD" })
+      .click();
+    await shelter.getByText("No Guardian yet").click();
+    await shelter.getByLabel("Guardian’s name").fill("Pat Adopter");
+    await shelter
+      .getByLabel("Guardian’s email")
       .fill(`pilot-adopter-${suffix}@example.invalid`);
     await shelter
-      .getByLabel("The adopter asked for a sign-up code to add their pet.")
+      .getByLabel("Adoption paperwork")
+      .setInputFiles(adoptionPaperwork);
+    await shelter
+      .getByLabel("The Guardian asked for an invitation to add their pet.")
       .check();
     await shelter
       .getByRole("button", { name: "Save and get sign-up code" })
       .click();
+    await shelter.getByRole("button", { name: "Show QR code" }).click();
     await expect(shelter.getByTestId("signup-code").first()).toBeVisible();
   });
 
@@ -252,12 +261,6 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
         .getByRole("link", { name: "Go to your dashboard" })
         .click();
       await expect(guardian).toHaveURL(/\/dashboard$/);
-      // Product gap: sign-up drops the offer, so the Guardian has to find it
-      // again. See the fixme below.
-      info.annotations.push({
-        type: "product-gap",
-        description: "Guardian sign-up does not return to the offer.",
-      });
       return { approvedUrl, cleanUrl };
     });
 
@@ -329,8 +332,3 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
   for (const page of [business, founder, shelter, guardian])
     await page.context().close();
 });
-
-// Not exercisable today: Signup in src/main.tsx honours `next` only for
-// /directory claims, and the sign-in page's account cards drop it, so a new
-// Guardian cannot be returned to the offer they started from.
-test.fixme("a new Guardian is returned to the offer after signing up", () => {});

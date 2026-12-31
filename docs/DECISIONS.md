@@ -758,7 +758,7 @@ This is the canonical review list for implementation choices and explicit user-a
 - The business is warned at 80% of its monthly pledge budget and the offer pauses when a full pledge no longer fits. _Built in the app._ Email and in-app alerts when the budget runs low or out. _Decided, not built._ (Row 9.)
 - Michigan sales tax is researched as soon as possible. The D-056 position that each business collects and files its own tax needs CPA review before the platform takes any payment, because a marketplace that processes sales may have to collect it. No tax engine is chosen. (Row 8.) _Decided, not built._ Partial refunds keep the $1 pledge and $1 fee; a paid pledge stays with the shelter (row 8). _Built for in-store pledges, switched off._
 - A business can reverse a redemption within 30 days of it, replacing the "5th of the next month" rule. A billed month shows a credit, a pledge already sent stays with the shelter, and refund processing fees are the business's cost. (Row 10.) _Decided, not built._
-- An unanswered redemption report counts after 7 days if the signed agreement says so, warns at 30 days and suspends the business at 45, while in-store collection lasts. (Row 11.) _Decided, not built._
+- An unanswered redemption report counts after 7 days if the signed agreement says so, warns at 30 days and suspends the business at 45, while in-store collection lasts. (Row 11.) _Decided, not built._ The suspension part and the schedule are replaced by [D-060](#d-060--late-monthly-reports-and-returns-a-shelter-starts).
 
 **Offers and business approval**
 
@@ -814,6 +814,15 @@ This is the canonical review list for implementation choices and explicit user-a
 - **Consequence:** Each "Not built" item needs its own packet. Privacy changes need an updated privacy policy and attorney review before release. [Owner-approved MVP policy](legal/OWNER-APPROVED-MVP-POLICY-DECISIONS.md) item 11 is updated for estimated savings.
 
 ---
+
+### D-060 — Late monthly reports, and returns a shelter starts
+
+- **Status:** Owner-decided 2026-12-31 in chat; the reading marked _Assumed_ is Claude's and the owner may correct it. Built on `integration`, not released. This entry approves no legal text, fee, payment or release.
+- **Decision (late reports):** A late monthly redemption report no longer suspends a business, and its offers keep running. The owner intends a late fee instead. It needs an amount and published terms first, so nothing stores, calculates, shows or charges one. This replaces the suspension in D-059 row 11. An administrator can still suspend a business for other reasons.
+- **Decision (schedule):** Day 0 is the 1st of the following month. Due notice on day 0, reminder on day 7, late warning on day 14, final reminder on day 21, officially late from day 30, a notice on day 37 that the late payment notice is coming, and the official late payment notice on day 46. Each is recorded as due. Nothing sends them, and any fee wording is a placeholder.
+- **Decision (returns):** When a shelter starts a return, the Guardian agrees first. If the Guardian does not answer, an administrator approves it with a note. The shelter still confirms that it has the pet.
+- **Assumed (time to answer):** The Guardian has seven days before an administrator can decide. The administrator can also refuse, with a note.
+- **Implemented in:** migrations `20270103200000` and `20270103210000`, and `docs/engineering/INTERFACES.md`.
 
 ## Autonomous agent decisions (AD-)
 

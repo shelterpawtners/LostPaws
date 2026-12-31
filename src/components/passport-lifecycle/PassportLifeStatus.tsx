@@ -27,7 +27,6 @@ export function PassportLifeStatus({
 }) {
   const action = useLifecycleAction(
     "Only the primary Guardian can change this report.",
-    true,
   );
   const heading = useRef<HTMLHeadingElement>(null);
   const { report, transition } = data;
@@ -42,25 +41,23 @@ export function PassportLifeStatus({
       aria-labelledby="passport-life-status"
     >
       <h2 id="passport-life-status" tabIndex={-1} ref={heading}>
-        {copyReview("Life status")}
+        Life status
       </h2>
       {report && (
         <dl className="lifecycleFacts">
-          <dt>{copyReview("Death report status")}</dt>
+          <dt>Death report status</dt>
           <dd>
-            {copyReview(
-              report.review_status === "verified"
-                ? "Verified"
-                : "Reported · awaiting review",
-            )}
+            {report.review_status === "verified"
+              ? copyReview("Verified")
+              : "Reported · awaiting review"}
           </dd>
-          <dt>{copyReview("Date of death")}</dt>
+          <dt>Date of death</dt>
           <dd>
             <time dateTime={report.death_date}>
               {formatDate(report.death_date)}
             </time>
           </dd>
-          <dt>{copyReview("Reported on")}</dt>
+          <dt>Reported on</dt>
           <dd>
             <time dateTime={report.reported_at}>
               {formatTime(report.reported_at)}
@@ -80,15 +77,15 @@ export function PassportLifeStatus({
       )}
       {transition && (
         <div className="lifecycleInset lifecycleStack">
-          <h3>{copyReview("Compassionate transition")}</h3>
+          <h3>Compassionate transition</h3>
           <dl className="lifecycleFacts">
-            <dt>{copyReview("Starts on")}</dt>
+            <dt>Starts on</dt>
             <dd>
               <time dateTime={transition.starts_on}>
                 {formatDate(transition.starts_on)}
               </time>
             </dd>
-            <dt>{copyReview("Ends on")}</dt>
+            <dt>Ends on</dt>
             <dd>
               <time dateTime={transition.ends_on}>
                 {formatDate(transition.ends_on)}
@@ -105,9 +102,8 @@ export function PassportLifeStatus({
       {report?.review_status === "pending" &&
         data.guardian.relationship === "primary" && (
           <ConfirmAction
-            label={copyReview("Withdraw report")}
-            reviewCopy
-            confirm={copyReview("Confirm withdrawal")}
+            label="Withdraw report"
+            confirm="Confirm withdrawal"
             pending={action.pending || refreshing}
             onConfirm={() => {
               void action.run(async () => {
@@ -120,14 +116,13 @@ export function PassportLifeStatus({
               });
             }}
           >
-            {copyReview(
-              "Withdrawing the report will change the pet’s recorded life status back to living.",
-            )}
+            Withdrawing the report will change the pet’s recorded life status
+            back to living.
           </ConfirmAction>
         )}
       {canReport && (
         <details className="gfAccordion">
-          <summary>{copyReview("Report a pet’s death")}</summary>
+          <summary>Report a pet’s death</summary>
           <form
             className="gfAccordionBody gfFields"
             onSubmit={(event) => {
@@ -148,14 +143,13 @@ export function PassportLifeStatus({
             }}
           >
             <p>
-              {copyReview(
-                "I’m sorry for your loss. Submitting this report marks your pet as deceased while an administrator reviews it.",
-              )}
+              I’m sorry for your loss. Submitting this report marks your pet as
+              deceased while an administrator reviews it.
             </p>
-            <Field label={copyReview("Date of death")}>
+            <Field label="Date of death">
               <input name="date" type="date" max={today()} required />
             </Field>
-            <Field label={copyReview("Note for the reviewer (optional)")}>
+            <Field label="Note for the reviewer (optional)">
               <textarea name="note" maxLength={1000} />
             </Field>
             <Button
@@ -163,17 +157,17 @@ export function PassportLifeStatus({
               variant="primary"
               disabled={action.pending || refreshing}
             >
-              {copyReview(
-                action.pending ? "Submitting report…" : "Submit death report",
-              )}
+              {action.pending ? "Submitting report…" : "Submit death report"}
             </Button>
           </form>
         </details>
       )}
-      {!report && !canReport && (
-        <p>{copyReview("No death report is on this pet profile.")}</p>
-      )}
-      <ActionFeedback action={action} reload={reload} reviewCopy />
+      {!report && !canReport && <p>No death report is on this pet profile.</p>}
+      <ActionFeedback
+        action={action}
+        reload={reload}
+        reloadLabel="Reload report"
+      />
     </section>
   );
 }

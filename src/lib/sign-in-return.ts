@@ -8,6 +8,7 @@ import {
   codeFromHash,
   normalizeSignupCode,
 } from "./adopted-out";
+import { adoptionInvitePath } from "./adoption-invite";
 
 const pendingReturnKey = "sp-pending-offer-sign-in";
 const offerPath = /^\/offers\/(?:structured\/)?[A-Za-z0-9_-]+\/?$/;
@@ -39,6 +40,7 @@ export function signInReturnPath(next: string | null, hash = ""): string {
     );
     if (token) return invitationReturn(token);
   }
+  if (next === adoptionInvitePath) return adoptionInvitePath;
   if (next === adoptionClaimPath && !hash) return adoptionClaimPath;
   if (next === adoptionClaimPath || next?.startsWith(adoptionClaimPath + "#")) {
     const code = codeFromHash(
@@ -47,6 +49,25 @@ export function signInReturnPath(next: string | null, hash = ""): string {
     if (normalizeSignupCode(code)) return `${adoptionClaimPath}#code=${code}`;
   }
   return "/dashboard";
+}
+
+/** The page a new Guardian came from, when sign-up should bring them back to
+ * it: an offer, their pet's card, or their shelter's invitation or code.
+ * Anything else gets normal onboarding. */
+export function guardianSignupReturn(
+  next: string | null,
+  hash = "",
+): string | null {
+  if (!next) return null;
+  const path = signInReturnPath(next, hash);
+  if (path === "/dashboard" || path.startsWith("/directory?")) return null;
+  return path.startsWith(invitationPath) ? null : path;
+}
+
+export function guardianJoinPath(back: string): string {
+  const [path, fragment] = back.split("#");
+  const query = new URLSearchParams({ type: "guardian", next: path });
+  return `/register?${query}${fragment ? `#${fragment}` : ""}`;
 }
 
 function canRemember(next: string) {

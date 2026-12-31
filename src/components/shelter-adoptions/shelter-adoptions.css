@@ -221,6 +221,83 @@
   font-weight: 700;
 }
 
+/* The five steps of one pet (issue 607 S3). */
+.petSteps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.petSteps details {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.petSteps details[aria-current="step"] {
+  border-color: var(--color-action);
+}
+.petSteps summary {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.petSteps summary::-webkit-details-marker {
+  display: none;
+}
+.petSteps__number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+.petSteps__number[data-done="true"] {
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+}
+.petSteps__number svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.petSteps__title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.petSteps__title > span {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.petSteps__body,
+.petSteps__waiting {
+  display: grid;
+  gap: 0.75rem;
+}
+.petSteps__body {
+  padding: 0.25rem 1rem 1rem;
+}
+.petSteps__text {
+  margin: 0;
+}
+.healthFacts__row {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+.adoptionForm fieldset > .workspaceHidden + .adoptionForm__note,
+.healthFacts > .adoptionForm__note {
+  grid-column: 1 / -1;
+}
+
 .adoptionClaim__form {
   display: grid;
   gap: 0.75rem;
@@ -245,6 +322,53 @@
   margin: 0;
 }
 
+/* Offers staff use for a pet in their care (issue 607 S5). */
+.petOffers,
+.petOffers section,
+.petOffer {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.petOffers {
+  gap: 1.5rem;
+}
+.petOffers :is(h3, h4, p) {
+  margin: 0;
+}
+.petOffers ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.petOffer,
+.petOffer__used {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.petOffer__value {
+  font-weight: 700;
+}
+.petOffer details p + p {
+  margin-top: 0.5rem;
+}
+.petOffer .offerCodeActions .sp-btn {
+  min-height: 2.75rem;
+}
+.petOffer__used {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.petOffer__used > div {
+  min-width: 0;
+}
+
 /* Printing a code prints only the code card. */
 @media print {
   body:has(.signupCode) * {
@@ -262,5 +386,35 @@
   }
   .signupCode .sp-btn {
     display: none;
+  }
+}
+
+.adoptionInvite__choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.petPhoto {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.petPhoto img {
+  width: 100%;
+  max-width: 20rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+/* Phones: drop the stacked top spacing so the pet list starts sooner. */
+@media (max-width: 767px) {
+  .section:has(> .workspace .shelterAdoptions) {
+    padding-top: 0;
+  }
+  .shelterAdoptions .sp-page-header {
+    padding-top: 0;
   }
 }

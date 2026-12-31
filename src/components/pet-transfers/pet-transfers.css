@@ -1,0 +1,32 @@
+/* Returns and rehoming (issue 607 L4). */
+.petMoves,
+.petMovesPage,
+.petMoves__card,
+.petMoves__confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.petMoves {
+  max-width: 52rem;
+}
+.petMoves p,
+.petMoves h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.petMoves__card,
+.petMoves__confirm {
+  justify-items: start;
+}
+.petMoves__check {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.petMoves__check input {
+  width: 1.25rem;
+  height: 1.25rem;
+}

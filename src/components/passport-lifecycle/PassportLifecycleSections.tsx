@@ -7,25 +7,30 @@ import { PassportGuardianship } from "./PassportGuardianship";
 import { PassportLifeStatus } from "./PassportLifeStatus";
 import { PassportAdoptionEvidence } from "./PassportAdoptionEvidence";
 import { PassportRecordStatus } from "./PassportRecordStatus";
+import { GuardianPetMove } from "../pet-transfers/GuardianPetMove";
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
 export function PassportLifecycleSections({
   petId,
+  petName,
   userId,
 }: {
   petId: string;
+  petName: string;
   userId: string;
 }) {
   const { hash } = useLocation();
   const disclosure = useRef<HTMLDetailsElement>(null);
   const showEvidence = hash === "#passport-evidence";
-  const [started, setStarted] = useState(showEvidence);
+  // A link to either section opens the group it sits in.
+  const linked = showEvidence || hash === "#pet-move";
+  const [started, setStarted] = useState(linked);
   useEffect(() => {
-    if (!showEvidence || !disclosure.current) return;
+    if (!linked || !disclosure.current) return;
     disclosure.current.open = true;
     setStarted(true);
-  }, [showEvidence]);
+  }, [linked]);
   return (
     <details
       className="gfAccordion passportLifecycle"
@@ -43,6 +48,7 @@ export function PassportLifecycleSections({
         {started && (
           <LifecycleDetails
             petId={petId}
+            petName={petName}
             userId={userId}
             showEvidence={showEvidence}
           />
@@ -54,10 +60,12 @@ export function PassportLifecycleSections({
 
 function LifecycleDetails({
   petId,
+  petName,
   userId,
   showEvidence,
 }: {
   petId: string;
+  petName: string;
   userId: string;
   showEvidence: boolean;
 }) {
@@ -80,6 +88,11 @@ function LifecycleDetails({
             reload={reload}
             refreshing={loading}
           />
+          {data.guardian.relationship === "primary" &&
+            data.pet.life_status === "living" &&
+            data.pet.record_status === "active" && (
+              <GuardianPetMove petId={petId} petName={petName} />
+            )}
           <PassportLifeStatus
             petId={petId}
             data={data}

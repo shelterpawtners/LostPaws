@@ -513,16 +513,20 @@ for (const [tag, screens] of Object.entries(batches)) {
 
         if (tag === "@x2") await page.evaluate(() => window.scrollTo(0, 0));
 
-        const screenshot = `${screen.id}-${width}.png`;
-        await page.screenshot({
-          path: info.outputPath(screenshot),
-          fullPage: true,
-          animations: "disabled",
-        });
-        await info.attach(screenshot, {
-          path: info.outputPath(screenshot),
-          contentType: "image/png",
-        });
+        // CI skips the screenshot evidence except on release pull requests
+        // (E2E_EVIDENCE=1); the assertions below always run.
+        if (process.env.E2E_EVIDENCE !== "0") {
+          const screenshot = `${screen.id}-${width}.png`;
+          await page.screenshot({
+            path: info.outputPath(screenshot),
+            fullPage: true,
+            animations: "disabled",
+          });
+          await info.attach(screenshot, {
+            path: info.outputPath(screenshot),
+            contentType: "image/png",
+          });
+        }
 
         const overflow = await page.evaluate(() => ({
           viewport: document.documentElement.clientWidth,

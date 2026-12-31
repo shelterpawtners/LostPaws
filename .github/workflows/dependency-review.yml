@@ -12,10 +12,10 @@ permissions:
   contents: read
 
 jobs:
-  classify:
+  dependency-gate:
+    name: Dependency Review Gate
     runs-on: ubuntu-latest
-    outputs:
-      required: ${{ steps.impact.outputs.requires_dependency_review }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,35 +25,13 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/classify-change-impact.sh "$BASE_SHA" "$HEAD_SHA"
-
-  dependency-review:
-    name: dependency-review
-    needs: classify
-    if: needs.classify.outputs.required == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
       - name: Review dependency changes
+        if: steps.impact.outputs.requires_dependency_review == 'true' && !github.event.repository.private
         uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-
-  dependency-gate:
-    name: Dependency Review Gate
-    if: always()
-    needs: [classify, dependency-review]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require review only for dependency changes
-        env:
-          CLASSIFY: ${{ needs.classify.result }}
-          REQUIRED: ${{ needs.classify.outputs.required }}
-          RESULT: ${{ needs.dependency-review.result }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$CLASSIFY" == "success" ]] || exit 1
-          if [[ "$REQUIRED" == "true" && "$RESULT" != "success" ]]; then
-            exit 1
-          fi
-          echo "Dependency review requirement satisfied."
+      # GitHub's dependency review needs a public repository or a paid security
+      # product, so a private repository falls back to the npm advisory audit.
+      - name: Audit dependencies (private repository)
+        if: steps.impact.outputs.requires_dependency_review == 'true' && github.event.repository.private
+        run: npm audit --audit-level=high --package-lock-only

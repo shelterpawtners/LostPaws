@@ -378,6 +378,8 @@ async function install(page: Page, options: Options = {}) {
         ? json(route, { message: options.claimError }, 400)
         : json(route, [claim]);
     }
+    if (path === "/rest/v1/rpc/record_offer_open")
+      return route.fulfill({ status: 204 });
     if (path === "/rest/v1/guardianships")
       return json(route, [
         {

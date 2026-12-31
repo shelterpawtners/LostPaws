@@ -83,3 +83,11 @@ test.describe("site navigation and site map", () => {
     }
   });
 });
+
+test("retired addresses lead to their replacements", async ({ page }) => {
+  await page.goto("/rave-vendors");
+  await expect(page).toHaveURL(/\/rave$/);
+  // Signed out, the dashboard passes the visitor on to sign in.
+  await page.goto("/my-pets");
+  await expect(page).toHaveURL(/\/(dashboard|login)/);
+});

@@ -871,10 +871,14 @@
   margin-block-start: 0.125rem;
   color: var(--color-ink);
 }
-.certifiedLockedNotice h2 {
+.certifiedLockedNotice h2,
+.marketJ1 .certifiedLockedNotice h3 {
   margin: 0 0 0.25rem;
   font-size: var(--text-base);
   line-height: var(--text-base--line-height);
+}
+.marketListingGrid > .certifiedLockedNotice {
+  margin: 0;
 }
 .certifiedLockedNotice p {
   margin: 0;

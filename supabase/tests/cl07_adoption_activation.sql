@@ -8,6 +8,17 @@ create extension if not exists pgtap with schema extensions;
 select plan(89);
 
 set local role postgres;
+
+-- These adoptions have their paperwork; 607_adoption_paperwork_and_confirmation.sql tests that rule.
+create function pg_temp.with_paperwork() returns trigger language plpgsql security definer as $$
+begin
+  new.paperwork_path := 'shelter/' || new.shelter_organization_id || '/' || new.id || '/' || gen_random_uuid() || '.pdf';
+  new.paperwork_uploaded_at := clock_timestamp();
+  insert into storage.objects(bucket_id, name) values ('adoption-evidence', new.paperwork_path);
+  return new;
+end $$;
+create trigger t_with_paperwork before insert on private.adoption_activations
+  for each row execute function pg_temp.with_paperwork();
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
   ('c7000000-0000-4000-8000-000000000001', '10000000-0000-0000-0000-000000000004', 'shelter', 'shelter', 'CL07 Humane Society', 'active', false),
   ('c7000000-0000-4000-8000-000000000002', '10000000-0000-0000-0000-000000000003', 'rescue', 'rescue', 'CL07 Other Rescue', 'active', false),
@@ -205,12 +216,16 @@ select ok((select reminder_sent_at is not null and not can_remind from public.li
            where activation_id = pg_temp.id('a1')), 'the list shows the reminder was sent');
 
 -- 6. Preview and accept: one pet, one primary guardianship, one verified record, certified ------------------
+-- An emailed link needs the address it was sent to (607_adoption_invitation_limits_and_review covers a different one).
+reset role;
+update auth.users set email = 'adopter-j2@example.invalid' where id = '10000000-0000-0000-0000-000000000002';
+set local role authenticated;
 select pg_temp.as_user('02');
 select is((select availability || '/' || shelter_name || '/' || pet_name from public.preview_adoption_activation(pg_temp.tok('a1'))),
   'open/CL07 Humane Society/Biscuit Jr', 'the invitee previews the shelter and pet');
 select is((select count(*)::integer from public.preview_adoption_activation(repeat('f', 64))), 0, 'an unknown token previews nothing');
 select results_eq(format('select result from public.accept_adoption_activation(%L)', pg_temp.tok('a1')),
-  $$values ('accepted'::text)$$, 'B accepts (account email differs from the invited email)');
+  $$values ('accepted'::text)$$, 'B accepts with the invited email');
 set constraints all immediate;
 reset role;
 insert into t_ids select 'pet1', resulting_pet_id from private.adoption_activations where id = pg_temp.id('a1');
@@ -230,7 +245,7 @@ select is((select external_identifier from public.pet_external_identifiers where
 select is((select identifier_value || '/' || provenance_code from public.pet_identifiers where pet_id = pg_temp.id('pet1')),
   '985112000000555/shelter_entered', 'the microchip is added as shelter-entered');
 select is((select adopter_email || '|' || responder_account_email from private.adoption_activations where id = pg_temp.id('a1')),
-  'adopter-j2@example.invalid|guardian-b@example.invalid', 'both the invited and the accepting account emails are recorded');
+  'adopter-j2@example.invalid|adopter-j2@example.invalid', 'both the invited and the accepting account emails are recorded');
 select is((select reason from private.if05_certification(pg_temp.id('pet1'), '10000000-0000-0000-0000-000000000002', 'pets', false)),
   'certified', 'IF-05 certifies the activated pet');
 set local role authenticated;
@@ -266,9 +281,9 @@ select is((select status || '/' || conflict_reason from public.list_adoption_act
   'conflict/existing_external_id', 'a second open adoption of the same animal is a conflict at once');
 -- A's own Chip carries this microchip; B's Bolt carries another.
 insert into t_ids select 'chip', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001',
-  pg_temp.payload('ADOPT-5', null, '985112000000001'));
+  pg_temp.payload('ADOPT-5', null, '985112000000001', p_email => 'guardian-a@example.invalid'));
 insert into t_ids select 'bolt', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001',
-  pg_temp.payload('ADOPT-6', null, '985112000000002'));
+  pg_temp.payload('ADOPT-6', null, '985112000000002', p_email => 'guardian-a@example.invalid'));
 insert into t_ids select 'self', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001', pg_temp.payload('ADOPT-7'));
 insert into t_ids select 'decl', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001', pg_temp.payload('ADOPT-8'));
 insert into t_ids select 'wd', activation_id from public.record_adoption_activation('c7000000-0000-4000-8000-000000000001', pg_temp.payload('ADOPT-9'));
@@ -360,15 +375,15 @@ update private.adoption_activations set accepted_at = now() - interval '91 days'
 set local role service_role;
 select set_config('request.jwt.claim.role', 'service_role', true);
 select results_eq($$select purged_count, contact_cleared_count from public.purge_adoption_activations()$$,
-  $$values (1, 1)$$, 'purge clears one old unaccepted and one old accepted activation');
+  $$values (0, 0)$$, 'age alone removes nothing');
 reset role;
-select is((select status || '/' || coalesce(adopter_email, '-') || '/' || coalesce(adopter_name, '-') from private.adoption_activations where id = pg_temp.id('decl')),
-  'purged/-/-', 'an unaccepted activation past retention is purged and its contact data cleared');
-select is((select status || '/' || coalesce(adopter_email, '-') || '/' || (resulting_pet_id = pg_temp.id('pet1'))
+select ok((select status = 'declined' and adopter_email is not null and adopter_name is not null from private.adoption_activations where id = pg_temp.id('decl')),
+  'an old unaccepted activation keeps its outcome and contact data');
+select ok((select status = 'accepted' and adopter_email is not null and resulting_pet_id = pg_temp.id('pet1')
            from private.adoption_activations where id = pg_temp.id('a1')),
-  'accepted/-/true', 'an accepted activation keeps its provenance and drops contact data');
+  'an old accepted activation keeps its provenance and contact data');
 select is((select reason from private.if05_certification(pg_temp.id('pet1'), '10000000-0000-0000-0000-000000000002', 'pets', false)),
-  'certified', 'purging contact data leaves the certification intact');
+  'certified', 'the certification is intact');
 
 select * from finish();
 rollback;

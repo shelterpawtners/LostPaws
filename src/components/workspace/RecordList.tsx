@@ -64,6 +64,9 @@ export function RecordList<T>({
   const [picked, setPicked] = useState(() =>
     columns.filter((c) => !c.optional).map((c) => c.id),
   );
+  const [phone] = useState(
+    () => window.matchMedia?.("(max-width: 767px)").matches === true,
+  );
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -113,6 +116,42 @@ export function RecordList<T>({
           ? "descending"
           : "ascending",
     }));
+
+  // Phones reach the records sooner with these below the list.
+  const tools = (
+    <>
+      <details className="gridColumns">
+        <summary>Columns</summary>
+        <fieldset>
+          <legend>Columns shown</legend>
+          {columns.slice(1).map((c) => (
+            <label key={c.id}>
+              <input
+                type="checkbox"
+                checked={picked.includes(c.id)}
+                onChange={(e) =>
+                  setPicked((ids) =>
+                    e.target.checked
+                      ? [...ids, c.id]
+                      : ids.filter((id) => id !== c.id),
+                  )
+                }
+              />
+              {c.label}
+            </label>
+          ))}
+        </fieldset>
+      </details>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={list.length === 0}
+        onClick={() => downloadCsv(`${csvName}.csv`, gridCsv(list, shown))}
+      >
+        Download CSV
+      </Button>
+    </>
+  );
 
   return (
     <div className="recordList" ref={root} data-open={openId ? "" : undefined}>
@@ -188,36 +227,7 @@ export function RecordList<T>({
               )}
             </select>
           </Field>
-          <details className="gridColumns">
-            <summary>Columns</summary>
-            <fieldset>
-              <legend>Columns shown</legend>
-              {columns.slice(1).map((c) => (
-                <label key={c.id}>
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(c.id)}
-                    onChange={(e) =>
-                      setPicked((ids) =>
-                        e.target.checked
-                          ? [...ids, c.id]
-                          : ids.filter((id) => id !== c.id),
-                      )
-                    }
-                  />
-                  {c.label}
-                </label>
-              ))}
-            </fieldset>
-          </details>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={list.length === 0}
-            onClick={() => downloadCsv(`${csvName}.csv`, gridCsv(list, shown))}
-          >
-            Download CSV
-          </Button>
+          {!phone && tools}
         </div>
 
         <p className="gridCount" role="status">
@@ -309,6 +319,7 @@ export function RecordList<T>({
             </tbody>
           </table>
         )}
+        {phone && <div className="gridTools">{tools}</div>}
       </div>
 
       {selected && (

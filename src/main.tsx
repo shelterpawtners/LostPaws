@@ -1,3 +1,4 @@
+import { isPhone } from "./lib/use-phone";
 import {
   Fragment,
   StrictMode,
@@ -34,6 +35,7 @@ import {
   Store,
   UserRound,
   X,
+  ClipboardList,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { accountRegistrationPath, legacyRegistrationTarget } from "./domain";
@@ -42,12 +44,15 @@ import {
   passwordUpdateStatus,
   recoveryRequestStatus,
 } from "./lib/auth-recovery";
+import { keepSignupCode } from "./lib/adoption-invite";
 import { oauthReturnUrl } from "./lib/auth-oauth";
 import {
   oauthCallbackAccessToken,
   rememberOAuthReturn,
   signInReturnPath,
   signInNavigationState,
+  guardianSignupReturn,
+  guardianJoinPath,
   takeOAuthReturn,
 } from "./lib/sign-in-return";
 import {
@@ -85,7 +90,14 @@ import {
 } from "./lib/site-navigation";
 import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
+import { CheckEmail } from "./components/CheckEmail";
 import { botCheckMessage, useBotCheck } from "./lib/bot-check";
+import {
+  emailWaitSeconds,
+  passwordRule,
+  secondsUntilNextEmail,
+  signupProblem,
+} from "./lib/signup-messages";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
 import { AdoptedOutCard } from "./components/shelter-adoptions/AdoptedOutCard";
 import {
@@ -133,7 +145,6 @@ import {
   QaBanner,
 } from "./components/AdminQaMode";
 import { BrandLockup, Button, Field } from "./design/ui";
-import { GiveBackSettlementReport } from "./components/giving/GiveBackSettlementReport";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { TermsPage } from "./components/TermsPage";
@@ -173,6 +184,16 @@ const ShelterAdoptionsPage = lazyPage(() =>
 const AdoptionCodeClaim = lazyPage(() =>
   import("./components/shelter-adoptions/AdoptionCodeClaim").then(
     (m) => m.AdoptionCodeClaim,
+  ),
+);
+const AdoptionInviteAccept = lazyPage(() =>
+  import("./components/shelter-adoptions/AdoptionInviteAccept").then(
+    (m) => m.AdoptionInviteAccept,
+  ),
+);
+const StopAdoptionEmail = lazyPage(() =>
+  import("./components/shelter-adoptions/StopAdoptionEmail").then(
+    (m) => m.StopAdoptionEmail,
   ),
 );
 const ClaimPage = lazyPage(() =>
@@ -287,6 +308,21 @@ const OrganizationsAndOffersAdmin = lazyPage(() =>
     (m) => m.OrganizationsAndOffersAdmin,
   ),
 );
+const ShelterDashboardPage = lazyPage(() =>
+  import("./components/shelter-dashboard/ShelterDashboardPage").then(
+    (m) => m.ShelterDashboardPage,
+  ),
+);
+const ShelterReturnsPage = lazyPage(() =>
+  import("./components/pet-transfers/ShelterReturnsPage").then(
+    (m) => m.ShelterReturnsPage,
+  ),
+);
+const BusinessReportsPage = lazyPage(() =>
+  import("./components/business-reports/BusinessReportsPage").then(
+    (m) => m.BusinessReportsPage,
+  ),
+);
 const AdminWorkspace = lazyPage(() =>
   import("./components/admin-crm/AdminWorkspace").then((m) => m.AdminWorkspace),
 );
@@ -298,16 +334,6 @@ const AdminWaitingCounts = lazyPage(() =>
 const AdoptionConfirmationsAdmin = lazyPage(() =>
   import("./components/requests/AdoptionConfirmationsAdmin").then(
     (m) => m.AdoptionConfirmationsAdmin,
-  ),
-);
-const ClaimReviewAdmin = lazyPage(() =>
-  import("./components/requests/ClaimReviewAdmin").then(
-    (m) => m.ClaimReviewAdmin,
-  ),
-);
-const StoreRequestsAdmin = lazyPage(() =>
-  import("./components/requests/StoreRequestsAdmin").then(
-    (m) => m.StoreRequestsAdmin,
   ),
 );
 const SupportPage = lazyPage(() =>
@@ -844,13 +870,22 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
   const onboardingPath = partner
     ? `onboarding/${c.kind}?partner=${partner.id}`
     : `onboarding/${c.kind}`;
-  const afterSignup = claimReturn ?? `/${onboardingPath}`;
+  // A Guardian who came from an offer goes back to it, not to onboarding.
+  const { hash } = useLocation();
+  const guardianBack =
+    c.kind === "guardian" ? guardianSignupReturn(requestedNext, hash) : null;
+  const afterSignup = claimReturn ?? guardianBack ?? `/${onboardingPath}`;
+  // Google and Facebook return to the home page, which then follows this.
+  const oauthTarget = guardianBack ? "" : onboardingPath;
   function rememberPartnerType() {
     if (partner) localStorage.setItem(partnerTypeStorageKey, partner.id);
   }
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
+  const [sent, setSent] = useState<{ email: string; wait: number }>();
+  // The fragment is lost on the way back, so a code waits in the browser.
+  const emailRedirectTo = `${location.origin}${afterSignup.split("#")[0]}`;
   const { botCheckRef, getBotToken, checking } = useBotCheck("signup");
   function fail(message: string) {
     setStatus(message);
@@ -865,6 +900,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       return;
     }
     rememberPartnerType();
+    if (guardianBack?.includes("#")) keepSignupCode(hash);
     const fd = new FormData(e.currentTarget);
     // Guardians enter two names; other roles still enter one.
     const names =
@@ -876,13 +912,15 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         : null;
     if (names && !(names.first_name && names.last_name))
       return fail("Enter your first and last name.");
+    const email = String(fd.get("email")).trim();
+    setStatus("");
     const captchaToken = await getBotToken();
     const { data, error } = await db.auth.signUp({
-      email: String(fd.get("email")),
+      email,
       password: String(fd.get("password")),
       options: {
         captchaToken,
-        emailRedirectTo: `${location.origin}${afterSignup}`,
+        emailRedirectTo,
         data: {
           full_name: names
             ? `${names.first_name} ${names.last_name}`
@@ -892,14 +930,11 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         },
       },
     });
-    if (error) return fail(botCheckMessage(error) ?? error.message);
+    // A refusal that names a wait means this address was emailed moments ago.
+    const wait = secondsUntilNextEmail(error);
+    if (error && wait === undefined) return fail(signupProblem(error));
     if (data.session) navigate(afterSignup);
-    else
-      setStatus(
-        claimReturn
-          ? "Check your email to confirm your account. The link brings you back to finish your claim."
-          : "Check your email to confirm your account, then sign in.",
-      );
+    else setSent({ email, wait: wait ?? emailWaitSeconds });
   }
   async function google() {
     setStatusIsError(false);
@@ -909,14 +944,15 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       );
     localStorage.setItem("sp_kind", c.kind);
     rememberPartnerType();
-    takeOAuthReturn();
+    if (guardianBack) rememberOAuthReturn(guardianBack);
+    else takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          onboardingPath,
+          oauthTarget,
         ),
       },
     });
@@ -930,14 +966,15 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
       );
     localStorage.setItem("sp_kind", c.kind);
     rememberPartnerType();
-    takeOAuthReturn();
+    if (guardianBack) rememberOAuthReturn(guardianBack);
+    else takeOAuthReturn();
     const { error } = await db.auth.signInWithOAuth({
       provider: "facebook",
       options: {
         redirectTo: oauthReturnUrl(
           location.origin,
           import.meta.env.BASE_URL,
-          onboardingPath,
+          oauthTarget,
         ),
       },
     });
@@ -987,113 +1024,131 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           </span>
         </small>
       </aside>
-      <form onSubmit={submit}>
-        <Link to="/register">
-          <ArrowLeft aria-hidden="true" /> Choose another account type
-        </Link>
-        <h2>Create your free account</h2>
-        <p className="signupRole">
-          You&apos;re signing up as{" "}
-          {partner ? `a ${partner.label} Pawtner` : signupRoleLabel[c.kind]}.
-          Use the eye button to check your password before you continue.
-        </p>
-        {claimReturn && (
-          <p>
-            After you confirm your email, you’ll come back to the listing to
-            finish your claim.
+      {sent && db ? (
+        <CheckEmail
+          client={db}
+          email={sent.email}
+          wait={sent.wait}
+          redirectTo={emailRedirectTo}
+          next={
+            claimReturn
+              ? "Open it to confirm your account and finish your claim."
+              : guardianBack
+                ? "Open it to confirm your account and go back to where you were."
+                : "Open it to confirm your account and continue."
+          }
+          onChangeEmail={() => setSent(undefined)}
+        />
+      ) : (
+        <form onSubmit={submit}>
+          <Link to="/register">
+            <ArrowLeft aria-hidden="true" /> Choose another account type
+          </Link>
+          <h2>Create your free account</h2>
+          <p className="signupRole">
+            You&apos;re signing up as{" "}
+            {partner ? `a ${partner.label} Pawtner` : signupRoleLabel[c.kind]}.
+            Use the eye button to check your password before you continue.
           </p>
-        )}
-        {c.kind === "guardian" ? (
-          <>
-            <Field label="First name">
+          {claimReturn && (
+            <p>
+              After you confirm your email, you’ll come back to the listing to
+              finish your claim.
+            </p>
+          )}
+          {c.kind === "guardian" ? (
+            <>
+              <Field label="First name">
+                <input
+                  name="first_name"
+                  required
+                  maxLength={80}
+                  autoComplete="given-name"
+                  enterKeyHint="next"
+                />
+              </Field>
+              <Field label="Last name">
+                <input
+                  name="last_name"
+                  required
+                  maxLength={80}
+                  autoComplete="family-name"
+                  enterKeyHint="next"
+                />
+              </Field>
+            </>
+          ) : (
+            <Field label="Full name">
               <input
-                name="first_name"
+                name="name"
                 required
-                maxLength={80}
-                autoComplete="given-name"
+                autoComplete="name"
                 enterKeyHint="next"
               />
             </Field>
-            <Field label="Last name">
-              <input
-                name="last_name"
-                required
-                maxLength={80}
-                autoComplete="family-name"
-                enterKeyHint="next"
-              />
-            </Field>
-          </>
-        ) : (
-          <Field label="Full name">
+          )}
+          <Field label="Email address">
             <input
-              name="name"
+              name="email"
               required
-              autoComplete="name"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
               enterKeyHint="next"
             />
           </Field>
-        )}
-        <Field label="Email address">
-          <input
-            name="email"
+          <PasswordField
+            label="Password"
+            name="password"
             required
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            enterKeyHint="next"
+            minLength={8}
+            autoComplete="new-password"
+            enterKeyHint="go"
           />
-        </Field>
-        <PasswordField
-          label="Password"
-          name="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          enterKeyHint="go"
-        />
-        <label className="check">
-          <input required type="checkbox" />
-          <span>
-            I agree to the{" "}
-            <a href="/terms" target="_blank" rel="noreferrer">
-              Terms
-            </a>{" "}
-            and acknowledge the{" "}
-            <a href="/privacy.html" target="_blank" rel="noreferrer">
-              Privacy Notice
-            </a>
-            .
-          </span>
-        </label>
-        <div ref={botCheckRef} />
-        <Button type="submit" block aria-disabled={checking}>
-          Create account
-        </Button>
-        <FormStatus message={status} isError={statusIsError} />
-        <hr />
-        {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
-        <Button
-          variant="secondary"
-          block
-          onClick={google}
-          disabled={!googleAuthEnabled}
-        >
-          {googleAuthEnabled
-            ? "Continue with Google"
-            : "Google sign-in coming soon"}
-        </Button>
-        <Button
-          variant="secondary"
-          block
-          onClick={facebook}
-          disabled={!facebookAuthEnabled}
-        >
-          {facebookAuthEnabled
-            ? "Continue with Facebook"
-            : "Facebook sign-in coming soon"}
-        </Button>
-      </form>
+          <p className="signupRole">{passwordRule}</p>
+          <label className="check">
+            <input required type="checkbox" />
+            <span>
+              I agree to the{" "}
+              <a href="/terms" target="_blank" rel="noreferrer">
+                Terms
+              </a>{" "}
+              and acknowledge the{" "}
+              <a href="/privacy.html" target="_blank" rel="noreferrer">
+                Privacy Notice
+              </a>
+              .
+            </span>
+          </label>
+          <div ref={botCheckRef} />
+          <Button type="submit" block aria-disabled={checking}>
+            Create account
+          </Button>
+          <FormStatus message={status} isError={statusIsError} />
+          <hr />
+          {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
+          <Button
+            variant="secondary"
+            block
+            onClick={google}
+            disabled={!googleAuthEnabled}
+          >
+            {googleAuthEnabled
+              ? "Continue with Google"
+              : "Google sign-in coming soon"}
+          </Button>
+          <Button
+            variant="secondary"
+            block
+            onClick={facebook}
+            disabled={!facebookAuthEnabled}
+          >
+            {facebookAuthEnabled
+              ? "Continue with Facebook"
+              : "Facebook sign-in coming soon"}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }
@@ -1985,42 +2040,6 @@ function LegalPlaceholderPage({
     </Page>
   );
 }
-function AppFoundation({ title, copy }: { title: string; copy: string }) {
-  return (
-    <Page>
-      <section className="dashboardHero">
-        <div className="shell dashboardTitle">
-          <div>
-            <span className="eyebrow">Phase 1 foundation</span>
-            <h1>{title}</h1>
-            <p>{copy}</p>
-          </div>
-        </div>
-      </section>
-      <section className="section shell">
-        <nav className="appNav" aria-label="Account sections">
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/my-pets">My Pets</Link>
-          <Link to="/savings">Savings</Link>
-          <Link to="/community">Community</Link>
-          <Link to="/business">Business</Link>
-          <Link to="/offers">Offers</Link>
-          <Link to="/locations">Locations</Link>
-          <Link to="/adoptions">Adoptions</Link>
-          <Link to="/transfers">Transfers</Link>
-          <Link to="/administration">Administration</Link>
-        </nav>
-        <div className="panel">
-          <h2>Foundation ready</h2>
-          <p>
-            This route is connected to the shared authenticated shell. Its
-            complete workflow belongs to a later approved phase.
-          </p>
-        </div>
-      </section>
-    </Page>
-  );
-}
 function Login() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
@@ -2028,6 +2047,7 @@ function Login() {
   const { botCheckRef, getBotToken, checking } = useBotCheck("login");
   const { search, hash } = useLocation();
   const next = signInReturnPath(new URLSearchParams(search).get("next"), hash);
+  const joinBack = guardianSignupReturn(next);
   useEffect(() => {
     takeOAuthReturn();
     function clearRestoredIntent(event: PageTransitionEvent) {
@@ -2120,6 +2140,11 @@ function Login() {
             </Button>
             <FormStatus message={status} isError={statusIsError} />
             <Link to="/forgot-password">Forgot your password?</Link>
+            {joinBack && (
+              <Link to={guardianJoinPath(joinBack)}>
+                New here? Join free and come back to this page
+              </Link>
+            )}
             <hr />
             {(googleAuthEnabled || facebookAuthEnabled) && (
               <ProviderAgreement />
@@ -2178,8 +2203,10 @@ function ForgotPassword() {
         import.meta.env.BASE_URL,
       ),
     });
-    setStatus(botCheckMessage(error) ?? recoveryRequestStatus(!!error));
-    setStatusIsError(!!error);
+    // A named wait means a recovery email went out moments ago.
+    const failed = !!error && secondsUntilNextEmail(error) === undefined;
+    setStatus(botCheckMessage(error) ?? recoveryRequestStatus(failed));
+    setStatusIsError(failed);
   }
   return (
     <Page>
@@ -2415,6 +2442,7 @@ function Dashboard() {
     refreshRoles,
   } = useActiveRole();
   const [status, setStatus] = useState("");
+  const [phone] = useState(isPhone);
   const navigate = useNavigate();
   // Right after sign-in, platform administrators go to Administration (W-056).
   const fromSignIn =
@@ -2536,6 +2564,15 @@ function Dashboard() {
         />
       </Page>
     );
+  // On a phone with one role there is nothing to switch, so the tasks come
+  // first and the role picker follows them.
+  const pickerLast = phone && !!activeRole && roles.length === 1;
+  const roleIntro = (
+    <p>
+      Choose the role you are using today. Your login and private information
+      stay the same.
+    </p>
+  );
   return (
     <Page>
       <section className="dashboardHero">
@@ -2543,15 +2580,12 @@ function Dashboard() {
           <div>
             <span className="eyebrow">Your ShelterPawtners home</span>
             <h1>Welcome, {name}</h1>
-            <p>
-              Choose the role you are using today. Your login and private
-              information stay the same.
-            </p>
+            {!pickerLast && roleIntro}
           </div>
         </div>
       </section>
       <section className="section shell dashboardWorkspace">
-        {roleNav}
+        {!pickerLast && roleNav}
         <div className="dashboardMain">
           {!activeRole ? (
             rolePending ? (
@@ -2654,6 +2688,14 @@ function Dashboard() {
                 kind === "platform_admin" ? null : hasOrg ? (
                   <>
                     {session && <AdoptedOutCard userId={session.user.id} />}
+                    <Link className="next" to="/shelter/dashboard">
+                      <ClipboardList aria-hidden="true" />
+                      <div>
+                        <b>Shelter to-do list and reports</b>
+                        <p>See what needs doing today, and your results.</p>
+                      </div>
+                      <ArrowRight aria-hidden="true" />
+                    </Link>
                     <Link className="next" to="/business">
                       <Store />
                       <div>
@@ -2717,6 +2759,12 @@ function Dashboard() {
             {message}
           </p>
         </div>
+        {pickerLast && (
+          <>
+            {roleIntro}
+            {roleNav}
+          </>
+        )}
       </section>
     </Page>
   );
@@ -2738,6 +2786,45 @@ function AdoptionCodeRoute() {
     </Page>
   );
 }
+function ShelterDashboardRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <ShelterDashboardPage
+            key={session.user.id}
+            userId={session.user.id}
+          />
+        )}
+      </section>
+    </Page>
+  );
+}
+function ShelterReturnsRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <ShelterReturnsPage key={session.user.id} userId={session.user.id} />
+        )}
+      </section>
+    </Page>
+  );
+}
+function BusinessReportsRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {session && (
+          <BusinessReportsPage key={session.user.id} userId={session.user.id} />
+        )}
+      </section>
+    </Page>
+  );
+}
 function ShelterAdoptionsRoute() {
   const { session } = useAuth();
   return (
@@ -2747,6 +2834,33 @@ function ShelterAdoptionsRoute() {
           <ShelterAdoptionsPage
             key={session.user.id}
             userId={session.user.id}
+          />
+        )}
+      </section>
+    </Page>
+  );
+}
+function StopAdoptionEmailRoute() {
+  return (
+    <Page>
+      <section className="section shell">
+        <StopAdoptionEmail />
+      </section>
+    </Page>
+  );
+}
+function AdoptionInviteRoute() {
+  const { session, loading, signingOut } = useAuth();
+  return (
+    <Page>
+      <section className="section shell">
+        {loading || signingOut ? (
+          <p role="status">Loading your account…</p>
+        ) : (
+          <AdoptionInviteAccept
+            key={session?.user.id ?? "anonymous"}
+            email={session?.user.email ?? null}
+            signedIn={!!session}
           />
         )}
       </section>
@@ -2776,7 +2890,10 @@ function AdministrationRoute() {
     !!session && userId === session.user.id && roles.includes("platform_admin");
   return (
     <Page>
-      <AdminWorkspace admin={platformAdmin}>
+      <AdminWorkspace
+        key={session?.user.id ?? "signed-out"}
+        admin={platformAdmin}
+      >
         {session && (
           <AdminPetReviews key={session.user.id} userId={session.user.id}>
             <AdminWaitingCounts />
@@ -2786,19 +2903,6 @@ function AdministrationRoute() {
         {platformAdmin && (
           <OrganizationsAndOffersAdmin key={`orgs-${session.user.id}`} />
         )}
-        {platformAdmin && (
-          <ClaimReviewAdmin key={`claims-${session.user.id}`} />
-        )}
-        {platformAdmin && (
-          <OrganizationAccessRequests
-            key={`access-${session.user.id}`}
-            scope="admin"
-          />
-        )}
-        {platformAdmin && (
-          <StoreRequestsAdmin key={`store-${session.user.id}`} />
-        )}
-        {session && <GiveBackSettlementReport />}
       </AdminWorkspace>
     </Page>
   );
@@ -3204,6 +3308,35 @@ function App() {
           }
         />
         <Route path="/adopted" element={<AdoptionCodeRoute />} />
+        <Route path="/adopted/invite" element={<AdoptionInviteRoute />} />
+        <Route
+          path="/adopted/stop-email"
+          element={<StopAdoptionEmailRoute />}
+        />
+        <Route
+          path="/shelter/dashboard"
+          element={
+            <Protected>
+              <ShelterDashboardRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path="/shelter/returns"
+          element={
+            <Protected>
+              <ShelterReturnsRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path="/business/reports"
+          element={
+            <Protected>
+              <BusinessReportsRoute />
+            </Protected>
+          }
+        />
         <Route
           path="/shelter/adoptions"
           element={
@@ -3301,58 +3434,24 @@ function App() {
             </Page>
           }
         />
+        {/* Retired placeholder pages (issue 845). vercel.json redirects
+            them too; these cover links followed inside the app. */}
         {[
-          [
-            "/my-pets",
-            "My Pets",
-            "Manage pet identity and guardianship foundations.",
-          ],
-          [
-            "/savings",
-            "Savings",
-            "Review future claims, redemptions, and tracked value.",
-          ],
-          [
-            "/community",
-            "Community",
-            "Connect without granting access to private pet profile data.",
-          ],
-          [
-            "/business",
-            "Business",
-            "Manage organization details and memberships.",
-          ],
-          [
-            "/offers",
-            "Offers",
-            "Prepare campaigns with immutable published versions.",
-          ],
-          [
-            "/locations",
-            "Locations",
-            "Manage physical, online, service-area, regional, and national reach.",
-          ],
-          [
-            "/adoptions",
-            "Adoptions",
-            "Prepare shelter-confirmed adoption workflows.",
-          ],
-          [
-            "/transfers",
-            "Transfers",
-            "Prepare secure, expiring shelter transfer flows.",
-          ],
-        ].map(([path, title, copy]) => (
+          "/my-pets",
+          "/savings",
+          "/community",
+          "/offers",
+          "/locations",
+          "/adoptions",
+          "/transfers",
+        ].map((path) => (
           <Route
             key={path}
             path={path}
-            element={
-              <Protected>
-                <AppFoundation title={title} copy={copy} />
-              </Protected>
-            }
+            element={<Navigate to="/dashboard" replace />}
           />
         ))}
+        <Route path="/rave-vendors" element={<Navigate to="/rave" replace />} />
         <Route
           path="/shelter-report-card"
           element={

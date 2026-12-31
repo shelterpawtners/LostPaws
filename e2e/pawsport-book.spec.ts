@@ -292,7 +292,16 @@ test("Pet profile opens from the database and an offer stamp links to its claim"
   );
   await page.waitForTimeout(2000);
   await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(
+    page
+      .getByRole("region", { name: "Certified" })
+      .getByRole("img", { name: /Seal of certification/ }),
+  ).toBeVisible();
   await page.screenshot({ path: info.outputPath("desktop-certified.png") });
+  if (process.env.PERSONA_TOUR_DIR)
+    await page
+      .getByRole("region", { name: "Certified" })
+      .screenshot({ path: `${process.env.PERSONA_TOUR_DIR}/profile-seal.png` });
 
   await page.getByRole("button", { name: "Offers" }).click();
   await stamp.click();

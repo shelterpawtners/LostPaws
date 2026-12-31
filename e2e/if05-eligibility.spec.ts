@@ -279,7 +279,7 @@ for (const width of [390, 768, 1280]) {
   });
 }
 
-test("Administrator approves a verified adoption and explicitly scopes the future approval", async ({
+test("Administrator accepts a shelter confirmation and explicitly scopes the future approval", async ({
   page,
 }) => {
   const reviews: unknown[] = [];
@@ -335,12 +335,85 @@ test("Administrator approves a verified adoption and explicitly scopes the futur
     expect(dialog.message()).toContain(sender);
     await dialog.accept();
   });
-  await queue
-    .getByRole("button", { name: "Approve adoption verification" })
-    .click();
+  await queue.getByRole("button", { name: "Accept confirmation" }).click();
   await confirmation;
   await expect(queue.getByText(/exact shelter contact approved/)).toBeVisible();
   expect(reviews).toEqual([
     { p_decision: "verify", p_review_id: reviewId, p_approve_contact: "email" },
   ]);
+});
+
+test("Administrator records the shelter's confirmation beside the paperwork", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const recorded: unknown[] = [];
+  await mockBackend(page, async (route, path, method) => {
+    const name = path.split("/").at(-1);
+    if (name === "platform_record_shelter_confirmation") {
+      recorded.push(route.request().postDataJSON());
+      await json(route, [{ confirmation_id: reviewId, changed: true }]);
+    } else if (name === "platform_adoption_proof") {
+      await json(route, [
+        recorded.length
+          ? {
+              review_id: reviewId,
+              missing: null,
+              confirmation_source: "recorded_by_admin",
+              confirmed_shelter_name: "Example Shelter",
+              confirmed_by: "Sam",
+              method: "phone",
+              confirmed_at: "2026-12-06T12:00:00Z",
+              reported_adoption_date: null,
+              note: "Called the listed number",
+              shelter_name_matches: true,
+            }
+          : {
+              review_id: reviewId,
+              missing: "shelter_confirmation_needed",
+              confirmation_source: null,
+            },
+      ]);
+    } else if (name === "adoption_evidence_reviews") {
+      await json(route, [
+        {
+          id: reviewId,
+          pet_id: reviewId,
+          shelter_name: "Example Shelter",
+          evidence_kind: "adoption_contract",
+          evidence_path: "fixture/contract.pdf",
+          review_status: "pending",
+          created_at: "2026-12-05T12:00:00Z",
+        },
+      ]);
+    } else if (name === "user_roles") {
+      await json(route, [{ role_code: "platform_admin" }]);
+    } else if (method === "GET" && path.startsWith("/rest/v1/")) {
+      await json(route, []);
+    } else return false;
+    return true;
+  });
+  await page.goto("/administration");
+  const queue = page.getByRole("region", { name: "Pending adoption evidence" });
+  await queue.getByText("Record the shelter’s confirmation").click();
+  await queue.getByLabel("How they confirmed").selectOption("phone");
+  await queue.getByLabel("Who confirmed", { exact: true }).fill("Sam");
+  await queue.getByLabel("When they confirmed").fill("2026-12-06T07:00");
+  await queue
+    .getByLabel("Note", { exact: true })
+    .fill("Called the listed number");
+  await page.screenshot({
+    path: test.info().outputPath("record-confirmation.png"),
+    fullPage: true,
+  });
+  await queue.getByRole("button", { name: "Save confirmation" }).click();
+  await expect(queue.getByText("Confirmed by the shelter")).toBeVisible();
+  await expect(queue.getByText("Called the listed number")).toBeVisible();
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]).toMatchObject({
+    p_evidence_review_id: reviewId,
+    p_method: "phone",
+    p_confirmed_by: "Sam",
+    p_note: "Called the listed number",
+  });
 });

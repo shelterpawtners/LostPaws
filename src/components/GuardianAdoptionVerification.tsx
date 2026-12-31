@@ -226,14 +226,14 @@ export function GuardianAdoptionVerification({
       <p>
         Ask the shelter or rescue to confirm the adoption. We’ll contact your
         shelter and update you here.
-        {canEdit && verification?.status !== "confirmed" && !certified && (
+        {canEdit && !certified && (
           <>
             {" "}
-            You can also{" "}
+            We also need your papers:{" "}
             <Link to="#passport-evidence" className="gfInlineLink">
               upload your adoption papers
-            </Link>{" "}
-            instead.
+            </Link>
+            .
           </>
         )}
       </p>

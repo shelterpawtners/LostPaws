@@ -8,6 +8,10 @@ import {
   requireInterceptedConfig,
   resetBlocked,
 } from "./helpers/intercepted-harness";
+import {
+  applySitePolicy,
+  expectImageLoads,
+} from "./helpers/site-content-policy";
 
 // Issue 598: Guardian sign-up gets the same short, find-first entry as
 // shelters (#597) and Pawtners (#588). Every backend call is answered here;
@@ -231,6 +235,21 @@ test.describe("Guardian sign-up (issue 598)", () => {
     });
   }
 
+  test("a chosen photo previews under the site's content policy", async ({
+    page,
+  }) => {
+    await install(page);
+    await applySitePolicy(page);
+    await page.goto("/onboarding/guardian");
+    await page.getByLabel(/Add a photo/).setInputFiles({
+      name: "biscuit.png",
+      mimeType: "image/png",
+      buffer: await page.screenshot(),
+    });
+    await expect(page.getByText("biscuit.png")).toBeVisible();
+    await expectImageLoads(page.locator(".gfPhotoPreview"));
+  });
+
   test("a failed save is announced and can be retried", async ({ page }) => {
     await mockBackend(page, async (route, path) => {
       if (!path.endsWith("/rpc/save_guardian_onboarding_pet")) return false;
@@ -248,6 +267,45 @@ test.describe("Guardian sign-up (issue 598)", () => {
       page.getByRole("button", { name: "Save and continue" }),
     ).toBeEnabled();
     await expect(page).toHaveURL(/\/onboarding\/guardian$/);
+  });
+
+  test("a new Guardian keeps the offer they came from through sign-up", async ({
+    page,
+  }) => {
+    const offer = "/offers/structured/40000000-0000-4000-8000-000000000607";
+    const redirects: (string | null)[] = [];
+    await mockBackend(
+      page,
+      async (route, path) => {
+        if (path !== "/auth/v1/signup") return false;
+        redirects.push(
+          new URL(route.request().url()).searchParams.get("redirect_to"),
+        );
+        // Email confirmation is on: an account with no session yet.
+        await json(route, {
+          id: "90000000-0000-4000-8000-000000000607",
+          email: "new@example.invalid",
+          identities: [],
+        });
+        return true;
+      },
+      { mockPasswordSignIn: true },
+    );
+    await page.goto(`/login?next=${encodeURIComponent(offer)}`);
+    await page
+      .getByRole("link", { name: "New here? Join free and come back" })
+      .click();
+    await page.getByLabel("First name").fill("Sam");
+    await page.getByLabel("Last name").fill("Guardian");
+    await page.getByLabel("Email address").fill("new@example.invalid");
+    await page.getByLabel("Password", { exact: true }).fill("long-enough-1");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Check your email" }),
+    ).toBeVisible();
+    await expect(page.getByText("go back to where you were")).toBeVisible();
+    expect(redirects).toEqual([`${new URL(page.url()).origin}${offer}`]);
   });
 
   for (const width of [390, 768, 1280]) {

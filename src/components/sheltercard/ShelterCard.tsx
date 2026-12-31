@@ -9,13 +9,16 @@
  */
 import qrcode from "qrcode-generator";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { Link } from "react-router-dom";
 import { BrandMark } from "../../design/ui";
 import {
   punchSummary,
   type PunchState,
   type ShelterCardModel,
 } from "../../lib/sheltercard-card";
+import { CertifiedSeal } from "./CertifiedSeal";
 import "./sheltercard.css";
+import "./shelter-strip.css";
 
 const WIDE = "(min-width: 900px)";
 
@@ -109,7 +112,14 @@ function ShelterBadge({
   );
 }
 
-export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
+export function ShelterCardFront({
+  model,
+  fromLabel = "Adopted from",
+}: {
+  model: ShelterCardModel;
+  /** Words before the shelter's name, where no adoption can be claimed. */
+  fromLabel?: string;
+}) {
   const edition = model.edition;
   // The adoption shelter when we know it; otherwise the edition's local shelter.
   const local = !model.shelter && edition;
@@ -128,8 +138,7 @@ export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
         {shelter && (
           <div className="scFront__from">
             <p className="scFront__fromText">
-              {local ? "Local shelter" : "Adopted from"}{" "}
-              <strong>{shelter}</strong>
+              {local ? "Local shelter" : fromLabel} <strong>{shelter}</strong>
             </p>
             {local ? (
               edition.shelterLogoSrc ? (
@@ -176,17 +185,31 @@ export function ShelterCardFront({ model }: { model: ShelterCardModel }) {
           ))}
         </div>
       )}
+      {/* `adopted` is only ever false on the public view of a pet still in the
+          shelter; the seal says "Adopted", so it stays off there. */}
+      {model.status === "certified" && model.adopted !== false && (
+        <CertifiedSeal compact className="scFront__seal" />
+      )}
     </div>
   );
 }
 
+/** The shelter's published page. No `href` means it has none to open. */
+export type ShelterPageLink = { href?: string };
+
+const STRIP_LINE = "Adopt, volunteer or donate directly to the shelter.";
+
 export function ShelterCardBack({
   model,
   qrValue,
+  shelterPage,
 }: {
   model: ShelterCardModel;
   qrValue?: string;
+  /** Left out on example cards, which have no shelter page to look up. */
+  shelterPage?: ShelterPageLink;
 }) {
+  const shelterName = <strong>{model.shelter ?? "Your shelter"}</strong>;
   return (
     <div className="scFace__card scBack">
       <div className="scBack__main">
@@ -205,12 +228,7 @@ export function ShelterCardBack({
             </span>
           )}
           {model.status === "certified" && (
-            <span className="scBadge">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              Certified Shelter Pet
-            </span>
+            <CertifiedSeal compact className="scBack__seal" />
           )}
         </div>
         <div className="scBack__details">
@@ -261,10 +279,20 @@ export function ShelterCardBack({
       </div>
       <div className="scBack__strip">
         <ShelterBadge model={model} small />
-        <p className="scBack__shelter">
-          <strong>{model.shelter ?? "Your shelter"}</strong>
-          <span>Adopt, volunteer or donate directly to the shelter.</span>
-        </p>
+        {shelterPage?.href ? (
+          <Link
+            className="scBack__shelter scBack__shelter--link"
+            to={shelterPage.href}
+          >
+            {shelterName}
+            <span>{STRIP_LINE}</span>
+          </Link>
+        ) : (
+          <p className="scBack__shelter">
+            {shelterName}
+            {!shelterPage && <span>{STRIP_LINE}</span>}
+          </p>
+        )}
         <p className="scBack__fine">
           Not a credit or debit card. No cash value. Offers follow each
           business’s terms.
@@ -277,9 +305,11 @@ export function ShelterCardBack({
 export function ShelterCard({
   model,
   qrValue,
+  shelterPage,
 }: {
   model: ShelterCardModel;
   qrValue?: string;
+  shelterPage?: ShelterPageLink;
 }) {
   const wide = useWide();
   const [back, setBack] = useState(false);
@@ -303,7 +333,11 @@ export function ShelterCard({
           id={`${id}-back`}
           hidden={!showBack}
         >
-          <ShelterCardBack model={model} qrValue={qrValue} />
+          <ShelterCardBack
+            model={model}
+            qrValue={qrValue}
+            shelterPage={shelterPage}
+          />
         </section>
       </div>
       {!wide && (

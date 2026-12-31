@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Field } from "../../design/ui";
+import { claimEmailCheck } from "../../lib/claim-email";
 import { supabase } from "../../lib/supabase";
 import { requestDate } from "./OrganizationAccessRequests";
 import "./requests.css";
@@ -184,6 +185,8 @@ function ClaimItem({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const headingId = `claim-${row.request_id}`;
+  // Shelters and rescues are checked by email, never by phone.
+  const shelter = ["shelter", "rescue"].includes(row.organization_type_code);
 
   useEffect(() => {
     if (!open || detail !== undefined || !supabase) return;
@@ -314,6 +317,18 @@ function ClaimItem({
                 <dt>Sign-in email</dt>
                 <dd>{detail.requester_email ?? "Not available"}</dd>
               </div>
+              {shelter && (
+                <div>
+                  <dt>Email check</dt>
+                  <dd>
+                    {claimEmailCheck(
+                      detail.requester_email,
+                      detail.listing_email,
+                      detail.listing_website,
+                    )}
+                  </dd>
+                </div>
+              )}
               {detail.message && (
                 <div>
                   <dt>Their message</dt>
@@ -369,17 +384,27 @@ function ClaimItem({
               </div>
             </dl>
           )}
+          {shelter && (
+            <p>
+              Before you approve: the claim email must match the email on the
+              shelter’s official website or the city’s listing for it. Gmail or
+              another free address counts only if that exact address is listed.
+              Don’t verify by phone.
+            </p>
+          )}
           <Field label="How you checked the claimant (needed to approve)">
             <select
               value={method}
               onChange={(event) => setMethod(event.target.value as Method)}
             >
               <option value="">Choose…</option>
-              {(Object.keys(methods) as Method[]).map((key) => (
-                <option key={key} value={key}>
-                  {methods[key]}
-                </option>
-              ))}
+              {(Object.keys(methods) as Method[])
+                .filter((key) => !shelter || key !== "phone_callback")
+                .map((key) => (
+                  <option key={key} value={key}>
+                    {methods[key]}
+                  </option>
+                ))}
             </select>
           </Field>
           <Field label="Note (needed to decline)">

@@ -1,18 +1,20 @@
 // CL-07 (#607 S2) adoption invitation worker. One POST runs one batch:
-//   1. purge_adoption_activations: expire old invitations and apply retention
+//   1. purge_adoption_activations: expire old invitations, removing no data
 //      (runs even when email is not configured);
-//   2. claim_adoption_activation_deliveries: queued invitations, the one
-//      reminder and retries, each with a fresh single-use link;
+//   2. claim_adoption_activation_deliveries: queued invitations, reminders and
+//      retries, each with a fresh single-use link. It also queues the scheduled
+//      reminders, when an administrator has switched them on;
 //   3. complete_adoption_activation_delivery: record each result.
-// The shelter queues the invitation and the reminder (send_adoption_activation);
-// this worker only sends what is queued. Called by a scheduler with the
-// x-adoption-invite-secret header (verify_jwt = false). With no email provider
-// or site origin configured it claims and sends nothing and says so.
+// The shelter queues the invitation and its own reminder
+// (send_adoption_activation); this worker only sends what is queued. Called by a scheduler with the
+// x-adoption-invite-secret header (verify_jwt = false). With no email provider,
+// site origin or postal address configured it claims and sends nothing and says so.
 // Responses and logs never carry tokens, links, names or email addresses.
 
 import {
   acceptInviteUrl,
   activationInviteEmail,
+  stopEmailUrl,
 } from "../_shared/adoption-activation-email.ts";
 import {
   OutreachConfigError,
@@ -30,6 +32,8 @@ export interface ActivationInviteDeps {
   invokeSecret: string | undefined;
   /** Validated origin for invitation links, or null. */
   siteOrigin: string | null;
+  /** Sender's postal address. Nothing is sent without one. */
+  postalAddress: string | undefined;
   log?: (entry: Record<string, unknown>) => void;
 }
 
@@ -57,6 +61,20 @@ function json(body: unknown, status = 200) {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/** One key per emailed link. The link itself never leaves as a key. */
+export async function inviteIdempotencyKey(
+  row: Pick<DeliveryRow, "delivery_id" | "invitation_token">,
+) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${row.delivery_id}:${row.invitation_token}`),
+  );
+  const hex = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `adoption-invite-${hex.slice(0, 48)}`;
 }
 
 export function createActivationInviteHandler(deps: ActivationInviteDeps) {
@@ -88,7 +106,7 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
       return json({ error: "Unauthorized" }, 401);
     }
 
-    // 1. Retention and expiry do not depend on email being configured.
+    // 1. Expiry does not depend on email being configured.
     const purged = await deps.serviceRpc("purge_adoption_activations", {});
     if (purged.error) return unavailable("adoption_invite_purge_failed");
     const retention = Array.isArray(purged.data) ? purged.data[0] : null;
@@ -104,10 +122,15 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
         503,
       );
     }
-    if (!provider || !deps.siteOrigin) {
+    const postalAddress = deps.postalAddress?.trim();
+    if (!provider || !deps.siteOrigin || !postalAddress) {
       log({
         event: "adoption_invite_not_configured",
-        reason: provider ? "site_origin" : "email_provider",
+        reason: !provider
+          ? "email_provider"
+          : !deps.siteOrigin
+            ? "site_origin"
+            : "postal_address",
         retention,
       });
       return json({
@@ -153,13 +176,16 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
           shelterName: row.shelter_name,
           petName: row.pet_name,
           acceptUrl: acceptInviteUrl(deps.siteOrigin, row.invitation_token),
+          stopUrl: stopEmailUrl(deps.siteOrigin, row.invitation_token),
           expiresAt: row.token_expires_at,
+          postalAddress,
         });
         result = await provider.send({
           to: row.adopter_email,
           ...message,
-          // A retried call for the same lease is de-duplicated by the provider.
-          idempotencyKey: `adoption-invite-${row.delivery_id}-${row.lease_token}`,
+          // An attempt with no recorded result is claimed again with the same
+          // link, so the provider drops the duplicate.
+          idempotencyKey: await inviteIdempotencyKey(row),
         });
       }
 

@@ -114,6 +114,11 @@ out="$(run_classifier "${BASE_SHA}" "$(git rev-parse HEAD)")"
 assert_flag "unrelated frontend edit does not require Persona QA" "${out}" requires_persona_qa false
 assert_flag "unrelated frontend edit requires web CI" "${out}" requires_web_ci true
 
+git reset --quiet --hard "${BASE_SHA}"
+commit_file "vercel.json" '{"headers":[]}'
+out="$(run_classifier "${BASE_SHA}" "$(git rev-parse HEAD)")"
+assert_flag "vercel.json alone requires web CI" "${out}" requires_web_ci true
+
 if [[ "${fail}" -ne 0 ]]; then
   echo "classify-change-impact.sh regression test FAILED" >&2
   exit 1

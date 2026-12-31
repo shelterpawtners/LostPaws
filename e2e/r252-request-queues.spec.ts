@@ -223,7 +223,8 @@ for (const width of [390, 768, 1280]) {
     const calls = await install(page, "platform_admin", {
       queue: [claimRequest, joinRequest],
     });
-    await page.goto("/administration");
+    // A link saved before Access had its own page still opens it.
+    await page.goto("/administration#access-requests-admin");
 
     const access = page.getByRole("region", { name: "Access requests" });
     await expect(access).toContainText("Ownership claim");
@@ -231,6 +232,14 @@ for (const width of [390, 768, 1280]) {
     await expect(access).toContainText(
       "Approving makes them an owner of this organization.",
     );
+    await expect(
+      page.locator("section:has(#access-requests-admin)"),
+    ).toBeVisible();
+    await expectAccessible(page, "section:has(#access-requests-admin)");
+    await page
+      .getByRole("navigation", { name: "Administration pages" })
+      .getByRole("button", { name: "Store" })
+      .click();
 
     const store = page.getByRole("region", { name: "Store requests" });
     const items = store.getByRole("listitem");
@@ -247,10 +256,6 @@ for (const width of [390, 768, 1280]) {
       "order=created_at.desc",
     );
     await expectAccessible(page, "#store-requests");
-    await expect(
-      page.locator("section:has(#access-requests-admin)"),
-    ).toBeVisible();
-    await expectAccessible(page, "section:has(#access-requests-admin)");
     await expectNoOverflow(page);
     await store.screenshot({
       path: info.outputPath(`store-requests-admin-${width}.png`),
@@ -340,7 +345,7 @@ test("a non-administrator on Administration gets neither queue", async ({
   page,
 }) => {
   const calls = await install(page, "partner_admin");
-  await page.goto("/administration");
+  await page.goto("/administration?page=store");
   await expect(
     page.getByRole("heading", { name: "Administration", level: 1 }),
   ).toBeVisible();

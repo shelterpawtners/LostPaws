@@ -567,3 +567,21 @@
   font-weight: 700;
   text-decoration: underline;
 }
+
+/* Phones: the basics panel, the records accordion and each records section
+ * were three boxes deep, leaving a narrow column. Keep one level of box. */
+@media (max-width: 639.98px) {
+  .pawsPort .passportBasicsPanel {
+    padding-inline: 14px;
+  }
+  .pawsPort .gfAccordion.passportLifecycle {
+    padding-inline: 0;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .pawsPort .passportLifecycle .panel {
+    padding: 14px 12px;
+  }
+}

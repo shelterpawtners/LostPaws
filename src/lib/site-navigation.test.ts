@@ -31,6 +31,7 @@ function routerPaths(source: string) {
 /** Routes that are deliberately not on the site map, with the reason. */
 const notOnSiteMap: Record<string, string> = {
   "/rave-shelter": "redirect to /rave",
+  "/rave-vendors": "redirect to /rave",
   "/communities/royal-oak": "redirect to /royal-oak",
   "/sign-in": "redirect to /login",
   "/sign-up": "redirect to /register",
@@ -42,7 +43,11 @@ const notOnSiteMap: Record<string, string> = {
   "/reset-password": "reached from a reset email",
   "/account/password": "signed-in page, reached from the account menu",
   "/adopted": "reached from a shelter's sign-up code or QR",
+  "/adopted/invite": "reached from a shelter's invitation email",
+  "/adopted/stop-email": "reached from a shelter's invitation email",
   "/shelter/adoptions": "shelter staff tool, reached from the dashboard",
+  "/shelter/dashboard": "shelter staff tool, reached from the dashboard",
+  "/shelter/returns": "shelter staff tool, reached from the shelter menu",
 };
 
 const siteMapHrefs = new Set(
@@ -92,6 +97,17 @@ describe("site navigation", () => {
       expect(footerHrefs).toContain(href);
     }
     expect(new Set(footerHrefs).size).toBe(footerHrefs.length);
+  });
+
+  it("lists live pages outside the Planned group and Contact in the footer", () => {
+    const planned = siteMapGroups.find((group) => group.id === "planned");
+    const plannedHrefs = planned?.links.map((link) => link.to);
+    expect(plannedHrefs).not.toContain("/sheltercard");
+    expect(plannedHrefs).not.toContain("/contact");
+    const footerHrefs = footerColumns.flatMap((column) =>
+      column.links.map((link) => link.to),
+    );
+    expect(footerHrefs).toContain("/contact");
   });
 
   it("never repeats a page within a site map group", () => {
