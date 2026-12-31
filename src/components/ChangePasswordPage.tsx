@@ -7,6 +7,7 @@ import {
   mayHaveNoPassword,
   minPasswordLength,
 } from "../lib/change-password";
+import { useBotCheck } from "../lib/bot-check";
 import { createPasswordCheckClient, supabase } from "../lib/supabase";
 import { FormStatus } from "./FormStatus";
 import { PasswordField } from "./PasswordField";
@@ -16,6 +17,7 @@ export function ChangePasswordPage({ session }: { session: Session }) {
   const [status, setStatus] = useState("");
   const [isError, setIsError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { botCheckRef, getBotToken } = useBotCheck("change-password");
   const email = session.user.email ?? "";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -38,6 +40,7 @@ export function ChangePasswordPage({ session }: { session: Session }) {
       email,
       current: String(data.get("current")),
       next: String(data.get("password")),
+      captchaToken: await getBotToken(),
     });
     setSaving(false);
     setStatus(result.message);
@@ -80,6 +83,7 @@ export function ChangePasswordPage({ session }: { session: Session }) {
           autoComplete="new-password"
           enterKeyHint="go"
         />
+        <div ref={botCheckRef} />
         <Button type="submit" block disabled={saving}>
           {saving ? "Changing…" : "Change password"}
         </Button>
