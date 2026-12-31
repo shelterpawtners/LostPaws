@@ -23,5 +23,6 @@ Deno.serve(
       selectOutreachEmailProvider(env, fetch, "ADOPTION_INVITE"),
     invokeSecret: env("ADOPTION_INVITE_INVOKE_SECRET"),
     siteOrigin: outreachSiteOrigin(env("ADOPTION_INVITE_SITE_URL")),
+    postalAddress: env("ADOPTION_INVITE_POSTAL_ADDRESS"),
   }),
 );
