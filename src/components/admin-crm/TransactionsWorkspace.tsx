@@ -28,7 +28,7 @@ const columns: Column<Transaction>[] = [
     value: (r) => r.business_name,
     filter: true,
   },
-  { id: "member", label: "Member", value: memberName },
+  { id: "member", label: "Member or shelter", value: memberName },
   { id: "pet", label: "Pet", value: (r) => r.pet_name ?? "" },
   {
     id: "state",

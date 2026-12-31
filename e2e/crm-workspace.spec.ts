@@ -192,9 +192,26 @@ async function install(page: Page): Promise<Calls> {
         held = name === "platform_hold_offer";
         await json(route, []);
         return true;
-      case "platform_transactions":
-        await json(route, [transaction(reversed)]);
+      case "platform_transactions": {
+        const shelterClaim = {
+          ...transaction(false),
+          claim_id: "16000000-0000-4000-8000-000000000612",
+          redemption_id: null,
+          offer_title: "Free nail trim",
+          member_id: null,
+          member_name: null,
+          shelter_name: "Synthetic Royal Oak Shelter",
+          state: "claimed",
+          redeemed_at: null,
+          can_reverse: false,
+          total_count: 2,
+        };
+        await json(route, [
+          { ...transaction(reversed), total_count: 2 },
+          shelterClaim,
+        ]);
         return true;
+      }
       case "reverse_redemption":
         reversed = true;
         await json(route, []);
@@ -524,6 +541,7 @@ for (const width of [390, 768, 1280]) {
       .click();
     const table = page.getByRole("table", { name: "Transactions" });
     await expect(table).toContainText("Reversed");
+    await expect(table).toContainText("Synthetic Royal Oak Shelter");
     await sound(page);
     await touchable(page);
     await shot(page, `transactions-${width}`);
