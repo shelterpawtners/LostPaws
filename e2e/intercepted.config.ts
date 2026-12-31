@@ -53,6 +53,7 @@ const allSpecs = [
   "giveback-placement.spec.ts",
   "shelter-adoptions.spec.ts",
   "shelter-pet-offers.spec.ts",
+  "shelter-custody.spec.ts",
   "admin-login-redirect.spec.ts",
   "dashboard-adopted-out-offer-activity.spec.ts",
   "a11y-public-routes.spec.ts",
