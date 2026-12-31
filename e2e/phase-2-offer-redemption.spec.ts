@@ -260,7 +260,14 @@ test.describe.serial("Phase 2 offer and redemption journey", () => {
     );
     expect(page.url()).not.toContain(redeemCode);
     expect(await page.title()).not.toContain(redeemCode);
-    await expect(result.locator("a")).toHaveCount(0);
+    // Only the shop directions link may sit beside the code, and no link may
+    // carry the code out of the page.
+    for (const link of await result.locator("a").all()) {
+      await expect(link).toHaveAccessibleName(/directions/i);
+      const href = decodeURIComponent((await link.getAttribute("href")) ?? "");
+      expect(href).not.toContain(redeemCode);
+      expect(href).not.toContain(redeemCode.replace("-", ""));
+    }
 
     await page.goto("/dashboard?tab=savings");
     await expect(page.getByText(redeemCode, { exact: true })).toHaveCount(0);
