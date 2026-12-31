@@ -375,22 +375,17 @@
   font-size: var(--text-3xl);
 }
 
-/* Phones: menu and saved views are one scrolling row and the filters pair up,
-   so the first record is not a screen down. */
+/* Phones: tighter menu and saved views and paired filters, so the first
+   record is not a screen down. Every control stays on screen. */
 @media (max-width: 767px) {
-  .workspaceMenu,
-  .savedViews {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    min-width: 0;
-    padding: 4px;
-    margin: -4px;
-    scrollbar-width: thin;
-  }
   .workspaceMenu button,
   .savedViews button {
-    flex: none;
-    white-space: nowrap;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    font-size: var(--text-sm);
+  }
+  .savedViews {
+    gap: 0.25rem;
   }
   .workspaceMenu:has(button:only-child) {
     display: none;
