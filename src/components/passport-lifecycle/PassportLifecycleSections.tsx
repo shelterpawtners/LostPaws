@@ -7,14 +7,17 @@ import { PassportGuardianship } from "./PassportGuardianship";
 import { PassportLifeStatus } from "./PassportLifeStatus";
 import { PassportAdoptionEvidence } from "./PassportAdoptionEvidence";
 import { PassportRecordStatus } from "./PassportRecordStatus";
+import { GuardianPetMove } from "../pet-transfers/GuardianPetMove";
 import { useLifecycleRead } from "./useLifecycleRead";
 import "./passport-lifecycle.css";
 
 export function PassportLifecycleSections({
   petId,
+  petName,
   userId,
 }: {
   petId: string;
+  petName: string;
   userId: string;
 }) {
   const { hash } = useLocation();
@@ -43,6 +46,7 @@ export function PassportLifecycleSections({
         {started && (
           <LifecycleDetails
             petId={petId}
+            petName={petName}
             userId={userId}
             showEvidence={showEvidence}
           />
@@ -54,10 +58,12 @@ export function PassportLifecycleSections({
 
 function LifecycleDetails({
   petId,
+  petName,
   userId,
   showEvidence,
 }: {
   petId: string;
+  petName: string;
   userId: string;
   showEvidence: boolean;
 }) {
@@ -80,6 +86,11 @@ function LifecycleDetails({
             reload={reload}
             refreshing={loading}
           />
+          {data.guardian.relationship === "primary" &&
+            data.pet.life_status === "living" &&
+            data.pet.record_status === "active" && (
+              <GuardianPetMove petId={petId} petName={petName} />
+            )}
           <PassportLifeStatus
             petId={petId}
             data={data}

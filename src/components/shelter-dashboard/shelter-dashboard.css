@@ -1,28 +1,26 @@
 /* Shelter dashboard (issue 607 L3). Ink on white and white on navy, both above 7:1. */
-.shelterDashboard {
+.shelterDash {
   display: grid;
   gap: 1.5rem;
   max-width: 60rem;
-  padding-block: 1.5rem;
   color: var(--color-ink);
 }
-.shelterDashboard h2,
-.shelterDashboard h3 {
+.shelterDash h2,
+.shelterDash h3 {
   margin: 0 0 0.75rem;
 }
-.shelterDashboard ul {
+.shelterDash ul {
   display: grid;
   gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.shelterDashboard__todo,
-.shelterDashboard__stages {
+.shelterDash__todo,
+.shelterDash__stages {
   grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
 }
-.shelterDashboard__count,
-.shelterDashboard__soon {
+.shelterDash__count {
   display: grid;
   align-content: start;
   gap: 0.25rem;
@@ -34,29 +32,27 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
+  text-decoration: none;
   font: inherit;
   text-align: left;
 }
-.shelterDashboard__count {
+.shelterDash__count {
   cursor: pointer;
 }
-.shelterDashboard__count strong {
+.shelterDash__count strong {
   font-size: var(--text-2xl);
 }
-.shelterDashboard__count[aria-pressed="true"] {
+.shelterDash__count[aria-pressed="true"] {
   border-color: var(--color-surface-inverse);
   background: var(--color-surface-inverse);
   color: var(--color-ink-inverse);
 }
-.shelterDashboard__count:focus-visible {
+.shelterDash__count:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
-.shelterDashboard__soon {
-  border-style: dashed;
-}
-.shelterDashboard__list li,
-.shelterDashboard__reports li {
+.shelterDash__list li,
+.shelterDash__reports li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -65,34 +61,37 @@
   border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
-.shelterDashboard__list a,
-.shelterDashboard__reports a {
+.shelterDash__list a,
+.shelterDash__reports a {
   color: var(--color-link);
   font-weight: 600;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
 }
-.shelterDashboard__reports {
+.shelterDash__reports {
   display: grid;
   gap: 1rem;
   justify-items: start;
 }
-.shelterDashboard__reports form {
+.shelterDash__reports form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 0.75rem;
 }
-.shelterDashboard__reports dl {
+.shelterDash__reports dl {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
   gap: 0.75rem;
   width: 100%;
   margin: 0;
 }
-.shelterDashboard__reports dd {
+.shelterDash__reports dd {
   margin: 0;
   font-size: var(--text-2xl);
   font-weight: 700;
 }
-.shelterDashboard__reports details {
+.shelterDash__reports details {
   width: 100%;
 }

@@ -655,6 +655,18 @@ Platform administrators only; anyone else gets `42501`. Lists are newest first, 
 
 - **Admin hold:** while it is open, nothing can make the offer live: resuming, publishing a new version and approving a held draft raise `23514` hint `offer_on_hold`. The message shown to the business contains the hold reason, so say so on the form. No new claims are taken; codes already given out keep working, as with the business's own pause.
 
+## Leads, sign-ups, shelter dashboard, returns and month reports (#607 L1 to L5)
+
+Full signatures are in migrations `20270102100000` to `20270102600000`.
+
+- **Guardian leads** (administrators): `platform_guardian_leads`, `platform_set_guardian_lead`, notes and settings. One lead per activation. Name and email stay on the activation and leave with its 90-day removal. Reminder settings are off and nothing sends.
+- **Sign-ups** (administrators): `platform_signup_totals`, `platform_signups`. `record_offer_open(p_offer_id)` keeps member, offer and times only.
+- **Shelter dashboard** (that shelter's staff, administrators): `shelter_dashboard_counts`, `_items`, `_report`, `_report_rows`. No adopter details. A pet that came back counts as in care, and its completed adoption stays in reports.
+- **Returns and rehoming:** `start_pet_move` (primary Guardian), `confirm_pet_move` (the original shelter), `close_pet_move`, `list_pet_moves`, `pet_custody_history`, fosters. Confirming ends every Guardian's access and open codes. A new Guardian still needs paperwork, invitation and acceptance.
+- **Month reports:** `business_month_reports`, `answer_business_report_line`, `submit_business_month_report`; administrators use `platform_business_report_queue`. Reminders and warnings are recorded only. A suspension needs a delivered warning, which nothing records.
+
+Pages: `/shelter/dashboard`, `/shelter/returns`, `/business/reports`, and `/administration?page=` `leads`, `signups`, `moves`, `disputes`.
+
 ## Not built yet (do not depend on)
 
 - Health-record writers beyond PawsPort P1 Guardian visit entry (practice attestation, imports), a document file store and any Phase 3 UI.

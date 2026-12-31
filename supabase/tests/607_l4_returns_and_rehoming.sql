@@ -188,6 +188,12 @@ reset role;
 update t set id = (select s.id from private.shelter_pets s where s.pet_id = t.pet_id and s.custody_status = 'in_care') where k = 'Rex';
 select isnt(pg_temp.id('Rex'), null, 'the pet is back in the shelter''s care');
 select is((select count(*)::integer from private.shelter_pets where pet_id = pg_temp.pet('Rex')), 2, 'as a new entry, with the first stay kept');
+select is((select string_agg(i.bucket, ',' order by i.bucket) from private.l3_dashboard_items('5f400000-0000-4000-8000-000000000001') i
+           join private.shelter_pets s on s.id = i.shelter_pet_id where s.pet_id = pg_temp.pet('Rex') and i.bucket in ('in_care', 'adopted')),
+          'in_care', 'the shelter dashboard counts the pet in care, and no longer as adopted');
+select is((select e.metric from private.l3_report_events('5f400000-0000-4000-8000-000000000001', current_date - 2, current_date + 2) e
+           join private.shelter_pets s on s.id = e.shelter_pet_id where s.pet_id = pg_temp.pet('Rex') and e.metric = 'adoption'),
+          'adoption', 'its completed adoption stays in the report');
 select is(pg_temp.card('Rex'), pg_temp.code('card'), 'the same ShelterCARD, still active');
 
 -- 5. The second adoption needs its own proof ------------------------------------------------------------------------

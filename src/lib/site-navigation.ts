@@ -324,6 +324,7 @@ export const siteMapGroups: SiteMapGroup[] = [
       { label: "Business catalog", to: businessCatalogPath },
       { label: "Offer builder", to: structuredOfferPath },
       { label: "Redeem an offer", to: "/redeem" },
+      { label: "Business reports", to: "/business/reports" },
     ],
   },
   {

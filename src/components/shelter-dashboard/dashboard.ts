@@ -182,8 +182,8 @@ export function reportCsv(rows: ReportRow[]): string {
 }
 
 /** The existing shelter pet screen for one pet. */
-export const petHref = (shelterPetId: string) =>
-  `/shelter/adoptions?record=${encodeURIComponent(shelterPetId)}`;
+export const petHref = (shelterPetId: string, organizationId: string) =>
+  `/shelter/adoptions?shelter=${encodeURIComponent(organizationId)}&record=${encodeURIComponent(shelterPetId)}`;
 
 export function dashboardErrorMessage(error: unknown): string {
   const { code, message } = (error ?? {}) as {
