@@ -1,12 +1,6 @@
 /** Monthly business redemption reports (607). The rules live in the database. */
 
-export type ReportState =
-  | "open"
-  | "warning_due"
-  | "late"
-  | "suspension_pending"
-  | "suspended"
-  | "submitted";
+export type ReportState = "open" | "warning_due" | "late" | "submitted";
 
 export type MonthReport = {
   /** First day of the reported month, YYYY-MM-DD. */
@@ -36,7 +30,7 @@ export type ReportLine = {
 };
 
 export type QueueItem = {
-  item_kind: "dispute" | "suspension";
+  item_kind: "dispute" | "late_report";
   organization_id: string;
   business_name: string;
   month: string;
@@ -44,7 +38,7 @@ export type QueueItem = {
   opened_at: string;
   note: string | null;
   is_late: boolean;
-  state: "open" | "pending" | "suspended";
+  state: "open" | "late";
 };
 
 export type BusinessReportsApi = {
@@ -61,11 +55,6 @@ export type BusinessReportsApi = {
   resolveDispute(
     redemptionId: string,
     outcome: "upheld" | "rejected",
-    note: string,
-  ): Promise<void>;
-  liftSuspension(
-    organizationId: string,
-    month: string,
     note: string,
   ): Promise<void>;
 };
@@ -128,14 +117,6 @@ export function createBusinessReportsApi(
         client.rpc("platform_resolve_report_dispute", {
           p_redemption_id: redemptionId,
           p_outcome: outcome,
-          p_note: note,
-        }),
-      ),
-    liftSuspension: (organizationId, month, note) =>
-      read(
-        client.rpc("platform_lift_business_suspension", {
-          p_organization_id: organizationId,
-          p_month: month,
           p_note: note,
         }),
       ),

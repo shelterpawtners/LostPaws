@@ -85,6 +85,12 @@ exception when others then
 end $$;
 create function pg_temp.move(p_k text, p_kind text, p_guardian jsonb default null) returns uuid language sql as $$
   select move_id from public.start_pet_move(pg_temp.pet(p_k), p_kind, 'Allergies at home', p_guardian) $$;
+-- What one person sees and may do for a move.
+create function pg_temp.move_flags(p_k text, p_shelter boolean default false) returns text language sql as $$
+  select format('%s %s confirm=%s agree=%s decide=%s', move_status, coalesce(consent_state, '-'), can_confirm::text::char, can_agree::text::char, can_decide::text::char)
+  from public.list_pet_moves(case when p_shelter then '5f400000-0000-4000-8000-000000000001'::uuid end) where move_id = pg_temp.id(p_k) $$;
+create function pg_temp.age(p_k text, p_by interval) returns void language sql security definer as $$
+  update private.pet_moves set requested_at = requested_at - p_by where id = (select id from t where k = p_k) $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 set local role authenticated;
@@ -107,15 +113,17 @@ insert into t(k, id, code) select 'first', claim_id, redeem_code from public.cla
 reset role;
 create temp table t_fn on commit drop as select p.oid, p.proname::text as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
 where s.nspname = 'public' and p.proname in ('start_pet_move', 'shelter_start_pet_return', 'confirm_pet_move', 'close_pet_move',
-  'review_private_rehome', 'list_pet_moves', 'pet_custody_history', 'start_pet_foster', 'end_pet_foster');
-select is((select count(*)::integer from t_fn), 9, 'the nine commands exist once each');
+  'review_private_rehome', 'list_pet_moves', 'pet_custody_history', 'start_pet_foster', 'end_pet_foster',
+  'agree_pet_return', 'platform_decide_pet_return');
+select is((select count(*)::integer from t_fn), 11, 'the eleven commands exist once each');
 select is((select string_agg(n, ',') from t_fn where has_function_privilege('anon', oid, 'EXECUTE')
   or not has_function_privilege('authenticated', oid, 'EXECUTE')), null, 'signed-in callers only');
 select is((select string_agg(p.n, ',') from t_fn p join pg_proc f on f.oid = p.oid
   where not f.prosecdef or not coalesce(f.proconfig::text ~ 'search_path=', false)), null, 'each runs with a fixed search path');
 select is((select string_agg(x || ' ' || r, ',') from unnest(array['private.pet_moves', 'private.pet_move_events', 'private.pet_foster_placements']) x,
   unnest(array['anon', 'authenticated']) r where has_table_privilege(r, x, 'SELECT,INSERT,UPDATE,DELETE')), null, 'no client reaches the tables');
-select is((select string_agg(n, ',') from t_fn where n in ('start_pet_move', 'shelter_start_pet_return', 'confirm_pet_move', 'close_pet_move', 'review_private_rehome')
+select is((select string_agg(n, ',') from t_fn where n in ('start_pet_move', 'shelter_start_pet_return', 'confirm_pet_move', 'close_pet_move', 'review_private_rehome',
+  'agree_pet_return', 'platform_decide_pet_return')
   and pg_get_functiondef(oid) !~* 'for (no key )?update' and pg_get_functiondef(oid) !~* 'lock'), null, 'each move command takes a lock');
 
 -- 2. Starting a return, and who may not -------------------------------------------------------------------
@@ -257,8 +265,68 @@ select lives_ok($$insert into t(k, id) select 'return3', move_id from public.she
 select pg_temp.act(1);
 select is((select count(*)::integer from public.list_pet_moves() where move_id = pg_temp.id('return3')), 1, 'the Guardian sees it');
 select pg_temp.act(4);
+select is(pg_temp.refusal($$select * from public.confirm_pet_move(pg_temp.id('return3'))$$), '23514/consent_needed', 'the shelter cannot confirm it alone');
+select is(pg_temp.guards('Bella'), 1, 'and the Guardian keeps access');
+select is(pg_temp.move_flags('return3', true), 'requested waiting confirm=f agree=f decide=f', 'the shelter sees it waiting');
+select throws_ok($$select * from public.agree_pet_return(pg_temp.id('return3'))$$, '42501', null, 'the shelter cannot agree for the Guardian');
+select throws_ok($$select * from public.platform_decide_pet_return(pg_temp.id('return3'), 'approve', 'x')$$, '42501', null, 'or approve');
+select pg_temp.act(2);
+select throws_ok($$select * from public.agree_pet_return(pg_temp.id('return3'))$$, '42501', null, 'nor can another member agree');
+select set_config('request.jwt.claim.sub', '', true);
+select throws_ok($$select * from public.agree_pet_return(pg_temp.id('return3'))$$, '42501', null, 'or a caller without an account');
+select pg_temp.act(5);
+select throws_ok($$select * from public.agree_pet_return(pg_temp.id('return3'))$$, '42501', null, 'an administrator does not agree for the Guardian');
+select is(pg_temp.refusal($$select * from public.platform_decide_pet_return(pg_temp.id('return3'), 'approve', 'Called twice')$$), '23514/answer_time', 'and waits while the Guardian has time to answer');
+select pg_temp.act(1);
+select is(pg_temp.move_flags('return3'), 'requested waiting confirm=f agree=t decide=f', 'the Guardian is asked');
+select is((select changed from public.agree_pet_return(pg_temp.id('return3'))), true, 'the Guardian agrees');
+select is((select changed from public.agree_pet_return(pg_temp.id('return3'))), false, 'agreeing twice changes nothing');
+select is(pg_temp.guards('Bella'), 1, 'agreeing alone ends nothing');
+select pg_temp.act(4);
+select is(pg_temp.move_flags('return3', true), 'requested agreed confirm=t agree=f decide=f', 'the shelter can now confirm');
 select is((select move_status from public.confirm_pet_move(pg_temp.id('return3'))), 'confirmed', 'and the shelter confirms it');
 select is(pg_temp.guards('Bella'), 0, 'the Guardian''s access ended');
+reset role;
+select throws_ok($$update private.pet_moves set guardian_agreed_at = null where id = pg_temp.id('return3')$$, '23514', null, 'the recorded answer cannot change afterwards');
+set local role authenticated;
+
+-- No answer: an administrator decides, with a note.
+select pg_temp.act(4);
+insert into t(k, id, pet_id) select 'Coco', r.shelter_pet_id, r.pet_id
+from public.add_shelter_pet('5f400000-0000-4000-8000-000000000001', '{"pet_name":"Coco","species":"dog"}') r;
+select is(pg_temp.adopt('Coco', 1), 'accepted', 'another pet is adopted');
+select pg_temp.act(4);
+insert into t(k, id) select 'quiet1', move_id from public.shelter_start_pet_return(pg_temp.id('Coco'), 'Found as a stray');
+select pg_temp.age('quiet1', '6 days 23 hours');
+select pg_temp.act(5);
+select is(pg_temp.move_flags('quiet1'), 'requested waiting confirm=f agree=f decide=f', 'before seven days there is nothing to decide');
+select pg_temp.age('quiet1', '1 hour');
+select is(pg_temp.move_flags('quiet1'), 'requested waiting confirm=f agree=f decide=t', 'after seven days it waits for an administrator');
+select is(pg_temp.refusal($$select * from public.platform_decide_pet_return(pg_temp.id('quiet1'), 'approve', ' ')$$), '22023/reason_needed', 'a decision needs a note');
+select is(pg_temp.refusal($$select * from public.platform_decide_pet_return(pg_temp.id('quiet1'), 'maybe', 'x')$$), '22023/decision', 'and a known answer');
+select is((select move_status from public.platform_decide_pet_return(pg_temp.id('quiet1'), 'refuse', 'Guardian reached by phone')), 'declined', 'an administrator can refuse');
+select is(pg_temp.refusal($$select * from public.platform_decide_pet_return(pg_temp.id('quiet1'), 'approve', 'x')$$), '23514/not_open', 'a refused return stays refused');
+select is(pg_temp.guards('Coco'), 1, 'and the pet stays with its Guardian');
+select pg_temp.act(4);
+insert into t(k, id) select 'quiet2', move_id from public.shelter_start_pet_return(pg_temp.id('Coco'), 'Found again');
+select pg_temp.age('quiet2', '8 days');
+select pg_temp.act(5);
+select is((select move_status from public.platform_decide_pet_return(pg_temp.id('quiet2'), 'approve', 'No answer in eight days')), 'requested', 'an administrator approves');
+select is(pg_temp.guards('Coco'), 1, 'approving alone ends nothing');
+select is(pg_temp.refusal($$select * from public.platform_decide_pet_return(pg_temp.id('quiet2'), 'refuse', 'x')$$), '23514/not_open', 'and decides once');
+select throws_ok($$select * from public.confirm_pet_move(pg_temp.id('quiet2'))$$, '42501', null, 'the shelter still has to confirm it has the pet');
+select pg_temp.act(4);
+select is(pg_temp.move_flags('quiet2', true), 'requested approved confirm=t agree=f decide=f', 'the shelter sees the approval');
+select is((select move_status from public.confirm_pet_move(pg_temp.id('quiet2'))), 'confirmed', 'and confirms');
+select is(pg_temp.guards('Coco'), 0, 'then the Guardian''s access ends');
+reset role;
+select is((select string_agg(action, ',' order by action) from private.audit_events
+  where action in ('pet_move.guardian_agreed', 'pet_move.return_approved') and context ->> 'move_id' in (pg_temp.id('return3')::text, pg_temp.id('quiet2')::text)),
+  'pet_move.guardian_agreed,pet_move.return_approved', 'both answers are in the audit history');
+select is((select approval_note || '/' || (approved_by = '10000000-0000-0000-0000-000000000005') from private.pet_moves where id = pg_temp.id('quiet2')),
+  'No answer in eight days/true', 'with the note and who approved');
+set local role authenticated;
+select pg_temp.act(4);
 
 -- 8. A rehome through the shelter -------------------------------------------------------------------------------------------
 insert into t(k, id, pet_id) select 'Milo', r.shelter_pet_id, r.pet_id

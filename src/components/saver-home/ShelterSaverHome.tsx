@@ -20,6 +20,7 @@ import {
 } from "../../lib/saver-home";
 import { AvatarUpload } from "../GuardianProfileLite";
 import { LoadingState } from "../LoadingState";
+import { ReturnRequestNotice } from "../pet-transfers/ReturnRequestNotice";
 import {
   AccountPanel,
   OffersPanel,
@@ -253,6 +254,7 @@ export function ShelterSaverHome({
       </nav>
 
       <div className="shell saverPanel" ref={panel}>
+        {pets.length > 0 && <ReturnRequestNotice />}
         {tab === "overview" && <OverviewPanel read={read} now={now} />}
         {tab === "offers" && <OffersPanel read={read} now={now} />}
         {tab === "pets" && (

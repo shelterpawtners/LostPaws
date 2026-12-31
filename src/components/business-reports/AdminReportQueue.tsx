@@ -46,13 +46,13 @@ export function AdminReportQueue({ api }: { api: BusinessReportsApi }) {
 
   return (
     <section className="business-reports" aria-labelledby="report-queue-title">
-      <h2 id="report-queue-title">Report disputes and suspensions</h2>
+      <h2 id="report-queue-title">Report disputes and late reports</h2>
       {error && <p role="alert">{error}</p>}
       {!items && !error && <p role="status">Loading the queue.</p>}
       {items?.length === 0 && <p>Nothing needs review.</p>}
       <ul className="business-reports__list">
         {items?.map((item) => {
-          const key = `${item.organization_id}:${item.month}:${item.redemption_id ?? "suspension"}`;
+          const key = `${item.organization_id}:${item.month}:${item.redemption_id ?? "late"}`;
           const name = `${item.business_name}, ${monthName(item.month)}`;
           const redemptionId = item.redemption_id;
           return (
@@ -62,11 +62,9 @@ export function AdminReportQueue({ api }: { api: BusinessReportsApi }) {
                 <br />
                 {item.item_kind === "dispute"
                   ? `${item.is_late ? "Late dispute" : "Dispute"} sent ${detroitDay(item.opened_at)}: ${item.note ?? ""}`
-                  : item.state === "suspended"
-                    ? "Suspended"
-                    : "Suspension pending. No warning has been delivered, so the business is not suspended."}
+                  : "More than 45 days late. The late payment notice is due and has not been sent. Fee wording is a placeholder until an amount and terms are approved. The business’s offers keep running."}
               </p>
-              {item.state !== "pending" && (
+              {redemptionId && (
                 <>
                   <Field label={`Note for ${name}`}>
                     <input
@@ -78,53 +76,29 @@ export function AdminReportQueue({ api }: { api: BusinessReportsApi }) {
                     />
                   </Field>
                   <div className="business-reports__actions">
-                    {item.item_kind === "dispute" && redemptionId ? (
-                      <>
-                        <Button
-                          type="button"
-                          disabled={busy}
-                          onClick={() =>
-                            void act(key, (note) =>
-                              api.resolveDispute(redemptionId, "upheld", note),
-                            )
-                          }
-                        >
-                          Uphold dispute
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            void act(key, (note) =>
-                              api.resolveDispute(
-                                redemptionId,
-                                "rejected",
-                                note,
-                              ),
-                            )
-                          }
-                        >
-                          Reject dispute
-                        </Button>
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void act(key, (note) =>
-                            api.liftSuspension(
-                              item.organization_id,
-                              item.month,
-                              note,
-                            ),
-                          )
-                        }
-                      >
-                        Lift suspension
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void act(key, (note) =>
+                          api.resolveDispute(redemptionId, "upheld", note),
+                        )
+                      }
+                    >
+                      Uphold dispute
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        void act(key, (note) =>
+                          api.resolveDispute(redemptionId, "rejected", note),
+                        )
+                      }
+                    >
+                      Reject dispute
+                    </Button>
                   </div>
                 </>
               )}

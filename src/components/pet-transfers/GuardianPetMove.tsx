@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../../design/ui";
 import { PetMoves } from "./PetMoves";
 import { loadPetMoves } from "./pet-moves";
@@ -16,6 +16,7 @@ export function GuardianPetMove({
   const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState("");
   const [round, setRound] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const check = useCallback(async () => {
     const moves = await loadPetMoves().catch(() => null);
@@ -28,9 +29,18 @@ export function GuardianPetMove({
     void check();
   }, [check]);
 
+  // This section appears after the page has handled its own link target.
+  useEffect(() => {
+    if (window.location.hash !== "#pet-move") return;
+    heading.current?.scrollIntoView({ block: "start" });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+
   return (
     <section className="panel lifecycleStack" aria-labelledby="pet-move">
-      <h2 id="pet-move">Return or rehome</h2>
+      <h2 id="pet-move" ref={heading} tabIndex={-1}>
+        Return or rehome
+      </h2>
       <p>
         If {petName} is going back to the shelter or to a new Guardian through
         the shelter, ask the shelter here.

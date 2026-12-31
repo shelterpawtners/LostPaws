@@ -5,7 +5,7 @@ import { ReasonedActions, type Choice } from "../workspace/ReasonedActions";
 import {
   loadPetMoves,
   moveKind,
-  moveStatus,
+  moveLabel,
   petMoveError,
   type PetMove,
 } from "./pet-moves";
@@ -30,12 +30,39 @@ function choices(move: PetMove, asShelter: boolean): Choice[] {
       },
       done: `${move.pet_name}’s review is saved.`,
     }));
+  if (move.can_decide)
+    return (["approve", "refuse"] as const).map((decision) => ({
+      id: decision,
+      label: decision === "approve" ? "Approve return" : "Refuse return",
+      title: `${decision === "approve" ? "Approve" : "Refuse"} the return of ${move.pet_name}`,
+      effect:
+        decision === "approve"
+          ? "The shelter can then confirm it has the pet, which ends the Guardian’s access."
+          : "The pet stays with its Guardian.",
+      variant: decision === "approve" ? "save" : "cancel",
+      run: async (reason) => {
+        const { error } = await supabase!.rpc("platform_decide_pet_return", {
+          p_move_id: move.move_id,
+          p_decision: decision,
+          p_note: reason,
+        });
+        return { error: error ? { message: petMoveError(error) } : null };
+      },
+      done: `${move.pet_name}’s return is ${decision === "approve" ? "approved" : "refused"}.`,
+    }));
   if (!move.can_close) return [];
+  const label = asShelter
+    ? move.started_side === "shelter"
+      ? "Withdraw"
+      : "Decline"
+    : move.can_agree
+      ? "Don’t agree"
+      : "Cancel move";
   return [
     {
       id: "close",
-      label: asShelter ? "Decline" : "Cancel move",
-      title: `${asShelter ? "Decline" : "Cancel"} the move for ${move.pet_name}`,
+      label,
+      title: `${asShelter ? label : "Cancel"} the move for ${move.pet_name}`,
       effect: "The pet stays with its Guardian.",
       variant: "cancel",
       run: async (reason) => {
@@ -48,6 +75,58 @@ function choices(move: PetMove, asShelter: boolean): Choice[] {
       done: `${move.pet_name}’s move is ${asShelter ? "declined" : "cancelled"}.`,
     },
   ];
+}
+
+/** The Guardian's yes to a return the shelter started. */
+function AgreeToReturn({
+  move,
+  onDone,
+}: {
+  move: PetMove;
+  onDone: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  async function agree() {
+    if (busy) return;
+    setBusy(true);
+    setProblem("");
+    const { error } = await supabase!.rpc("agree_pet_return", {
+      p_move_id: move.move_id,
+    });
+    setBusy(false);
+    if (error) return setProblem(petMoveError(error));
+    onDone(
+      `You agreed. ${move.pet_name}’s shelter can now confirm the return.`,
+    );
+  }
+
+  return (
+    <div className="petMoves__confirm">
+      <p>
+        The shelter says {move.pet_name} is coming back to it. If you agree,
+        your access and open offer codes for {move.pet_name} end when the
+        shelter confirms.
+      </p>
+      {move.decision_opens_at && (
+        <p>
+          Please answer by {day(move.decision_opens_at)}. After that,
+          ShelterPawtners decides.
+        </p>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+      <Button
+        type="button"
+        size="sm"
+        variant="save"
+        disabled={busy}
+        onClick={() => void agree()}
+      >
+        {busy ? "Saving…" : "Agree to the return"}
+      </Button>
+    </div>
+  );
 }
 
 function ConfirmMove({
@@ -163,7 +242,7 @@ export function PetMoves({
       {moves?.map((move) => (
         <Card key={move.move_id} as="article" className="petMoves__card">
           <h2>{move.pet_name}</h2>
-          <Badge>{moveStatus[move.move_status]}</Badge>
+          <Badge>{moveLabel(move)}</Badge>
           <p>
             {[moveKind[move.move_kind], move.shelter_name]
               .filter(Boolean)
@@ -176,10 +255,26 @@ export function PetMoves({
               New Guardian: {move.new_guardian_name}, {move.new_guardian_email}
             </p>
           )}
+          {move.move_status === "requested" &&
+            move.consent_state === "approved" && (
+              <p>ShelterPawtners approved this return.</p>
+            )}
+          {move.move_status === "requested" &&
+            move.consent_state === "agreed" && <p>The Guardian agreed.</p>}
+          {move.consent_state === "waiting" &&
+            move.decision_opens_at &&
+            !move.can_agree &&
+            !move.can_decide && (
+              <p>
+                The Guardian has until {day(move.decision_opens_at)} to answer.
+                After that, ShelterPawtners decides.
+              </p>
+            )}
+          {move.can_agree && <AgreeToReturn move={move} onDone={done} />}
           {move.can_confirm && <ConfirmMove move={move} onDone={done} />}
           <ReasonedActions
             subject={move.pet_name}
-            choices={choices(move, move.can_confirm)}
+            choices={choices(move, Boolean(shelterId))}
             minReason={1}
             onDone={done}
           />
