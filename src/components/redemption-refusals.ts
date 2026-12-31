@@ -3,4 +3,5 @@ export const counterRefusals = [
   "business_not_active",
   "availability",
   "pledge_budget",
+  "shelter_not_active",
 ];
