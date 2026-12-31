@@ -133,6 +133,12 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
     await expect(preview).toContainText("20% off");
     await preview.getByText(terms, { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("03-offer-preview.png") });
+    // A shop needs an address before its first offer can be published.
+    await page.getByLabel("Street address").fill("100 Test Street");
+    await page.getByLabel("City", { exact: true }).fill("Royal Oak");
+    await page.getByLabel("State", { exact: true }).fill("MI");
+    await page.getByLabel("ZIP code").fill("48067");
+    await page.getByRole("button", { name: "Save and show address" }).click();
     await publishStructuredOffer(page);
     await page.screenshot({ path: info.outputPath("04-published.png") });
   });
@@ -184,7 +190,10 @@ test("Partner creates a profile, publishes an offer, and redeems a Guardian code
     await codeInput.fill(code);
     await page.getByRole("button", { name: "Check code" }).click();
     const offer = page.getByRole("heading", { name: offerTitle, exact: true });
-    const confirm = page.getByRole("button", { name: "Mark as used" });
+    const confirm = page.getByRole("button", {
+      name: "Mark as used",
+      exact: true,
+    });
     await expect(offer).toBeVisible();
     await expect(
       page.getByText(

@@ -62,3 +62,18 @@
   overflow-wrap: break-word;
   word-break: normal;
 }
+/* A long status wraps between words on tablets. */
+.workspace .recordGrid td .sp-badge {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+/* Support cases: whole words in the narrow table. A name may be an email address, so it can still break. */
+@media (min-width: 768px) {
+  .workspace .recordGrid td[data-label="Type"],
+  .workspace .recordGrid td[data-label="Who they are"] {
+    overflow-wrap: break-word;
+  }
+  .workspace .recordGrid td[data-label="From"] {
+    min-width: 5rem;
+  }
+}
