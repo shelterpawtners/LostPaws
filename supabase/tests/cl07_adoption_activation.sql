@@ -375,15 +375,15 @@ update private.adoption_activations set accepted_at = now() - interval '91 days'
 set local role service_role;
 select set_config('request.jwt.claim.role', 'service_role', true);
 select results_eq($$select purged_count, contact_cleared_count from public.purge_adoption_activations()$$,
-  $$values (1, 1)$$, 'purge clears one old unaccepted and one old accepted activation');
+  $$values (0, 0)$$, 'age alone removes nothing');
 reset role;
-select is((select status || '/' || coalesce(adopter_email, '-') || '/' || coalesce(adopter_name, '-') from private.adoption_activations where id = pg_temp.id('decl')),
-  'purged/-/-', 'an unaccepted activation past retention is purged and its contact data cleared');
-select is((select status || '/' || coalesce(adopter_email, '-') || '/' || (resulting_pet_id = pg_temp.id('pet1'))
+select ok((select status = 'declined' and adopter_email is not null and adopter_name is not null from private.adoption_activations where id = pg_temp.id('decl')),
+  'an old unaccepted activation keeps its outcome and contact data');
+select ok((select status = 'accepted' and adopter_email is not null and resulting_pet_id = pg_temp.id('pet1')
            from private.adoption_activations where id = pg_temp.id('a1')),
-  'accepted/-/true', 'an accepted activation keeps its provenance and drops contact data');
+  'an old accepted activation keeps its provenance and contact data');
 select is((select reason from private.if05_certification(pg_temp.id('pet1'), '10000000-0000-0000-0000-000000000002', 'pets', false)),
-  'certified', 'purging contact data leaves the certification intact');
+  'certified', 'the certification is intact');
 
 select * from finish();
 rollback;

@@ -180,7 +180,7 @@ function LeadNotes({ lead }: { lead: Lead }) {
     <div className="requestGroup">
       <h3>Notes</h3>
       {lead.contact_removed ? (
-        <p>Contact details and notes were removed after 90 days.</p>
+        <p>Contact details and notes were removed because the person asked.</p>
       ) : (
         <form
           className="reasonedForm"
@@ -234,6 +234,90 @@ function LeadNotes({ lead }: { lead: Lead }) {
   );
 }
 
+const requests = {
+  stop: {
+    ask: "Stop emails",
+    rpc: "platform_stop_adopter_email",
+    explain:
+      "We won’t email this address about adoptions again, from any shelter.",
+    done: "Emails stopped.",
+  },
+  remove: {
+    ask: "Remove contact details",
+    rpc: "platform_remove_adopter_details",
+    explain:
+      "This removes the person’s name, email and our notes from every adoption recorded for this address, ends any open invitation and stops emails. Pet details, microchips and adoption papers stay. It can’t be undone.",
+    done: "Contact details removed.",
+  },
+} as const;
+
+/** What the person asked us for, by email or phone. They may have no account. */
+function PersonAsked({
+  lead,
+  onSaved,
+}: {
+  lead: Lead;
+  onSaved: (text: string) => void;
+}) {
+  const [asked, setAsked] = useState<keyof typeof requests>();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const request = asked && requests[asked];
+
+  async function confirm() {
+    if (!request) return;
+    setBusy(true);
+    setProblem("");
+    const { error } = await supabase!.rpc(request.rpc, {
+      p_activation_id: lead.activation_id,
+    });
+    setBusy(false);
+    if (error) return setProblem("That could not be saved. Try again.");
+    setAsked(undefined);
+    onSaved(request.done);
+  }
+
+  return (
+    <div className="requestGroup">
+      <h3>If the person asks</h3>
+      {problem && <p role="alert">{problem}</p>}
+      {request ? (
+        <>
+          <p>{request.explain}</p>
+          <div className="reasonedActions">
+            <Button size="sm" disabled={busy} onClick={() => void confirm()}>
+              {busy ? "Saving…" : request.ask}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setAsked(undefined)}
+            >
+              Go back
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="reasonedActions">
+          {lead.stage !== "opted_out" && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setAsked("stop")}
+            >
+              Stop emails
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setAsked("remove")}>
+            Remove contact details
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ReminderTiming() {
   const [saved, setSaved] = useState<ReminderSettings>();
   const [days, setDays] = useState("");
@@ -264,7 +348,7 @@ function ReminderTiming() {
     setMessage("");
     if (!list || alert?.length !== 1)
       return setProblem(
-        "Enter up to 6 different reminder days and one alert day, from 1 to 89.",
+        "Enter up to 29 different reminder days and one alert day, from 1 to 365.",
       );
     setBusy(true);
     setProblem("");
@@ -299,7 +383,10 @@ function ReminderTiming() {
           onSubmit={(event) => void save(event)}
           noValidate
         >
-          <Field label="Reminder days" help="Days after the invitation.">
+          <Field
+            label="Reminder days"
+            help="Days after the invitation. No one gets more than 30 emails in 12 months."
+          >
             <input
               inputMode="numeric"
               value={days}
@@ -388,6 +475,16 @@ export function GuardianLeads() {
                 />
               )}
               <LeadNotes key={lead.activation_id} lead={lead} />
+              {!lead.contact_removed && (
+                <PersonAsked
+                  key={`asked:${lead.activation_id}`}
+                  lead={lead}
+                  onSaved={(text) => {
+                    setMessage(text);
+                    void load();
+                  }}
+                />
+              )}
             </>
           )}
         />

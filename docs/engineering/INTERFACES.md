@@ -224,7 +224,9 @@ No function here names a Guardian or a pet.
 
 - **`stop_adoption_invitation_email(p_token text)`** → `stopped` or `unavailable`. Anyone holding an emailed link, signed in or not.
 - **`platform_review_adoption_activation(p_activation_id uuid, p_decision text, p_note text)`** → `(activation_id, status)`. Administrators only, never for their own acceptance. For `recorder_is_invitee`, `shelter_member` and `email_mismatch`.
-- **New refusals.** `send_adoption_activation`: `23514`, hints `daily_email_limit` and `email_opted_out`. Pet and adopter names with a web or email address: `22023`, hint `plain_name`.
+- **New refusals.** `send_adoption_activation`: `23514`, hints `daily_email_limit`, `yearly_email_limit` (30 in 12 months per address) and `email_opted_out`. Pet and adopter names with a web or email address: `22023`, hint `plain_name`.
+- **`platform_stop_adopter_email(p_activation_id uuid)`** → `boolean` (true when new) and **`platform_remove_adopter_details(p_activation_id uuid)`** → `integer` (adoptions changed). Administrators only, when the person asks. Migration `20270103100000`; see [CL-07](../data/ADOPTION-ACTIVATION-CL-07.md).
+- **`purge_adoption_activations`** only expires old invitations. Nothing is removed because of age.
 - **`public_partner_profile_details` and `public_partner_directory`** return the city and ZIP code only once the business confirmed its address. State is always returned.
 - **`public_sheltercard`** adds `adopted`: false while the pet is still in the shelter.
 - **Offers marked used from the list** (`verification_method` `claimed_list`) are named as such in the Guardian's offer history, with a link to report one.

@@ -124,10 +124,15 @@ describe("adoption invitation email", () => {
     expect(CONSENT_WORDING_STATUS).toBe("pending_attorney_review");
   });
 
-  it("says a reminder is the only one", () => {
+  it("calls a reminder a reminder, without promising it is the last", () => {
     const email = activationInviteEmail({ ...input, kind: "reminder" });
     expect(email.subject).toMatch(/^Reminder:/);
-    expect(email.text).toContain("We will not send another.");
+    expect(email.text).toContain(
+      "This is a reminder about an earlier invitation.",
+    );
+    expect(email.text).not.toMatch(/another|one reminder/);
+    expect(email.text).toContain("You can stop these emails at any time.");
+    expect(email.text).toContain(STOP);
   });
 
   it("escapes shelter-entered text in HTML and keeps the subject on one line", () => {

@@ -58,7 +58,8 @@ create function pg_temp.stage(p_k text) returns text language sql security defin
   select stage from private.guardian_leads where activation_id = pg_temp.act(p_k) $$;
 create function pg_temp.sent_days_ago(p_k text, p_days int) returns void language sql security definer as $$
   update private.adoption_activations set invited_at = now() - make_interval(days => p_days), expires_at = now() + interval '30 days'
-  where id = pg_temp.act(p_k) $$;
+  where id = pg_temp.act(p_k);
+  update private.adoption_email_log set queued_at = now() - make_interval(days => p_days) where activation_id = pg_temp.act(p_k) $$;
 -- Run as administrator.
 create function pg_temp.lead(p_k text) returns jsonb language sql as $$
   select to_jsonb(l) from public.platform_guardian_leads(p_activation_id => pg_temp.act(p_k)) l $$;
@@ -98,8 +99,9 @@ select throws_ok(format($$select public.platform_set_guardian_lead(%L, 'joined')
 select throws_ok(format($$select public.platform_set_guardian_lead(%L, 'contacted', current_date - 3)$$, pg_temp.act('quiet')), '22023', null, 'no past follow-up');
 
 -- 3. Settings are off by default ---------------------------------------------------------------------------
-select ok((select enabled = false and reminder_days = '{3,10,30,60}' and shelter_alert_day = 75 from public.platform_guardian_lead_settings()),
-  'reminders are off, days 3/10/30/60, alert 75');
+select ok((select enabled = false and reminder_days[1:6] = '{7,14,21,28,43,58}' and cardinality(reminder_days) = 26
+             and shelter_alert_day = 75 from public.platform_guardian_lead_settings()),
+  'reminders are off: weekly, then every 15 days; alert 75');
 reset role;
 select pg_temp.sent_days_ago(k, 11) from t_act where k <> 'named';
 set local role authenticated;
@@ -195,7 +197,7 @@ select is((select count(*)::int from information_schema.columns where table_sche
            and column_name ~ 'name|email|phone'), 0, 'the lead row has no name, email or phone column');
 select throws_ok($$update private.guardian_lead_notes set body = 'rewritten'$$, null, null, 'notes are append-only');
 
--- 5b. An expired link is still followed up until the 90-day removal ----------------------------------------
+-- 5b. An expired link is still followed up ----------------------------------------
 set local role authenticated;
 select pg_temp.as_user('05');
 select lives_ok(format($$select * from public.platform_set_guardian_lead(%L, 'contacted', (now() at time zone 'America/Detroit')::date)$$, pg_temp.act('quiet')), 'a follow-up is planned while the link is open');
@@ -215,22 +217,28 @@ select is((select reminder_day from public.platform_guardian_lead_reminder_queue
 select lives_ok($$select * from public.platform_set_guardian_lead_settings(array[3, 10, 30, 60], 75, false)$$, 'and off again');
 reset role;
 
--- 6. The 90-day removal -------------------------------------------------------------------------------------
-update private.adoption_activations set expires_at = now() - interval '1 day', created_at = now() - interval '91 days'
-where id = pg_temp.act('quiet');
-update private.adoption_activations set created_at = now() - interval '91 days' where id = pg_temp.act('decline');
-update private.adoption_activations set expires_at = now() - interval '1 day', created_at = now() - interval '91 days' where id = pg_temp.act('stop');
-update private.adoption_activations set accepted_at = now() - interval '91 days' where id = pg_temp.act('join');
+-- 6. Details go only when the person asks -------------------------------------------------------------------
+update private.adoption_activations set expires_at = now() - interval '1 day', created_at = now() - interval '2 years'
+where id in (pg_temp.act('quiet'), pg_temp.act('stop'));
+update private.adoption_activations set created_at = now() - interval '2 years' where id = pg_temp.act('decline');
+update private.adoption_activations set accepted_at = now() - interval '2 years' where id = pg_temp.act('join');
 set local role authenticated;
 select pg_temp.as_user('05');
-select lives_ok('select public.purge_adoption_activations()', 'the existing removal runs');
+select lives_ok('select public.purge_adoption_activations()', 'the daily job runs');
+set constraints all immediate;
+select ok(pg_temp.lead(k) ->> 'adopter_name' is not null and pg_temp.lead(k) ->> 'adopter_email' is not null
+    and not (pg_temp.lead(k) ->> 'contact_removed')::boolean, 'age alone keeps the details: ' || k)
+from unnest(array['quiet', 'join', 'decline', 'stop']) k;
+select is((select count(*)::int from public.platform_guardian_lead_notes(pg_temp.act('quiet'))), 1, 'and the notes');
+select is(public.platform_remove_adopter_details(pg_temp.act(k)), n, 'an administrator removes them on request: ' || k)
+from (values ('quiet', 1), ('join', 1), ('decline', 1), ('stop', 3)) x(k, n);
 set constraints all immediate;
 select ok(pg_temp.lead(k) ->> 'adopter_name' is null and pg_temp.lead(k) ->> 'adopter_email' is null
     and (pg_temp.lead(k) ->> 'contact_removed')::boolean, 'name and email are cleared: ' || k)
 from unnest(array['quiet', 'join', 'decline', 'stop']) k;
-select is(pg_temp.lead('quiet') ->> 'stage', 'expired', 'unanswered ends Expired');
+select is(pg_temp.lead('quiet') ->> 'stage', 'opted_out', 'asking for removal also stops email');
 select is(pg_temp.lead('join') ->> 'stage', 'joined', 'Joined is kept');
-select is(pg_temp.lead('decline') ->> 'stage', 'declined', 'Declined is kept');
+select is(pg_temp.lead('decline') ->> 'stage', 'opted_out', 'for a decline too');
 select is(pg_temp.lead('stop') ->> 'stage', 'opted_out', 'Opted out is kept');
 select ok(pg_temp.lead('quiet') ->> 'shelter_name' = 'L1 Humane Society' and pg_temp.lead('quiet') ->> 'invited_at' is not null
   and pg_temp.lead('quiet') ->> 'named_at' is not null, 'the shelter and dates remain');
