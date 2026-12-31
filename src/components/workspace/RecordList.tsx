@@ -31,7 +31,12 @@ export type RecordListProps<T> = {
   initialSort?: Sort;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  onOpen: (id: string) => void;
+  /** Opens the record's own page. Without it a row only opens the panel. */
+  onOpen?: (id: string) => void;
+  /** What a row is called where the first column alone would repeat. */
+  rowName?: (row: T) => string;
+  /** False where the rows should not leave the screen as a file. */
+  exportable?: boolean;
   /** The side panel's body for the selected row. */
   panel: (row: T) => ReactNode;
   /** A confirmation to show in the panel. */
@@ -52,6 +57,8 @@ export function RecordList<T>({
   selectedId,
   onSelect,
   onOpen,
+  rowName,
+  exportable = true,
   panel,
   panelStatus,
   csvName,
@@ -105,6 +112,7 @@ export function RecordList<T>({
   }
   // The record takes the panel's place, so Back returns to the row.
   function open(id: string) {
+    if (!onOpen) return onSelect(id);
     onSelect(null);
     onOpen(id);
   }
@@ -142,14 +150,16 @@ export function RecordList<T>({
           ))}
         </fieldset>
       </details>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={list.length === 0}
-        onClick={() => downloadCsv(`${csvName}.csv`, gridCsv(list, shown))}
-      >
-        Download CSV
-      </Button>
+      {exportable && (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={list.length === 0}
+          onClick={() => downloadCsv(`${csvName}.csv`, gridCsv(list, shown))}
+        >
+          Download CSV
+        </Button>
+      )}
     </>
   );
 
@@ -306,7 +316,7 @@ export function RecordList<T>({
                       <button
                         type="button"
                         data-preview={id}
-                        aria-label={`Preview ${name}`}
+                        aria-label={`Preview ${rowName?.(row) ?? name}`}
                         aria-expanded={id === openId}
                         onClick={() => onSelect(id)}
                       >
@@ -332,13 +342,15 @@ export function RecordList<T>({
             <Button variant="ghost" size="sm" onClick={close}>
               Close panel
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => open(rowId(selected))}
-            >
-              View record
-            </Button>
+            {onOpen && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => open(rowId(selected))}
+              >
+                View record
+              </Button>
+            )}
           </div>
           <h2 id={`${csvName}-panel-title`} ref={heading} tabIndex={-1}>
             {String(nameColumn.value(selected))}

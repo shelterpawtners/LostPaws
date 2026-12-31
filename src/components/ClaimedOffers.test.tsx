@@ -1,6 +1,6 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ClaimedOfferCard, type ClaimedOffer } from "./ClaimedOffers";
+import { claimColumns, claimViews, type ClaimedOffer } from "./ClaimedOffers";
+import { matchRows } from "./workspace/grid";
 
 vi.mock("../lib/supabase", () => ({ supabase: null }));
 
@@ -15,48 +15,44 @@ const claim: ClaimedOffer = {
   display_state: "claimed",
   redeemed_at: null as unknown as string,
   redeem_code: null as unknown as string,
+  certified: true,
 };
+const used: ClaimedOffer = {
+  ...claim,
+  claim_id: "claim-2",
+  guardian_name: "Ana D.",
+  pet_name: null as unknown as string,
+  display_state: "redeemed",
+  redeem_code: "K7QF-9M2X",
+  certified: false,
+};
+const found = (query: string, filters: Record<string, string> = {}) =>
+  matchRows([claim, used], claimColumns, query, filters).map(
+    (row) => row.claim_id,
+  );
 
-const render = (changes: Partial<ClaimedOffer> = {}) =>
-  renderToStaticMarkup(<ClaimedOfferCard claim={{ ...claim, ...changes }} />);
-
-describe("ClaimedOfferCard", () => {
-  it("names who claimed which offer, without a code or a button", () => {
-    const markup = render();
-    expect(markup).toContain("Bath and brush");
-    expect(markup).toContain("Jamie R. for Juniper");
-    expect(markup).toContain(">Claimed</span>");
-    expect(markup).toContain("Use by");
-    expect(markup).not.toContain("Code ");
-    expect(markup).not.toContain("<button");
+describe("claims list", () => {
+  it("is searched by customer, pet, offer or used code", () => {
+    expect(found("jamie")).toEqual(["claim-1"]);
+    expect(found("juniper")).toEqual(["claim-1"]);
+    expect(found("bath")).toEqual(["claim-1", "claim-2"]);
+    expect(found("k7qf")).toEqual(["claim-2"]);
   });
 
-  it("shows the code once the offer is used", () => {
-    const markup = render({
-      display_state: "redeemed",
-      redeem_code: "K7QF-9M2X",
-    });
-    expect(markup).toContain(">Used</span>");
-    expect(markup).toContain("Code K7QF-9M2X");
+  it("is filtered by certified", () => {
+    expect(found("", { certified: "No" })).toEqual(["claim-2"]);
   });
 
-  it("can mark only an open claim used, still without its code", () => {
-    const card = (display_state: string) =>
-      renderToStaticMarkup(
-        <ClaimedOfferCard
-          claim={{ ...claim, display_state }}
-          onMark={() => {}}
-        />,
-      );
-    expect(card("claimed")).toContain("Mark as used</button>");
-    expect(card("claimed")).not.toContain("Code ");
-    for (const state of ["expired", "redeemed", "reversed", "cancelled"])
-      expect(card(state)).not.toContain("<button");
+  it("arrives on the open claims, with used and all a tap away", () => {
+    expect(claimViews.map((v) => [claim, used].filter(v.match).length)).toEqual(
+      [1, 1, 2],
+    );
+    expect(claimViews[0].id).toBe("open");
   });
 
-  it("leaves the pet out of a Human offer", () => {
-    expect(render({ pet_name: null as unknown as string })).toContain(
-      "<p>Jamie R.</p>",
+  it("has no column for contact details", () => {
+    expect(claimColumns.map((c) => c.label).join()).not.toMatch(
+      /email|phone|address/i,
     );
   });
 });
