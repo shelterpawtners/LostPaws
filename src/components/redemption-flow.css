@@ -88,6 +88,30 @@
   margin: 0;
 }
 
+/* The claims grid needs the page's width; the counter steps stay narrow. */
+.section.shell.redemptionPage {
+  max-width: var(--page-max);
+}
+
+.redemptionPage > :not(#claimed-offers) {
+  max-width: 37.5rem;
+}
+
+.redemptionPick {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.redemptionPick p {
+  margin: 0;
+}
+
+/* The grid's cards on phones keep their own tight spacing. */
+.redemptionClaims .recordGrid td::before {
+  font-weight: 400;
+}
+
 /* What to give, first and largest: read at arm's length at a counter. */
 .redemptionBenefit strong {
   color: var(--color-ink);
@@ -163,5 +187,31 @@
     font-size: var(--text-2xl);
     letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+}
+
+/* Reads like a spreadsheet on wide screens: a shaded header and ruled cells. */
+.redemptionClaims .recordGrid {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width >= 48rem) {
+  .redemptionClaims .recordGrid :is(th, td) {
+    border: 1px solid var(--color-border);
+  }
+
+  .redemptionClaims .recordGrid thead th {
+    background: var(--color-surface-sunken);
+  }
+}
+
+/* Phone cards skip empty cells, and a badge keeps its own width. */
+@media (width < 48rem) {
+  .redemptionClaims .recordGrid td:not(:first-child):empty {
+    display: none;
+  }
+
+  .redemptionClaims .recordGrid td > * {
+    justify-self: start;
   }
 }
