@@ -85,6 +85,7 @@ import {
 } from "./lib/site-navigation";
 import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
+import { botCheckMessage, useBotCheck } from "./lib/bot-check";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
 import { AdoptedOutCard } from "./components/shelter-adoptions/AdoptedOutCard";
 import {
@@ -850,12 +851,14 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
+  const { botCheckRef, getBotToken, checking } = useBotCheck("signup");
   function fail(message: string) {
     setStatus(message);
     setStatusIsError(true);
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (checking) return;
     setStatusIsError(false);
     if (!db) {
       fail("The development connection will be added during deployment.");
@@ -873,10 +876,12 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         : null;
     if (names && !(names.first_name && names.last_name))
       return fail("Enter your first and last name.");
+    const captchaToken = await getBotToken();
     const { data, error } = await db.auth.signUp({
       email: String(fd.get("email")),
       password: String(fd.get("password")),
       options: {
+        captchaToken,
         emailRedirectTo: `${location.origin}${afterSignup}`,
         data: {
           full_name: names
@@ -887,7 +892,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         },
       },
     });
-    if (error) return fail(error.message);
+    if (error) return fail(botCheckMessage(error) ?? error.message);
     if (data.session) navigate(afterSignup);
     else
       setStatus(
@@ -1061,7 +1066,8 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             .
           </span>
         </label>
-        <Button type="submit" block>
+        <div ref={botCheckRef} />
+        <Button type="submit" block aria-disabled={checking}>
           Create account
         </Button>
         <FormStatus message={status} isError={statusIsError} />
@@ -2019,6 +2025,7 @@ function Login() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
+  const { botCheckRef, getBotToken, checking } = useBotCheck("login");
   const { search, hash } = useLocation();
   const next = signInReturnPath(new URLSearchParams(search).get("next"), hash);
   useEffect(() => {
@@ -2035,15 +2042,18 @@ function Login() {
   }
   async function login(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (checking) return;
     takeOAuthReturn();
     setStatusIsError(false);
     if (!db) return fail("Development connection is unavailable.");
-    const f = new FormData(e.currentTarget),
-      { error } = await db.auth.signInWithPassword({
-        email: String(f.get("email")),
-        password: String(f.get("password")),
-      });
-    if (error) return fail(error.message);
+    const f = new FormData(e.currentTarget);
+    const captchaToken = await getBotToken();
+    const { error } = await db.auth.signInWithPassword({
+      email: String(f.get("email")),
+      password: String(f.get("password")),
+      options: { captchaToken },
+    });
+    if (error) return fail(botCheckMessage(error) ?? error.message);
     // The dashboard sends platform administrators on to Administration (W-056).
     navigate(next, { replace: true, state: signInNavigationState(next) });
   }
@@ -2104,7 +2114,8 @@ function Login() {
               autoComplete="current-password"
               enterKeyHint="go"
             />
-            <Button type="submit" block>
+            <div ref={botCheckRef} />
+            <Button type="submit" block aria-disabled={checking}>
               Sign in
             </Button>
             <FormStatus message={status} isError={statusIsError} />
@@ -2149,21 +2160,25 @@ function Login() {
 function ForgotPassword() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
+  const { botCheckRef, getBotToken, checking } = useBotCheck("recover");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (checking) return;
     if (!db) {
       setStatus("Development connection is unavailable.");
       setStatusIsError(true);
       return;
     }
     const email = String(new FormData(e.currentTarget).get("email"));
+    const captchaToken = await getBotToken();
     const { error } = await db.auth.resetPasswordForEmail(email, {
+      captchaToken,
       redirectTo: passwordRecoveryRedirectUrl(
         location.origin,
         import.meta.env.BASE_URL,
       ),
     });
-    setStatus(recoveryRequestStatus(!!error));
+    setStatus(botCheckMessage(error) ?? recoveryRequestStatus(!!error));
     setStatusIsError(!!error);
   }
   return (
@@ -2183,7 +2198,8 @@ function ForgotPassword() {
               enterKeyHint="go"
             />
           </Field>
-          <Button type="submit" block>
+          <div ref={botCheckRef} />
+          <Button type="submit" block aria-disabled={checking}>
             Send recovery email
           </Button>
           <FormStatus message={status} isError={statusIsError} />

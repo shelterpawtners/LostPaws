@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Button, Card, Field } from "../design/ui";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { botCheckMessage, useBotCheck } from "../lib/bot-check";
 import { claimLinkReturnPath } from "../lib/claim-link";
 import { supabase } from "../lib/supabase";
 import { ClaimEmailVerification } from "./ClaimEmailVerification";
@@ -381,6 +382,7 @@ function ClaimByEmailLink({
   const [sent, setSent] = useState<SentClaim | null>(() =>
     readSentClaim(listing.listing_id),
   );
+  const { botCheckRef, getBotToken } = useBotCheck("claim");
   const [feedback, setFeedback] = useState("");
   const [codeFeedback, setCodeFeedback] = useState("");
   const [resent, setResent] = useState(false);
@@ -404,9 +406,11 @@ function ClaimByEmailLink({
   async function request(claim: SentClaim) {
     const client = supabase;
     if (!client) return "The email could not be sent. Try again.";
+    const captchaToken = await getBotToken();
     const { error } = await client.auth.signInWithOtp({
       email: claim.email,
       options: {
+        captchaToken,
         shouldCreateUser: true,
         emailRedirectTo: `${location.origin}${claimLinkReturnPath(claimReturn, claim.role)}`,
         data: {
@@ -416,6 +420,8 @@ function ClaimByEmailLink({
       },
     });
     if (!error) return "";
+    const refused = botCheckMessage(error);
+    if (refused) return refused;
     return error.status === 429
       ? "Too many emails were sent just now. Try again in a minute."
       : "The email could not be sent. Try again.";
@@ -539,6 +545,7 @@ function ClaimByEmailLink({
             {busy ? "Checking…" : "Confirm code"}
           </Button>
         </form>
+        <div ref={botCheckRef} />
         <div className="dirListingActions">
           <Button
             variant="secondary"
@@ -582,6 +589,7 @@ function ClaimByEmailLink({
           spellCheck={false}
         />
       </Field>
+      <div ref={botCheckRef} />
       <Button type="submit" aria-disabled={busy}>
         {busy ? "Sending…" : "Email me a claim link and code"}
       </Button>

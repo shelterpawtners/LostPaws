@@ -34,6 +34,24 @@ describe("changePassword", () => {
     expect(t.signOut).toHaveBeenCalledWith({ scope: "others" });
   });
 
+  it("sends the bot check token and explains a refused check", async () => {
+    const signIn = vi
+      .fn()
+      .mockResolvedValue({ error: { code: "captcha_failed", status: 400 } });
+    const result = await changePassword({
+      client: { auth: {} } as never,
+      checker: { auth: { signInWithPassword: signIn } } as never,
+      email: "person@example.test",
+      current: "old-password",
+      next: "new-password",
+      captchaToken: "token-1",
+    });
+    expect(signIn.mock.calls[0][0].options).toEqual({
+      captchaToken: "token-1",
+    });
+    expect(result.message).toContain("a person");
+  });
+
   it("never saves when the current password is wrong", async () => {
     const t = setup({ check: { code: "invalid_credentials", status: 400 } });
     const result = await t.run();
