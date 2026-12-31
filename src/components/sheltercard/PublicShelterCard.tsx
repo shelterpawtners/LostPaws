@@ -130,7 +130,7 @@ export function PublicShelterCard({
   const facts: [string, string | undefined][] = [
     ["Card number", model?.code ?? (petId ? undefined : typed || "No code")],
     ["Pet", model?.petLine],
-    ["Shelter", model?.shelter],
+    [model?.adopted ? "Adopted from" : "Shelter", model?.shelter],
     [certified ? "Verified" : "Issued", model?.confirmed],
   ];
   const signIn = petId
@@ -178,7 +178,7 @@ export function PublicShelterCard({
           >
             <ShelterCardFront
               model={{ ...model, petName: name || "Certified Shelter Pet" }}
-              fromLabel="From"
+              fromLabel={model.adopted ? "Adopted from" : "From"}
             />
           </section>
         )}

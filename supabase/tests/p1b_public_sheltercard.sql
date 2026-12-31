@@ -24,8 +24,8 @@ select ok(has_function_privilege('anon', 'public.public_sheltercard(text)', 'exe
 select ok(not has_table_privilege('anon', 'public.pawsport_certificates', 'select'),
   'the certificates table itself stays closed to anonymous callers');
 select is(pg_get_function_result('public.public_sheltercard(text)'::regprocedure),
-  'TABLE(status text, certificate_code text, shelter_name text, issued_on date, pet_name text, species text, breed text)',
-  'the public result carries only these seven fields');
+  'TABLE(status text, certificate_code text, shelter_name text, issued_on date, pet_name text, species text, breed text, adopted boolean)',
+  'the public result carries only these eight fields');
 
 set local role anon;
 select set_config('request.jwt.claim.sub', '', true);

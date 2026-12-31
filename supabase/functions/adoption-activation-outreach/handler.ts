@@ -13,6 +13,7 @@
 import {
   acceptInviteUrl,
   activationInviteEmail,
+  stopEmailUrl,
 } from "../_shared/adoption-activation-email.ts";
 import {
   OutreachConfigError,
@@ -57,6 +58,20 @@ function json(body: unknown, status = 200) {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/** One key per emailed link. The link itself never leaves as a key. */
+export async function inviteIdempotencyKey(
+  row: Pick<DeliveryRow, "delivery_id" | "invitation_token">,
+) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${row.delivery_id}:${row.invitation_token}`),
+  );
+  const hex = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `adoption-invite-${hex.slice(0, 48)}`;
 }
 
 export function createActivationInviteHandler(deps: ActivationInviteDeps) {
@@ -153,13 +168,15 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
           shelterName: row.shelter_name,
           petName: row.pet_name,
           acceptUrl: acceptInviteUrl(deps.siteOrigin, row.invitation_token),
+          stopUrl: stopEmailUrl(deps.siteOrigin, row.invitation_token),
           expiresAt: row.token_expires_at,
         });
         result = await provider.send({
           to: row.adopter_email,
           ...message,
-          // A retried call for the same lease is de-duplicated by the provider.
-          idempotencyKey: `adoption-invite-${row.delivery_id}-${row.lease_token}`,
+          // An attempt with no recorded result is claimed again with the same
+          // link, so the provider drops the duplicate.
+          idempotencyKey: await inviteIdempotencyKey(row),
         });
       }
 
