@@ -259,6 +259,7 @@ const harnessRpcs = new Set([
   "public_partner_directory",
   "offer_standard_prices",
   "public_community_programs",
+  "public_city_offer_ids",
   "public_directory_listing_profile",
   "public_directory_listing_page",
 ]);
