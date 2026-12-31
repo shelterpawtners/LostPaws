@@ -38,7 +38,7 @@ create function private.l2_signup_rows()
 returns table(member_id uuid, full_name text, email text, joined_at timestamptz, arrived_as text, sign_up_method text,
               email_confirmed boolean, profile_completed boolean, profile_missing text[], city text, postal_code text,
               pet_count integer, opened_count integer, claimed_count integer, last_active_at timestamptz,
-              review_reasons text[])
+              review_reasons text[], pet_added boolean)
 language sql stable security definer set search_path = '' as $$
   with accounts as (
     select u.id, u.email::text as email, u.created_at, u.email_confirmed_at, u.last_sign_in_at,
@@ -69,11 +69,12 @@ language sql stable security definer set search_path = '' as $$
            case when a.email_confirmed_at is null and a.created_at < now() - interval '24 hours'
                 then 'email_unconfirmed' end,
            case when a.nearby >= 5 then 'signup_burst' end,
-           case when a.created_at < now() - interval '7 days' and pets.n = 0 and claims.n = 0 and opens.n = 0
+           case when a.created_at < now() - interval '7 days' and not pets.ever and claims.n = 0 and opens.n = 0
                      and not exists (select 1 from public.organization_memberships om
                                      where om.user_id = a.id and om.status = 'active')
                 then 'no_activity' end
-         ], null)
+         ], null),
+         pets.ever
   from accounts a
   join public.profiles p on p.id = a.id
   left join public.guardian_private_details d on d.guardian_id = a.id
@@ -83,9 +84,11 @@ language sql stable security definer set search_path = '' as $$
       case when nullif(btrim(d.city), '') is null and nullif(btrim(d.postal_code), '') is null then 'location' end
     ], null) as missing) m
   cross join lateral (
-    select count(*)::integer as n, max(s.started_at) as latest
+    -- n: looked after now. ever: added at any time, even if since passed on.
+    select count(*) filter (where s.status = 'active')::integer as n, count(*) > 0 as ever,
+           max(s.started_at) as latest
     from public.guardianships s join public.pets t on t.id = s.pet_id
-    where s.guardian_id = a.id and s.status = 'active' and not t.is_demo) pets
+    where s.guardian_id = a.id and not t.is_demo) pets
   cross join lateral (
     select count(*)::integer as n, max(v.opened_at) as latest
     from private.offer_opens v where v.member_id = a.id) opens
@@ -98,7 +101,7 @@ revoke all on function private.l2_signup_rows() from public, anon, authenticated
 
 -- Whether a row joined in the last p_days Detroit days (null: ever) and counts
 -- for the measure.
-create function private.l2_counts(p_joined_at timestamptz, p_confirmed boolean, p_completed boolean, p_pets integer,
+create function private.l2_counts(p_joined_at timestamptz, p_confirmed boolean, p_completed boolean, p_pet_added boolean,
                                   p_opened integer, p_claimed integer, p_reasons text[], p_days integer, p_measure text)
 returns boolean language sql stable set search_path = '' as $$
   select (p_days is null
@@ -108,14 +111,14 @@ returns boolean language sql stable set search_path = '' as $$
            when 'signups' then true
            when 'email_confirmed' then p_confirmed
            when 'profile_completed' then p_completed
-           when 'added_pet' then p_pets > 0
+           when 'added_pet' then p_pet_added
            when 'opened_offer' then p_opened > 0
            when 'claimed_offer' then p_claimed > 0
            when 'needs_look' then cardinality(p_reasons) > 0
            else false
          end
 $$;
-revoke all on function private.l2_counts(timestamptz, boolean, boolean, integer, integer, integer, text[], integer, text)
+revoke all on function private.l2_counts(timestamptz, boolean, boolean, boolean, integer, integer, text[], integer, text)
   from public, anon, authenticated;
 
 create function public.platform_signup_totals()
@@ -128,7 +131,7 @@ begin
   with r as materialized (select * from private.l2_signup_rows())
   select w.days, k.name,
          (select count(*) from r where private.l2_counts(r.joined_at, r.email_confirmed, r.profile_completed,
-            r.pet_count, r.opened_count, r.claimed_count, r.review_reasons, w.days, k.name))::integer
+            r.pet_added, r.opened_count, r.claimed_count, r.review_reasons, w.days, k.name))::integer
   from unnest(array[1, 7, 30]) with ordinality as w(days, i)
   cross join unnest(array['signups', 'email_confirmed', 'profile_completed', 'added_pet', 'opened_offer',
                           'claimed_offer', 'needs_look']) with ordinality as k(name, i)
@@ -158,10 +161,12 @@ begin
     raise exception 'Unknown measure' using errcode = '22023';
   end if;
   return query
-  select r.*, count(*) over ()
+  select r.member_id, r.full_name, r.email, r.joined_at, r.arrived_as, r.sign_up_method, r.email_confirmed,
+         r.profile_completed, r.profile_missing, r.city, r.postal_code, r.pet_count, r.opened_count, r.claimed_count,
+         r.last_active_at, r.review_reasons, count(*) over ()
   from private.l2_signup_rows() r
   where (p_member_id is null or r.member_id = p_member_id)
-    and private.l2_counts(r.joined_at, r.email_confirmed, r.profile_completed, r.pet_count, r.opened_count,
+    and private.l2_counts(r.joined_at, r.email_confirmed, r.profile_completed, r.pet_added, r.opened_count,
                           r.claimed_count, r.review_reasons, p_days, coalesce(p_measure, 'signups'))
   order by r.joined_at desc, r.member_id
   limit greatest(1, least(coalesce(p_limit, 50), 100)) offset greatest(0, coalesce(p_offset, 0));
