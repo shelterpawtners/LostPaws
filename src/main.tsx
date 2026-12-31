@@ -89,7 +89,9 @@ import {
   type HeaderGroup,
   type NavLinkItem,
 } from "./lib/site-navigation";
+import { useDirectOffersOpen } from "./lib/direct-offers";
 import { useDirectoryOpen } from "./lib/pet-directory";
+import { DirectOfferNotice } from "./components/direct-offers/DirectOfferNotice";
 import { PetDirectoryNotice } from "./components/pet-directory/PetDirectoryNotice";
 import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
@@ -778,6 +780,7 @@ function Page({ children }: { children: React.ReactNode }) {
       {session && !signingOut && (
         <PetDirectoryNotice userId={session.user.id} />
       )}
+      {session && !signingOut && <DirectOfferNotice userId={session.user.id} />}
       <main id="main" className="min-h-screen" tabIndex={-1}>
         {children}
       </main>
@@ -3012,6 +3015,7 @@ function SiteMapRoute() {
   const { roles } = useActiveRole();
   const signedIn = Boolean(session) && !signingOut;
   const directoryOpen = useDirectoryOpen();
+  const directOffersOpen = useDirectOffersOpen(signedIn);
   return (
     <Page>
       <SiteMapPage
@@ -3020,6 +3024,7 @@ function SiteMapRoute() {
           roles: signedIn ? roles : [],
           adminQaEnabled: qaEnabled,
           petDirectoryOpen: directoryOpen,
+          directOffersOpen,
         })}
       />
     </Page>
@@ -3030,6 +3035,24 @@ const PetDirectoryPage = lazyPage(() =>
     (m) => m.PetDirectoryPage,
   ),
 );
+const BusinessDirectOffersPage = lazyPage(() =>
+  import("./components/direct-offers/BusinessDirectOffersPage").then(
+    (m) => m.BusinessDirectOffersPage,
+  ),
+);
+function BusinessDirectOffersRoute() {
+  const { session } = useAuth();
+  return (
+    <Page>
+      {session && (
+        <BusinessDirectOffersPage
+          key={session.user.id}
+          userId={session.user.id}
+        />
+      )}
+    </Page>
+  );
+}
 function OfferDetailRoute() {
   const { session, loading, recoverySession } = useAuth();
   return (
@@ -3349,6 +3372,14 @@ function App() {
           element={
             <Protected>
               <ShelterReturnsRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path="/business/direct-offers"
+          element={
+            <Protected>
+              <BusinessDirectOffersRoute />
             </Protected>
           }
         />

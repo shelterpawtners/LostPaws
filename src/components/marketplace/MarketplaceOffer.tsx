@@ -453,7 +453,10 @@ function ClaimPanel({
   const [previewing, setPreviewing] = useState(true);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [petId, setPetId] = useState("");
+  // A direct offer links here with its pet already chosen.
+  const [petId, setPetId] = useState(
+    () => new URLSearchParams(window.location.search).get("pet") ?? "",
+  );
   const [openClaims, setOpenClaims] = useState<OpenClaim[]>([]);
   const [openClaimsFailed, setOpenClaimsFailed] = useState(false);
   const [openClaimsRead, setOpenClaimsRead] = useState(0);
