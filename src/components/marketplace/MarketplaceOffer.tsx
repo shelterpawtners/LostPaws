@@ -31,6 +31,7 @@ import { OfferClaimLimits } from "../OfferClaimLimits";
 import { GuardianPrices } from "../OfferPrices";
 import { useOfferPrices, type OfferPrice } from "../../lib/offer-price";
 import { FormStatus } from "../FormStatus";
+import { PledgeShelterChoice } from "../giving/PledgeShelterChoice";
 import { OfferCode } from "../OfferCode";
 import { ShopAddressList } from "../ShopAddress";
 import {
@@ -446,6 +447,7 @@ function ClaimPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [needsShelter, setNeedsShelter] = useState(false);
   const [pets, setPets] = useState<ClaimPet[]>([]);
   const [rows, setRows] = useState<Preview[]>([]);
   const [previewing, setPreviewing] = useState(true);
@@ -619,6 +621,8 @@ function ClaimPanel({
           refusal.hint === "certified_only"
         ) {
           refreshPreview(structuredClaimError(refusal.message, refusal.hint));
+        } else if (refusal.hint === "shelter_choice") {
+          setNeedsShelter(true);
         } else {
           const limited = structuredClaimError(refusal.message, refusal.hint);
           // Someone took the last one, or another device used the allowance.
@@ -750,6 +754,7 @@ function ClaimPanel({
                 checked={(row.pet_id ?? "") === petId}
                 onChange={() => {
                   setPetId(row.pet_id ?? "");
+                  setNeedsShelter(false);
                   setPreviewing(true);
                   setError("");
                   setNotice("");
@@ -841,6 +846,14 @@ function ClaimPanel({
         )}
       {notice && <FormStatus message={notice} />}
       {error && <FormStatus message={error} isError />}
+      {needsShelter && (
+        <PledgeShelterChoice
+          onSaved={() => {
+            setNeedsShelter(false);
+            void getCode();
+          }}
+        />
+      )}
       {offer.availability_limit != null && <p>{notReserved}</p>}
       <p>
         The business sees your first name

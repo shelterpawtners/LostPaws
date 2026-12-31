@@ -113,13 +113,12 @@ select pg_temp.act(1);
 select throws_ok($$select pg_temp.claim('four', 'a')$$, '23514', 'Offer paused: this month''s shelter pledge budget is used up', 'new claims stop');
 select results_eq($$select claimable, limit_reached from public.preview_offer_claim(pg_temp.id('a'))$$,
   $$values (false, 'pledge_budget'::text)$$, 'the preview says why');
-select ok((select claimable from public.preview_offer_claim(pg_temp.id('b'))), 'an offer without a pledge is not paused');
+select throws_ok($$select * from public.preview_offer_claim(pg_temp.id('b'))$$, '23514', 'Offer is not claimable', 'an offer without a pledge gives out no codes');
 
--- The pledge is the one in force when the code is used.
+-- The pledge is the one in force when the code is used, else the one it was given out with.
 select pg_temp.act(6);
 select is(public.set_partner_contribution_commitment_state(pg_temp.id('pledge_a'), 'ended', 'QA'), 'ended', 'the business ends the pledge');
-select pg_temp.use('three_used', 'three');
-select is(pg_temp.pledged('three_used'), null, 'the waiting code then works and pledges nothing');
+select throws_ok($$select pg_temp.use('three_used', 'three')$$, '23514', 'This offer''s shelter pledge budget for the month is used up, so this code cannot be used right now. Do not give the reward. The code works again next month if it has not expired.', 'which never frees a code from its pledge: the code still waits for budget');
 
 -- One business-wide budget shared by two offers; a reversal in the same month gives its share back.
 select pg_temp.pledge('wide', null);

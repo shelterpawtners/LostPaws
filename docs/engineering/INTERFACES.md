@@ -257,6 +257,17 @@ No function here names a Guardian or a pet.
 - **One recipient per shelter.** An organization has one row. A card that gives only a name uses a row only when exactly one has that name; a shared name waits on its own row. `record_giveback_recipient` refuses a second row (`23514`, hint `recipient_exists`, the row's id in `details`) unless `separate_shelter` is true. **`admin_giveback_recipients()`** lists every row for platform administrators: `(recipient_id, organization_id, public_name, designation, eligibility_status, can_receive, name_shared, pledged_minor)`.
 - **Minimum.** A pledge is at least $1 (`23514`, hint `pledge_minimum`, and table constraints). A percent pledge that comes to less than $1 for one use records none.
 
+## Issue 607: every offer carries a pledge
+
+**D-062:** on `integration`, switched off; production only with founder approval. Migration `20270103700000_607_required_pledges`; apply it before deploying the app. With the pledge switch off nothing here changes an offer. Demo offers are exempt.
+
+- **Required.** With the switch on, publishing, approving a held offer and resuming refuse an offer without a pledge that covers its first day (`23514`, hint `pledge_required`). A live offer without a running pledge is left out of `public_structured_offers` and cannot be claimed; open codes still work.
+- **`set_offer_pledge(p_offer_id uuid, p_terms jsonb)`** → `(commitment_id, pledge_status)`, for an owner or administrator of the business. For a draft or held offer the pledge waits (`draft`) and starts when the offer goes live. For a live or paused offer it starts at once and ends the one it replaces.
+- **Terms.** `amount_minor`, `monthly_cap_minor`, `starts_on`, `ends_on`, and either `donation_recipient_id` or `recipient_by_guardian: true`. Optional: `pledge_level` (`standard` or `hero`) and the basis, `pledge_percent_bps` with `typical_sale_minor`. With a basis, the amount is the percentage or the smallest pledge, whichever is more: $1, or $5 for `hero`, which needs at least 5% (hint `hero_minimum`).
+- **Who receives it.** The ShelterCARD's shelter, then the business's choice, then the Guardian's pick. When there is none, `claim_structured_offer` refuses with `23514`, hint `shelter_choice`. **`choose_pledge_shelter(p_recipient_id uuid)`** saves the Guardian's pick from `list_giveback_recipients` (hint `shelter_not_listed`) until they change it.
+- **Codes keep their pledge.** A code given out under a pledge that has since ended still records that pledge. A replaced pledge uses the new one.
+- **Changed columns.** `partner_giveback_pledges` adds `pledge_level` last, and `public_offer_giveback.recipient_name` is null when the Guardian picks.
+
 ## D6: every offer states its end
 
 **D6 (#403):** on `integration`; production only with founder approval. Migration `20261206130000_d6_offer_end_choice`.

@@ -17,11 +17,11 @@ import {
 import { GivesBackBadge } from "./OfferGiveBack";
 import "./Giving.css";
 
-/** The organization's active pledges; always empty while the flag is off. */
+/** The organization's active pledges; undefined while the flag is off or they are not read yet. */
 export function usePartnerPledges(organizationId: string, attempt = 0) {
-  const [pledges, setPledges] = useState<PartnerPledge[]>([]);
+  const [pledges, setPledges] = useState<PartnerPledge[]>();
   useEffect(() => {
-    setPledges([]);
+    setPledges(undefined);
     if (!givingCommitmentsEnabled || !supabase) return;
     let current = true;
     void supabase
@@ -62,9 +62,9 @@ function EndingNotice({ pledges }: { pledges: PartnerPledge[] }) {
         ))}
       </ul>
       <p>
-        When a pledge ends, its “Gives back” badge comes off the reward and
-        nothing more is pledged. Your reward itself doesn’t change. We show this{" "}
-        {pledgeLimits.reminderDays} days before a pledge ends.
+        When a pledge ends, Guardians can’t see the offer until you add a new
+        one. Codes you already gave out still work and keep their pledge. We
+        show this {pledgeLimits.reminderDays} days before a pledge ends.
       </p>
     </section>
   );

@@ -33,6 +33,8 @@ async function install(
   {
     recipients = [rocf],
     fallback = null as (typeof rocf & { listing_id: string | null }) | null,
+    pledges = [] as Record<string, unknown>[],
+    refusePledge = false,
   } = {},
 ) {
   let draft: StructuredDraft = {};
@@ -77,7 +79,7 @@ async function install(
         await json(route, args.p_recipient_id);
         return true;
       case "partner_giveback_pledges":
-        await json(route, []);
+        await json(route, pledges);
         return true;
       case "create_structured_offer":
         draft = args.p_draft;
@@ -171,11 +173,22 @@ async function install(
       case "public_structured_offers":
         await json(route, [{ offer_id: offerId, offer_version_id: versionId }]);
         return true;
-      case "create_partner_giveback_commitment":
-        await json(route, commitmentId);
-        return true;
-      case "set_partner_contribution_commitment_state":
-        await json(route, "active");
+      case "set_offer_pledge":
+        if (refusePledge)
+          await json(
+            route,
+            {
+              code: "23514",
+              message: "Shelter pledges are not open yet",
+              details: null,
+              hint: null,
+            },
+            400,
+          );
+        else
+          await json(route, [
+            { commitment_id: commitmentId, pledge_status: "draft" },
+          ]);
         return true;
       default:
         return false;
@@ -218,7 +231,7 @@ async function toGiveBackStep(page: Page) {
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: "Shelter donation (optional)",
+      name: "Shelter pledge",
       exact: true,
     }),
   ).toBeFocused();
@@ -242,16 +255,10 @@ for (const width of [390, 768, 1280]) {
     await install(page);
     await toGiveBackStep(page);
     // Keyboard only from here.
-    const toggle = page.getByRole("checkbox", {
-      name: "Pledge a shelter donation with this reward",
-    });
-    await toggle.focus();
-    await page.keyboard.press("Space");
-    await expect(toggle).toBeChecked();
-    await page.keyboard.press("Tab");
-    await expect(
-      page.getByRole("textbox", { name: "Typical sale" }),
-    ).toBeFocused();
+    const typical = page.getByRole("textbox", { name: "Typical sale" });
+    await expect(typical).toHaveValue("45.00");
+    await typical.focus();
+    await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("60");
     const tiles = page.getByRole("group", {
       name: "Pledge for each reward used",
@@ -259,6 +266,9 @@ for (const width of [390, 768, 1280]) {
     await expect(tiles.getByRole("radio", { name: /^5%/ })).toBeChecked();
     await expect(tiles).toContainText("2%$1.20 per reward");
     await expect(tiles).toContainText("5%$3.00 per rewardSuggested");
+    await expect(tiles).toContainText(
+      "Hero$5 or 5%, whichever is more: $5.00 per reward",
+    );
     await expect(tiles).toContainText("10%$6.00 per reward");
     await page.keyboard.press("Tab");
     await expect(tiles.getByRole("radio", { name: /^5%/ })).toBeFocused();
@@ -302,11 +312,6 @@ test("publishing saves 5% of a typical sale as whole cents per reward, with its 
 }) => {
   const backend = await install(page);
   await toGiveBackStep(page);
-  await page
-    .getByRole("checkbox", {
-      name: "Pledge a shelter donation with this reward",
-    })
-    .check();
   await page.getByRole("textbox", { name: "Typical sale" }).fill("42.50");
   await page.getByLabel("Shelter or rescue").selectOption(rocf.id);
   await page.getByLabel("Monthly cap").fill("100");
@@ -323,12 +328,16 @@ test("publishing saves 5% of a typical sale as whole cents per reward, with its 
   await expect(
     page.getByText("Pledged. Collection starts when the rescue confirms."),
   ).toBeVisible();
+  const names = backend.calls.map(({ name }) => name);
+  // The pledge is saved first: an offer can't go live without one.
+  expect(names.indexOf("set_offer_pledge")).toBeGreaterThan(-1);
+  expect(names.indexOf("set_offer_pledge")).toBeLessThan(
+    names.indexOf("publish_structured_offer"),
+  );
   expect(
-    backend.calls.find(
-      ({ name }) => name === "create_partner_giveback_commitment",
-    )?.args,
+    backend.calls.find(({ name }) => name === "set_offer_pledge")?.args,
   ).toEqual({
-    p_organization_id: org.id,
+    p_offer_id: offerId,
     p_terms: {
       donation_recipient_id: rocf.id,
       // 5% of $42.50 = $2.125, rounded half up to the cent.
@@ -338,55 +347,100 @@ test("publishing saves 5% of a typical sale as whole cents per reward, with its 
       ends_on: "2026-12-31",
       pledge_percent_bps: 500,
       typical_sale_minor: 4250,
-      offer_id: offerId,
+      pledge_level: "standard",
     },
-  });
-  expect(
-    backend.calls.find(
-      ({ name }) => name === "set_partner_contribution_commitment_state",
-    )?.args,
-  ).toEqual({
-    p_commitment_id: commitmentId,
-    p_state: "active",
-    p_reason: "Published with the reward",
   });
 });
 
-test("an incomplete pledge blocks review; turning it off skips it", async ({
+test("the pledge can't be skipped, and the Guardian may pick the shelter", async ({
   page,
 }) => {
-  const backend = await install(page);
+  const backend = await install(page, { recipients: [] });
   await toGiveBackStep(page);
-  const toggle = page.getByRole("checkbox", {
-    name: "Pledge a shelter donation with this reward",
-  });
-  await toggle.check();
-  await page.getByRole("textbox", { name: "Typical sale" }).fill("60");
+  const typical = page.getByRole("textbox", { name: "Typical sale" });
+  await typical.fill("");
   await next(page).click();
   await expect(
-    page.getByText("Choose the shelter or rescue.").first(),
+    page.getByText("Enter a typical sale from $1 to $10,000.").first(),
   ).toBeVisible();
-  await toggle.uncheck();
-  await next(page).click();
   await expect(
-    page.getByRole("heading", { level: 2, name: "Review and publish" }),
-  ).toBeFocused();
+    page.getByRole("heading", { level: 2, name: "Shelter pledge" }),
+  ).toBeVisible();
+  await typical.fill("60");
+  await page.getByRole("radio", { name: /^Hero Pawtner/ }).check();
+  await expect(page.getByLabel("Shelter or rescue")).toHaveValue("");
+  await next(page).click();
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offer published" }),
+  ).toBeVisible();
   expect(
-    backend.calls.some(
-      ({ name }) => name === "create_partner_giveback_commitment",
-    ),
+    backend.calls.find(({ name }) => name === "set_offer_pledge")?.args,
+  ).toMatchObject({
+    p_terms: {
+      recipient_by_guardian: true,
+      amount_minor: 500,
+      pledge_level: "hero",
+    },
+  });
+});
+
+test("a refused pledge stops publishing and says why", async ({ page }) => {
+  const backend = await install(page, { refusePledge: true });
+  await toGiveBackStep(page);
+  await next(page).click();
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+  await expect(
+    page.getByText("Shelter pledges are not open yet.").first(),
+  ).toBeVisible();
+  expect(
+    backend.calls.some(({ name }) => name === "publish_structured_offer"),
   ).toBe(false);
 });
 
-test("with no agreed recipient the step says donations are coming soon", async ({
-  page,
-}) => {
-  await install(page, { recipients: [] });
+test("a pledge for all rewards covers a new offer", async ({ page }) => {
+  const backend = await install(page, {
+    pledges: [
+      {
+        commitment_id: commitmentId,
+        offer_id: null,
+        offer_title: null,
+        amount_minor: 100,
+        monthly_cap_minor: 5000,
+        pledge_percent_bps: null,
+        typical_sale_minor: null,
+        starts_on: "2026-12-01",
+        ends_on: "2027-11-30",
+        days_left: 300,
+        recipient_name: rocf.public_name,
+        used_minor: 0,
+        remaining_minor: 5000,
+        budget_state: "open",
+        pledge_level: "standard",
+      },
+    ],
+  });
   await toGiveBackStep(page);
   await expect(
-    page.locator("[data-form-step='give']").getByText(/Donations coming soon/),
+    page.getByText("Your pledge for all rewards covers this offer"),
   ).toBeVisible();
-  await expect(page.getByLabel("Shelter or rescue")).toHaveCount(0);
+  await next(page).click();
+  await page
+    .getByRole("checkbox", { name: /I confirm the merchant terms/ })
+    .check();
+  await page.getByRole("button", { name: /Publish (offer|changes)/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offer published" }),
+  ).toBeVisible();
+  expect(backend.calls.some(({ name }) => name === "set_offer_pledge")).toBe(
+    false,
+  );
 });
 
 test("the account default shelter is pre-selected and confirmed per reward; another can become the default (issue 695)", async ({
@@ -402,11 +456,6 @@ test("the account default shelter is pre-selected and confirmed per reward; anot
     fallback: { ...rocf, listing_id: null },
   });
   await toGiveBackStep(page);
-  await page
-    .getByRole("checkbox", {
-      name: "Pledge a shelter donation with this reward",
-    })
-    .check();
   const where = page.getByRole("group", {
     name: "Backup shelter for a pet whose card has none",
   });
@@ -444,9 +493,9 @@ test("the account default shelter is pre-selected and confirmed per reward; anot
   ).toEqual({ p_organization_id: org.id, p_recipient_id: other.id });
   expect(
     (
-      backend.calls.find(
-        ({ name }) => name === "create_partner_giveback_commitment",
-      )?.args as { p_terms: { donation_recipient_id: string } }
+      backend.calls.find(({ name }) => name === "set_offer_pledge")?.args as {
+        p_terms: { donation_recipient_id: string };
+      }
     ).p_terms.donation_recipient_id,
   ).toBe(other.id);
 });
