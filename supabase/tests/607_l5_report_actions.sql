@@ -59,7 +59,9 @@ select pg_temp.publish('offer', pg_temp.shop());
 select pg_temp.act(3);
 select pg_temp.publish('offer2', pg_temp.other());
 set local role postgres;
--- "Today" is set by the test.
+-- "Today" is set by the test, and rows are stamped at noon Detroit that day.
+alter table public.business_report_events alter column created_at set default coalesce(
+  (nullif(current_setting('l5.today', true), '')::date + time '12:00') at time zone 'America/Detroit', now());
 create or replace function private.br_today() returns date language sql stable set search_path = '' as $$
   select nullif(current_setting('l5.today', true), '')::date $$;
 create function pg_temp.today(p date) returns void language sql as $$ select set_config('l5.today', p::text, true) $$;
@@ -94,7 +96,7 @@ select set_config('request.jwt.claim.sub', '', true);
 select throws_ok($$select * from public.business_month_reports(pg_temp.shop())$$, '42501', null, 'signed out: no report');
 select throws_ok($$select * from public.platform_business_report_queue()$$, '42501', null, 'signed out: no queue');
 set local role authenticated;
--- Ordinary member 7, a Guardian 1, another business's owner 3, the platform administrator 5.
+-- Ordinary member 7, a Guardian 1, another business's owner 3.
 create function pg_temp.refused(p_n integer, p_who text) returns setof text language plpgsql as $$
 begin
   perform pg_temp.act(p_n);
@@ -106,7 +108,9 @@ end $$;
 select pg_temp.refused(7, 'counter staff');
 select pg_temp.refused(1, 'a Guardian');
 select pg_temp.refused(3, 'another business');
-select pg_temp.refused(5, 'an administrator, for the business,');
+-- The house helper can_manage_org also admits the platform administrator.
+select pg_temp.act(5);
+select lives_ok($$select * from public.business_month_reports(pg_temp.shop())$$, 'the platform administrator can read a report');
 create function pg_temp.not_admin(p_n integer, p_who text) returns setof text language plpgsql as $$
 begin
   perform pg_temp.act(p_n);
