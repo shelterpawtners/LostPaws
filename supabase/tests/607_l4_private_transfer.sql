@@ -134,5 +134,26 @@ select is((select count(*)::integer from public.guardianships where pet_id = pg_
 select ok(exists (select 1 from public.pet_adoption_records where pet_id = pg_temp.pet('Rex') and first_verification_path is not null),
   'and so does the first adoption');
 
+-- A review that keeps the status ------------------------------------------------------------------------------
+set local role authenticated;
+select pg_temp.act(4);
+insert into t(k, id, pet_id) select 'Bella', r.shelter_pet_id, r.pet_id
+from public.add_shelter_pet('5f400000-0000-4000-8000-000000000001', '{"pet_name":"Bella","species":"cat"}') r;
+select is(pg_temp.adopt('Bella', 1), 'accepted', 'another pet is adopted');
+insert into t(k, id, code) select 'invite2', invitation_id, invitation_token
+from public.create_guardianship_invitation(pg_temp.pet('Bella'), 'primary_transfer');
+select pg_temp.act(2);
+select is((select result from public.accept_guardianship_invitation(pg_temp.code('invite2'))), 'accepted', 'and handed on privately');
+select throws_ok($$select * from public.confirm_pet_move((select move_id from public.list_pet_moves() where pet_id = pg_temp.pet('Bella')))$$, '42501', null,
+  'the new Guardian cannot confirm it as a shelter');
+select is((select count(*)::integer from public.list_pet_moves() m where m.pet_id = pg_temp.pet('Bella') and (m.reason is not null or m.new_guardian_name is not null or m.new_guardian_email is not null)), 0,
+  'and reads no reason or contact on it');
+select pg_temp.act(5);
+select is((select r.move_status from public.list_pet_moves() m cross join lateral public.review_private_rehome(m.move_id, 'keep', 'Shelter agreed by phone') r
+  where m.pet_id = pg_temp.pet('Bella') and m.move_status = 'in_review'), 'kept', 'the administrator keeps the status');
+reset role;
+select is(pg_temp.verified('Bella'), 1, 'the same adoption counts again');
+select is((select count(*)::integer from public.pawsport_certificates where pet_id = pg_temp.pet('Bella')), 1, 'on the one ShelterCARD');
+
 select * from finish();
 rollback;
