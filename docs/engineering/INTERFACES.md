@@ -613,6 +613,21 @@ While a pet is in a verified shelter's care, that shelter's active staff claim o
 - **Pledge:** goes to the shelter that holds the pet (`private.sheltercard_recipient`). Pledges are off.
 - **Not here:** offers for people, which belong to a person's account.
 
+## A1: admin CRM data (#607)
+
+Platform administrators only; anyone else gets `42501`. Lists are newest first, at most 100 rows a page, with `total_count` on every row.
+
+| RPC                                                                                                                   | Returns and behaviour                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform_offers(p_organization_id?, p_offer_id?, p_state?, p_query?, p_limit?, p_offset?)`                           | Every partner offer with `state`, hold, counts and the full terms of its current version. `state`: `draft`, `in_review`, `sent_back`, `scheduled`, `live`, `paused`, `on_hold`, `ended`. `review_hold_id` is the id for `platform_review_held_offer`, also set when a live offer has a change in review |
+| `platform_hold_offer(p_offer_id, p_reason)`                                                                           | `(offer_id, offer_status, on_hold)`. A live or paused offer only. Hints `already_on_hold`, `not_live`                                                                                                                                                                                                   |
+| `platform_release_offer_hold(p_offer_id, p_reason)`                                                                   | Same shape. Live again only if it was live when the hold began. Hint `not_on_hold`                                                                                                                                                                                                                      |
+| `platform_transactions(p_organization_id?, p_offer_id?, p_member_id?, p_state?, p_from?, p_to?, p_limit?, p_offset?)` | One row per claim with its redemption or reversal. `state`: `claimed`, `redeemed`, `reversed`, `disputed`, `expired`, `cancelled`. Dates are whole Detroit days of the claim. `member_id` can be null. Never returns a code. Reverse with `reverse_redemption` when `can_reverse`                       |
+| `platform_members(p_query?, p_member_id?, p_limit?, p_offset?)`                                                       | Accounts with email, sign-in dates, organizations and counts. Search matches name or email. No phone or address                                                                                                                                                                                         |
+| `platform_member_pets(p_member_id)`                                                                                   | The member's current pets with the ShelterCARD that stands. No microchip, health or report card data                                                                                                                                                                                                    |
+
+- **Admin hold:** while it is open, nothing can make the offer live: resuming, publishing a new version and approving a held draft raise `23514` hint `offer_on_hold`. The message shown to the business contains the hold reason, so say so on the form. No new claims are taken; codes already given out keep working, as with the business's own pause.
+
 ## Not built yet (do not depend on)
 
 - Health-record writers beyond PawsPort P1 Guardian visit entry (practice attestation, imports), a document file store and any Phase 3 UI.
