@@ -1,12 +1,22 @@
 import {
   Fragment,
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
 import { Link, useSearchParams, useParams } from "react-router-dom";
-import { BadgeCheck, LayoutGrid, List, MapPin, Search, X } from "lucide-react";
+import {
+  BadgeCheck,
+  LayoutGrid,
+  List,
+  Map as MapIcon,
+  MapPin,
+  Search,
+  X,
+} from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { benefitDescription } from "../lib/offer-benefits";
 import {
@@ -52,6 +62,7 @@ import { isInStore, shopPlace, useOfferAddresses } from "../lib/shop-address";
 import { useOfferPrices } from "../lib/offer-price";
 import { useRecordOfferOpen } from "../lib/offer-opened";
 import { useCityOfferIds } from "../lib/city-offers";
+const CityMap = lazy(() => import("./marketplace/CityMap"));
 import "../marketplace.css";
 import "../marketplace-flagship.css";
 import "../marketplace-premium.css";
@@ -72,6 +83,8 @@ function usePhone() {
     () => false,
   );
 }
+
+const noAddresses: never[] = [];
 
 function usePublicOffers(
   organizationId: string | undefined,
@@ -183,6 +196,20 @@ export function OfferMarketplace({
     changed.delete("state");
     setParams(changed);
   }
+  // The map covers Royal Oak and a mile around it, so it shows every listed
+  // offer in that area, including shops just over the city line.
+  const mapAllowed =
+    listing &&
+    (!town ||
+      (town.city.toLowerCase() === "royal oak" &&
+        town.region.toUpperCase() === "MI"));
+  const mapView = mapAllowed && params.get("view") === "map";
+  function showMap(next: boolean) {
+    const changed = new URLSearchParams(params);
+    if (next) changed.set("view", "map");
+    else changed.delete("view");
+    setParams(changed);
+  }
   const givingIds = useGivingBackOfferIds(
     useMemo(() => (offers ?? []).map((offer) => offer.offer_id), [offers]),
   );
@@ -207,7 +234,9 @@ export function OfferMarketplace({
       (offers ?? [])
         .filter(
           (offer) =>
-            !town || (townIds instanceof Set && townIds.has(offer.offer_id)),
+            mapView ||
+            !town ||
+            (townIds instanceof Set && townIds.has(offer.offer_id)),
         )
         .filter((offer) => !certifiedOnly || !!offer.certified_benefit)
         .filter((offer) => matchesOfferFilters(offer, reward, place))
@@ -243,6 +272,7 @@ export function OfferMarketplace({
     givingIds,
     town,
     townIds,
+    mapView,
   ]);
   const narrowed = reward !== "any" || place !== "any";
   function clearFilters() {
@@ -385,6 +415,30 @@ export function OfferMarketplace({
           Browse all current offers
         </Link>
       )}
+      {mapAllowed && (
+        <div
+          className="marketView marketMapSwitch"
+          role="group"
+          aria-label="List or map"
+        >
+          <button
+            type="button"
+            className="marketButton marketButtonSecondary"
+            aria-pressed={!mapView}
+            onClick={() => showMap(false)}
+          >
+            <List aria-hidden="true" /> List
+          </button>
+          <button
+            type="button"
+            className="marketButton marketButtonSecondary"
+            aria-pressed={mapView}
+            onClick={() => showMap(true)}
+          >
+            <MapIcon aria-hidden="true" /> Map
+          </button>
+        </div>
+      )}
       <div className="marketSearchBar">
         <label className="marketSearch">
           <Search aria-hidden="true" />
@@ -485,10 +539,21 @@ export function OfferMarketplace({
         <>
           <p className="marketResultCount marketCompactCount" role="status">
             {visible.length} {visible.length === 1 ? "listing" : "listings"}
-            {town && ` in ${town.city}`}
+            {town && !mapView && ` in ${town.city}`}
             {narrowed && " · filtered"}
           </p>
-          {!offers?.length ? (
+          {mapView ? (
+            <Suspense fallback={<p role="status">Loading the map…</p>}>
+              <CityMap
+                offers={visible.map((offer) => ({
+                  id: offer.offer_id,
+                  title: offer.title,
+                  business: offer.business_name,
+                  addresses: addresses.get(offer.offer_id) ?? noAddresses,
+                }))}
+              />
+            </Suspense>
+          ) : !offers?.length ? (
             <StateBlock
               state="empty"
               title={
