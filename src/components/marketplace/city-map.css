@@ -1,0 +1,146 @@
+.cityMap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cityMapFrame {
+  position: relative;
+  /* The mapped area is about square. */
+  max-inline-size: 40rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.cityMapCanvas {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  max-block-size: 70vh;
+  cursor: grab;
+  /* Whole city in view: a swipe up or down still scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.cityMapCanvas[data-zoomed] {
+  touch-action: none;
+}
+
+.cityMapCanvas path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.cityMapCanvas .cityMapCity {
+  fill: var(--color-surface);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+}
+
+.cityMapRoad {
+  stroke: var(--color-border-control);
+  stroke-width: 1px;
+}
+
+.cityMapCanvas .cityMapRoad1 {
+  stroke: var(--color-info);
+  stroke-width: 4px;
+}
+
+.cityMapCanvas .cityMapRoad2 {
+  stroke: var(--color-ink-muted);
+  stroke-width: 2.5px;
+}
+
+.cityMapLabel {
+  fill: var(--color-ink);
+  stroke: var(--color-surface);
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+.cityMapPin {
+  cursor: pointer;
+}
+
+.cityMapPin circle {
+  fill: var(--color-ink);
+  stroke: var(--color-surface);
+}
+
+.cityMapPin text {
+  fill: var(--color-ink-inverse);
+  font-weight: 700;
+}
+
+.cityMapPin[data-chosen] circle {
+  fill: var(--color-brand-magenta);
+}
+
+.cityMapControls {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.cityMapControls button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.cityMapNote {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.cityMapPlaces {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.cityMapPlaces > li {
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.cityMapPlaces > li[data-chosen] {
+  border-block-end: 3px solid var(--color-ink);
+}
+
+.cityMapPlaces h3,
+.cityMapPlaces p {
+  margin: 0 0 0.25rem;
+}
+
+.cityMapPlaces ul {
+  margin: 0 0 0.5rem;
+  padding-inline-start: 1rem;
+}
+
+.cityMapActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* With the whole city in view the side streets stay in the background. */
+.cityMapCanvas:not([data-zoomed]) .cityMapRoad3 {
+  opacity: 0.5;
+}

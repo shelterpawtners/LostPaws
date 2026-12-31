@@ -312,7 +312,7 @@ export function PawsPortPreview() {
               Learn about the pet profile <ArrowRight aria-hidden="true" />
             </Link>
             <Link className="spTextLink" to="/sheltercard">
-              About the Certified Shelter Pet Stamp{" "}
+              About the Certified Adopted Shelter Pet Seal (CASPS){" "}
               <ArrowRight aria-hidden="true" />
             </Link>
           </div>
