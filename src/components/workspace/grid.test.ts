@@ -49,6 +49,20 @@ describe("grid", () => {
     ]);
   });
 
+  it("finds a row under each of a column's several values", () => {
+    const joint: Column<Row>[] = [
+      { ...columns[1], filterValues: (r) => r.type.split(" ") },
+    ];
+    expect(names(matchRows(rows, joint, "", { type: "Pet" }))).toEqual([
+      "alpha",
+    ]);
+    expect(filterChoices(rows, joint[0])).toEqual([
+      "business",
+      "Pet",
+      "Shelter",
+    ]);
+  });
+
   it("exports the given columns and neutralises formulas", () => {
     expect(gridCsv(rows.slice(2), columns.slice(0, 3))).toBe(
       '"Name","Type","Offers"\r\n"\'=Gamma","Shelter","0"\r\n',

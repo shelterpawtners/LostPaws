@@ -86,7 +86,7 @@ export function CertifyForm({
         />
         <span>
           I confirm this pet is in our shelter’s care and these details are our
-          own. <em>(Placeholder wording, awaiting attorney review.)</em>
+          own.
         </span>
       </label>
       {error && (

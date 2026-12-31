@@ -10,6 +10,7 @@ import {
   mockBackend,
   requireInterceptedConfig,
   resetBlocked,
+  userId,
 } from "./helpers/intercepted-harness";
 
 const orgId = "16000000-0000-4000-8000-000000000607";
@@ -371,22 +372,6 @@ async function installAdmin(page: Page) {
         ]);
         return true;
       }
-      if (name === "support_tickets") {
-        expect(url.searchParams.get("status")).toBe("not.in.(resolved,closed)");
-        await json(route, [
-          {
-            id: offerId,
-            reference_code: "SP-0A1B2C3D4E",
-            category: "account_auth",
-            severity: "p1",
-            status: "new",
-            subject: "I cannot sign in at the counter",
-            description: "The page asks for my password again and again.",
-            created_at: "2026-12-29T12:00:00Z",
-          },
-        ]);
-        return true;
-      }
       if (name === "offers") {
         await json(route, [
           {
@@ -446,6 +431,35 @@ async function installAdmin(page: Page) {
                 },
               ],
         );
+        return true;
+      case "platform_support_cases":
+        await json(route, [
+          {
+            ticket_id: offerId,
+            reference_code: "SP-0A1B2C3D4E",
+            category: "account_auth",
+            severity: "p1",
+            status: "new",
+            is_open: true,
+            outcome: null,
+            subject: "I cannot sign in at the counter",
+            description: "The page asks for my password again and again.",
+            member_id: userId,
+            member_name: "Synthetic Guardian",
+            member_email: "guardian@example.invalid",
+            personas: ["guardian"],
+            organization_names: [],
+            pet_id: null,
+            pet_name: null,
+            offer_title: null,
+            business_name: null,
+            opened_by_admin: false,
+            created_at: "2026-12-29T12:00:00Z",
+            updated_at: "2026-12-29T12:00:00Z",
+            handled_at: null,
+            total_count: 1,
+          },
+        ]);
         return true;
       case "platform_set_organization_status":
         decided = true;
@@ -653,7 +667,9 @@ for (const width of [390, 768, 1280]) {
       .getByRole("button", { name: "Support" })
       .click();
     await expect(
-      page.getByRole("region", { name: "Open support requests" }),
-    ).toContainText("I cannot sign in at the counter");
+      page.getByRole("table").getByRole("row").filter({
+        hasText: "I cannot sign in at the counter",
+      }),
+    ).toContainText("New");
   });
 }

@@ -100,9 +100,9 @@ export function AdoptablePet({ pet, code }: { pet: Adoptable; code: string }) {
           shelter decides on every adoption. If you adopt {pet.name}, this
           becomes your ShelterCARD.
         </p>
-        <p className="scAdopt__placeholder">
-          [Placeholder: health information is not shown until its wording has
-          been reviewed. Ask the shelter.]
+        <p>
+          This page does not show health information. Ask {pet.shelter} about{" "}
+          {pet.name}’s health.
         </p>
       </section>
       <CardOffers

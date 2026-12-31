@@ -3,7 +3,6 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { GiveBackSettlementReport } from "../giving/GiveBackSettlementReport";
 import { ClaimReviewAdmin } from "../requests/ClaimReviewAdmin";
 import { OrganizationAccessRequests } from "../requests/OrganizationAccessRequests";
-import { SupportRequests } from "../requests/OrganizationsAndOffersAdmin";
 import { StoreRequestsAdmin } from "../requests/StoreRequestsAdmin";
 import { WorkspaceShell } from "../workspace";
 import { AdminReportQueue } from "../business-reports/AdminReportQueue";
@@ -18,6 +17,7 @@ import { PartnersWorkspace } from "./PartnersWorkspace";
 import { PetsWorkspace } from "./pets/PetsWorkspace";
 import { SaversWorkspace } from "./SaversWorkspace";
 import { SignupsWorkspace } from "./signups/SignupsWorkspace";
+import { SupportWorkspace } from "./support/SupportWorkspace";
 import { TransactionsWorkspace } from "./TransactionsWorkspace";
 
 const pages = [
@@ -57,7 +57,6 @@ const tools: Record<string, { title: string; body: ReactNode }> = {
     body: <OrganizationAccessRequests scope="admin" />,
   },
   store: { title: "Store", body: <StoreRequestsAdmin /> },
-  support: { title: "Support", body: <SupportRequests /> },
   reports: { title: "Reports", body: <GiveBackSettlementReport /> },
   moves: { title: "Returns and rehoming", body: <PetMoves /> },
   disputes: {
@@ -101,6 +100,8 @@ export function AdminWorkspace({
         <PetsWorkspace />
       ) : page === "adoptions" ? (
         <AdoptionsWorkspace />
+      ) : page === "support" ? (
+        <SupportWorkspace />
       ) : page === "savers" ? (
         <SaversWorkspace />
       ) : page === "leads" ? (
