@@ -1,0 +1,52 @@
+/* The seal of certification (CertifiedSeal.tsx): navy face, thin gold foil. */
+.certSeal {
+  display: block;
+  height: auto;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.certSeal__gold {
+  stop-color: var(--color-seal-gold);
+}
+.certSeal__light {
+  stop-color: var(--color-seal-light);
+}
+.certSeal__shine {
+  stop-color: var(--color-seal-shine);
+}
+.certSeal__face,
+.certSeal__certified {
+  fill: var(--color-surface-inverse);
+}
+.certSeal__ring {
+  fill: var(--color-seal-light);
+  letter-spacing: 0.08em;
+}
+.certSeal__mark {
+  fill: var(--color-seal-light);
+}
+.certSeal__words {
+  fill: var(--color-ink-inverse);
+}
+/* A thin navy edge keeps the gold band distinct where it leaves the face. */
+.certSeal__band {
+  stroke: var(--color-surface-inverse);
+  stroke-width: 2;
+}
+/* One pass of light across the foil when the page opens. */
+.certSeal__glint {
+  transform: translateX(-130px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .certSeal__glint {
+    animation: certGlint 1.6s var(--ease-in-out) 0.4s both;
+  }
+}
+@keyframes certGlint {
+  from {
+    transform: translateX(-20px) skewX(-18deg);
+  }
+  to {
+    transform: translateX(660px) skewX(-18deg);
+  }
+}

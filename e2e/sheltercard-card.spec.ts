@@ -212,7 +212,11 @@ for (const width of [390, 768] as const) {
     await expect(flip).toHaveAttribute("aria-pressed", "true");
     await expect(back).toBeVisible();
     await expect(front).toBeHidden();
-    await expect(back).toContainText("Certified Shelter Pet");
+    await expect(
+      back.getByRole("img", {
+        name: "Seal of certification: Certified Adopted Shelter Pet",
+      }),
+    ).toBeVisible();
     await expect(back).toContainText("Alex Rivera");
     await expect(back).toContainText("SC-4F7A-21QX");
     await expect(back).toContainText("Dog, weimaraner mix");

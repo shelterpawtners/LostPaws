@@ -192,6 +192,9 @@
 .scbCoverNote {
   color: var(--color-ink-inverse-muted);
 }
+.scbCoverNo .scbMono {
+  white-space: nowrap;
+}
 .scbCoverTitle {
   font-family: var(--font-display);
   font-size: var(--text-4xl);
@@ -213,7 +216,7 @@
 .scbPatch .ppCertStamp {
   color: var(--color-pill-text);
 }
-/* Back cover: the same cloth, with the gold foil seal of certification. */
+/* Back cover: the same cloth, with the seal of certification. */
 .scbBackBody {
   justify-items: center;
   gap: calc(var(--spacing) * 2);
@@ -228,60 +231,7 @@
 }
 .scbSeal {
   width: min(17rem, 100%);
-  height: auto;
   margin-bottom: calc(var(--spacing) * 2);
-}
-.scbSeal__deep {
-  stop-color: var(--color-seal-deep);
-}
-.scbSeal__gold {
-  stop-color: var(--color-seal-gold);
-}
-.scbSeal__light {
-  stop-color: var(--color-seal-light);
-}
-.scbSeal__shine {
-  stop-color: var(--color-seal-shine);
-}
-.scbSeal__band,
-.scbSeal__ribbon {
-  fill: var(--color-surface-inverse);
-}
-.scbSeal__beads {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 0 8;
-}
-.scbSeal__rays {
-  stroke: var(--color-seal-deep);
-  stroke-width: 0.8;
-  opacity: 0.45;
-}
-.scbSeal__words {
-  font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-.scbSeal__ink {
-  fill: var(--color-surface-inverse);
-}
-/* One pass of light across the foil when the page opens. */
-.scbSeal__glint {
-  transform: translateX(-120px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .scbSeal__glint {
-    animation: scbGlint 1.6s var(--ease-in-out) 0.4s both;
-  }
-}
-@keyframes scbGlint {
-  from {
-    transform: translateX(-20px) skewX(-18deg);
-  }
-  to {
-    transform: translateX(640px) skewX(-18deg);
-  }
 }
 .scbCoverActions {
   display: flex;
