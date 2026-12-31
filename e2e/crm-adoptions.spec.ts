@@ -55,6 +55,7 @@ type Calls = { name: string; args: Record<string, unknown> }[];
 
 async function install(page: Page): Promise<Calls> {
   const calls: Calls = [];
+  let status = "conflict";
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
     const name = path.split("/").at(-1) ?? "";
@@ -87,8 +88,8 @@ async function install(page: Page): Promise<Calls> {
         await json(route, [
           adoption("a1", {
             pet_name: "Biscuit",
-            status: "conflict",
-            conflict_reason: "email_mismatch",
+            status,
+            conflict_reason: status === "conflict" ? "email_mismatch" : null,
           }),
           adoption("a2", { accepted_at: "2026-12-18T12:00:00Z" }),
         ]);
@@ -101,6 +102,10 @@ async function install(page: Page): Promise<Calls> {
             total_count: 1,
           },
         ]);
+        return true;
+      case "platform_review_adoption_activation":
+        status = "invited";
+        await json(route, [{ activation_id: "a1", status }]);
         return true;
       case "platform_members":
         await json(route, [saver]);
@@ -177,9 +182,9 @@ test.beforeEach(() => {
 test.afterEach(() => expect(blocked).toEqual([]));
 
 for (const width of [390, 768, 1280]) {
-  test(`adoptions on hold at ${width}px`, async ({ page }) => {
+  test(`adoptions review and record at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await install(page);
+    const calls = await install(page);
     await page.goto("/administration?page=adoptions");
     const table = page.getByRole("table", { name: "Adoptions" });
     await expect(table.getByRole("row")).toHaveCount(3);
@@ -190,13 +195,24 @@ for (const width of [390, 768, 1280]) {
 
     await page.getByRole("button", { name: "Needs review 1" }).click();
     await page.getByRole("button", { name: "Preview Biscuit" }).click();
-    await expect(
-      page.getByText(
-        "Accepted from a different email address than the one invited.",
-      ),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Approve: Biscuit" }).click();
+    // A note is required.
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByText("Add a short note.")).toBeVisible();
+    await page.getByLabel("Note").fill("Shelter confirmed by phone");
     await sound(page);
     await shot(page, `adoption-review-${width}`);
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(
+      page.getByText("Approved. The invitation is open again."),
+    ).toBeVisible();
+    expect(
+      calls.find((c) => c.name === "platform_review_adoption_activation")?.args,
+    ).toEqual({
+      p_activation_id: "a1",
+      p_decision: "approve",
+      p_note: "Shelter confirmed by phone",
+    });
   });
 
   test(`shelter savers record at ${width}px`, async ({ page }) => {

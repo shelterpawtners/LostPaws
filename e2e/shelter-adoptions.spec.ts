@@ -38,6 +38,8 @@ const draft = {
   approximate_birth_date: "2023-05-01",
   microchip_number: "985112000000771",
   source_animal_id: "AN-77",
+  shelter_organization_id: orgId,
+  photo_path: null as string | null,
   report_card: {} as Record<string, string>,
   certified_at: null as string | null,
   certified_by_name: null,
@@ -242,6 +244,100 @@ test.beforeEach(() => {
 });
 test.afterEach(() => expect(blocked).toEqual([]));
 
+test("staff add, change and remove a pet's photo", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const photo = await page.screenshot();
+  const uploads: string[] = [];
+  const removed: string[] = [];
+  let saved: string | null = null;
+  let refuse = false;
+  await blockEverythingElse(page);
+  await mockBackend(page, async (route, path, method) => {
+    const bucket = "/storage/v1/object/shelter-pet-photos";
+    if (path.startsWith(`${bucket}/`) && method === "POST") {
+      expect(route.request().headers()["content-type"]).toContain("multipart");
+      uploads.push(path.slice(bucket.length + 1));
+      await json(route, { Key: path });
+    } else if (path.startsWith(`${bucket}/`) && method === "GET")
+      await route.fulfill({
+        body: photo,
+        contentType: "image/png",
+        headers: { "access-control-allow-origin": "*" },
+      });
+    else if (path === bucket && method === "DELETE") {
+      removed.push(...route.request().postDataJSON().prefixes);
+      await json(route, []);
+    } else if (path.endsWith("/organization_memberships"))
+      await json(route, [
+        {
+          organization_id: orgId,
+          organizations: {
+            public_name: "Synthetic Royal Oak Shelter",
+            organization_type_code: "shelter",
+            status: "active",
+          },
+        },
+      ]);
+    else if (path.endsWith("/list_shelter_pets"))
+      await json(route, [{ ...draft, photo_path: saved }]);
+    else if (path.endsWith("/set_shelter_pet_photo")) {
+      if (refuse) {
+        await json(route, { code: "42501", message: "no" }, 403);
+        return true;
+      }
+      const previous = saved;
+      saved = route.request().postDataJSON().p_photo_path;
+      await json(route, [
+        { previous_photo_path: previous, needs_recertify: true },
+      ]);
+    } else return false;
+    return true;
+  });
+  await page.goto(`/shelter/adoptions?record=${shelterPetId}`);
+  await page.locator("summary", { hasText: "Add pet" }).click();
+  const input = page.locator('input[type="file"]');
+  const file = { name: "pet.png", mimeType: "image/png", buffer: photo };
+
+  await input.setInputFiles({ ...file, buffer: Buffer.from("not a photo") });
+  await expect(page.getByRole("alert")).toHaveText(
+    "Choose a JPEG, PNG or WebP photo.",
+  );
+  expect(uploads).toEqual([]);
+
+  await expect(page.getByRole("button", { name: "Add photo" })).toBeVisible();
+  await input.setInputFiles(file);
+  await expect(
+    page.getByText("Photo saved. Certify the pet again."),
+  ).toBeVisible();
+  await expect(page.getByAltText("Pepper’s photo")).toBeVisible();
+  expect(uploads[0]).toMatch(
+    new RegExp(`^${orgId}/${shelterPetId}/[0-9a-f-]{36}\\.jpg$`),
+  );
+  expect(removed).toEqual([]);
+  await expectNoOverflow(page);
+  await expectAccessible(page, ".recordPage");
+
+  // A changed photo replaces the old file; a refused one is cleaned up.
+  await expect(
+    page.getByRole("button", { name: "Change photo" }),
+  ).toBeEnabled();
+  await input.setInputFiles(file);
+  await expect.poll(() => removed).toEqual([uploads[0]]);
+  await expect(
+    page.getByRole("button", { name: "Change photo" }),
+  ).toBeEnabled();
+  refuse = true;
+  await input.setInputFiles(file);
+  await expect(page.getByRole("alert")).toContainText("Only active staff");
+  expect(removed).toEqual([uploads[0], uploads[2]]);
+  refuse = false;
+
+  await page.getByRole("button", { name: "Remove photo" }).click();
+  await expect(page.getByText("Photo removed.")).toBeVisible();
+  expect(removed.at(-1)).toBe(uploads[1]);
+  await expect(page.getByAltText("Pepper’s photo")).toHaveCount(0);
+});
+
 for (const width of [390, 768, 1280]) {
   test(`shelter takes a new pet through the five steps at ${width}px`, async ({
     page,
@@ -323,6 +419,10 @@ for (const width of [390, 768, 1280]) {
       p_shelter_pet_id: shelterPetId,
       p_adoptable: true,
     });
+    await page.locator("summary", { hasText: "Advertise" }).click();
+    await expect(
+      page.getByRole("link", { name: "View and share" }),
+    ).toHaveAttribute("href", /\/verify\/SC-ABCD-2345$/);
 
     // Step 5 opens: name the Guardian. Consent is required, email stays off.
     await page.getByLabel("Guardian’s name").fill("Pat Adopter");

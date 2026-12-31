@@ -11,6 +11,7 @@ import {
 } from "../../lib/shelter-pets";
 import { CertifyForm } from "./CertifyForm";
 import { GuardianStep } from "./GuardianStep";
+import { PetPhoto } from "./PetPhoto";
 import { ReportCardForm } from "./ReportCardForm";
 import { day, run } from "./shared";
 
@@ -55,11 +56,14 @@ export function PetSteps({
       done: true,
       state: `Added ${day(pet.created_at)}`,
       body: (
-        <p className="petSteps__text">
-          {pet.pet_name}’s profile and ShelterCARD are created
-          {pet.certificate_code ? ` (${pet.certificate_code})` : ""}. Use Edit
-          to change the pet’s details.
-        </p>
+        <>
+          <p className="petSteps__text">
+            {pet.pet_name}’s profile and ShelterCARD are created
+            {pet.certificate_code ? ` (${pet.certificate_code})` : ""}. Use Edit
+            to change the pet’s details.
+          </p>
+          <PetPhoto pet={pet} onDone={onDone} />
+        </>
       ),
     },
     {
@@ -124,6 +128,11 @@ export function PetSteps({
           {(pet.pet_status === "draft" || advertised) && pet.can_edit && (
             <Advertise
               adoptable={advertised}
+              page={
+                advertised && pet.certificate_code && !pet.needs_recertify
+                  ? `/verify/${pet.certificate_code}`
+                  : undefined
+              }
               blocked={!advertised && !pet.can_set_adoptable}
               run={() =>
                 command(
@@ -184,17 +193,25 @@ export function PetSteps({
 
 function Advertise({
   adoptable,
+  page,
   blocked,
   run,
   onError,
 }: {
   adoptable: boolean;
+  /** The pet's public page, while it is shown. */
+  page?: string;
   blocked: boolean;
   run: () => Promise<string | undefined>;
   onError: Done;
 }) {
   return (
     <div className="adoptedPet__actions">
+      {page && (
+        <Button size="sm" to={page}>
+          View and share
+        </Button>
+      )}
       <Button
         size="sm"
         variant={adoptable ? "secondary" : "primary"}
