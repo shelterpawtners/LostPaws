@@ -29,12 +29,14 @@ create table public.business_report_events (
 );
 create index business_report_events_report_idx on public.business_report_events(organization_id, month, kind);
 create index business_report_events_redemption_idx on public.business_report_events(redemption_id, seq);
+create index business_report_events_actor_idx on public.business_report_events(actor_id);
 -- Each step of a report's clock happens once.
 create unique index business_report_events_once_idx on public.business_report_events(organization_id, month, kind, coalesce(step_day, -1))
   where kind in ('submitted', 'reminder_due', 'warning_due', 'suspended', 'suspension_lifted');
 -- data-api-private: public.business_report_events (read and written only through the functions below)
 alter table public.business_report_events enable row level security;
 revoke all on public.business_report_events from public, anon, authenticated;
+revoke update, delete, truncate on public.business_report_events from service_role;
 
 create function private.br_append_only() returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -56,7 +58,7 @@ language sql stable set search_path = '' as $$
          coalesce(a.kind = 'disputed'
            and (a.created_at at time zone 'America/Detroit')::date - (p_month + interval '1 month')::date > 7, false),
          case d.kind when 'dispute_upheld' then 'upheld' when 'dispute_rejected' then 'rejected' end,
-         r.status <> 'reversed' and (a.kind is distinct from 'disputed' or coalesce(d.kind = 'dispute_rejected', false))
+         r.status = 'confirmed' and (a.kind is distinct from 'disputed' or coalesce(d.kind = 'dispute_rejected', false))
   from public.redemptions r
   join public.offer_versions v on v.id = r.offer_version_id
   left join lateral (select e.kind, e.note, e.created_at from public.business_report_events e
@@ -80,7 +82,13 @@ language sql stable set search_path = '' as $$
     select distinct date_trunc('month', r.confirmed_at at time zone 'America/Detroit')::date m
     from public.redemptions r
     where r.partner_organization_id = p_organization_id and not r.is_demo
-      and r.status in ('confirmed', 'disputed', 'reversed') and r.confirmed_at is not null
+      and r.confirmed_at is not null
+      -- A month with only reversed redemptions has nothing to report, unless it already led to a suspension.
+      and (r.status in ('confirmed', 'disputed')
+           or (r.status = 'reversed' and exists (
+                 select 1 from public.business_report_events e
+                 where e.organization_id = p_organization_id and e.kind = 'suspended'
+                   and e.month = date_trunc('month', r.confirmed_at at time zone 'America/Detroit')::date)))
   ), reports as (
     select m, (m + interval '1 month')::date opened, p_today - (m + interval '1 month')::date as day
     from months where m >= date '2026-12-01' and (m + interval '1 month')::date <= p_today
@@ -92,7 +100,10 @@ language sql stable set search_path = '' as $$
           and not exists (select 1 from public.business_report_events e
                           where e.organization_id = p_organization_id and e.month = q.m and e.kind = 'suspension_lifted')
            then 'suspended'
-         when q.day > 45 then 'suspension_pending'
+         -- Lifted once, a month is overdue but never suspended again.
+         when q.day > 45 and not exists (select 1 from public.business_report_events e
+                          where e.organization_id = p_organization_id and e.month = q.m and e.kind = 'suspension_lifted')
+           then 'suspension_pending'
          when q.day >= 30 then 'warning_due'
          else 'open' end,
     l.total, l.unanswered, l.disputed, l.counted, s.at,
