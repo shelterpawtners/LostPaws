@@ -1,0 +1,32 @@
+/* Sign-up totals (issue 607). */
+.signupTotals {
+  border-collapse: collapse;
+  max-width: 40rem;
+  width: 100%;
+}
+.signupTotals caption {
+  text-align: left;
+  padding-block: 0.5rem;
+}
+.signupTotals th,
+.signupTotals td {
+  border-bottom: 1px solid currentcolor;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.signupTotals button,
+.signupChosen button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.signupTotals button[aria-pressed="true"] {
+  font-weight: 700;
+  outline: 2px solid currentcolor;
+  border-radius: var(--radius-md);
+}

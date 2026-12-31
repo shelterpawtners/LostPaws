@@ -7873,6 +7873,13 @@ export type Database = {
           verified_at: string;
         }[];
       };
+      close_pet_move: {
+        Args: { p_move_id: string; p_reason: string };
+        Returns: {
+          move_id: string;
+          move_status: string;
+        }[];
+      };
       complete_adoption_activation_delivery: {
         Args: {
           p_delivered: boolean;
@@ -7907,6 +7914,15 @@ export type Database = {
           organization_id: string;
           request_status: string;
           state: string;
+        }[];
+      };
+      confirm_pet_move: {
+        Args: { p_guardian?: Json; p_move_id: string };
+        Returns: {
+          activation_id: string;
+          move_id: string;
+          move_status: string;
+          shelter_pet_id: string;
         }[];
       };
       confirm_redemption: {
@@ -8093,6 +8109,13 @@ export type Database = {
         Returns: {
           changed: boolean;
           guardianship_status: string;
+        }[];
+      };
+      end_pet_foster: {
+        Args: { p_ended_on?: string; p_foster_id: string };
+        Returns: {
+          changed: boolean;
+          foster_id: string;
         }[];
       };
       event_attendance_count: { Args: { p_event_id: string }; Returns: number };
@@ -8322,6 +8345,28 @@ export type Database = {
           designation: string;
           id: string;
           public_name: string;
+        }[];
+      };
+      list_pet_moves: {
+        Args: { p_shelter_organization_id?: string };
+        Returns: {
+          can_close: boolean;
+          can_confirm: boolean;
+          can_review: boolean;
+          decided_at: string;
+          move_id: string;
+          move_kind: string;
+          move_status: string;
+          new_guardian_email: string;
+          new_guardian_name: string;
+          pet_id: string;
+          pet_name: string;
+          reason: string;
+          requested_at: string;
+          shelter_name: string;
+          shelter_organization_id: string;
+          shelter_pet_id: string;
+          started_side: string;
         }[];
       };
       list_shelter_offer_claims: {
@@ -8742,6 +8787,18 @@ export type Database = {
         }[];
       };
       pawsport_view: { Args: { p_pet_id: string }; Returns: Json };
+      pet_custody_history: {
+        Args: { p_pet_id: string };
+        Returns: {
+          end_reason: string;
+          ended_at: string;
+          holder_kind: string;
+          holder_label: string;
+          is_current: boolean;
+          started_at: string;
+          step_no: number;
+        }[];
+      };
       pet_shelter_report_card: {
         Args: { p_pet_id: string };
         Returns: {
@@ -9077,6 +9134,42 @@ export type Database = {
           organization_id: string;
           stage: string;
           updated_at: string;
+        }[];
+      };
+      platform_signup_totals: {
+        Args: never;
+        Returns: {
+          measure: string;
+          total: number;
+          window_days: number;
+        }[];
+      };
+      platform_signups: {
+        Args: {
+          p_days?: number;
+          p_limit?: number;
+          p_measure?: string;
+          p_member_id?: string;
+          p_offset?: number;
+        };
+        Returns: {
+          arrived_as: string;
+          city: string;
+          claimed_count: number;
+          email: string;
+          email_confirmed: boolean;
+          full_name: string;
+          joined_at: string;
+          last_active_at: string;
+          member_id: string;
+          opened_count: number;
+          pet_count: number;
+          postal_code: string;
+          profile_completed: boolean;
+          profile_missing: string[];
+          review_reasons: string[];
+          sign_up_method: string;
+          total_count: number;
         }[];
       };
       platform_transactions: {
@@ -9479,6 +9572,10 @@ export type Database = {
         Args: { p_recipient_id: string; p_terms: Json };
         Returns: string;
       };
+      record_offer_open: {
+        Args: { p_offer_id: string };
+        Returns: undefined;
+      };
       record_provider_check: {
         Args: {
           p_passed: boolean;
@@ -9661,6 +9758,13 @@ export type Database = {
           life_status: string;
           review_status: string;
           status_revision: number;
+        }[];
+      };
+      review_private_rehome: {
+        Args: { p_decision: string; p_move_id: string; p_note: string };
+        Returns: {
+          move_id: string;
+          move_status: string;
         }[];
       };
       review_shelter_confirmation: {
@@ -9994,6 +10098,39 @@ export type Database = {
       shelter_page_media_is_public: {
         Args: { p_name: string };
         Returns: boolean;
+      };
+      shelter_start_pet_return: {
+        Args: { p_reason: string; p_shelter_pet_id: string };
+        Returns: {
+          changed: boolean;
+          move_id: string;
+          move_status: string;
+        }[];
+      };
+      start_pet_foster: {
+        Args: {
+          p_ends_on: string;
+          p_foster_name: string;
+          p_shelter_pet_id: string;
+          p_starts_on: string;
+        };
+        Returns: {
+          changed: boolean;
+          foster_id: string;
+        }[];
+      };
+      start_pet_move: {
+        Args: {
+          p_move_kind: string;
+          p_new_guardian?: Json;
+          p_pet_id: string;
+          p_reason: string;
+        };
+        Returns: {
+          changed: boolean;
+          move_id: string;
+          move_status: string;
+        }[];
       };
       start_structured_offer_revision: {
         Args: { p_offer_id: string };
