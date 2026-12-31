@@ -81,7 +81,7 @@ const STEPS: { status: Status; text: string }[] = [
   { status: "Today", text: "Home, contacts and the daily care they need." },
   {
     status: "Today",
-    text: "The Certified Shelter Pet Stamp, issued only after the shelter confirms the adoption.",
+    text: "The Certified Adopted Shelter Pet Seal (CASPS), issued only after the shelter confirms the adoption.",
   },
   {
     status: "Today",
@@ -294,8 +294,8 @@ export function HomePawsPortPair() {
             <Check aria-hidden="true" /> Everything in the pet profile
           </li>
           <li>
-            <ShieldCheck aria-hidden="true" /> The Certified Shelter Pet Stamp,
-            once the shelter confirms
+            <ShieldCheck aria-hidden="true" /> The Certified Adopted Shelter Pet
+            Seal, once the shelter confirms
           </li>
           <li>
             <Tag aria-hidden="true" /> Exclusive offers only Certified Shelter
@@ -364,7 +364,7 @@ const CHAPTERS: Chapter[] = [
     key: "adopt",
     status: "Today",
     title: "Adopted, and verified.",
-    line: "The shelter confirms the adoption, and ShelterPawtners issues the Certified Shelter Pet Stamp.",
+    line: "The shelter confirms the adoption, and ShelterPawtners issues the Certified Adopted Shelter Pet Seal.",
     scene: { photo: IMG("shelter-hero.webp"), pos: "52% 62%" },
     artifact: (
       <div className="hpArtStamp">
@@ -567,7 +567,7 @@ const CHAPTERS: Chapter[] = [
   {
     key: "spread",
     title: "Help us spread the word.",
-    line: "Every Stamp is a shelter pet who found a home. The more neighbors, shelters and businesses who join, the more pets leave the shelter for good.",
+    line: "Every Seal is a shelter pet who found a home. The more neighbors, shelters and businesses who join, the more pets leave the shelter for good.",
     scene: { plate: "finale" },
     artifact: null,
     icon: <Share2 aria-hidden="true" />,
