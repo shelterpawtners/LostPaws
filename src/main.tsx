@@ -1,3 +1,4 @@
+import { isPhone } from "./lib/use-phone";
 import {
   Fragment,
   StrictMode,
@@ -2461,6 +2462,7 @@ function Dashboard() {
     refreshRoles,
   } = useActiveRole();
   const [status, setStatus] = useState("");
+  const [phone] = useState(isPhone);
   const navigate = useNavigate();
   // Right after sign-in, platform administrators go to Administration (W-056).
   const fromSignIn =
@@ -2582,6 +2584,15 @@ function Dashboard() {
         />
       </Page>
     );
+  // On a phone with one role there is nothing to switch, so the tasks come
+  // first and the role picker follows them.
+  const pickerLast = phone && !!activeRole && roles.length === 1;
+  const roleIntro = (
+    <p>
+      Choose the role you are using today. Your login and private information
+      stay the same.
+    </p>
+  );
   return (
     <Page>
       <section className="dashboardHero">
@@ -2589,15 +2600,12 @@ function Dashboard() {
           <div>
             <span className="eyebrow">Your ShelterPawtners home</span>
             <h1>Welcome, {name}</h1>
-            <p>
-              Choose the role you are using today. Your login and private
-              information stay the same.
-            </p>
+            {!pickerLast && roleIntro}
           </div>
         </div>
       </section>
       <section className="section shell dashboardWorkspace">
-        {roleNav}
+        {!pickerLast && roleNav}
         <div className="dashboardMain">
           {!activeRole ? (
             rolePending ? (
@@ -2763,6 +2771,12 @@ function Dashboard() {
             {message}
           </p>
         </div>
+        {pickerLast && (
+          <>
+            {roleIntro}
+            {roleNav}
+          </>
+        )}
       </section>
     </Page>
   );

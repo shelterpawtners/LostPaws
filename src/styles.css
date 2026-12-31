@@ -1839,3 +1839,24 @@ header .guardianAccountPanel {
 .providerAgreement {
   font-size: var(--text-sm);
 }
+
+/* Phones: a shorter greeting so the first task is on the first screen. */
+@media (max-width: 639.98px) {
+  .dashboardHero:has(+ .dashboardWorkspace) {
+    padding-block: 1rem;
+  }
+  .dashboardHero:has(+ .dashboardWorkspace) .dashboardTitle {
+    padding-block: 0;
+  }
+  .dashboardHero:has(+ .dashboardWorkspace) h1 {
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+  }
+  .dashboardWorkspace {
+    padding-top: 1rem;
+  }
+  .dashboardWorkspace .dashboardMain h2 {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+}
