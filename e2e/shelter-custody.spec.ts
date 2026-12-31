@@ -9,9 +9,10 @@ import {
   resetBlocked,
 } from "./helpers/intercepted-harness";
 
-// issue 607 L4: custody history and a shelter-started return on the
+// issue 607 L4: foster care, custody history and a shelter-started return on the
 // shelter's pet page. Synthetic data only.
 const orgId = "40000000-0000-4000-8000-000000000071";
+const fosterId = "80000000-0000-4000-8000-000000000071";
 const pet = {
   shelter_pet_id: "70000000-0000-4000-8000-000000000071",
   pet_id: "60000000-0000-4000-8000-000000000071",
@@ -41,6 +42,13 @@ const pet = {
   total_count: 1,
 };
 const adopted = { ...pet, pet_status: "adopted", can_edit: false };
+const past = {
+  foster_id: "80000000-0000-4000-8000-000000000070",
+  foster_name: "Sam Sample",
+  starts_on: "2026-11-05",
+  ends_on: "2026-11-20",
+  ended_on: "2026-11-18",
+};
 const history = [
   {
     step_no: 1,
@@ -85,8 +93,11 @@ type Calls = Record<string, Record<string, unknown>[]>;
 async function install(
   page: Page,
   calls: Calls,
-  { row = pet as typeof pet } = {},
+  { row = pet as typeof pet, fosterReads = true } = {},
 ) {
+  let fosters: (
+    typeof past | (Omit<typeof past, "ended_on"> & { ended_on: null })
+  )[] = [past];
   let move: Record<string, unknown> | null = null;
   await blockEverythingElse(page);
   await mockBackend(page, async (route, path, method) => {
@@ -113,6 +124,29 @@ async function install(
         return true;
       case "pet_custody_history":
         await json(route, history);
+        return true;
+      case "shelter_pet_fosters":
+        if (fosterReads) await json(route, fosters);
+        else await json(route, { code: "PGRST202", message: "not found" }, 404);
+        return true;
+      case "start_pet_foster":
+        fosters = [
+          {
+            foster_id: fosterId,
+            foster_name: body.p_foster_name,
+            starts_on: body.p_starts_on,
+            ends_on: body.p_ends_on,
+            ended_on: null,
+          },
+          past,
+        ];
+        await json(route, [{ foster_id: fosterId, changed: true }]);
+        return true;
+      case "end_pet_foster":
+        fosters = fosters.map((f) =>
+          f.ended_on ? f : { ...f, ended_on: body.p_ended_on },
+        );
+        await json(route, [{ foster_id: fosterId, changed: true }]);
         return true;
       case "list_pet_moves":
         await json(route, move ? [move] : []);
@@ -181,10 +215,35 @@ for (const [size, width, height] of [
   ["phone", 390, 844],
   ["desktop", 1280, 900],
 ] as const) {
-  test(`staff read a pet's custody history, on ${size}`, async ({ page }) => {
+  test(`staff place a pet with a foster and end it, on ${size}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
-    await install(page, {});
+    const calls: Calls = {};
+    await install(page, calls);
     await open(page);
+    await page.getByRole("tab", { name: "Foster care" }).click();
+    await page.getByRole("button", { name: "Place with foster" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Add the foster’s name.");
+    await page.getByLabel("Foster’s name").fill("Fran Foster");
+    await page.getByLabel("Planned end date").fill("2030-01-15");
+    await check(page, "foster-start");
+    await page.getByRole("button", { name: "Place with foster" }).click();
+    await expect(
+      page.getByRole("form", { name: "End foster care" }),
+    ).toContainText("Fran Foster has Pepper since");
+    expect(calls.start_pet_foster[0]).toMatchObject({
+      p_shelter_pet_id: pet.shelter_pet_id,
+      p_foster_name: "Fran Foster",
+      p_ends_on: "2030-01-15",
+    });
+    await check(page, "foster-open");
+    await page.getByRole("button", { name: "End foster care" }).click();
+    await expect(
+      page.getByRole("button", { name: "Place with foster" }),
+    ).toBeVisible();
+    expect(calls.end_pet_foster[0]).toMatchObject({ p_foster_id: fosterId });
+
     await page.getByRole("tab", { name: "History" }).click();
     const list = page.getByRole("list", { name: "Custody history" });
     await expect(list.getByRole("listitem")).toHaveCount(4);
@@ -200,6 +259,7 @@ for (const [size, width, height] of [
     const calls: Calls = {};
     await install(page, calls, { row: adopted });
     await open(page);
+    await expect(page.getByRole("tab", { name: "Foster care" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Return" }).click();
     await page.getByRole("button", { name: "Start a return" }).click();
     const form = page.getByRole("form", { name: "Start a return" });
@@ -214,3 +274,14 @@ for (const [size, width, height] of [
     await check(page, "return-waiting");
   });
 }
+
+test("foster care stays hidden until the database can list placements", async ({
+  page,
+}) => {
+  const calls: Calls = {};
+  await install(page, calls, { fosterReads: false });
+  await open(page);
+  await expect(page.getByRole("tab", { name: "History" })).toBeVisible();
+  await expect.poll(() => calls.shelter_pet_fosters?.length).toBeTruthy();
+  await expect(page.getByRole("tab", { name: "Foster care" })).toHaveCount(0);
+});

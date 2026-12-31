@@ -114,8 +114,8 @@ reset role;
 create temp table t_fn on commit drop as select p.oid, p.proname::text as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
 where s.nspname = 'public' and p.proname in ('start_pet_move', 'shelter_start_pet_return', 'confirm_pet_move', 'close_pet_move',
   'review_private_rehome', 'list_pet_moves', 'pet_custody_history', 'start_pet_foster', 'end_pet_foster',
-  'agree_pet_return', 'platform_decide_pet_return');
-select is((select count(*)::integer from t_fn), 11, 'the eleven commands exist once each');
+  'agree_pet_return', 'platform_decide_pet_return', 'shelter_pet_fosters');
+select is((select count(*)::integer from t_fn), 12, 'the twelve commands exist once each');
 select is((select string_agg(n, ',') from t_fn where has_function_privilege('anon', oid, 'EXECUTE')
   or not has_function_privilege('authenticated', oid, 'EXECUTE')), null, 'signed-in callers only');
 select is((select string_agg(p.n, ',') from t_fn p join pg_proc f on f.oid = p.oid
@@ -366,6 +366,20 @@ select throws_ok($$select * from public.start_pet_foster(pg_temp.id('Luna'), 'Fr
 select throws_ok($$select * from public.start_pet_foster(pg_temp.id('Luna'), 'Fran Foster', current_date, null)$$, '22023', null, 'and an end date');
 select lives_ok($$insert into t(k, id) select 'foster', foster_id from public.start_pet_foster(pg_temp.id('Luna'), 'Fran Foster', current_date, current_date + 14)$$, 'the shelter places the pet in foster care');
 select throws_ok($$select * from public.start_pet_foster(pg_temp.id('Luna'), 'Other Foster', current_date, current_date + 14)$$, '23514', null, 'one foster at a time');
+select results_eq($$select foster_id, foster_name, starts_on, ends_on, ended_on from public.shelter_pet_fosters(pg_temp.id('Luna'))$$,
+  $$select pg_temp.id('foster'), 'Fran Foster'::text, current_date, current_date + 14, null::date$$, 'the shelter reads the open placement');
+select pg_temp.act(7);
+select is((select count(*)::integer from public.shelter_pet_fosters(pg_temp.id('Luna'))), 1, 'so does its other staff');
+select pg_temp.act(3);
+select throws_ok($$select * from public.shelter_pet_fosters(pg_temp.id('Luna'))$$, '42501', null, 'another shelter reads nothing');
+select pg_temp.act(1);
+select throws_ok($$select * from public.shelter_pet_fosters(pg_temp.id('Luna'))$$, '42501', null, 'nor does a member');
+select set_config('request.jwt.claim.sub', '', true);
+select throws_ok($$select * from public.shelter_pet_fosters(pg_temp.id('Luna'))$$, '42501', null, 'nor a caller without an account');
+set local role anon;
+select throws_ok($$select * from public.shelter_pet_fosters(pg_temp.id('Luna'))$$, '42501', null, 'nor a signed-out visitor');
+set local role authenticated;
+select pg_temp.act(4);
 select is(pg_temp.guards('Luna') || '/' || pg_temp.verified('Luna'), '0/0', 'a foster is not a Guardian and gets no Certified status');
 select ok(exists (select 1 from public.pet_custody_history(pg_temp.pet('Luna')) where holder_kind = 'foster' and is_current), 'the foster is a step in the history');
 select throws_ok($$select * from public.start_pet_foster(pg_temp.id('Milo'), 'Fran Foster', current_date, current_date + 14)$$, '23514', null, 'an adopted pet cannot be fostered');
@@ -376,6 +390,7 @@ select is((select changed from public.end_pet_foster(pg_temp.id('foster'))), tru
 select is((select changed from public.end_pet_foster(pg_temp.id('foster'))), false, 'once');
 select is(pg_temp.adopt('Luna', 1), 'accepted', 'and the pet can then be adopted');
 select ok(not exists (select 1 from public.pet_custody_history(pg_temp.pet('Luna')) h where to_jsonb(h)::text ~* 'Fran'), 'the Guardian does not see the foster''s name');
+select throws_ok($$select * from public.shelter_pet_fosters(pg_temp.id('Luna'))$$, '42501', null, 'and the pet''s Guardian cannot read the placements');
 
 -- 10. A paused shelter cannot confirm --------------------------------------------------------------------------------------------
 select pg_temp.act(1);

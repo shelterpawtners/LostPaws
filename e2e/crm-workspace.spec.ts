@@ -272,6 +272,9 @@ async function install(page: Page): Promise<Calls> {
       case "platform_organization_members":
         await json(route, []);
         return true;
+      case "shelter_pet_fosters":
+        await json(route, []);
+        return true;
       case "list_shelter_pets":
         await json(route, [
           pet("50000000-0000-4000-8000-000000000001", "Pepper"),

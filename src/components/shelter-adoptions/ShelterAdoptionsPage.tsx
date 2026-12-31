@@ -33,6 +33,7 @@ import {
 } from "../../lib/shelter-organizations";
 import { supabase } from "../../lib/supabase";
 import { CustodyHistory } from "../pet-transfers/CustodyHistory";
+import { PetFoster, usePetFosters } from "../pet-transfers/PetFoster";
 import { PetMoves } from "../pet-transfers/PetMoves";
 import { StartShelterReturn } from "../pet-transfers/StartShelterReturn";
 import { ShelterWorkspace } from "../shelter-dashboard/ShelterWorkspace";
@@ -242,6 +243,9 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
     !!record &&
     record.pet_status !== "adopted" &&
     record.pet_status !== "withdrawn";
+  const { fosters, reload: reloadFosters } = usePetFosters(
+    inCare ? record.shelter_pet_id : undefined,
+  );
 
   const history = ({ current, earlier }: NonNullable<typeof stay>) => (
     <ul aria-label="History">
@@ -386,6 +390,26 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
                     />
                   ),
                 },
+                ...(fosters !== undefined
+                  ? [
+                      {
+                        id: "foster",
+                        label: "Foster care",
+                        panel: (
+                          <PetFoster
+                            key={record.shelter_pet_id}
+                            shelterPetId={record.shelter_pet_id}
+                            petName={record.pet_name}
+                            fosters={fosters}
+                            onSaved={async (message) => {
+                              await reloadFosters();
+                              setStatus(message);
+                            }}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
                 ...(record.pet_status === "adopted"
                   ? [
                       {
