@@ -698,7 +698,8 @@
 .hhHero .spHeroLayout {
   padding-block: 1.75rem 2.5rem;
 }
-.hhHero h1 {
+/* Two classes so this beats .spHero h1 (inverse ink) in pilot.css. */
+.spHero.hhHero h1 {
   max-width: 12ch;
   color: var(--color-ink);
 }
