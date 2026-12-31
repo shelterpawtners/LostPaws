@@ -128,11 +128,11 @@ for (const width of [390, 768, 1280]) {
             );
           } else
             await json(route, [
-              { claim_id: claimId, redeem_code: "ABCD-2345" },
+              { claim_id: claimId, redeem_code: "WXYZ-6789" },
             ]);
           return true;
         case "shelter_claim_code":
-          await json(route, [{ claim_id: claimId, redeem_code: "ABCD-2345" }]);
+          await json(route, [{ claim_id: claimId, redeem_code: "WXYZ-6789" }]);
           return true;
       }
       return false;
@@ -154,7 +154,7 @@ for (const width of [390, 768, 1280]) {
       "This offer just changed. Check it below, then get the code.",
     );
     await get.click();
-    await expect(page.getByText("ABCD-2345")).toBeVisible();
+    await expect(page.getByText("WXYZ-6789", { exact: true })).toBeVisible();
     expect(claimed[1]).toEqual({
       p_shelter_pet_id: shelterPetId,
       p_offer_id: offerId,
@@ -184,7 +184,7 @@ for (const width of [390, 768, 1280]) {
     await page
       .getByRole("button", { name: "Show my code for Food for shelter pets" })
       .click();
-    await expect(page.getByText("ABCD-2345")).toBeVisible();
+    await expect(page.getByText("WXYZ-6789", { exact: true })).toBeVisible();
   });
 }
 
