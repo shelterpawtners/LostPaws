@@ -301,9 +301,10 @@ test.describe("Guardian sign-up (issue 598)", () => {
     await page.getByLabel("Password", { exact: true }).fill("long-enough-1");
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "brings you back to where you were",
-    );
+    await expect(
+      page.getByRole("heading", { name: "Check your email" }),
+    ).toBeVisible();
+    await expect(page.getByText("go back to where you were")).toBeVisible();
     expect(redirects).toEqual([`${new URL(page.url()).origin}${offer}`]);
   });
 

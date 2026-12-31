@@ -88,7 +88,14 @@ import {
 } from "./lib/site-navigation";
 import { PasswordField } from "./components/PasswordField";
 import { FormStatus } from "./components/FormStatus";
+import { CheckEmail } from "./components/CheckEmail";
 import { botCheckMessage, useBotCheck } from "./lib/bot-check";
+import {
+  emailWaitSeconds,
+  passwordRule,
+  secondsUntilNextEmail,
+  signupProblem,
+} from "./lib/signup-messages";
 import { ShelterOnboarding } from "./components/ShelterOnboarding";
 import { AdoptedOutCard } from "./components/shelter-adoptions/AdoptedOutCard";
 import {
@@ -859,6 +866,9 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
+  const [sent, setSent] = useState<{ email: string; wait: number }>();
+  // The fragment is lost on the way back, so a code waits in the browser.
+  const emailRedirectTo = `${location.origin}${afterSignup.split("#")[0]}`;
   const { botCheckRef, getBotToken, checking } = useBotCheck("signup");
   function fail(message: string) {
     setStatus(message);
@@ -885,14 +895,15 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         : null;
     if (names && !(names.first_name && names.last_name))
       return fail("Enter your first and last name.");
+    const email = String(fd.get("email")).trim();
+    setStatus("");
     const captchaToken = await getBotToken();
     const { data, error } = await db.auth.signUp({
-      email: String(fd.get("email")),
+      email,
       password: String(fd.get("password")),
       options: {
         captchaToken,
-        // The fragment is lost on the way back, so a code waits in the browser.
-        emailRedirectTo: `${location.origin}${afterSignup.split("#")[0]}`,
+        emailRedirectTo,
         data: {
           full_name: names
             ? `${names.first_name} ${names.last_name}`
@@ -902,16 +913,11 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         },
       },
     });
-    if (error) return fail(botCheckMessage(error) ?? error.message);
+    // A refusal that names a wait means this address was emailed moments ago.
+    const wait = secondsUntilNextEmail(error);
+    if (error && wait === undefined) return fail(signupProblem(error));
     if (data.session) navigate(afterSignup);
-    else
-      setStatus(
-        claimReturn
-          ? "Check your email to confirm your account. The link brings you back to finish your claim."
-          : guardianBack
-            ? "Check your email to confirm your account. The link brings you back to where you were."
-            : "Check your email to confirm your account, then sign in.",
-      );
+    else setSent({ email, wait: wait ?? emailWaitSeconds });
   }
   async function google() {
     setStatusIsError(false);
@@ -1001,113 +1007,131 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           </span>
         </small>
       </aside>
-      <form onSubmit={submit}>
-        <Link to="/register">
-          <ArrowLeft aria-hidden="true" /> Choose another account type
-        </Link>
-        <h2>Create your free account</h2>
-        <p className="signupRole">
-          You&apos;re signing up as{" "}
-          {partner ? `a ${partner.label} Pawtner` : signupRoleLabel[c.kind]}.
-          Use the eye button to check your password before you continue.
-        </p>
-        {claimReturn && (
-          <p>
-            After you confirm your email, you’ll come back to the listing to
-            finish your claim.
+      {sent && db ? (
+        <CheckEmail
+          client={db}
+          email={sent.email}
+          wait={sent.wait}
+          redirectTo={emailRedirectTo}
+          next={
+            claimReturn
+              ? "Open it to confirm your account and finish your claim."
+              : guardianBack
+                ? "Open it to confirm your account and go back to where you were."
+                : "Open it to confirm your account and continue."
+          }
+          onChangeEmail={() => setSent(undefined)}
+        />
+      ) : (
+        <form onSubmit={submit}>
+          <Link to="/register">
+            <ArrowLeft aria-hidden="true" /> Choose another account type
+          </Link>
+          <h2>Create your free account</h2>
+          <p className="signupRole">
+            You&apos;re signing up as{" "}
+            {partner ? `a ${partner.label} Pawtner` : signupRoleLabel[c.kind]}.
+            Use the eye button to check your password before you continue.
           </p>
-        )}
-        {c.kind === "guardian" ? (
-          <>
-            <Field label="First name">
+          {claimReturn && (
+            <p>
+              After you confirm your email, you’ll come back to the listing to
+              finish your claim.
+            </p>
+          )}
+          {c.kind === "guardian" ? (
+            <>
+              <Field label="First name">
+                <input
+                  name="first_name"
+                  required
+                  maxLength={80}
+                  autoComplete="given-name"
+                  enterKeyHint="next"
+                />
+              </Field>
+              <Field label="Last name">
+                <input
+                  name="last_name"
+                  required
+                  maxLength={80}
+                  autoComplete="family-name"
+                  enterKeyHint="next"
+                />
+              </Field>
+            </>
+          ) : (
+            <Field label="Full name">
               <input
-                name="first_name"
+                name="name"
                 required
-                maxLength={80}
-                autoComplete="given-name"
+                autoComplete="name"
                 enterKeyHint="next"
               />
             </Field>
-            <Field label="Last name">
-              <input
-                name="last_name"
-                required
-                maxLength={80}
-                autoComplete="family-name"
-                enterKeyHint="next"
-              />
-            </Field>
-          </>
-        ) : (
-          <Field label="Full name">
+          )}
+          <Field label="Email address">
             <input
-              name="name"
+              name="email"
               required
-              autoComplete="name"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
               enterKeyHint="next"
             />
           </Field>
-        )}
-        <Field label="Email address">
-          <input
-            name="email"
+          <PasswordField
+            label="Password"
+            name="password"
             required
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            enterKeyHint="next"
+            minLength={8}
+            autoComplete="new-password"
+            enterKeyHint="go"
           />
-        </Field>
-        <PasswordField
-          label="Password"
-          name="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          enterKeyHint="go"
-        />
-        <label className="check">
-          <input required type="checkbox" />
-          <span>
-            I agree to the{" "}
-            <a href="/terms" target="_blank" rel="noreferrer">
-              Terms
-            </a>{" "}
-            and acknowledge the{" "}
-            <a href="/privacy.html" target="_blank" rel="noreferrer">
-              Privacy Notice
-            </a>
-            .
-          </span>
-        </label>
-        <div ref={botCheckRef} />
-        <Button type="submit" block aria-disabled={checking}>
-          Create account
-        </Button>
-        <FormStatus message={status} isError={statusIsError} />
-        <hr />
-        {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
-        <Button
-          variant="secondary"
-          block
-          onClick={google}
-          disabled={!googleAuthEnabled}
-        >
-          {googleAuthEnabled
-            ? "Continue with Google"
-            : "Google sign-in coming soon"}
-        </Button>
-        <Button
-          variant="secondary"
-          block
-          onClick={facebook}
-          disabled={!facebookAuthEnabled}
-        >
-          {facebookAuthEnabled
-            ? "Continue with Facebook"
-            : "Facebook sign-in coming soon"}
-        </Button>
-      </form>
+          <p className="signupRole">{passwordRule}</p>
+          <label className="check">
+            <input required type="checkbox" />
+            <span>
+              I agree to the{" "}
+              <a href="/terms" target="_blank" rel="noreferrer">
+                Terms
+              </a>{" "}
+              and acknowledge the{" "}
+              <a href="/privacy.html" target="_blank" rel="noreferrer">
+                Privacy Notice
+              </a>
+              .
+            </span>
+          </label>
+          <div ref={botCheckRef} />
+          <Button type="submit" block aria-disabled={checking}>
+            Create account
+          </Button>
+          <FormStatus message={status} isError={statusIsError} />
+          <hr />
+          {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
+          <Button
+            variant="secondary"
+            block
+            onClick={google}
+            disabled={!googleAuthEnabled}
+          >
+            {googleAuthEnabled
+              ? "Continue with Google"
+              : "Google sign-in coming soon"}
+          </Button>
+          <Button
+            variant="secondary"
+            block
+            onClick={facebook}
+            disabled={!facebookAuthEnabled}
+          >
+            {facebookAuthEnabled
+              ? "Continue with Facebook"
+              : "Facebook sign-in coming soon"}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }
@@ -2198,8 +2222,10 @@ function ForgotPassword() {
         import.meta.env.BASE_URL,
       ),
     });
-    setStatus(botCheckMessage(error) ?? recoveryRequestStatus(!!error));
-    setStatusIsError(!!error);
+    // A named wait means a recovery email went out moments ago.
+    const failed = !!error && secondsUntilNextEmail(error) === undefined;
+    setStatus(botCheckMessage(error) ?? recoveryRequestStatus(failed));
+    setStatusIsError(failed);
   }
   return (
     <Page>
