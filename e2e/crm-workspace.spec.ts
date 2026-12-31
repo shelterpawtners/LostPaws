@@ -52,23 +52,29 @@ const pet = (
   name: string,
   extra: Record<string, unknown> = {},
 ) => ({
-  activation_id: id,
-  status: "invited",
-  source_adoption_id: `A-${name}`,
-  adopter_name: "Pat Adopter",
-  adopter_email: "pat@example.invalid",
+  shelter_pet_id: id,
+  pet_id: id,
+  pet_status: "waiting_for_guardian",
+  invite_status: "code_issued",
   pet_name: name,
   species: "dog",
   breed: "Terrier mix",
   sex: "female",
   microchip_number: null,
+  adopter_name: "Pat Adopter",
+  adopter_email: "pat@example.invalid",
   adoption_date: "2026-12-15",
+  activation_id: id,
   report_card: { personality: "Loves fetch" },
+  needs_recertify: false,
   signup_code: "ABCDE23456",
   expires_at: "2099-01-14T12:00:00Z",
   can_issue_code: true,
   can_edit: true,
-  can_withdraw: true,
+  can_withdraw_invite: true,
+  can_withdraw_pet: true,
+  created_at: "2026-12-16T12:00:00Z",
+  total_count: 2,
   ...extra,
 });
 
@@ -122,15 +128,18 @@ async function install(page: Page): Promise<Calls> {
       case "platform_organization_members":
         await json(route, []);
         return true;
-      case "list_adopted_out_pets":
+      case "list_shelter_pets":
         await json(route, [
           pet("50000000-0000-4000-8000-000000000001", "Pepper"),
           pet("50000000-0000-4000-8000-000000000002", "Biscuit", {
-            status: "accepted",
+            pet_status: "adopted",
+            invite_status: "accepted",
             signup_code: null,
             can_issue_code: false,
-            can_withdraw: false,
-            adoption_date: "2026-12-20",
+            can_edit: false,
+            can_withdraw_invite: false,
+            can_withdraw_pet: false,
+            created_at: "2026-12-20T12:00:00Z",
           }),
         ]);
         return true;
@@ -313,31 +322,33 @@ for (const width of [390, 768, 1280]) {
     await expect(search).toHaveValue("");
   });
 
-  test(`shelter adoptions grid and record at ${width}px`, async ({ page }) => {
+  test(`shelter pet grid and record at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await install(page);
     await page.goto("/shelter/adoptions");
-    const table = page.getByRole("table", { name: "Adoptions" });
+    const table = page.getByRole("table", { name: "Pets" });
     await expect(table.getByRole("row")).toHaveCount(3);
     await sound(page);
     await touchable(page);
-    await shot(page, `adoptions-${width}`);
+    await shot(page, `pets-${width}`);
 
     await page.getByRole("button", { name: "Preview Pepper" }).click();
     const panel = page.getByRole("region", { name: "Pepper" });
-    await panel.getByRole("button", { name: "Show QR code" }).click();
-    await expect(panel.getByTestId("signup-code")).toBeVisible();
+    await expect(panel).toContainText("ABCDE-23456");
     await sound(page);
-    await shot(page, `adoptions-panel-${width}`);
+    await shot(page, `pets-panel-${width}`);
     await panel.getByRole("button", { name: "View record" }).click();
 
     const heading = page.getByRole("heading", { level: 1, name: "Pepper" });
     await expect(heading).toBeFocused();
-    await expect(page.getByRole("tabpanel")).toContainText("Loves fetch");
-    for (const action of ["Show QR code", "Replace code", /^Withdraw/])
+    for (const action of ["Show QR code", "Replace code", /^Withdraw pet/])
       await expect(page.getByRole("button", { name: action })).toBeVisible();
+    await page.getByRole("button", { name: "Show QR code" }).click();
+    await expect(page.getByTestId("signup-code")).toBeVisible();
     await sound(page);
-    await shot(page, `adoptions-record-${width}`);
+    await shot(page, `pets-record-${width}`);
+    await page.getByRole("tab", { name: "Report card" }).click();
+    await expect(page.getByRole("tabpanel")).toContainText("Loves fetch");
 
     // Browser Back closes the record and returns to the row.
     await page.goBack();

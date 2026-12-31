@@ -104,7 +104,7 @@ Decisions and assumptions in this packet:
 
 ## Invitation sender (#607 S2)
 
-`supabase/functions/adoption-activation-outreach` sends queued invitations and the one reminder, and runs `purge_adoption_activations` on every run. The shelter queues both (`send_adoption_activation`); nothing sends a reminder on its own. The link is `/adopted/invite?token=<token>`; the accept page should remove the token from the address bar once read and keep it through sign-in or join. Demo rows are never sent to a real provider. The consent sentences in `_shared/adoption-activation-email.ts` are pending attorney review.
+`supabase/functions/adoption-activation-outreach` sends queued invitations and the one reminder, and runs `purge_adoption_activations` on every run. The shelter queues both (`send_adoption_activation`); nothing sends a reminder on its own. The accept page reads the link as `/adopted/invite#token=<token>`, matching the Guardian invitation format; the mailer's link must use that form before any invitation is sent. The page removes the token from the address bar once read and keeps it in the browser for up to a day through sign-in or join. The hosted Auth redirect allow-list must cover `/adopted` and `/adopted/invite`. Demo rows are never sent to a real provider. The consent sentences in `_shared/adoption-activation-email.ts` are pending attorney review.
 
 Not deployed, scheduled or configured. Going live needs the owner's approval for:
 

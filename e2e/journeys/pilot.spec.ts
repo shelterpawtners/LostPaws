@@ -194,25 +194,30 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
     await founder.screenshot({ path: info.outputPath("02-approved.png") });
   });
 
-  await test.step("Shelter records an adoption", async () => {
+  await test.step("Shelter adds a pet and names its Guardian", async () => {
     await signIn(
       shelter,
       "shelter-admin@example.invalid",
       "Demo-only-Shelter!",
     );
     await shelter.goto("/shelter/adoptions");
-    await shelter.getByRole("button", { name: "Record an adoption" }).click();
+    await shelter.getByRole("button", { name: "Add a pet" }).click();
     await shelter.getByLabel("Name", { exact: true }).fill(adoptedName);
-    await shelter.getByLabel("Adopter’s name").fill("Pat Adopter");
     await shelter
-      .getByLabel("Adopter’s email")
+      .getByRole("button", { name: "Add pet and create ShelterCARD" })
+      .click();
+    await shelter.getByText("No Guardian yet").click();
+    await shelter.getByLabel("Guardian’s name").fill("Pat Adopter");
+    await shelter
+      .getByLabel("Guardian’s email")
       .fill(`pilot-adopter-${suffix}@example.invalid`);
     await shelter
-      .getByLabel("The adopter asked for a sign-up code to add their pet.")
+      .getByLabel("The Guardian asked for an invitation to add their pet.")
       .check();
     await shelter
       .getByRole("button", { name: "Save and get sign-up code" })
       .click();
+    await shelter.getByRole("button", { name: "Show QR code" }).click();
     await expect(shelter.getByTestId("signup-code").first()).toBeVisible();
   });
 

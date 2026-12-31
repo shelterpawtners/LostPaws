@@ -10,42 +10,77 @@ import {
   type Handler,
 } from "./helpers/intercepted-harness";
 
-// W-052 (#598): shelter adopted-out list with a one-time sign-up code and QR,
-// and the adopter's code page. Synthetic data only.
+// issue 607 S3: the shelter's pet grid and five-step flow, and the adopter's code
+// page (W-052). Synthetic data only.
 const orgId = "40000000-0000-4000-8000-000000000052";
 const activationId = "50000000-0000-4000-8000-000000000052";
 const petId = "60000000-0000-4000-8000-000000000052";
 const code = "ABCDE23456";
 
-const listed = {
-  activation_id: activationId,
-  status: "invited",
-  source_adoption_id: "A-20261216-TEST",
-  source_animal_id: "AN-77",
-  adopter_name: "Pat Adopter",
-  adopter_email: "pat@example.invalid",
+const reportCard = {
+  color_markings: "Brindle",
+  weight: "42.5",
+  weight_unit: "lb",
+  good_with_cats: "no",
+  personality: "Loves fetch",
+};
+const shelterPetId = "70000000-0000-4000-8000-000000000052";
+
+const draft = {
+  shelter_pet_id: shelterPetId,
+  pet_id: petId,
+  pet_status: "draft",
+  invite_status: null as string | null,
   pet_name: "Pepper",
   species: "dog",
   breed: "Terrier mix",
   sex: "female",
   approximate_birth_date: "2023-05-01",
   microchip_number: "985112000000771",
-  adoption_date: "2026-12-15",
-  report_card: {
-    color_markings: "Brindle",
-    weight: "42.5",
-    weight_unit: "lb",
-    good_with_cats: "no",
-    personality: "Loves fetch",
-  },
-  signup_code: code,
-  signup_code_issued_at: "2026-12-16T12:00:00Z",
-  expires_at: "2099-01-14T12:00:00Z",
-  accepted_at: null,
-  conflict_reason: null,
-  can_issue_code: true,
+  source_animal_id: "AN-77",
+  report_card: {} as Record<string, string>,
+  certified_at: null as string | null,
+  certified_by_name: null,
+  health_facts: null,
+  needs_recertify: false,
+  certificate_code: "SC-ABCD-2345",
+  activation_id: null as string | null,
+  adopter_name: null as string | null,
+  adopter_email: null as string | null,
+  adoption_date: null as string | null,
+  signup_code: null as string | null,
+  expires_at: null as string | null,
+  adopted_at: null,
   can_edit: true,
-  can_withdraw: true,
+  can_set_adoptable: false,
+  can_name_guardian: true,
+  can_send: false,
+  can_remind: false,
+  can_issue_code: false,
+  can_correct_email: false,
+  can_withdraw_invite: false,
+  can_withdraw_pet: true,
+  created_at: "2026-12-10T12:00:00Z",
+  total_count: 1,
+};
+
+// A Guardian is named and holds a code.
+const waiting = {
+  ...draft,
+  pet_status: "waiting_for_guardian",
+  invite_status: "code_issued",
+  report_card: reportCard,
+  activation_id: activationId,
+  adopter_name: "Pat Adopter",
+  adopter_email: "pat@example.invalid",
+  adoption_date: "2026-12-15",
+  signup_code: code,
+  expires_at: "2099-01-14T12:00:00Z",
+  can_name_guardian: false,
+  can_send: true,
+  can_issue_code: true,
+  can_correct_email: true,
+  can_withdraw_invite: true,
 };
 
 type Calls = Record<string, unknown[]>;
@@ -84,27 +119,49 @@ async function install(
     }
     if (method !== "POST") return false;
     switch (name) {
-      case "list_adopted_out_pets":
+      case "list_shelter_pets":
         if (failList) await json(route, { message: "synthetic" }, 500);
         else await json(route, rows);
         return true;
-      case "record_adoption_activation":
+      // Each command moves the one pet along, as the database would.
+      case "add_shelter_pet":
+        rows = [draft];
+        await json(route, [{ shelter_pet_id: shelterPetId, changed: true }]);
+        return true;
+      case "save_shelter_pet_report_card":
+        rows = [{ ...draft, report_card: reportCard }];
+        await json(route, [{ changed: true, needs_recertify: false }]);
+        return true;
+      case "certify_shelter_pet":
+        rows = [
+          {
+            ...draft,
+            report_card: reportCard,
+            certified_at: "2026-12-11T12:00:00Z",
+            can_set_adoptable: true,
+          },
+        ];
+        await json(route, [{ certification_id: activationId }]);
+        return true;
+      case "set_shelter_pet_adoptable":
+        rows = rows.map((row) => ({
+          ...(row as typeof draft),
+          pet_status: "adoptable",
+        }));
+        await json(route, [{ adoptable: true, changed: true }]);
+        return true;
+      case "name_shelter_pet_guardian":
         await json(route, [
           { activation_id: activationId, status: "staged", changed: true },
         ]);
         return true;
-      case "set_adoption_report_card":
-        await json(route, [
-          { activation_id: activationId, report_card: {}, changed: true },
-        ]);
-        return true;
       case "issue_adoption_signup_code":
-        rows = [listed];
+        rows = [waiting];
         await json(route, [
           {
             activation_id: activationId,
             signup_code: code,
-            expires_at: listed.expires_at,
+            expires_at: waiting.expires_at,
             status: "invited",
           },
         ]);
@@ -119,9 +176,9 @@ async function install(
             breed: "Terrier mix",
             sex: "female",
             adoption_date: "2026-12-15",
-            expires_at: listed.expires_at,
+            expires_at: waiting.expires_at,
             link_candidate_pet_ids: [],
-            report_card: listed.report_card,
+            report_card: reportCard,
           },
         ]);
         return true;
@@ -186,7 +243,7 @@ test.beforeEach(() => {
 test.afterEach(() => expect(blocked).toEqual([]));
 
 for (const width of [390, 768, 1280]) {
-  test(`shelter records an adoption and gets a code and QR at ${width}px`, async ({
+  test(`shelter takes a new pet through the five steps at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -194,58 +251,47 @@ for (const width of [390, 768, 1280]) {
     await install(page, calls);
     await page.goto("/shelter/adoptions");
     await expect(
-      page.getByRole("heading", { name: "Adopted-out pets" }),
+      page.getByRole("heading", { name: "Shelter pets" }),
     ).toBeVisible();
-    await expect(page.getByText("No adoptions recorded yet")).toBeVisible();
+    await expect(page.getByText("No pets yet")).toBeVisible();
 
-    await page.getByRole("button", { name: "Record an adoption" }).click();
+    // Step 1: add the pet.
+    await page.getByRole("button", { name: "Add a pet" }).click();
+    await expect(
+      page.getByText("Import from shelter software is coming soon."),
+    ).toBeVisible();
     await page.getByLabel("Name", { exact: true }).fill("Pepper");
     await page.getByLabel("Microchip number").fill("985 112 000 000 771");
-    await page.getByLabel("Adopter’s name").fill("Pat Adopter");
-    await page.getByLabel("Adopter’s email").fill("pat@example.invalid");
+    await expectNoOverflow(page);
+    await expectAccessible(page, ".shelterAdoptions");
+    await page
+      .getByRole("button", { name: "Add pet and create ShelterCARD" })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Pepper" }),
+    ).toBeVisible();
+    const added = calls.add_shelter_pet?.[0] as {
+      p_shelter_organization_id: string;
+      p_pet: Record<string, string>;
+      p_request_id: string;
+    };
+    expect(added.p_shelter_organization_id).toBe(orgId);
+    expect(added.p_pet).toEqual({
+      pet_name: "Pepper",
+      species: "dog",
+      microchip_number: "985 112 000 000 771",
+    });
+    expect(added.p_request_id).toBeTruthy();
+
+    // Step 2 is open: the report card.
     await page.getByLabel("Weight", { exact: true }).fill("42.5");
     await page.getByLabel("Good with cats").selectOption("no");
     await page.getByLabel("Personality").fill("Loves fetch");
     await expectNoOverflow(page);
-    await expectAccessible(page, ".shelterAdoptions");
-
-    // The consent box is required.
-    await page
-      .getByRole("button", { name: "Save and get sign-up code" })
-      .click();
-    await expect(page.getByRole("alert")).toHaveText(
-      "Confirm the adopter asked for a sign-up code.",
-    );
-    expect(calls.record_adoption_activation).toBeUndefined();
-
-    await page
-      .getByLabel("The adopter asked for a sign-up code to add their pet.")
-      .check();
-    await page
-      .getByRole("button", { name: "Save and get sign-up code" })
-      .click();
-
-    const card = page.getByTestId("signup-code");
-    await expect(card).toBeVisible();
-    await expect(card.getByText("ABCDE-23456")).toBeVisible();
-    await expect(
-      card.getByRole("img", { name: "QR code for Pepper’s sign-up code" }),
-    ).toBeVisible();
-
-    const recorded = calls.record_adoption_activation?.[0] as {
-      p_shelter_organization_id: string;
-      p_activation: Record<string, string>;
-    };
-    expect(recorded.p_shelter_organization_id).toBe(orgId);
-    expect(recorded.p_activation).toMatchObject({
-      pet_name: "Pepper",
-      species: "dog",
-      microchip_number: "985 112 000 000 771",
-      adopter_name: "Pat Adopter",
-      consent_basis: "adopter_requested",
-    });
-    expect(calls.set_adoption_report_card?.[0]).toEqual({
-      p_activation_id: activationId,
+    await expectAccessible(page, ".recordPage");
+    await page.getByRole("button", { name: "Save report card" }).click();
+    expect(calls.save_shelter_pet_report_card?.[0]).toEqual({
+      p_shelter_pet_id: shelterPetId,
       p_report_card: {
         weight: "42.5",
         weight_unit: "lb",
@@ -254,38 +300,139 @@ for (const width of [390, 768, 1280]) {
       },
     });
 
-    const item = page.getByRole("region", { name: "Pepper" });
-    await expect(item.getByText("Waiting for adopter")).toBeVisible();
-    await expect(item.getByText("985112000000771")).toBeVisible();
+    // Step 3 opens: the statement is required.
+    await page.getByLabel("Microchipped", { exact: true }).check();
+    await page.getByLabel("Microchipped date").fill("2026-12-01");
+    await page.getByRole("button", { name: "Certify", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "Check the statement to certify.",
+    );
+    await page.getByLabel(/I confirm this pet is in our shelter/).check();
     await expectNoOverflow(page);
+    await expectAccessible(page, ".recordPage");
+    await page.getByRole("button", { name: "Certify", exact: true }).click();
+    expect(calls.certify_shelter_pet?.[0]).toEqual({
+      p_shelter_pet_id: shelterPetId,
+      p_statement_version: "shelter-pet-v1",
+      p_health_facts: [{ fact: "microchipped", reported_on: "2026-12-01" }],
+    });
+
+    // Step 4 opens: advertise.
+    await page.getByRole("button", { name: "Mark as adoptable" }).click();
+    expect(calls.set_shelter_pet_adoptable?.[0]).toEqual({
+      p_shelter_pet_id: shelterPetId,
+      p_adoptable: true,
+    });
+
+    // Step 5 opens: name the Guardian. Consent is required, email stays off.
+    await page.getByLabel("Guardian’s name").fill("Pat Adopter");
+    await page.getByLabel("Guardian’s email").fill("pat@example.invalid");
+    await expect(
+      page.getByRole("button", { name: "Save and email invitation" }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Save and get sign-up code" })
+      .click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "Confirm the Guardian asked for this invitation.",
+    );
+    expect(calls.name_shelter_pet_guardian).toBeUndefined();
+    await page
+      .getByLabel("The Guardian asked for an invitation to add their pet.")
+      .check();
+    await page
+      .getByRole("button", { name: "Save and get sign-up code" })
+      .click();
+    await page.getByRole("button", { name: "Show QR code" }).click();
+    const card = page.getByTestId("signup-code");
+    await expect(card.getByText("ABCDE-23456")).toBeVisible();
+    await expect(
+      card.getByRole("img", { name: "QR code for Pepper’s sign-up code" }),
+    ).toBeVisible();
+    expect(
+      (calls.name_shelter_pet_guardian?.[0] as { p_guardian: object })
+        .p_guardian,
+    ).toMatchObject({
+      adopter_name: "Pat Adopter",
+      adopter_email: "pat@example.invalid",
+      consent_basis: "adopter_requested",
+    });
+    expect(calls.send_adoption_activation).toBeUndefined();
+    await expectNoOverflow(page);
+    await expectAccessible(page, ".recordPage");
+
+    // Back on the grid, the pet shows where it stands.
+    await page.getByRole("button", { name: "Back to pets" }).click();
+    await expect(
+      page.getByRole("row", { name: /Pepper/ }).getByText("Code ready"),
+    ).toBeVisible();
+    await expectNoOverflow(page);
+    // The sticky header would otherwise cover what the page scrolled under it.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectAccessible(page, ".shelterAdoptions");
   });
 }
 
-test("the list shows the code, report card and keyboard actions", async ({
+test("the grid previews a waiting pet and opens it by keyboard", async ({
   page,
 }) => {
   const calls: Calls = {};
-  await install(page, calls, { initial: [listed] });
+  await install(page, calls, { initial: [waiting] });
   await page.goto("/shelter/adoptions");
   await page.getByRole("button", { name: "Preview Pepper" }).press("Enter");
-  const item = page.getByRole("region", { name: "Pepper" });
-  await expect(item.getByRole("heading", { name: "Pepper" })).toBeFocused();
-  await expect(item.getByText("ABCDE-23456")).toBeVisible();
-  await expect(item.getByText("Loves fetch")).toBeVisible();
+  const panel = page.getByRole("region", { name: "Pepper" });
+  await expect(panel.getByRole("heading", { name: "Pepper" })).toBeFocused();
+  await expect(panel.getByText("ABCDE-23456")).toBeVisible();
+  await expect(panel.getByText("Loves fetch")).toBeVisible();
 
-  const show = item.getByRole("button", { name: "Show QR code" });
-  await show.focus();
-  await page.keyboard.press("Enter");
-  await expect(item.getByTestId("signup-code")).toBeVisible();
-  await expect(item.locator(".adoptedPet__panel")).toBeFocused();
-
-  await item.getByRole("button", { name: "Withdraw" }).click();
+  await panel
+    .getByRole("button", { name: "Next: Hand over the card" })
+    .press("Enter");
   await expect(
-    item.getByLabel("Why withdraw Pepper’s adoption?"),
-  ).toBeVisible();
-  await item.getByRole("button", { name: "Keep it" }).click();
+    page.getByRole("heading", { level: 1, name: "Pepper" }),
+  ).toBeFocused();
+
+  const withdraw = page.getByRole("button", { name: /^Withdraw invitation/ });
+  await withdraw.click();
+  await expect(page.getByLabel("Why withdraw it?")).toBeVisible();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await page.getByRole("button", { name: /^Withdraw pet/ }).click();
+  await page.getByRole("button", { name: "Keep the pet" }).click();
   expect(calls.withdraw_adoption_activation).toBeUndefined();
+  expect(calls.withdraw_shelter_pet).toBeUndefined();
+});
+
+test("an adopted pet shows no Guardian details or shelter actions", async ({
+  page,
+}) => {
+  await install(
+    page,
+    {},
+    {
+      initial: [
+        {
+          ...waiting,
+          pet_status: "adopted",
+          invite_status: "accepted",
+          adopter_name: null,
+          adopter_email: null,
+          signup_code: null,
+          adopted_at: "2026-12-20T12:00:00Z",
+          can_edit: false,
+          can_send: false,
+          can_issue_code: false,
+          can_correct_email: false,
+          can_withdraw_invite: false,
+          can_withdraw_pet: false,
+        },
+      ],
+    },
+  );
+  await page.goto(`/shelter/adoptions?record=${shelterPetId}`);
+  await page.getByText("Guardian has the card").click();
+  await expect(page.getByText(/their details are private/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Withdraw/ })).toHaveCount(0);
 });
 
 test("a signed-out adopter returns to enter a printed code after sign-in", async ({
@@ -357,32 +504,35 @@ test("a mistyped code explains the format without calling the server", async ({
   expect(calls.preview_adoption_signup_code).toBeUndefined();
 });
 
-test("the list and form fit a 360px phone with 44px touch targets", async ({
+test("the grid and record fit a 360px phone with 44px touch targets", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  await install(page, {}, { initial: [listed] });
+  await install(page, {}, { initial: [waiting] });
   await page.goto("/shelter/adoptions");
-  await page.getByRole("button", { name: "Record an adoption" }).click();
-  await page.getByRole("button", { name: "Preview Pepper" }).click();
-  const item = page.getByRole("region", { name: "Pepper" });
-  await expect(item.getByText("ABCDE-23456")).toBeVisible();
-  await item.getByRole("button", { name: "Withdraw" }).click();
+  const small = async () => {
+    const sizes = await page
+      .locator(
+        ".shelterAdoptions button:visible, .shelterAdoptions summary:visible, .recordPage button:visible, .recordPage summary:visible, .adoptionForm__consent:visible",
+      )
+      .evaluateAll((els) =>
+        els.map((el) => [
+          el.textContent?.trim(),
+          el.getBoundingClientRect().height,
+        ]),
+      );
+    for (const [name, height] of sizes) {
+      expect(height, String(name)).toBeGreaterThanOrEqual(44);
+    }
+  };
+  await page.getByRole("button", { name: "Add a pet" }).click();
   await expectNoOverflow(page);
-  await expectAccessible(page, ".shelterAdoptions");
-
-  const targets = page.locator(
-    ".shelterAdoptions button:visible, .shelterAdoptions summary:visible, .adoptionForm__consent",
-  );
-  const heights = await targets.evaluateAll((els) =>
-    els.map((el) => [
-      el.textContent?.trim(),
-      el.getBoundingClientRect().height,
-    ]),
-  );
-  for (const [name, height] of heights) {
-    expect(height, String(name)).toBeGreaterThanOrEqual(44);
-  }
+  await small();
+  await page.getByRole("button", { name: "Pepper", exact: true }).click();
+  await page.getByRole("button", { name: "Correct email" }).click();
+  await expectNoOverflow(page);
+  await expectAccessible(page, ".recordPage");
+  await small();
 });
 
 test("a failed list load says so without breaking the page", async ({
@@ -391,8 +541,8 @@ test("a failed list load says so without breaking the page", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await install(page, {}, { failList: true });
   await page.goto("/shelter/adoptions");
-  await expect(page.getByRole("alert")).toHaveText(
-    "We couldn’t load your adoptions.",
+  await expect(page.getByRole("alert")).toContainText(
+    "We couldn’t load your pets.",
   );
   await expectNoOverflow(page);
   await expectAccessible(page, ".shelterAdoptions");
