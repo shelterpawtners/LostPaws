@@ -174,6 +174,7 @@ jobs:
         with:
           name: persona-tour-screenshots-group-${{ matrix.group }}
           path: ${{ runner.temp }}/persona-tour/**/*.png
+          retention-days: 7
           if-no-files-found: ignore
 
   ci-gate:
