@@ -28,7 +28,8 @@
 }
 .workspace .workspaceFacts a,
 .workspace .recordPage__details a,
-.workspace .requestPeople a {
+.workspace .requestPeople a,
+.workspace .crmNote a {
   text-decoration: underline;
   color: var(--color-action-strong);
 }
