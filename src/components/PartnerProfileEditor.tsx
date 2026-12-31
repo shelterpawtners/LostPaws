@@ -17,6 +17,7 @@ import {
   partnerDayNames,
   partnerSocialPlatforms,
 } from "../lib/partner-profile";
+import { useDirectOffersOpen } from "../lib/direct-offers";
 import { BusinessTermsStep } from "./BusinessTermsStep";
 import { ShopAddressEditor } from "./ShopAddressForm";
 import { shopLocationColumns, type ShopLocation } from "../lib/shop-address";
@@ -155,6 +156,7 @@ function PartnerProfileForm({
   session: Session | null;
   requestedOrgId: string | null;
 }) {
+  const directOffersOpen = useDirectOffersOpen();
   // Shared with OfferManager so a vendor with more than one organization
   // sees the same one selected on both /business and /partner/offers.
   const selectionKey = session ? selectedOrgStorageKey(session.user.id) : "";
@@ -736,6 +738,13 @@ function PartnerProfileForm({
         <p>
           <Link className="textButton" to="/business/reports">
             Monthly redemption reports
+          </Link>
+        </p>
+      )}
+      {ready && !isShelterProfile && directOffersOpen && (
+        <p>
+          <Link className="textButton" to="/business/direct-offers">
+            Send direct offers to local pets
           </Link>
         </p>
       )}

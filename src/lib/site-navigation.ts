@@ -37,6 +37,11 @@ export function isHeaderGroup(item: HeaderItem): item is HeaderGroup {
 
 const petDirectoryLink: NavLinkItem = { label: "Pet directory", to: "/pets" };
 
+const directOffersLink: NavLinkItem = {
+  label: "Direct offers",
+  to: "/business/direct-offers",
+};
+
 export const headerItems: HeaderItem[] = [
   { label: "Shelters", to: "/shelters" },
   { label: "Marketplace", to: "/marketplace" },
@@ -339,6 +344,8 @@ export const siteMapGroups: SiteMapGroup[] = [
       { label: "Offer builder", to: structuredOfferPath },
       { label: "Redeem an offer", to: "/redeem" },
       { label: "Business reports", to: "/business/reports" },
+      // Shown only while direct offers are open.
+      directOffersLink,
     ],
   },
   {
@@ -378,11 +385,13 @@ export function visibleSiteMapGroups({
   roles,
   adminQaEnabled,
   petDirectoryOpen = false,
+  directOffersOpen = false,
 }: {
   signedIn: boolean;
   roles: string[];
   adminQaEnabled: boolean;
   petDirectoryOpen?: boolean;
+  directOffersOpen?: boolean;
 }): SiteMapGroup[] {
   const isAdmin = signedIn && roles.includes("platform_admin");
   const isBusiness = signedIn && roles.some((role) => businessRoles.has(role));
@@ -393,14 +402,14 @@ export function visibleSiteMapGroups({
       if (group.audience === "admin") return isAdmin;
       return true;
     })
-    .map((group) =>
-      petDirectoryOpen
-        ? group
-        : {
-            ...group,
-            links: group.links.filter((link) => link !== petDirectoryLink),
-          },
-    )
+    .map((group) => ({
+      ...group,
+      links: group.links.filter(
+        (link) =>
+          (petDirectoryOpen || link !== petDirectoryLink) &&
+          (directOffersOpen || link !== directOffersLink),
+      ),
+    }))
     .map((group) =>
       group.id === "admin" && !adminQaEnabled
         ? {

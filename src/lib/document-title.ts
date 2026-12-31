@@ -56,6 +56,7 @@ const exactTitles: Record<string, string> = {
   "/dashboard": "My dashboard",
   "/business/catalog": "Business catalog",
   "/business/reports": "Business reports",
+  "/business/direct-offers": "Direct offers",
   "/shelter/dashboard": "Shelter dashboard",
   "/shelter/adoptions": "Shelter pets",
   "/shelter/returns": "Returns and rehoming",
