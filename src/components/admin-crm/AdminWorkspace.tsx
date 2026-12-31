@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { WorkspaceShell } from "../workspace";
+import { OffersWorkspace } from "./OffersWorkspace";
 import { PartnersWorkspace } from "./PartnersWorkspace";
+import { TransactionsWorkspace } from "./TransactionsWorkspace";
 
 const pages = [
   { id: "queues", label: "Work queues" },
   { id: "partners", label: "Partners" },
+  { id: "offers", label: "Offers" },
+  { id: "transactions", label: "Transactions" },
 ];
 
 /**
@@ -20,8 +24,8 @@ export function AdminWorkspace({
   children: ReactNode;
 }) {
   const [params, setParams] = useSearchParams();
-  const page =
-    admin && params.get("page") === "partners" ? "partners" : "queues";
+  const asked = pages.find((p) => p.id === params.get("page"))?.id;
+  const page = (admin && asked) || "queues";
   return (
     <WorkspaceShell
       label="Administration pages"
@@ -30,7 +34,15 @@ export function AdminWorkspace({
       menu={admin}
       onSelect={(id) => setParams(id === "queues" ? {} : { page: id })}
     >
-      {page === "partners" ? <PartnersWorkspace /> : children}
+      {page === "partners" ? (
+        <PartnersWorkspace />
+      ) : page === "offers" ? (
+        <OffersWorkspace />
+      ) : page === "transactions" ? (
+        <TransactionsWorkspace />
+      ) : (
+        children
+      )}
     </WorkspaceShell>
   );
 }

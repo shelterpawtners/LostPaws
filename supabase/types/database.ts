@@ -9189,6 +9189,17 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: Json;
       };
+      public_adoptable_pet: {
+        Args: { p_ref: string };
+        Returns: {
+          birth_year: number;
+          breed: string;
+          pet_name: string;
+          sex: string;
+          shelter_name: string;
+          species: string;
+        }[];
+      };
       public_sheltercard: {
         Args: { p_ref: string };
         Returns: {

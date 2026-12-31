@@ -625,6 +625,8 @@ While a pet is in a verified shelter's care, that shelter's active staff claim o
 - **Pledge:** goes to the shelter that holds the pet (`private.sheltercard_recipient`). Pledges are off.
 - **Not here:** offers for people, which belong to a person's account.
 
+**Public: `public_adoptable_pet(p_ref)`** (#607 S6, anon and signed-in) → `(shelter_name, pet_name, species, breed, sex, birth_year)`. `p_ref` is the SC code or pet id, as for `public_sheltercard`. One row only while the pet's status is `adoptable` and its current facts are certified; otherwise no row. Unknown references count toward the code-check attempt limit; a reference that finds a card is not held by the site-wide limit. The page is `/verify/{certificate_code}`, which shelter screens link to.
+
 ## A1: admin CRM data (#607)
 
 Platform administrators only; anyone else gets `42501`. Lists are newest first, at most 100 rows a page, with `total_count` on every row.
