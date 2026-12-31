@@ -95,7 +95,7 @@ select pg_temp.act(4);
 insert into t(k, id, pet_id) select 'Rex', r.shelter_pet_id, r.pet_id
 from public.add_shelter_pet('5f400000-0000-4000-8000-000000000001', '{"pet_name":"Rex","species":"dog"}') r;
 select is(pg_temp.adopt('Rex', 1), 'accepted', 'the first Guardian adopts from the shelter');
-select is(pg_temp.verified('Rex') || '/' || pg_temp.tier('Rex', 1), '1/verified_adoption', 'and has Certified status');
+select is(pg_temp.verified('Rex') || '/' || pg_temp.tier('Rex', 1), '1/adoption_record', 'and has Certified status');
 insert into t(k, id, code) select 'first', claim_id, redeem_code from public.claim_structured_offer(pg_temp.id('offer'), pg_temp.pet('Rex'));
 
 
@@ -170,7 +170,8 @@ select throws_ok($$select public.pawsport_view(pg_temp.pet('Rex'))$$, '42501', n
 select throws_ok($$select * from public.claim_structured_offer(pg_temp.id('offer'), pg_temp.pet('Rex'))$$, '42501', null, 'or claim with the card');
 select throws_ok($$select pg_temp.move('Rex', 'return')$$, '42501', null, 'or start another move');
 select throws_ok($$select * from public.create_guardianship_invitation(pg_temp.pet('Rex'), 'primary_transfer')$$, '42501', null, 'or hand the pet on');
-select throws_ok($$select * from public.guardian_claim_code(pg_temp.id('first'))$$, null, null, 'or reopen the code');
+select is((select count(redeem_code)::integer from public.guardian_claim_code(pg_temp.id('first'))), 0, 'or get the code back');
+select throws_ok($$select * from public.reissue_claim_code(pg_temp.id('first'))$$, null, null, 'or a new one');
 reset role;
 update t set id = (select s.id from private.shelter_pets s where s.pet_id = t.pet_id and s.custody_status = 'in_care') where k = 'Rex';
 select isnt(pg_temp.id('Rex'), null, 'the pet is back in the shelter''s care');
@@ -191,7 +192,7 @@ select is((select result || '/' || (pet_id = pg_temp.pet('Rex')) from public.acc
   'the second Guardian adopts the same pet');
 set constraints all immediate;
 select is(pg_temp.current_guardian('Rex') || '/' || pg_temp.tier('Rex', 2) || '/' || pg_temp.verified('Rex'),
-  '10000000-0000-0000-0000-000000000002/verified_adoption/1', 'with Certified status from the new adoption');
+  '10000000-0000-0000-0000-000000000002/adoption_record/1', 'with Certified status from the new adoption');
 select is(pg_temp.tier('Rex', 1), 'none', 'the first Guardian has none');
 reset role;
 select is(pg_temp.card('Rex'), pg_temp.code('card'), 'still the same ShelterCARD');
@@ -257,7 +258,7 @@ select pg_temp.paperwork((select activation_id from t_rehome));
 create temp table t_code2 on commit drop as select signup_code from public.issue_adoption_signup_code((select activation_id from t_rehome));
 select pg_temp.act(2);
 select is((select result || '/' || (pet_id = pg_temp.pet('Milo')) from public.accept_adoption_signup_code((select signup_code from t_code2))), 'accepted/true', 'the new Guardian joins with the same pet');
-select is(pg_temp.tier('Milo', 2), 'verified_adoption', 'and is Certified through the shelter');
+select is(pg_temp.tier('Milo', 2), 'adoption_record', 'and is Certified through the shelter');
 
 -- 9. Fosters ----------------------------------------------------------------------------------------------------------------
 select pg_temp.act(4);

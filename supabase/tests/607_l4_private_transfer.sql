@@ -67,7 +67,7 @@ select pg_temp.act(4);
 insert into t(k, id, pet_id) select 'Rex', r.shelter_pet_id, r.pet_id
 from public.add_shelter_pet('5f400000-0000-4000-8000-000000000001', '{"pet_name":"Rex","species":"dog"}') r;
 select is(pg_temp.adopt('Rex', 1), 'accepted', 'the first Guardian adopts from the shelter');
-select is(pg_temp.verified('Rex') || '/' || pg_temp.tier('Rex', 1), '1/verified_adoption', 'and has Certified status');
+select is(pg_temp.verified('Rex') || '/' || pg_temp.tier('Rex', 1), '1/adoption_record', 'and has Certified status');
 insert into t(k, id, code) select 'first', claim_id, redeem_code from public.claim_structured_offer(pg_temp.id('offer'), pg_temp.pet('Rex'));
 
 -- The first adopter's own paperwork and note.
@@ -85,7 +85,7 @@ from public.create_guardianship_invitation(pg_temp.pet('Rex'), 'primary_transfer
 select pg_temp.act(2);
 create temp table t_result on commit drop as select * from public.accept_guardianship_invitation(pg_temp.code('invite'));
 set constraints all immediate;
-select isnt(pg_temp.tier('Rex', 2), 'verified_adoption', 'a pet handed on privately does not give the next person Certified status without a review');
+select is(pg_temp.tier('Rex', 2), 'none', 'a pet handed on privately does not give the next person Certified status without a review');
 select ok(pg_temp.current_guardian('Rex') is not null, 'the pet always has someone responsible for it');
 
 -- Open codes follow the person who holds the pet -------------------------------------------------------
@@ -119,7 +119,7 @@ select throws_ok($$select * from public.review_private_rehome((select move_id fr
 select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'end', ' ')$$, '22023', null, 'a note is needed');
 select is((select move_status from public.review_private_rehome((select move_id from t_review), 'end', 'No shelter involved')), 'ended', 'the administrator ends the status');
 select throws_ok($$select * from public.review_private_rehome((select move_id from t_review), 'keep', 'Second look')$$, '23514', null, 'a second administrator is refused');
-select isnt(pg_temp.tier('Rex', 2), 'verified_adoption', 'the next person is not Certified');
+select is(pg_temp.tier('Rex', 2), 'none', 'the next person is not Certified');
 
 -- The submitter and administrators keep the paperwork ----------------------------------------------------
 select pg_temp.act(1);
