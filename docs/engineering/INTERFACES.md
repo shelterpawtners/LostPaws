@@ -680,3 +680,51 @@ Pages: `/shelter/dashboard`, `/shelter/returns`, `/business/reports`, and `/admi
 
 - Health-record writers beyond PawsPort P1 Guardian visit entry (practice attestation, imports), a document file store and any Phase 3 UI.
 - Any reward or redemption-time use of the canonical adoption record or the transition beyond IF-05 claims (redemption honours the tier recorded at claim).
+
+## Pet directory (#862, packet 1)
+
+Off until the owner approves a release. The first opening is a reviewed SQL insert into `private.pet_directory_switch`; after that an administrator can close and reopen it. Migration `20270103500000`.
+
+**Public (anon and signed-in).** Empty while closed. Sixty pages in ten minutes for each caller, then `P0001` hint `too_many_requests`.
+
+- `pet_directory_open()` returns a boolean.
+- `public_pet_directory(p_type?, p_city?, p_limit?, p_offset?)` returns `(listing_id, pet_name, pet_type, city, place, photo_bucket, photo_path, adoptable, adopt_code, total_count)`, at most 24 a page. `pet_type` is `dog`, `cat`, `rabbit` or `other`. `pet_name` and `city` can be null. `adopt_code` is set only for an adoptable pet; its page is `/verify/{adopt_code}`.
+- `place` is `home` (the city its Guardian entered), `adopted` (the city of the shelter it came from, shown as "Adopted in ...") or `shelter`.
+- `public_pet_directory_cities()` lists the cities for the filter.
+
+**Listed:** living pets with a primary Guardian, adoptable shelter pets, and adopted pets whose adopter has no account yet (no photo). **Not listed:** demo, deceased or archived pets, an open return or rehoming, an adoption in review, an adopter who declined or asked not to be emailed, and pets hidden by a Guardian or an administrator.
+
+**Guardians.**
+
+- `my_pet_directory_settings()` lists the caller's pets with their choices, `listing_id`, `main_photo_path`, `photo_ready` and what the listing shows. It works while the directory is closed.
+- `save_pet_directory_settings(p_pet_id, p_settings)` takes `show_in_directory`, `direct_offers` and `offer_email`. Any current Guardian can turn one off; only the primary can turn one on (hint `primary_only`).
+- `set_pet_directory_photo(p_pet_id, p_photo_path, p_source_path)` returns the previous copy to remove. Re-encode the main photo as JPEG first, then upload it to `pet-directory-photos` at `{listing_id}/{uuid}.jpg`. `p_source_path` is the `main_photo_path` it was made from; `40001` hint `photo_changed` means make it again. The copy is shown only while it matches the main photo. Download it, never link it.
+- `pet_directory_notice_due()` and `mark_pet_directory_notice_seen()` drive the sign-in notice.
+
+**Administrators.** `platform_set_pet_directory_open(p_open, p_reason)` (hint `not_released` before the first opening) and `platform_set_pet_listing_hidden(p_pet_id, p_hidden, p_reason)`.
+
+**Server only.** `service_pet_directory_photos_due(p_limit?)` and `service_set_pet_directory_photo(...)`, for the one-time copy of photos uploaded earlier.
+
+## Direct offers (#862, packet 4)
+
+Off until the owner approves a release. The first opening is a reviewed SQL insert into `private.direct_offer_switch`. Migration `20270103510000`. Every function needs a signed-in caller. Claims use `claim_structured_offer` as before.
+
+**The business** (`owner`, `administrator` or `publisher` sends; `member` can read).
+
+- `business_direct_offers_status(p_organization_id)` returns `(can_send, reason)`. Reasons: `closed`, `not_approved`, `terms_required`, `stopped`. The same codes come back as error hints.
+- `direct_offer_reach(p_organization_id, p_offer_id, p_target)` returns `(reached, fewer_than_five)`. `p_target` is `{"listing_id"}` for one listed pet, or `{"pet_type", "city"}` for a group; leave either out for any.
+- `send_direct_offer(p_organization_id, p_offer_id, p_target, p_request_id)` returns `(send_id, reached, fewer_than_five)`. The offer must be live and for pets. Reuse the request id when retrying. Hints: `offer_not_live`, `not_listed`, `sent_recently`, `too_many_sends` (20 a day), or the offer's own limit.
+- `business_direct_offer_sends(p_organization_id, p_limit?, p_offset?)` returns each send with `reached`, `opened`, `claimed` and `used`.
+
+**Say this on the send screen.** A pet gets one direct offer from a business in 15 days. `reached` and `opened` are null below five. A send to one pet always answers "fewer than five", so it never shows whether that pet takes offers. Word it as "We passed this on. It arrives unless the Guardian has turned offers off", not as "delivered". `reached` also counts pets that already had an offer from this business through a small send in the last 15 days.
+
+**The Guardian.** Primary and co-Guardians. `direct_offers` in the pet directory settings turns them off for a pet.
+
+- `my_direct_offers(p_pet_id?)` lists the open offers on their pets, with the benefit, `claimable` and `open_claim_id`. Call `open_direct_offer(p_delivery_id)` when one is opened.
+- `my_direct_offer_notice()` returns a row for each pet with new offers; show them as one notice. `mark_direct_offer_notice_seen()` closes it until the next day.
+- `set_direct_offers_from(p_organization_id, p_allowed)` stops or allows one business for all their pets. `my_stopped_direct_offer_businesses()` lists the stopped ones.
+- `report_direct_offer(p_delivery_id, p_reason, p_note?)` opens a support case and returns its reference. Reasons: `misleading`, `inappropriate`, `not_honored`, `too_many`, `other`.
+
+**Who gets one.** Pets with a Guardian, hidden from the directory or not, and adopted pets whose adopter has no account yet: the offer waits until the Guardian joins. Not adoptable pets, pets in an open return or rehoming, or pets that cannot use the offer. A new home does not see offers sent to the last one.
+
+**Administrators.** `platform_set_direct_offers_open(p_open, p_reason)`, `platform_set_direct_offer_business(p_organization_id, p_stopped, p_reason)` and `platform_direct_offer_businesses()`.
