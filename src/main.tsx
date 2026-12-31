@@ -1953,7 +1953,7 @@ const publicFoundations: Record<
     title: "A private record that can grow with your pet.",
     copy: "Identity, guardianship, adoption history, and future care records stay connected without making private information public.",
     points: [
-      "Private by default. Following an organization never grants access to pet profile information.",
+      "Health records and contact details stay private. Following an organization never grants access to pet profile information.",
       "A shelter confirms the adoption; until it does, the pet is shown as self-reported rather than shelter-confirmed.",
       "Verified shelter adoption is what some participating offers use to decide eligibility.",
     ],

@@ -139,7 +139,7 @@ const signupLandings: PersonaLanding[] = [
       {
         icon: "passport",
         title: "One pet profile for your pet",
-        body: "Keep your pet’s identity, care details and shelter adoption together in one record that’s private by default.",
+        body: "Keep your pet’s identity, care details and shelter adoption together in one record. Health records and contact details stay private.",
       },
       {
         icon: "bowl",
@@ -603,7 +603,7 @@ const resourceLandings: PersonaLanding[] = [
     steps: [
       {
         title: "Read about the ShelterCARD profile",
-        body: "See what Guardians can keep and what stays private by default.",
+        body: "See what Guardians can keep. Health records and contact details stay private.",
       },
       {
         title: "Tell us what would help",

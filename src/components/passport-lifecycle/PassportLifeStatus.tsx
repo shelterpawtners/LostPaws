@@ -1,6 +1,7 @@
 import { Button, Field } from "../../design/ui";
 import { useRef } from "react";
 import {
+  copyReview,
   formatDate,
   formatTime,
   lifecycleRpc,
@@ -47,7 +48,7 @@ export function PassportLifeStatus({
           <dt>Death report status</dt>
           <dd>
             {report.review_status === "verified"
-              ? "Verified"
+              ? copyReview("Verified")
               : "Reported · awaiting review"}
           </dd>
           <dt>Date of death</dt>
@@ -64,7 +65,7 @@ export function PassportLifeStatus({
           </dd>
           {report.verified_at && (
             <>
-              <dt>Verified on</dt>
+              <dt>{copyReview("Verified on")}</dt>
               <dd>
                 <time dateTime={report.verified_at}>
                   {formatTime(report.verified_at)}
@@ -92,8 +93,9 @@ export function PassportLifeStatus({
             </dd>
           </dl>
           <p>
-            These dates are for information only. They do not grant benefits,
-            eligibility, rewards or access.
+            {copyReview(
+              "These dates are for information only. They do not grant benefits, eligibility, rewards or access.",
+            )}
           </p>
         </div>
       )}

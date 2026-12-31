@@ -11,6 +11,7 @@ import {
   requireInterceptedConfig,
   resetBlocked,
 } from "./helpers/intercepted-harness";
+import { openFold } from "./helpers/phone-folds";
 
 const org = {
   id: "16000000-0000-4000-8000-000000000252",
@@ -236,6 +237,7 @@ for (const width of [390, 768, 1280]) {
       page.locator("section:has(#access-requests-admin)"),
     ).toBeVisible();
     await expectAccessible(page, "section:has(#access-requests-admin)");
+    await openFold(page, "menu");
     await page
       .getByRole("navigation", { name: "Administration pages" })
       .getByRole("button", { name: "Store" })

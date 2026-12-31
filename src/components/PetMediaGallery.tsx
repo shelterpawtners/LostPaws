@@ -280,7 +280,7 @@ export function PetMediaGallery({
             {directoryOpen
               ? // Waits for attorney review (issue 862).
                 "Your main photo shows on the public Pets page while this pet is listed; the others stay private. Avoid photos showing a house number, street sign or tag."
-              : "Photos are private by default and can later carry source information from approved imports."}
+              : "Your pet’s main photo shows in the pet directory unless you switch it off."}
           </p>
         </div>
         {canEdit && (
