@@ -130,6 +130,7 @@ export const footerColumns: FooterColumn[] = [
       { label: "Learn how it works", to: "/learn" },
       { label: "FAQ", to: "/faq" },
       { label: "Help & support", to: "/support" },
+      { label: "Contact", to: "/contact" },
       { label: "Accessibility", to: "/accessibility" },
       {
         label: "General questions",
@@ -197,6 +198,7 @@ export const siteMapGroups: SiteMapGroup[] = [
     links: [
       { label: "For guardians", to: "/participate/guardians" },
       { label: "Marketplace", to: "/marketplace" },
+      { label: "ShelterCARD", to: "/sheltercard" },
       { label: "ShelterCARD profile", to: "/passport" },
       { label: "Savings explorer", to: "/learn/savings-explorer" },
       {
@@ -293,6 +295,7 @@ export const siteMapGroups: SiteMapGroup[] = [
       { label: "Learn how it works", to: "/learn" },
       { label: "Frequently asked questions", to: "/faq" },
       { label: "Help and support", to: "/support" },
+      { label: "Contact us", to: "/contact" },
       { label: "Accessibility statement", to: "/accessibility" },
     ],
   },
@@ -344,14 +347,12 @@ export const siteMapGroups: SiteMapGroup[] = [
     audience: "everyone",
     planned: true,
     links: [
-      { label: "ShelterCARD", to: "/sheltercard" },
       { label: "Digital Shelter Report Card", to: "/shelter-report-card" },
       { label: "Lost and found alerts", to: "/lost-and-found" },
       { label: "Care provider network", to: "/care-network" },
       { label: "Impact reporting", to: "/impact" },
       { label: "Giving", to: "/give" },
       { label: "Press and media", to: "/press" },
-      { label: "Contact us", to: "/contact" },
     ],
   },
 ];

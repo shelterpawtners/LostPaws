@@ -96,6 +96,17 @@ describe("site navigation", () => {
     expect(new Set(footerHrefs).size).toBe(footerHrefs.length);
   });
 
+  it("lists live pages outside the Planned group and Contact in the footer", () => {
+    const planned = siteMapGroups.find((group) => group.id === "planned");
+    const plannedHrefs = planned?.links.map((link) => link.to);
+    expect(plannedHrefs).not.toContain("/sheltercard");
+    expect(plannedHrefs).not.toContain("/contact");
+    const footerHrefs = footerColumns.flatMap((column) =>
+      column.links.map((link) => link.to),
+    );
+    expect(footerHrefs).toContain("/contact");
+  });
+
   it("never repeats a page within a site map group", () => {
     for (const group of siteMapGroups) {
       const hrefs = group.links.map((link) => link.to);

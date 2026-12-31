@@ -31,11 +31,25 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/rave-vendors", "destination": "/rave", "permanent": false },
+    { "source": "/rave-vendors/", "destination": "/rave", "permanent": false },
+    {
+      "source": "/rave-vendors.html",
+      "destination": "/rave",
+      "permanent": false
+    },
+    { "source": "/my-pets", "destination": "/dashboard", "permanent": false },
+    { "source": "/savings", "destination": "/dashboard", "permanent": false },
+    { "source": "/community", "destination": "/dashboard", "permanent": false },
+    { "source": "/offers", "destination": "/dashboard", "permanent": false },
+    { "source": "/locations", "destination": "/dashboard", "permanent": false },
+    { "source": "/adoptions", "destination": "/dashboard", "permanent": false },
+    { "source": "/transfers", "destination": "/dashboard", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/privacy/", "destination": "/privacy.html" },
-    { "source": "/rave-vendors", "destination": "/rave-vendors.html" },
-    { "source": "/rave-vendors/", "destination": "/rave-vendors.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
