@@ -18,6 +18,7 @@ import {
 } from "./handler.ts";
 
 const SECRET = "s".repeat(40);
+const POSTAL = "1 Example Street, Testville, MI 00000";
 const TOKEN = "a".repeat(64);
 const ORIGIN = "https://app.example.test";
 const LINK = `${ORIGIN}/adopted/invite#token=${TOKEN}`;
@@ -87,6 +88,7 @@ function setup(
     selectProvider: () => provider,
     invokeSecret: SECRET,
     siteOrigin: ORIGIN,
+    postalAddress: POSTAL,
     log: (entry) => logs.push(entry),
     ...options.overrides,
   });
@@ -102,6 +104,7 @@ describe("adoption invitation email", () => {
     acceptUrl: LINK,
     stopUrl: STOP,
     expiresAt: "2027-01-29T17:00:00Z",
+    postalAddress: POSTAL,
   };
 
   it("names shelter and pet, with one button, a stop link, the expiry and a not-you line", () => {
@@ -116,6 +119,8 @@ describe("adoption invitation email", () => {
     expect(email.text).toContain("expires on January 29, 2027");
     expect(email.text).toContain("Not you, or did you not adopt Biscuit?");
     expect(email.text).toContain(STOP);
+    expect(email.text).toContain(`ShelterPawtners, ${POSTAL}`);
+    expect(email.html).toContain(`ShelterPawtners, ${POSTAL}`);
     expect(email.text.match(/https?:\/\//g)).toHaveLength(2);
     expect(email.html.match(/<a /g)).toHaveLength(2);
     expect(email.html).toContain(`href="${LINK}"`);
@@ -179,6 +184,8 @@ describe("adoption invitation handler", () => {
     for (const options of [
       { provider: null },
       { overrides: { siteOrigin: null } },
+      { overrides: { postalAddress: undefined } },
+      { overrides: { postalAddress: "  " } },
     ]) {
       const { handler, calls } = setup({ ...options, claim: [row()] });
       expect(await (await handler(post())).json()).toMatchObject({

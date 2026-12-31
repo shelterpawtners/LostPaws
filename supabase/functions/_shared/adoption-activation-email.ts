@@ -35,6 +35,8 @@ export interface ActivationInviteInput {
   acceptUrl: string;
   stopUrl: string;
   expiresAt: string;
+  /** The sender's postal address, printed in every email. */
+  postalAddress: string;
 }
 
 /** One line of user-entered text: no line breaks or runs of spaces. */
@@ -74,7 +76,7 @@ export function activationInviteEmail(input: ActivationInviteInput) {
     `This private link works for this invitation only and expires on ${expires}. Do not forward it.`,
     `Not you, or did you not adopt ${pet}? You can ignore this email. ${pet} is not added to anyone's account unless the invitation is accepted.`,
     consentLine(shelter, pet),
-    "ShelterPawtners",
+    `ShelterPawtners, ${oneLine(input.postalAddress)}`,
   ];
 
   // Pending wording, like the consent line (CONSENT_WORDING_STATUS).

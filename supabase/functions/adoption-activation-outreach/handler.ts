@@ -7,8 +7,8 @@
 //   3. complete_adoption_activation_delivery: record each result.
 // The shelter queues the invitation and its own reminder
 // (send_adoption_activation); this worker only sends what is queued. Called by a scheduler with the
-// x-adoption-invite-secret header (verify_jwt = false). With no email provider
-// or site origin configured it claims and sends nothing and says so.
+// x-adoption-invite-secret header (verify_jwt = false). With no email provider,
+// site origin or postal address configured it claims and sends nothing and says so.
 // Responses and logs never carry tokens, links, names or email addresses.
 
 import {
@@ -32,6 +32,8 @@ export interface ActivationInviteDeps {
   invokeSecret: string | undefined;
   /** Validated origin for invitation links, or null. */
   siteOrigin: string | null;
+  /** Sender's postal address. Nothing is sent without one. */
+  postalAddress: string | undefined;
   log?: (entry: Record<string, unknown>) => void;
 }
 
@@ -120,10 +122,15 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
         503,
       );
     }
-    if (!provider || !deps.siteOrigin) {
+    const postalAddress = deps.postalAddress?.trim();
+    if (!provider || !deps.siteOrigin || !postalAddress) {
       log({
         event: "adoption_invite_not_configured",
-        reason: provider ? "site_origin" : "email_provider",
+        reason: !provider
+          ? "email_provider"
+          : !deps.siteOrigin
+            ? "site_origin"
+            : "postal_address",
         retention,
       });
       return json({
@@ -171,6 +178,7 @@ export function createActivationInviteHandler(deps: ActivationInviteDeps) {
           acceptUrl: acceptInviteUrl(deps.siteOrigin, row.invitation_token),
           stopUrl: stopEmailUrl(deps.siteOrigin, row.invitation_token),
           expiresAt: row.token_expires_at,
+          postalAddress,
         });
         result = await provider.send({
           to: row.adopter_email,
