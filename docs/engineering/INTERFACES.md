@@ -703,7 +703,7 @@ Off until the owner approves a release. The first opening is a reviewed SQL inse
 
 **Administrators.** `platform_set_pet_directory_open(p_open, p_reason)` (hint `not_released` before the first opening) and `platform_set_pet_listing_hidden(p_pet_id, p_hidden, p_reason)`.
 
-**Server only.** `service_pet_directory_photos_due(p_limit?)` and `service_set_pet_directory_photo(...)`, for the one-time copy of photos uploaded earlier.
+**Server only.** `service_pet_directory_photos_due(p_limit?)` and `service_set_pet_directory_photo(...)`, for the one-time copy of photos uploaded earlier. `scripts/copy-pet-directory-photos.mjs` does that copy. It only counts unless given `--apply`, and needs the owner's approval and `--host` for any database that is not local. Run it before the directory opens.
 
 ## Direct offers (#862, packet 4)
 

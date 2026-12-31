@@ -173,18 +173,17 @@ async function install(
           },
         ]);
       case "list_shelter_pets":
-        return reply(
-          args.p_pet_status === "adopted"
-            ? [
-                {
-                  shelter_pet_id: petId,
-                  pet_id: petId,
-                  pet_name: "Coco",
-                  source_animal_id: "AN-2",
-                },
-              ]
-            : [],
-        );
+        return reply([
+          {
+            shelter_pet_id: petId,
+            pet_id: petId,
+            pet_name: "Coco",
+            source_animal_id: "AN-2",
+            pet_status: "adopted",
+            created_at: "2026-01-01T00:00:00Z",
+            total_count: 1,
+          },
+        ]);
       case "shelter_start_pet_return":
         started = true;
         return reply([]);
