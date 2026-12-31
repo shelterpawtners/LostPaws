@@ -36,6 +36,8 @@ export type Transaction = {
   business_name: string;
   member_id: string | null;
   member_name: string | null;
+  /** Set when shelter staff made the claim for a pet in their care. */
+  shelter_name?: string | null;
   pet_name: string | null;
   state: TransactionState;
   claimed_at: string;
@@ -54,7 +56,8 @@ export const transactionBadge = (row: Transaction) => (
 );
 /** A claim can belong to a shelter's pet, with no Guardian. */
 export const memberName = (row: Transaction) =>
-  row.member_name ?? (row.member_id ? "Unnamed member" : "No Guardian");
+  row.member_name ??
+  (row.member_id ? "Unnamed member" : (row.shelter_name ?? "No Guardian"));
 const money = (minor: number | null) =>
   minor == null ? null : priceText(minor);
 
@@ -74,7 +77,7 @@ export function transactionFacts(row: Transaction) {
             {row.business_name}
           </Link>,
         ],
-        ["Member", memberName(row)],
+        [row.shelter_name ? "Claimed for shelter" : "Member", memberName(row)],
         ["Pet", row.pet_name],
         ["Claimed", requestDate(row.claimed_at)],
         ["Code closes", row.expires_at && requestDate(row.expires_at)],
