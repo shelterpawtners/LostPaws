@@ -93,11 +93,19 @@ select throws_ok(
 );
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+-- This older commitment names no shelter, so it is not the pledge an offer needs.
+-- The offers here were published and claimed before pledges opened.
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(false,'pgTAP: before opening');
+set local role authenticated;
 update cp6_ids set first_offer=pg_temp.publish_offer('21000000-0000-0000-0000-000000000001', 'CP6 real redemption one');
 select is((select o.status::text || '/' || v.status from public.offers o join public.offer_versions v on v.id = o.current_version_id
   where o.id = (select first_offer from cp6_ids)), 'active/published', 'first CP6 offer publishes');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
 with c as (select * from public.claim_structured_offer((select first_offer from cp6_ids), '30000000-0000-0000-0000-000000000001')) update cp6_ids set first_code=c.redeem_code from c;
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP: open');
+set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 -- D5: the business validates a code before confirming it.
 select count(*) from cp6_ids, public.validate_redemption_code(cp6_ids.first_code);
@@ -114,11 +122,17 @@ select is((select status from public.donation_intents where redemption_id=(selec
 select is((select l.amount_minor from public.economic_event_lines l join public.economic_events e on e.id=l.economic_event_id where e.event_type='reversal' and e.source_type='donation_intent' and e.source_id=(select id from public.donation_intents where redemption_id=(select first_redemption from cp6_ids)) order by l.id desc limit 1),-500::bigint,'accrual reversal is preserved as a negative append-only economic line');
 select is(public.partner_participation_state('21000000-0000-0000-0000-000000000001'),'Participating Partner','reversed redemption no longer qualifies reputation');
 
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(false,'pgTAP: before opening');
+set local role authenticated;
 update cp6_ids set second_offer=pg_temp.publish_offer('21000000-0000-0000-0000-000000000001', 'CP6 real redemption two');
 select is((select o.status::text || '/' || v.status from public.offers o join public.offer_versions v on v.id = o.current_version_id
   where o.id = (select second_offer from cp6_ids)), 'active/published', 'second CP6 offer publishes');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
 with c as (select * from public.claim_structured_offer((select second_offer from cp6_ids), '30000000-0000-0000-0000-000000000001')) update cp6_ids set second_code=c.redeem_code from c;
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP: open');
+set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 select count(*) from cp6_ids, public.validate_redemption_code(cp6_ids.second_code);
 update cp6_ids set second_redemption=public.confirm_redemption(
@@ -165,12 +179,16 @@ update cp6_ids set demo_commitment=public.create_partner_contribution_commitment
  '{"commitment_kind":"fixed_per_redemption","amount_minor":"700","currency_code":"USD","designated_recipient_organization_id":"21000000-0000-0000-0000-000000000002"}'::jsonb
 );
 select is(public.set_partner_contribution_commitment_state((select demo_commitment from cp6_ids),'active','demo exclusion QA'),'active','demo Partner commitment can exist for QA');
+set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(false,'pgTAP: before opening');
+set local role authenticated;
 update cp6_ids set demo_offer=pg_temp.publish_offer('21000000-0000-0000-0000-000000000004', 'CP6 demo exclusion');
 select is((select o.status::text || '/' || v.status from public.offers o join public.offer_versions v on v.id = o.current_version_id
   where o.id = (select demo_offer from cp6_ids)), 'active/published', 'demo Partner offer publishes for exclusion test');
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
 with c as (select * from public.claim_structured_offer((select demo_offer from cp6_ids), '30000000-0000-0000-0000-000000000002')) update cp6_ids set demo_code=c.redeem_code from c;
 set local role postgres;
+insert into private.giveback_pledge_switch(pledges_open,reason) values(true,'pgTAP: open');
 update public.organizations set is_demo = true where id = '21000000-0000-0000-0000-000000000004';
 update public.offer_claims set is_demo = true where offer_id = (select demo_offer from cp6_ids);
 set local role authenticated;
