@@ -273,6 +273,9 @@ async function install(page: Page, options: Options = {}) {
         },
       });
     }
+    // The pet directory and direct offers are switched off (issue 862).
+    if (/\/rpc\/(pet_directory|direct_offers)_open$/.test(path))
+      return json(route, false);
     if (path.endsWith("/rpc/public_structured_offers")) {
       const args = req.postDataJSON();
       const offerFilter = new URL(req.url()).searchParams.get("offer_id");
