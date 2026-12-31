@@ -32,6 +32,7 @@ import {
 } from "../../lib/shelter-organizations";
 import { supabase } from "../../lib/supabase";
 import { petFacts, PetForm, type PetFacts } from "./PetForm";
+import { PetOffers } from "./PetOffers";
 import { PetSteps } from "./PetSteps";
 import { day, run } from "./shared";
 import "./shelter-adoptions.css";
@@ -349,6 +350,18 @@ export function ShelterAdoptionsPage({ userId }: { userId: string }) {
                   id: "report-card",
                   label: "Report card",
                   panel: reportCard(record),
+                },
+                {
+                  id: "offers",
+                  label: "Offers",
+                  panel: (
+                    <PetOffers
+                      // Leaving the shelter's care closes open codes.
+                      key={record.pet_status}
+                      orgId={orgId}
+                      pet={record}
+                    />
+                  ),
                 },
               ]}
             />
