@@ -5,8 +5,10 @@
  * a phone: the answer first, then what to compare with the card, then offers.
  *
  * Shows only what `public_sheltercard` returns: the check, the shelter, the
- * date, the card number, and the pet's name, species and breed. Never the
- * Guardian, a photo, a location, health records or offer activity.
+ * date, the card number, and the pet's name, species and breed. A pet its
+ * shelter is offering for adoption gets the "I'm adoptable" view instead,
+ * from `public_adoptable_pet` (#607 S6). Never the Guardian, a photo, a
+ * location, health records or offer activity.
  */
 import { CircleAlert, CircleCheck, CircleX } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,12 +20,17 @@ import {
   type PublicCardRow,
 } from "../../lib/sheltercard-card";
 import { supabase } from "../../lib/supabase";
+import { toAdoptable, type Adoptable } from "../../lib/adoptable-pet";
 import { LoadingState } from "../LoadingState";
+import { AdoptablePet } from "./AdoptablePet";
 import { CardOffers } from "./CardOffers";
 import { ShelterCardFront } from "./ShelterCard";
 import "./sheltercard.css";
 
-type Result = PublicCard | { status: "loading" | "limited" | "error" };
+type Result = (PublicCard | { status: "loading" | "limited" | "error" }) & {
+  /** Set only while the shelter offers this pet for adoption. */
+  adoptable?: Adoptable;
+};
 
 /** /verify/:code. */
 export function PublicShelterCardPage() {
@@ -46,20 +53,28 @@ export function PublicShelterCard({
   useEffect(() => {
     let current = true;
     setResult({ status: "loading" });
-    if (!supabase) {
+    const db = supabase;
+    if (!db) {
       setResult({ status: "error" });
       return;
     }
-    void supabase
-      .rpc("public_sheltercard", { p_ref: cardRef })
-      .then(({ data, error }) => {
-        if (!current) return;
-        if (error)
-          setResult({
-            status: error.hint === "too_many_attempts" ? "limited" : "error",
-          });
-        else setResult(toPublicCard((data as PublicCardRow[] | null)?.[0]));
+    const load = async (): Promise<Result> => {
+      const { data, error } = await db.rpc("public_sheltercard", {
+        p_ref: cardRef,
       });
+      if (error)
+        return {
+          status: error.hint === "too_many_attempts" ? "limited" : "error",
+        };
+      const card = toPublicCard((data as PublicCardRow[] | null)?.[0]);
+      if (card.status !== "certified") return card;
+      // If this read fails, the card check above still stands on its own.
+      const listed = await db.rpc("public_adoptable_pet", { p_ref: cardRef });
+      return { ...card, adoptable: toAdoptable(listed.data?.[0]) };
+    };
+    void load().then((next) => {
+      if (current) setResult(next);
+    });
     return () => {
       current = false;
     };
@@ -69,6 +84,8 @@ export function PublicShelterCard({
     return <LoadingState>Checking the ShelterCARD…</LoadingState>;
 
   const model = "model" in result ? result.model : undefined;
+  if (result.adoptable && model?.code)
+    return <AdoptablePet pet={result.adoptable} code={model.code} />;
   const certified = result.status === "certified";
   const name = model?.petName;
   const verdict = {
@@ -78,13 +95,13 @@ export function PublicShelterCard({
       title: name
         ? `${name} is a Certified Shelter Pet`
         : "This ShelterCARD is certified",
-      line: "ShelterPawtners verified this shelter adoption. The card is valid today.",
+      line: "This card was issued through a verified shelter. It is valid today.",
     },
     withdrawn: {
       tone: "bad",
       Icon: CircleX,
       title: "This ShelterCARD was withdrawn",
-      line: "It was issued, but it no longer certifies a shelter adoption. Don’t accept it for ShelterCARD offers.",
+      line: "It was issued, but it is no longer certified. Don’t accept it for ShelterCARD offers.",
     },
     unknown: {
       tone: "bad",
@@ -113,7 +130,7 @@ export function PublicShelterCard({
   const facts: [string, string | undefined][] = [
     ["Card number", model?.code ?? (petId ? undefined : typed || "No code")],
     ["Pet", model?.petLine],
-    ["Adopted from", model?.shelter],
+    ["Shelter", model?.shelter],
     [certified ? "Verified" : "Issued", model?.confirmed],
   ];
   const signIn = petId
@@ -161,6 +178,7 @@ export function PublicShelterCard({
           >
             <ShelterCardFront
               model={{ ...model, petName: name || "Certified Shelter Pet" }}
+              fromLabel="From"
             />
           </section>
         )}
@@ -174,8 +192,8 @@ export function PublicShelterCard({
             <h2 id="sc-counter-title">At the counter</h2>
             <p>
               Compare the card number and pet with the card in front of you.
-              This page confirms the adoption only: to give an offer, redeem the
-              Guardian’s offer code.
+              This page confirms the card only: to give an offer, redeem the
+              offer code.
             </p>
           </section>
           <CardOffers

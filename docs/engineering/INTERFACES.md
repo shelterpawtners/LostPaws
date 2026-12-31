@@ -595,6 +595,8 @@ A pet is a certified shelter pet from the moment a verified shelter enters it: t
 - **Changed:** `record_adoption_activation` now also enters the pet, or uses the one already listed with the same animal id. `list_adoption_activations(null)` returns every shelter's adoptions (pass `'conflict'` for the review queue). `invited_at` is set only when the invitation email is delivered; `can_send` stays true after a code. `pawsport_certificates.adoption_record_id` is null while the shelter holds the pet.
 - **Not here:** staff claiming offers, pledge routing, shelter photo upload, returning an adopted pet to a shelter.
 
+**Public: `public_adoptable_pet(p_ref)`** (#607 S6, anon and signed-in) → `(shelter_name, pet_name, species, breed, sex, birth_year)`. `p_ref` is the SC code or pet id, as for `public_sheltercard`. One row only while the pet's status is `adoptable` and its current facts are certified; otherwise no row. Unknown references count toward the code-check attempt limit; a reference that finds a card is not held by the site-wide limit. The page is `/verify/{certificate_code}`, which shelter screens link to.
+
 ## Not built yet (do not depend on)
 
 - Health-record writers beyond PawsPort P1 Guardian visit entry (practice attestation, imports), a document file store and any Phase 3 UI.

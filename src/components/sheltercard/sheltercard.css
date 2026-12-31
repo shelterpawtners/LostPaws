@@ -701,3 +701,42 @@
 .scPublic__note {
   color: var(--color-ink-muted);
 }
+
+/* "I'm adoptable" (#607 S6). */
+.scAdopt__head h1 {
+  margin: 0 0 calc(var(--spacing) * 2);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.scAdopt__share {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--spacing) * 2);
+  width: 100%;
+}
+
+.scAdopt__share label {
+  display: grid;
+  gap: var(--spacing);
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.scAdopt__share input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+}
+
+.scAdopt__placeholder {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
