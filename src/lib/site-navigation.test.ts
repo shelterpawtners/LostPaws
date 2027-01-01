@@ -42,6 +42,7 @@ const notOnSiteMap: Record<string, string> = {
   "/forgot-password": "reached from the sign-in form",
   "/reset-password": "reached from a reset email",
   "/account/password": "signed-in page, reached from the account menu",
+  "/account/two-step": "signed-in page, reached from the account menu",
   "/my-card": "signed-in shortcut to a card, reached from the phone bar",
   "/adopted": "reached from a shelter's sign-up code or QR",
   "/adopted/invite": "reached from a shelter's invitation email",
