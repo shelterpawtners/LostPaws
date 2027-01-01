@@ -185,6 +185,8 @@ for (const width of [390, 768, 1280] as const) {
       page.getByRole("region", { name: "Biscuit’s ShelterCARD, front" }),
     ).toBeVisible();
     await expect(page.locator(".scPunches")).toHaveCount(0);
+    // A scan never shows when the Guardian joined.
+    await expect(page.locator(".scFront__founding")).toHaveCount(0);
     await expect(page.locator(".scPublic img[alt^='Photo']")).toHaveCount(0);
 
     // Three offers in the book's order for a dog; the cat offer is not first.

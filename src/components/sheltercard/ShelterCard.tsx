@@ -17,6 +17,7 @@ import {
   type ShelterCardModel,
 } from "../../lib/sheltercard-card";
 import { CertifiedSeal } from "./CertifiedSeal";
+import { FoundingPunch } from "./FoundingPunch";
 import "./sheltercard.css";
 import "./shelter-strip.css";
 
@@ -190,6 +191,8 @@ export function ShelterCardFront({
       {model.status === "certified" && model.adopted !== false && (
         <CertifiedSeal compact className="scFront__seal" />
       )}
+      {/* Says when the Guardian joined, nothing about the adoption. */}
+      {model.founding && <FoundingPunch />}
     </div>
   );
 }

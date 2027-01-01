@@ -20,7 +20,11 @@ import { NewPunch, useNewPunch } from "../sheltercard-motion/NewPunch";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { CardOffers } from "./CardOffers";
 import { GuardianDirectOffers } from "../direct-offers/GuardianDirectOffers";
-import { useGuardianName, useShelterPagePath } from "./card-hooks";
+import {
+  useFoundingGuardian,
+  useGuardianName,
+  useShelterPagePath,
+} from "./card-hooks";
 import { PublicShelterCard } from "./PublicShelterCard";
 import { ShelterCard } from "./ShelterCard";
 
@@ -36,6 +40,7 @@ export function PetShelterCardPage() {
   const [photo, setPhoto] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const guardianName = useGuardianName();
+  const founding = useFoundingGuardian();
 
   useEffect(() => {
     let current = true;
@@ -85,8 +90,10 @@ export function PetShelterCardPage() {
   const record = load.state === "ready" ? load.record : null;
   const model = useMemo(
     () =>
-      record ? toShelterCard(record, { guardianName, photoSrc: photo }) : null,
-    [record, guardianName, photo],
+      record
+        ? toShelterCard(record, { guardianName, founding, photoSrc: photo })
+        : null,
+    [record, guardianName, founding, photo],
   );
 
   const code = model?.status === "certified" ? model.code : undefined;

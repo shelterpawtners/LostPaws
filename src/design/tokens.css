@@ -94,6 +94,9 @@
      contrast-pairs.json; punch colours are graphics on the navy face. */
   --color-card-face: #0b1426; /* = surface-inverse */
   --color-card-ink: #f5f7fc; /* 17.15:1 on the face */
+  --color-card-raised: #243250; /* embossed shapes pressed up from the face */
+  --color-card-shade: #000000; /* emboss shadow, used at partial opacity */
+  --color-card-light: #ffffff; /* emboss highlight, used at partial opacity */
   --color-card-line: #c9d4ea; /* 12.33:1 on the face */
   --color-card-accent: #3bd6dd; /* 10.37:1 on the face; check mark and initials */
   --color-card-tag: #6e34b8; /* white text 7.38:1; "CARD" tag and badge */

@@ -8,6 +8,7 @@ import {
   punchTrack,
   shelterInitials,
   toPublicCard,
+  isFoundingAccount,
   toShelterCard,
 } from "./sheltercard-card";
 
@@ -170,5 +171,14 @@ describe("ShelterCARD card model", () => {
     expect(cardQrUrl("https://x.test", "SC-1", "/LostPaws/")).toBe(
       "https://x.test/LostPaws/verify/SC-1",
     );
+  });
+});
+
+describe("isFoundingAccount", () => {
+  it("counts accounts made through the end of 2027, US Eastern", () => {
+    expect(isFoundingAccount("2026-08-01T12:00:00Z")).toBe(true);
+    expect(isFoundingAccount("2028-01-01T04:59:59Z")).toBe(true);
+    expect(isFoundingAccount("2028-01-01T05:00:00Z")).toBe(false);
+    expect(isFoundingAccount(undefined)).toBe(false);
   });
 });
