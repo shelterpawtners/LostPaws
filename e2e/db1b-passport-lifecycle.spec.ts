@@ -501,9 +501,7 @@ test("co-Guardian can view a verified report and leave, with primary-only action
     return true;
   });
   await openPassport(page);
-  await expect(
-    page.getByText("COPY REVIEW · Verified", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Invite a co-Guardian" }),
   ).toHaveCount(0);
@@ -991,9 +989,7 @@ test("administrator reviews both queues with required rejection notes and privat
     "2026-01-04",
   );
   await deathRow.getByRole("button", { name: /Save review/ }).click();
-  await expect(
-    death.getByText("COPY REVIEW · Death report verified."),
-  ).toBeVisible();
+  await expect(death.getByText("Death report verified.")).toBeVisible();
   await expect(deathRow).toHaveCount(0);
 
   const secondDeathRow = death

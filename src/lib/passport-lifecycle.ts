@@ -351,8 +351,6 @@ export const formatTime = (timestamp: string) =>
   localTime.format(new Date(timestamp));
 export const today = () => new Date().toISOString().slice(0, 10);
 
-export const copyReview = (copy: string) => `COPY REVIEW · ${copy}`;
-
 export function actionError(error: unknown, permission: string) {
   const { code, message } = (error ?? {}) as {
     code?: string;
