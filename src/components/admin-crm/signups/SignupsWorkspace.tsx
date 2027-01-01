@@ -28,6 +28,7 @@ import {
   type Signup,
   type SignupTotal,
 } from "./signups";
+import { SignupReport } from "./SignupReport";
 import "./signups.css";
 
 const WINDOWS: { days: Days; label: string }[] = [
@@ -225,6 +226,8 @@ export function SignupsWorkspace() {
       {!params.get("record") && (
         <>
           <h1 className="workspacePageTitle">Sign-ups and activity</h1>
+          <SignupReport />
+          <h2>Activity</h2>
           {problem && <p role="alert">{problem}</p>}
           {!totals && !problem && <p role="status">Loading totals…</p>}
           {totals && (

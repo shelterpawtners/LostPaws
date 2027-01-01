@@ -35,6 +35,7 @@ const exactTitles: Record<string, string> = {
   "/forgot-password": "Reset your password",
   "/reset-password": "Choose a new password",
   "/account/password": "Change your password",
+  "/account/two-step": "Two-step sign-in",
   "/directory": "Partner directory",
   "/pets": "Pets",
   "/support": "Help and support",

@@ -105,7 +105,8 @@ select results_eq(format('select author_name, from_member, is_internal, body fro
 select pg_temp.be('01');
 select is((select count(*)::int from public.support_ticket_messages where ticket_id = pg_temp.id('guardian')), 1, 'the member cannot read an internal note');
 select is((select count(*)::int from public.support_ticket_events where ticket_id = pg_temp.id('guardian')), 0, 'or the history');
-select is((select strpos(to_jsonb(s)::text, 'answered') from public.support_tickets s where s.id = pg_temp.id('guardian')), 0, 'or the outcome');
+select throws_ok('select to_jsonb(s) from public.support_tickets s', '42501', null, 'or the whole case row');
+select is((select strpos(concat_ws(' ', s.category, s.status, s.subject, s.description), 'answered') from public.support_tickets s where s.id = pg_temp.id('guardian')), 0, 'or the outcome');
 
 -- Pet and opening for a member ---------------------------------------------------------------------------------
 select pg_temp.be('05');

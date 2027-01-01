@@ -38,6 +38,7 @@ const allSpecs = [
   "dashboard-focus-sweep.spec.ts",
   "saver-home.spec.ts",
   "change-password.spec.ts",
+  "two-step-sign-in.spec.ts",
   "pawsport-book.spec.ts",
   "shelter-onboarding.spec.ts",
   "persona-demo-tour.spec.ts",

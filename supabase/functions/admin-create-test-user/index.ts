@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { passedTwoStep } from "../_shared/two-step.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
@@ -13,6 +14,7 @@ Deno.serve(async (request) => {
   const { data: { user: actor } } = await service.auth.getUser(authorization.slice(7));
   const { data: admin } = actor ? await service.from("user_roles").select("user_id").eq("user_id", actor.id).eq("role_code", "platform_admin").is("revoked_at", null).maybeSingle() : { data: null };
   if (!actor || !admin) return json({ error: "Forbidden" }, 403);
+  if (!passedTwoStep(actor, authorization.slice(7))) return json({ error: "Enter your sign-in code first." }, 403);
   const { persona_kind, display_name, test_label } = await request.json();
   if (!validKinds.has(persona_kind)) return json({ error: "Invalid persona kind." }, 400);
   const label = String(test_label || persona_kind).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24) || persona_kind;

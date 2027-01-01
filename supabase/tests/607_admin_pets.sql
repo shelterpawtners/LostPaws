@@ -70,11 +70,14 @@ select pg_temp.be('06');
 insert into t(k, v) select 'r1', pg_temp.redeem('c1');
 
 -- Cases: one about the pet, one about a claim, one of its Guardian's, one unrelated.
-select pg_temp.be('01');
+-- Staff link the records, so the linked cases are written as the owner.
+reset role;
 insert into public.support_tickets(reporter_id, category, subject, description, related_pet_id)
 values ('10000000-0000-0000-0000-000000000001', 'adoption_verification', 'AP about the pet', 'Details', pg_temp.id('pet'));
 insert into public.support_tickets(reporter_id, category, subject, description, related_claim_id)
 values ('10000000-0000-0000-0000-000000000001', 'marketplace_offer', 'AP about the claim', 'Details', pg_temp.id('c2'));
+set local role authenticated;
+select pg_temp.be('01');
 insert into public.support_tickets(reporter_id, category, subject, description)
 values ('10000000-0000-0000-0000-000000000001', 'bug', 'AP about the site', 'Details');
 select pg_temp.be('02');
@@ -168,8 +171,8 @@ select results_eq($$select (p ->> 'amount_minor')::int, p ->> 'status', (p ->> '
 
 -- A card that no longer stands, a use that was undone, and a closed case.
 select public.reverse_redemption(pg_temp.id('r1'), 'Wrong item');
-update public.support_tickets set status = 'resolved', resolved_at = now() where subject like 'AP about%';
 reset role;
+update public.support_tickets set status = 'resolved', resolved_at = now() where subject like 'AP about%';
 update public.pawsport_certificates set status = 'revoked', revoked_at = now(), revoke_reason = 'QA' where pet_id = pg_temp.id('pet');
 set local role authenticated;
 select results_eq(format('select card_state, redeemed_count, reversed_count, open_case_count, case_count, look_reasons from public.platform_pets(p_pet_id => %L)', pg_temp.id('pet')),
