@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.22 (shelter pledges for a closed test, offer rules and shelter tools) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.21 (#864, 7a0633f) and R5.22 (#886, a19b90f) released 2026-12-31 by the owner's approval, with 29 migrations applied and required checks and Persona QA green. Pledges are on for the owner's closed test. Signed-in production checks were not run. See docs/engineering/releases/R5.22.md.
-NEXT_CHECKPOINT: Owner runs the pledge and redemption test, then pledges are switched off until the official launch.
+CURRENT_PHASE: R5.23 (claims list, Royal Oak map, pledge screens and design fixes) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.23 (#892, 9a7c652) released 2026-12-31 by the owner's approval, with two migrations applied and required checks and Persona QA green. Pledges stay on for the owner's closed test, which passed. Signed-in production checks were not run. See docs/engineering/releases/R5.23.md.
+NEXT_CHECKPOINT: Owner checks the claims list on production, then ends the pledge test. Pledges go off until the official launch.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf

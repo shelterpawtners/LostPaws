@@ -195,6 +195,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Whole words in headings and names, as in the admin lists. */
+.redemptionClaims .recordGrid :is(th button, .recordGrid__name) {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
 @media (width >= 48rem) {
   .redemptionClaims .recordGrid :is(th, td) {
     border: 1px solid var(--color-border);
