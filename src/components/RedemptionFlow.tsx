@@ -404,11 +404,11 @@ export function RedemptionFlow() {
           </Card>
         )}
       </div>
-      <RecentRedemptions refreshKey={punched + markedFromList} />
       <ClaimedOffers
         refreshKey={punched}
         onMarked={() => setMarkedFromList((count) => count + 1)}
       />
+      <RecentRedemptions refreshKey={punched + markedFromList} />
     </section>
   );
 }

@@ -4,6 +4,7 @@
  * stays on the pet's own pages, and offers stay in the one Marketplace.
  * Counts only: no dollar totals until OD-003 is decided.
  */
+import { Button } from "../../design/ui";
 import { ClaimPauseNotice } from "../ClaimPauseNotice";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
@@ -85,10 +86,12 @@ function Headline({ claims, now }: { claims: SaverClaim[]; now: Date }) {
         <b>{ready}</b> {offers(ready)} ready to use
       </p>
     );
+  if (claims.length)
+    return <p className="saverCount">No offers ready right now</p>;
   return (
-    <p className="saverCount">
-      {claims.length ? "No offers ready right now" : "Claim your first offer"}
-    </p>
+    <div className="saverFirst">
+      <Button to="/marketplace">Claim your first offer</Button>
+    </div>
   );
 }
 

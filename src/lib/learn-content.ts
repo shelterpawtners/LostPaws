@@ -33,7 +33,7 @@ export const learnArticles: LearnArticle[] = [
     steps: [
       {
         heading: "Create your pet's record",
-        body: "Add your pet with the details you have. Identity, care history, and your adoption story live in one place that stays private by default.",
+        body: "Add your pet with the details you have. Identity, care history, and your adoption story live in one place. Health records and contact details stay private.",
       },
       {
         heading: "Ask your shelter to confirm the adoption",
@@ -321,7 +321,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Is my pet profile information public?",
     answer:
-      "No. Pet profile data is private by default. Following an organization or connecting with someone never grants them access to private pet profile information.",
+      "Health records and contact details stay private. The pet directory shows only a first name, main photo, type and city, and you can switch that off for each pet. Following an organization or connecting with someone never grants them access to private pet profile information.",
     audience: "Guardians",
   },
   {

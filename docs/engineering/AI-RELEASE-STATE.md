@@ -9,10 +9,10 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.21 (shelter workspace, adoption papers, business reports and administration) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.21 released 2026-12-31 (#864, 7a0633f) by the owner's approval, with 19 migrations applied and required checks and Persona QA green. Signed-in production checks were not run. See docs/engineering/releases/R5.21.md.
-NEXT_CHECKPOINT: Release R5.22 with pledges on for the owner's closed test, then switch pledges off. See docs/engineering/releases/R5.22.md.
-OWNER_DECISION_REQUIRED: NO
+CURRENT_PHASE: R5.23 (claims list, Royal Oak map, pledge screens and design fixes) is prepared for owner approval. R5.22 is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.22 (#886, a19b90f) released 2026-12-31. The owner's closed pledge test passed: one pledge recorded, then cancelled by a reversal. Pledges stay on until the owner ends the test. See docs/engineering/releases/R5.23.md.
+NEXT_CHECKPOINT: Owner approves R5.23, then two migrations are applied and the release PR is merged.
+OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
 ACCEPTANCE_RUNTIME: LOCAL_HEAD

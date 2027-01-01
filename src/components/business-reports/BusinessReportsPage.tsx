@@ -9,6 +9,7 @@ import {
   resolveDefaultOrgId,
   selectedOrgStorageKey,
 } from "../../lib/organization-selection";
+import { PledgeStatement } from "../giving/PledgeStatement";
 import { supabase } from "../../lib/supabase";
 import { createBusinessReportsApi } from "./api";
 import { BusinessMonthReports } from "./BusinessMonthReports";
@@ -92,7 +93,16 @@ export function BusinessReportsPage({ userId }: { userId: string }) {
         </Field>
       )}
       {api && orgId && (
-        <BusinessMonthReports key={orgId} api={api} organizationId={orgId} />
+        <>
+          <BusinessMonthReports key={orgId} api={api} organizationId={orgId} />
+          <PledgeStatement
+            key={`pledges-${orgId}`}
+            organizationId={orgId}
+            canPay={["owner", "administrator"].includes(
+              orgs?.find((o) => o.id === orgId)?.role ?? "",
+            )}
+          />
+        </>
       )}
     </div>
   );

@@ -14,12 +14,13 @@ import {
   ArrowUpRight,
   Building2,
   CalendarDays,
+  ChevronDown,
   HeartHandshake,
   MapPin,
   PawPrint,
   Store,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Badge,
@@ -30,6 +31,7 @@ import {
   PageHeader,
 } from "../../design/ui";
 import {
+  cityMarketplacePath,
   communityCardModel,
   communityPath,
   howWeHelp,
@@ -45,6 +47,7 @@ import {
 } from "../../lib/marketplace-offers";
 import { listingCopy } from "../../lib/directory-listings";
 import { supabase } from "../../lib/supabase";
+import { isPhone } from "../../lib/use-phone";
 import { directoryListingPath } from "../DirectoryListingDetail";
 import { LoadingState } from "../LoadingState";
 import { BusinessIdentity } from "../marketplace/BusinessIdentity";
@@ -65,8 +68,48 @@ import {
 } from "./useCommunityData";
 import "./community.css";
 
+/** How many offers the landing page shows; the rest are in the Marketplace. */
+const OFFER_PREVIEW = 3;
 /** How many Pawtners the landing page shows before "See all". */
 const PAWTNER_PREVIEW = 8;
+
+const newest = (offers: PublicStructuredOffer[]) =>
+  [...offers]
+    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
+    .slice(0, OFFER_PREVIEW);
+
+/** Long reading that starts closed on a phone, so the page is quicker to scan. */
+function ReadingBlock({
+  id,
+  title,
+  className,
+  children,
+}: {
+  id: string;
+  title: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const [startsClosed] = useState(isPhone);
+  return (
+    <section className={"communityBlock " + className} aria-labelledby={id}>
+      {startsClosed ? (
+        <details className="communityDisclosure">
+          <summary>
+            <h2 id={id}>{title}</h2>
+            <ChevronDown aria-hidden="true" />
+          </summary>
+          {children}
+        </details>
+      ) : (
+        <>
+          <SectionHead id={id} title={title} />
+          {children}
+        </>
+      )}
+    </section>
+  );
+}
 
 function RetryState({
   title,
@@ -293,6 +336,65 @@ function CommunityLanding({
         </div>
       </div>
 
+      {(program || hasOffers || offers === "error") && (
+        <section className="communityBlock" aria-labelledby="community-offers">
+          <SectionHead
+            id="community-offers"
+            title={
+              offers && offers !== "error" && offers.length > 1
+                ? "Newest local offers"
+                : "Local offers"
+            }
+            tabIndex={-1}
+            lead={
+              program
+                ? `Offers from businesses in ${community.city} or taking part in this program. Terms sit with each offer.`
+                : `Offers from businesses in ${community.city}. Terms sit with each offer.`
+            }
+          />
+          {offers === undefined ? (
+            <LoadingState>Loading offers…</LoadingState>
+          ) : offers === "error" ? (
+            <RetryState
+              title="The offers could not load"
+              onRetry={retryOffers}
+            />
+          ) : offers.length ? (
+            <>
+              <div className="communityGrid marketJ1">
+                {newest(offers).map((offer) => (
+                  <MarketplaceOfferCard
+                    key={offer.offer_id}
+                    offer={offer}
+                    linkProvider={false}
+                    price={prices.get(offer.offer_id)}
+                  />
+                ))}
+              </div>
+              <Button
+                className="communityAllOffers"
+                to={cityMarketplacePath(community.city, community.state)}
+              >
+                See all {community.city} offers{" "}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+              {reference?.bookPath && (
+                <p className="communityMore">
+                  <Link to={reference.bookPath}>
+                    Open the {community.city} Offer Rewards Book{" "}
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </p>
+              )}
+            </>
+          ) : (
+            <EmptyState headingLevel={3} title="No offers yet">
+              No local offers are available right now.
+            </EmptyState>
+          )}
+        </section>
+      )}
+
       {reference?.cardDemo && (
         <CommunityCardDemo
           city={community.city}
@@ -332,66 +434,15 @@ function CommunityLanding({
         offers={Array.isArray(offers) ? offers : []}
       />
 
-      {(program || hasOffers || offers === "error") && (
-        <section className="communityBlock" aria-labelledby="community-offers">
-          <SectionHead
-            id="community-offers"
-            title="Local offers"
-            tabIndex={-1}
-            lead={
-              program
-                ? `Offers from businesses in ${community.city} or taking part in this program. Terms sit with each offer.`
-                : `Offers from businesses in ${community.city}. Terms sit with each offer.`
-            }
-          />
-          {offers === undefined ? (
-            <LoadingState>Loading offers…</LoadingState>
-          ) : offers === "error" ? (
-            <RetryState
-              title="The offers could not load"
-              onRetry={retryOffers}
-            />
-          ) : offers.length ? (
-            <>
-              <div className="communityGrid marketJ1">
-                {offers.map((offer) => (
-                  <MarketplaceOfferCard
-                    key={offer.offer_id}
-                    offer={offer}
-                    linkProvider={false}
-                    price={prices.get(offer.offer_id)}
-                  />
-                ))}
-              </div>
-              {reference?.bookPath && (
-                <p className="communityMore">
-                  <Link to={reference.bookPath}>
-                    Open the {community.city} Offer Rewards Book{" "}
-                    <ArrowRight aria-hidden="true" />
-                  </Link>
-                </p>
-              )}
-            </>
-          ) : (
-            <EmptyState headingLevel={3} title="No offers yet">
-              No local offers are available right now.
-            </EmptyState>
-          )}
-        </section>
-      )}
-
       {program && <PawtnerPreview community={community} />}
 
       <EventsBlock community={community} />
 
-      <section
-        className="communityBlock communityStory"
-        aria-labelledby="community-help"
+      <ReadingBlock
+        id="community-help"
+        className="communityStory"
+        title={`How ShelterPawtners helps in ${community.city}`}
       >
-        <SectionHead
-          id="community-help"
-          title={`How ShelterPawtners helps in ${community.city}`}
-        />
         <ol className="communitySteps">
           {howWeHelp(community.city).map((item, index) => (
             <li key={item.title}>
@@ -403,19 +454,19 @@ function CommunityLanding({
             </li>
           ))}
         </ol>
-      </section>
+      </ReadingBlock>
 
-      <section
-        className="communityBlock communityWhy"
-        aria-labelledby="community-why"
+      <ReadingBlock
+        id="community-why"
+        className="communityWhy"
+        title="Why community matters"
       >
-        <SectionHead id="community-why" title="Why community matters" />
         <div className="communityWhy__body">
           {whyCommunity(community.city).map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
         </div>
-      </section>
+      </ReadingBlock>
 
       <section className="communityBlock" aria-labelledby="community-take-part">
         <SectionHead

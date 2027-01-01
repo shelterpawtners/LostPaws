@@ -61,6 +61,7 @@ const deliveryText: Record<string, string> = {
   sending: "Sending",
   sent: "Sent",
   failed: "Email failed",
+  cancelled: "Cancelled",
 };
 
 /** One row of list_adoption_activations, with the shelter's name added. */
@@ -313,7 +314,10 @@ const facts = (row: Adoption) => (
       ],
       ["Guardian", row.adopter_name],
       ["Email", row.adopter_email],
-      ["Species", row.species],
+      [
+        "Species",
+        row.species && row.species.replace(/^./, (c) => c.toUpperCase()),
+      ],
       ["Breed", row.breed],
       ["Microchip", row.microchip_number],
       ["Adoption date", calendar(row.adoption_date)],

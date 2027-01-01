@@ -900,3 +900,14 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* The city a community page filtered to; pressing it shows everywhere. */
+.marketTown {
+  justify-self: start;
+  margin-block-end: 0.75rem;
+}
+
+.marketMapSwitch {
+  justify-self: start;
+  margin-block-end: 0.75rem;
+}

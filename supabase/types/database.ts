@@ -7605,6 +7605,7 @@ export type Database = {
           p_organization_id: string;
         };
         Returns: {
+          certified: boolean;
           claim_id: string;
           claimed_at: string;
           display_state: string;
@@ -7613,6 +7614,7 @@ export type Database = {
           offer_id: string;
           offer_title: string;
           pet_name: string;
+          pet_species: string;
           redeem_code: string;
           redeemed_at: string;
         }[];
@@ -8523,7 +8525,6 @@ export type Database = {
           website_url: string;
         }[];
       };
-      mark_claim_redeemed: { Args: { p_claim_id: string }; Returns: string };
       mark_pet_health_item_entered_in_error: {
         Args: { p_item_id: string; p_kind: string };
         Returns: {

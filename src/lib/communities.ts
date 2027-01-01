@@ -237,3 +237,8 @@ export function whyCommunity(city: string) {
     "Our aim is more adoptions from local shelters, homes that fit, and adoptions that last. We will publish results once we can measure them, not before.",
   ];
 }
+
+/** The Marketplace showing only businesses with an address in that city. */
+export function cityMarketplacePath(city: string, state: string) {
+  return "/marketplace?" + new URLSearchParams({ city, state, channel: "all" });
+}

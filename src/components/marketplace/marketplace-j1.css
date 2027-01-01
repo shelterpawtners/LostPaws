@@ -839,3 +839,23 @@
       color 140ms ease;
   }
 }
+
+/* Phones: the two benefits are two short lines, not two boxes. */
+@media (max-width: 639.98px) {
+  .marketListing .marketBenefitTiers {
+    grid-auto-flow: row;
+    gap: 2px;
+  }
+  .marketListing .marketBenefitTiers > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .marketListing .marketBenefitTiers dd {
+    margin: 0;
+  }
+}

@@ -145,11 +145,11 @@ select is((select count(*)::integer from public.offer_claims), 0, 'staff do not 
 select pg_temp.act(6);
 select is((select to_jsonb(b) - array['claim_id', 'claimed_at', 'expires_at', 'offer_id']
     from public.business_offer_claims('5e500000-0000-4000-8000-000000000003') b where b.claim_id = pg_temp.id('rex1')),
-  '{"offer_title":"One each","guardian_name":"S5 Humane Society","pet_name":"Rex","display_state":"claimed","redeemed_at":null,"redeem_code":null}'::jsonb,
+  '{"offer_title":"One each","guardian_name":"S5 Humane Society","pet_name":"Rex","display_state":"claimed","redeemed_at":null,"redeem_code":null,"certified":true,"pet_species":"dog"}'::jsonb,
   'the business sees the shelter and the pet, not the staff member or the code');
 select is((select certified_shelter_pet from public.validate_redemption_code(pg_temp.code('rex1'))), true, 'the counter sees a certified shelter pet');
 select isnt(public.confirm_redemption(pg_temp.code('rex1')), null, 'and uses the code');
-select isnt(public.mark_claim_redeemed(pg_temp.id('bella1')), null, 'the claimed list works too');
+select isnt(pg_temp.use('bella1'), null, 'the second pet''s code works too');
 reset role;
 select is((select row(r.guardian_id, r.shelter_organization_id, r.pet_id, r.shelterpawtners_relationship)::text from public.redemptions r where r.claim_id = pg_temp.id('rex1')),
   row(null::uuid, '5e500000-0000-4000-8000-000000000001'::uuid, pg_temp.pet('Rex'), 'first_known')::text, 'the redemption belongs to the shelter');
@@ -190,7 +190,6 @@ update public.organizations set status = 'suspended' where id = '5e500000-0000-4
 set local role authenticated;
 select pg_temp.act(6);
 select throws_ok($$select * from public.validate_redemption_code(pg_temp.code('milo1'))$$, '23514', null, 'a paused shelter''s code is refused before anything is given');
-select throws_ok($$select public.mark_claim_redeemed(pg_temp.id('milo1'))$$, '23514', null, 'on the claimed list too');
 select pg_temp.act(4);
 select throws_ok($$select pg_temp.claim('x', 'Milo', 'Open')$$, '42501', null, 'and it cannot claim');
 reset role;

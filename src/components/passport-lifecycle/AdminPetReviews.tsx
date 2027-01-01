@@ -1,7 +1,6 @@
 import { Button } from "../../design/ui";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
-  copyReview,
   downloadAdoptionEvidence,
   evidenceKinds,
   formatDate,
@@ -145,9 +144,7 @@ function ReviewQueue<T extends { id: string }>({
     titleRef.current?.focus();
   }
   function reviewed(result: string) {
-    setMessage(
-      result === "Death report verified." ? copyReview(result) : result,
-    );
+    setMessage(result);
     titleRef.current?.focus();
     reload();
   }

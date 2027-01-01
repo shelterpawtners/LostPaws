@@ -114,7 +114,7 @@ const signupLandings: PersonaLanding[] = [
     },
     label: "Pet Guardians",
     title: "Your ShelterCARD: card, pet profile and offers in one.",
-    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Shelter Pet Stamp. It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. A personalized discount booklet is coming soon. Already have a shelter pet? You can start today.",
+    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Adopted Shelter Pet Seal (CASPS). It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. Already have a shelter pet? You can start today.",
     primary: {
       label: "Create my free Guardian account",
       to: accountRegistrationPath("guardian"),
@@ -139,7 +139,7 @@ const signupLandings: PersonaLanding[] = [
       {
         icon: "passport",
         title: "One pet profile for your pet",
-        body: "Keep your pet’s identity, care details and shelter adoption together in one record that’s private by default.",
+        body: "Keep your pet’s identity, care details and shelter adoption together in one record. Health records and contact details stay private.",
       },
       {
         icon: "bowl",
@@ -177,8 +177,8 @@ const signupLandings: PersonaLanding[] = [
         body: "Start your pet’s profile and give us your shelter or rescue’s contact details. We send them a private link to confirm the adoption.",
       },
       {
-        title: "Get the Certified Shelter Pet Stamp",
-        body: "Once the shelter confirms, the Stamp is added to your pet’s profile and stays with them for life.",
+        title: "Get the Certified Adopted Shelter Pet Seal",
+        body: "Once the shelter confirms, the Seal is added to your pet’s profile and stays with them for life.",
       },
       {
         title: "Use offers from business Pawtners",
@@ -603,7 +603,7 @@ const resourceLandings: PersonaLanding[] = [
     steps: [
       {
         title: "Read about the ShelterCARD profile",
-        body: "See what Guardians can keep and what stays private by default.",
+        body: "See what Guardians can keep. Health records and contact details stay private.",
       },
       {
         title: "Tell us what would help",

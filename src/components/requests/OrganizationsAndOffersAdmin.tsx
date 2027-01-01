@@ -596,6 +596,10 @@ function offerState(
   return ["success", "Live"];
 }
 
+/** Shelters and rescues are not businesses, so the button says which. */
+const openLabel = (organization: PlatformOrganization) =>
+  `Open ${organization.organization_kind === "shelter" ? "shelter" : organization.organization_kind === "rescue" ? "rescue" : "business"}`;
+
 /** Issue 607: what joined or was published lately, for the founder to scan. */
 function NewPartnersAndOffers({
   changed,
@@ -690,10 +694,10 @@ function NewPartnersAndOffers({
       type="button"
       size="sm"
       variant="secondary"
-      aria-label={`Open business: ${subject}`}
+      aria-label={`${openLabel(organization)}: ${subject}`}
       onClick={() => onOpen(organization)}
     >
-      Open business
+      {openLabel(organization)}
     </Button>
   );
 
@@ -780,6 +784,11 @@ export function OrganizationsAndOffersAdmin() {
   const onChange = useCallback(() => setChanged((count) => count + 1), []);
   return (
     <>
+      <section className="panel requestQueue" aria-labelledby="orgs-and-offers">
+        <h2 id="orgs-and-offers">Organizations and offers</h2>
+        <Organizations key={find?.at ?? 0} find={find} onChange={onChange} />
+        <HeldOffers onChange={onChange} />
+      </section>
       <NewPartnersAndOffers
         changed={changed}
         onOpen={(row) =>
@@ -790,11 +799,6 @@ export function OrganizationsAndOffersAdmin() {
           })
         }
       />
-      <section className="panel requestQueue" aria-labelledby="orgs-and-offers">
-        <h2 id="orgs-and-offers">Organizations and offers</h2>
-        <Organizations key={find?.at ?? 0} find={find} onChange={onChange} />
-        <HeldOffers onChange={onChange} />
-      </section>
     </>
   );
 }
