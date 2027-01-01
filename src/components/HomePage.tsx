@@ -65,7 +65,7 @@ export function HomePage({ petPath }: { petPath: string }) {
               </li>
               <li>
                 <b>Give back:</b> every reward offer includes a shelter donation
-                pledge.
+                at checkout.
               </li>
             </ul>
             <p className="hhHeroLead">
