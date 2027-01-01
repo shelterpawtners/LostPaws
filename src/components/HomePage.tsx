@@ -64,8 +64,8 @@ export function HomePage({ petPath }: { petPath: string }) {
                 Pawtners.
               </li>
               <li>
-                <b>Give back:</b> every reward offer includes a shelter donation
-                at checkout.
+                <b>Give back:</b> every offer includes a shelter donation, and
+                you can add your own at checkout.
               </li>
             </ul>
             <p className="hhHeroLead">
