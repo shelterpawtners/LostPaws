@@ -121,7 +121,7 @@ test.describe("U1 public", () => {
           level: 1,
           name: "Adopt. Save. Give back.",
         }),
-        page.getByText("bring home a rescue or shelter pet."),
+        page.getByText("give a shelter pet a home."),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();
@@ -137,7 +137,12 @@ test.describe("U1 public", () => {
       if (width === 390 || width === 1280) await checkAxe(page);
     }
     await page
-      .getByRole("link", { name: "See what you get", exact: true })
+      .getByRole("link", { name: "See how much you can save", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/learn\/savings-explorer$/);
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Get your free ShelterCARD" })
       .click();
     await expect(page).toHaveURL(/\/participate\/guardians$/);
     await page
@@ -162,9 +167,6 @@ test.describe("U1 public", () => {
   }) => {
     await page.goto("/");
     const main = page.getByRole("main");
-    await expect(
-      main.getByText(/Signups are open across the U.S./),
-    ).toContainText("Michigan in 2027, expanding in 2028");
     await expect(main.getByText(/subject to availability/)).toBeVisible();
     await expect(main.getByText(/every role is free to join/i)).toBeVisible();
     await expect(main).not.toContainText(

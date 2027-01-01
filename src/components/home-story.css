@@ -725,6 +725,27 @@
 .hhTrioTitle span {
   display: inline-block;
 }
+/* "Save" is the hook: it keeps its violet when the turn has passed. */
+.hhTrioTitle span:nth-child(2),
+.hhTrio li:nth-child(2) b {
+  color: var(--color-side-pets);
+}
+/* The brand and its promise, over the card. */
+.hhBrand {
+  display: grid;
+  justify-items: center;
+  margin: 0 0 1rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  text-align: center;
+}
+.hhBrand strong {
+  font-size: var(--text-xl);
+}
+.hhBrand small {
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+}
 /* One pass, under five seconds, colour only: nothing moves or hides. */
 @media (prefers-reduced-motion: no-preference) {
   .hhTrioTitle span,
@@ -798,8 +819,18 @@
   .hhHeroLayout {
     grid-template-areas: "top book" "rest book";
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    /* Headline and buttons read as one block, centred on the card. */
+    grid-template-rows: 1fr 1fr;
     gap: 1.75rem 3rem;
+  }
+  .hhHeroTop {
+    align-self: end;
+  }
+  .hhHeroRest {
+    align-self: start;
+  }
+  .hhTrio {
+    font-size: var(--text-lg);
   }
   .hhHeroBook {
     align-self: center;
