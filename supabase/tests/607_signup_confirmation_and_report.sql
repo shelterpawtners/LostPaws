@@ -83,7 +83,7 @@ select is(pg_temp.check('Sam Lee', 'a@example.com'), '422', 'then a wait');
 select is(pg_temp.check('Sam Lee', 'a@example.com', '203.0.113.10'), 'ok', 'for that network only');
 select is((select count(*)::int from generate_series(1, 20) n where pg_temp.check('Sam Lee', 'a@example.com', '2001:db8:1:2::' || n) = 'ok'), 20, 'an IPv6 home');
 select is(pg_temp.check('Sam Lee', 'a@example.com', '2001:db8:1:2:ffff::1'), '422', 'is one network');
-select is((select count(*)::int from private.signup_checks where network_hash ~ '203|2001:'), 0, 'no address is stored');
+select is((select count(*)::int from private.signup_checks where network_hash !~ '^[0-9a-f]{64}$'), 0, 'only a hash is stored, never an address');
 update private.signup_checks set checked_at = now() - interval '25 hours';
 select is(pg_temp.check('Sam Lee', 'a@example.com'), 'ok', 'and the wait ends');
 select is((select count(*)::int from private.signup_checks where network_hash is not null), 1, 'the network part is cleared after a day');
