@@ -763,7 +763,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 **Offers and business approval**
 
-- Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Collecting fees: _Decided, not built._
+- Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Recording the fee owed per redemption, with a credit on reversal and an administrator monthly report (`private.company_fee_entries`, `company_fee_report`): _Built on `integration`, not released._ Invoicing and collecting fees: _Decided, not built._
 - A business goes live by accepting published terms, with no founder step, and the founder has a list of new partners and offers. (Row 13.) _Built._
 - Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Built on `integration`._
 - A suspended business's claimed codes stop working until it is reinstated. _Built._ Message each affected Guardian in the app with the reason, also for budget pauses: _Built on `integration`._ It says that the business is paused, not the administrator's written reason. Email: _Decided, not built._ (Row 16.)
