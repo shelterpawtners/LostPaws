@@ -51,14 +51,25 @@ export function HomePage({ petPath }: { petPath: string }) {
       <section className="spHero hhHero" aria-labelledby="u1-home-title">
         <div className="sp-container spHeroLayout hhHeroLayout">
           <div className="spHeroCopy hhHeroTop">
-            <h1 id="u1-home-title">
-              ShelterCARD is the best value in pet care.
+            {/* Each word and its line light up once, in turn. */}
+            <h1 id="u1-home-title" className="hhTrioTitle">
+              <span>Adopt.</span> <span>Save.</span> <span>Give back.</span>
             </h1>
-            <p className="hhHook">Save shelter pets. Save cash.</p>
+            <ul className="hhTrio">
+              <li>
+                <b>Adopt:</b> bring home a rescue or shelter pet.
+              </li>
+              <li>
+                <b>Save:</b> your ShelterCARD unlocks exclusive rewards from our
+                Pawtners.
+              </li>
+              <li>
+                <b>Give back:</b> every reward offer includes a shelter donation
+                pledge.
+              </li>
+            </ul>
             <p className="hhHeroLead">
-              Your adopted pet’s ShelterCARD opens a book of exclusive offers
-              from the ShelterPawtners network of local businesses. We’re the
-              shelter pet experts, here to help you save.
+              Your Post-Adoption HQ for Rewards and Savings!
             </p>
           </div>
           <div className="spHeroCopy hhHeroRest">

@@ -710,16 +710,41 @@
 .hhHero .brandTagline span {
   color: var(--color-ink-muted);
 }
-.hhHook {
-  max-width: 32ch;
+.hhTrio {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 44ch;
   margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
   color: var(--color-ink);
+}
+.hhTrio b {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  line-height: var(--text-xl--line-height);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
+}
+.hhTrioTitle span {
+  display: inline-block;
+}
+/* One pass, under five seconds, colour only: nothing moves or hides. */
+@media (prefers-reduced-motion: no-preference) {
+  .hhTrioTitle span,
+  .hhTrio b {
+    animation: hhTurn 1.4s ease-in-out 0.4s 1;
+  }
+  .hhTrioTitle span:nth-child(2),
+  .hhTrio li:nth-child(2) b {
+    animation-delay: 1.8s;
+  }
+  .hhTrioTitle span:nth-child(3),
+  .hhTrio li:nth-child(3) b {
+    animation-delay: 3.2s;
+  }
+}
+@keyframes hhTurn {
+  30%,
+  70% {
+    color: var(--color-side-pets);
+  }
 }
 .hhHero .spHeroActions {
   margin-top: 0;
@@ -761,12 +786,6 @@
 }
 .hhBookHold {
   min-height: 15rem;
-}
-@media (min-width: 640px) {
-  .hhHook {
-    font-size: var(--text-2xl);
-    line-height: var(--text-2xl--line-height);
-  }
 }
 @media (min-width: 1024px) {
   .hhHero .spHeroLayout {

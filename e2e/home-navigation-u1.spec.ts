@@ -119,9 +119,9 @@ test.describe("U1 public", () => {
       for (const element of [
         page.getByRole("heading", {
           level: 1,
-          name: "ShelterCARD is the best value in pet care.",
+          name: "Adopt. Save. Give back.",
         }),
-        page.getByText("Save shelter pets. Save cash.", { exact: true }),
+        page.getByText("bring home a rescue or shelter pet."),
       ]) {
         const box = await element.boundingBox();
         expect(box).not.toBeNull();

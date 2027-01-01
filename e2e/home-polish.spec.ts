@@ -22,7 +22,7 @@ async function openHome(page: Page) {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "ShelterCARD is the best value in pet care.",
+      name: "Adopt. Save. Give back.",
     }),
   ).toBeVisible();
 }
