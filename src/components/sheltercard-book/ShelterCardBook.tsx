@@ -32,7 +32,11 @@ import {
 import { toShelterCard } from "../../lib/sheltercard-card";
 import { supabase } from "../../lib/supabase";
 import { LoadingState } from "../LoadingState";
-import { useGuardianName, useShelterPagePath } from "../sheltercard/card-hooks";
+import {
+  useFoundingGuardian,
+  useGuardianName,
+  useShelterPagePath,
+} from "../sheltercard/card-hooks";
 import { toPetRecord, type PetRecord } from "../pawsport/pawsport-record";
 import { BookContents, BookTurns, type BookPage } from "./BookNav";
 import { BookBackCover, BookCover } from "./BookCover";
@@ -246,8 +250,9 @@ export function ShelterCardBook({
   // A certified pet's card is the book's covers; "certified" is the server's
   // word that a verified adoption stands behind it.
   const guardianName = useGuardianName();
+  const founding = useFoundingGuardian();
   const model = pet
-    ? toShelterCard(pet, { guardianName, photoSrc: photo })
+    ? toShelterCard(pet, { guardianName, founding, photoSrc: photo })
     : undefined;
   const card = model?.status === "certified" ? model : undefined;
   const shelterPage = useShelterPagePath(pet?.petId ?? "", card?.code);
