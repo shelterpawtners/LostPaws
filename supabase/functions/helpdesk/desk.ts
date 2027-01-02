@@ -4,6 +4,7 @@ import { buildHelpdesk, postgresAdapter } from "better-helpdesk";
 import { makeIdentify, type AuthUser } from "./identify.ts";
 import { render, type Transport } from "./email.ts";
 import { aiAdapter, type AiSettings } from "./ai.ts";
+import { autoAnswer } from "./auto.ts";
 
 export type DeskOptions = {
   pool: unknown;
@@ -11,6 +12,10 @@ export type DeskOptions = {
   send: Transport;
   /** Left out, the desk has no AI features. */
   ai?: AiSettings;
+  /** Answers members from the saved replies marked for it. Needs `ai`. */
+  autoAnswer?: boolean;
+  /** Keeps work running after the response, where the host can. */
+  background?: (work: Promise<unknown>) => void;
   siteUrl: string;
   inboundSecret: string;
   jobsSecret: string;
@@ -20,7 +25,16 @@ export type DeskOptions = {
 };
 
 export function buildDesk(o: DeskOptions) {
-  return buildHelpdesk({
+  const answer =
+    o.ai && o.autoAnswer ? autoAnswer(() => desk, aiAdapter(o.ai)) : undefined;
+  const desk: ReturnType<typeof buildHelpdesk> = buildHelpdesk({
+    onEvent:
+      answer &&
+      (async (event) => {
+        const work = answer(event);
+        if (o.background) o.background(work);
+        else await work;
+      }),
     db: postgresAdapter({ pool: o.pool as never }),
     referencePrefix: "SP",
     referenceFormat: "###X-###X", // not guessable from a neighbour's number
@@ -43,4 +57,5 @@ export function buildDesk(o: DeskOptions) {
     ai: o.ai ? (aiAdapter(o.ai) as never) : undefined,
     features: { deals: false },
   });
+  return desk;
 }
