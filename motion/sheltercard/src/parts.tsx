@@ -392,24 +392,33 @@ export function Burst({
 export function Backdrop({
   size,
   drift = 0,
+  tone = "navy",
 }: {
   size: number;
   drift?: number;
+  /** A brand ground that sets a navy card apart from its surroundings. */
+  tone?: "navy" | "violet" | "teal";
 }) {
+  const ground = {
+    navy: [T.surfaceInverse, T.brandAquaGlow, T.brandViolet, 0.22, 0.28],
+    violet: [T.actionPressed, T.action, T.brandMagentaGlow, 0.85, 0.5],
+    teal: [T.sidePeople, T.brandAquaGlow, T.surfaceInverse, 0.4, 0.5],
+  } as const;
+  const [base, glowA, glowB, a, b] = ground[tone];
   const dx = Math.sin(drift * Math.PI * 2) * 40;
   return (
     <g>
       <defs>
         <radialGradient id="glowA" cx={0.3 + dx / size} cy={0.25} r={0.6}>
-          <stop offset={0} stopColor={T.brandAquaGlow} stopOpacity={0.22} />
-          <stop offset={1} stopColor={T.brandAquaGlow} stopOpacity={0} />
+          <stop offset={0} stopColor={glowA} stopOpacity={a} />
+          <stop offset={1} stopColor={glowA} stopOpacity={0} />
         </radialGradient>
         <radialGradient id="glowB" cx={0.75 - dx / size} cy={0.8} r={0.6}>
-          <stop offset={0} stopColor={T.brandViolet} stopOpacity={0.28} />
-          <stop offset={1} stopColor={T.brandViolet} stopOpacity={0} />
+          <stop offset={0} stopColor={glowB} stopOpacity={b} />
+          <stop offset={1} stopColor={glowB} stopOpacity={0} />
         </radialGradient>
       </defs>
-      <rect width={size} height={size} fill={T.surfaceInverse} />
+      <rect width={size} height={size} fill={base} />
       <rect width={size} height={size} fill="url(#glowA)" />
       <rect width={size} height={size} fill="url(#glowB)" />
     </g>

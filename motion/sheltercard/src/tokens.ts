@@ -14,6 +14,8 @@ export const T = {
   inkInverse: "#f5f7fc", // --color-ink-inverse
   inkInverseMuted: "#afc0dd", // --color-ink-inverse-muted
   action: "#7e3fc9", // --color-action
+  actionPressed: "#56278d", // --color-action-pressed
+  sidePeople: "#0a7874", // --color-side-people
   onAction: "#ffffff", // --color-on-action
   success: "#0a7861", // --color-success
   successBg: "#e7f6f1", // --color-success-bg
@@ -42,6 +44,8 @@ export const TOKEN_NAMES: Record<keyof typeof T, string> = {
   inkInverse: "--color-ink-inverse",
   inkInverseMuted: "--color-ink-inverse-muted",
   action: "--color-action",
+  actionPressed: "--color-action-pressed",
+  sidePeople: "--color-side-people",
   onAction: "--color-on-action",
   success: "--color-success",
   successBg: "--color-success-bg",
