@@ -395,6 +395,14 @@ const StoreProductDetail = lazyPage(() =>
     (m) => m.StoreProductDetail,
   ),
 );
+const CartPage = lazyPage(() =>
+  import("./components/store/CartPage").then((m) => m.CartPage),
+);
+const OrderReceivedPage = lazyPage(() =>
+  import("./components/store/OrderReceivedPage").then(
+    (m) => m.OrderReceivedPage,
+  ),
+);
 const AdoptionVerificationResponder = lazyPage(() =>
   import("./components/AdoptionVerificationResponder").then(
     (m) => m.AdoptionVerificationResponder,
@@ -3399,6 +3407,22 @@ function App() {
           element={
             <Page>
               <StorePage />
+            </Page>
+          }
+        />
+        <Route
+          path="/store/cart"
+          element={
+            <Page>
+              <CartPage />
+            </Page>
+          }
+        />
+        <Route
+          path="/store/order-received"
+          element={
+            <Page>
+              <OrderReceivedPage />
             </Page>
           }
         />

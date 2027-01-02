@@ -452,3 +452,12 @@ enabled = true
 # secrets or deploy until the owner approves.
 [functions.helpdesk]
 verify_jwt = false
+
+# Store checkout (#607), card processor test mode only. Do not set secrets or
+# deploy until the owner approves. Visitors can buy, and the processor calls the
+# webhook with its own signature, so neither takes a Supabase JWT.
+[functions.store-checkout]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
