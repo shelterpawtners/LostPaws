@@ -74,7 +74,7 @@ export const emailInvitesEnabled =
 export const certificationStatementVersion = "shelter-pet-v1";
 
 export const petStatus: Record<PetStatus, [label: string, tone: BadgeTone]> = {
-  draft: ["Draft", "neutral"],
+  draft: ["Not advertised yet", "neutral"],
   adoptable: ["Adoptable", "info"],
   waiting_for_guardian: ["Waiting for Guardian", "warning"],
   adopted: ["Adopted", "success"],

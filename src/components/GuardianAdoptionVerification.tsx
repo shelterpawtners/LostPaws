@@ -86,15 +86,15 @@ export function applyShelterContact(
 export const shelterRepliedLabel = "Shelter replied, we're checking it";
 
 const statusLabels: Record<string, string> = {
-  draft: "Draft",
-  submitted: "Submitted",
-  delivery_pending: "Submitted",
+  draft: "Not sent yet",
+  submitted: "Sending to your shelter",
+  delivery_pending: "Sending to your shelter",
   sent: "Sent to shelter",
   viewed: "Viewed by shelter",
   more_information_requested: "More information requested",
   confirmed: shelterRepliedLabel,
   declined: "Unable to verify",
-  delivery_failed: "Delivery failed",
+  delivery_failed: "We couldn’t reach your shelter",
   expired: "Verification link expired",
   canceled: "Canceled",
 };
