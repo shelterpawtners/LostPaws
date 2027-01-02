@@ -1,6 +1,6 @@
 import { ArrowRight, BadgeCheck, Tag } from "lucide-react";
 import { Button, Card, PageHeader, Section } from "../../design/ui";
-import { MotionLoop, ShelterCardFolio } from "../sheltercard-motion";
+import { MotionLoop, RubyExampleCard } from "../sheltercard-motion";
 import "./sheltercard.css";
 
 export function ShelterCardPage() {
@@ -76,7 +76,7 @@ export function ShelterCardPage() {
               businesses, subject to availability and each offer’s terms.
             </p>
           </div>
-          <ShelterCardFolio redeemed={4} />
+          <RubyExampleCard />
         </div>
         <div className="shelterCardLoops">
           <MotionLoop

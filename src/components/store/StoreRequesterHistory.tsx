@@ -11,7 +11,7 @@ type StoreRequest = {
 };
 
 const statusLabels = {
-  new: "Pending",
+  new: "Request received",
   contacted: "Contacted",
   fulfilled: "Fulfilled",
   closed: "Closed",
