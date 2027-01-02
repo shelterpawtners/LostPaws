@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Badge, Button, Card, Field, PageHeader } from "../design/ui";
 import { Building2, HeartHandshake, Mail, ShieldCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
 import "./SupportPage.css";
@@ -113,7 +114,14 @@ type TicketSummary = {
  * and make the path obvious: the menu now links here, and the form is visible
  * on arrival with no further clicks.
  */
-export function SupportPage({ session }: { session: Session | null }) {
+export function SupportPage({
+  session,
+  desk,
+}: {
+  session: Session | null;
+  /** The help desk (issue 895). When given, it takes the place of the form. */
+  desk?: ReactNode;
+}) {
   const [params] = useSearchParams();
   const topic = conversationTopics[params.get("topic") ?? ""];
   const [category, setCategory] = useState(topic?.category ?? "bug");
@@ -189,7 +197,11 @@ export function SupportPage({ session }: { session: Session | null }) {
 
       <section className="supportBody">
         <div className="supportWrap supportGrid">
-          {session ? (
+          {session && desk ? (
+            <section aria-label="Your requests" className="supportDeskArea">
+              {desk}
+            </section>
+          ) : session ? (
             <form
               aria-labelledby="support-request-heading"
               className="supportForm"
@@ -310,7 +322,7 @@ export function SupportPage({ session }: { session: Session | null }) {
         {session && tickets.length > 0 && (
           <div className="supportWrap">
             <div className="supportHistory">
-              <h2>Your recent requests</h2>
+              <h2>{desk ? "Earlier requests" : "Your recent requests"}</h2>
               <ul>
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>

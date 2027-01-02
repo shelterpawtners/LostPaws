@@ -36,3 +36,22 @@ describe("support categories", () => {
     },
   );
 });
+
+describe("with the help desk on", () => {
+  const withDesk = (signedIn: Session | null) =>
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <SupportPage session={signedIn} desk={<p>desk here</p>} />
+      </MemoryRouter>,
+    );
+
+  it("puts the desk where the form was for a signed-in member", () => {
+    expect(withDesk(session)).toContain("desk here");
+    expect(withDesk(session)).not.toContain("Send us a request");
+  });
+
+  it("leaves the signed-out page as it was", () => {
+    expect(withDesk(null)).not.toContain("desk here");
+    expect(withDesk(null)).toContain("Send us a request");
+  });
+});

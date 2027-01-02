@@ -15,14 +15,16 @@ const policy: string = (
  * The deployed site's own policy from vercel.json, with only what the dev
  * server and the mocked backend need added: inline scripts and styles, and
  * the mock's http address where the site allows its backend or any https
- * image. Every other rule, such as no blob: images, is the real one.
+ * image. Every other rule, such as no blob: images, is the real one. Style
+ * hashes are dropped because a browser ignores 'unsafe-inline' beside one.
  */
 export const sitePolicy = policy
   .split(";")
   .map((rule) => rule.trim())
   .filter((rule) => rule && rule !== "upgrade-insecure-requests")
   .map((rule) => {
-    if (/^(script|style)-src /.test(rule)) return `${rule} 'unsafe-inline'`;
+    if (/^(script|style)-src /.test(rule))
+      return `${rule.replace(/ 'sha256-[^']+'/g, "")} 'unsafe-inline'`;
     if (rule.startsWith("connect-src "))
       return `${rule} ${MOCK_ORIGIN} ${APP_ORIGIN.replace("http", "ws")}`;
     if (/^img-src .*https:/.test(rule)) return `${rule} ${MOCK_ORIGIN}`;

@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.23 (claims list, Royal Oak map, pledge screens and design fixes) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.23 (#892, 9a7c652) released 2026-12-31. R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark, new home page) is prepared with five migrations and waits for the owner's approval. See docs/engineering/releases/R5.24.md.
-NEXT_CHECKPOINT: Owner approves R5.24. The five migrations and two edge functions go to production first, then the release PR merges into main.
+CURRENT_PHASE: R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark, new home page) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.24 (#903, b85d8ed) released 2027-01-02 by the owner's approval, with five migrations and two edge functions, required checks and Persona QA green. Pledges stay on for the owner's closed test. Signed-in production checks were not run. See docs/engineering/releases/R5.24.md.
+NEXT_CHECKPOINT: R5.25 (support desk on for the owner's test) waits for the owner's approval. See docs/engineering/releases/R5.25.md.
 OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
