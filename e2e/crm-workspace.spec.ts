@@ -178,6 +178,19 @@ async function install(page: Page): Promise<Calls> {
     const args = route.request().postDataJSON() ?? {};
     calls.push({ name, args });
     switch (name) {
+      case "company_fee_report":
+        await json(route, [
+          {
+            organization_id: shelterId,
+            business_name: "Synthetic Diner",
+            charge_count: 40,
+            charged_minor: 4000,
+            credit_count: 2,
+            credited_minor: 200,
+            net_minor: 3800,
+          },
+        ]);
+        return true;
       case "adoption_paperwork":
         await json(route, [
           {
@@ -630,6 +643,10 @@ for (const width of [390, 768, 1280]) {
       await expect(
         page.getByRole("heading", { level: 2, name: heading }),
       ).toBeVisible();
+      if (item === "Reports")
+        await expect(
+          page.getByRole("region", { name: "Platform fees table" }),
+        ).toContainText("$38");
       await sound(page);
       await shot(page, `${item.toLowerCase()}-${width}`);
     }

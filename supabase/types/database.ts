@@ -8035,6 +8035,18 @@ export type Database = {
           move_status: string;
         }[];
       };
+      company_fee_report: {
+        Args: { p_month: string };
+        Returns: {
+          business_name: string;
+          charge_count: number;
+          charged_minor: number;
+          credit_count: number;
+          credited_minor: number;
+          net_minor: number;
+          organization_id: string;
+        }[];
+      };
       complete_adoption_activation_delivery: {
         Args: {
           p_delivered: boolean;
