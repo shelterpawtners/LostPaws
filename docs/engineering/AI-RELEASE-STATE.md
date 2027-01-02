@@ -10,7 +10,7 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
 
 STATUS: READY_FOR_ACCEPTANCE
 CURRENT_PHASE: R5.23 (claims list, Royal Oak map, pledge screens and design fixes) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.23 (#892, 9a7c652) released 2026-12-31. R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark) is prepared with five migrations and waits for the owner's approval. See docs/engineering/releases/R5.24.md.
+CURRENT_CHECKPOINT: R5.23 (#892, 9a7c652) released 2026-12-31. R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark, new home page) is prepared with five migrations and waits for the owner's approval. See docs/engineering/releases/R5.24.md.
 NEXT_CHECKPOINT: Owner approves R5.24. The five migrations and two edge functions go to production first, then the release PR merges into main.
 OWNER_DECISION_REQUIRED: YES
 SAFE_TO_CONTINUE: YES
