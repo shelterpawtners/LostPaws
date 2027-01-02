@@ -1,5 +1,9 @@
 // The support desk function, on a local Supabase only. Serve it with
-// SUPPORT_TEST_OUTBOX_URL=http://127.0.0.1:4181, SUPPORT_AI_PROVIDER=stand-in,
+// SUPPORT_TEST_OUTBOX_URL=http://127.0.0.1:4181, SUPPORT_AI_AUTO=true,
+// SUPPORT_AI_PROVIDER=openai-compatible, SUPPORT_AI_KEY=test,
+// SUPPORT_AI_MODEL=test, SUPPORT_AI_BASE_URL=http://127.0.0.1:4182,
+// SUPPORT_RESEND_WEBHOOK_SECRET (the same value for this script),
+// RESEND_API_KEY=test, SUPPORT_TEST_RESEND_URL=http://127.0.0.1:4183,
 // SUPPORT_REPLY_DOMAIN=support.example.test and SUPPORT_TEST_DKIM_PUBLIC, set
 // DESK_URL to it, then: node --test --test-concurrency=1 scripts/support-desk-check.ts
 // Needs SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
@@ -7,7 +11,7 @@
 // HELPDESK_JOBS_SECRET and a throwaway SUPPORT_TEST_DKIM_PRIVATE key.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -45,6 +49,63 @@ before(
     ),
 );
 after(() => void mailbox.close());
+// Stands in for the AI provider: fills the asked-for shape, and answers a
+// member from the first saved reply it is given.
+const aiCalls: string[] = [];
+const fill = (schema: any): unknown => {
+  if (schema.enum) return schema.enum[0];
+  if (schema.anyOf) return fill(schema.anyOf[0]);
+  if (schema.type === "object")
+    return Object.fromEntries(
+      Object.entries(schema.properties ?? {}).map(([k, v]) => [k, fill(v)]),
+    );
+  if (schema.type === "array") return [];
+  if (schema.type === "boolean") return false;
+  if (schema.type === "number" || schema.type === "integer")
+    return schema.minimum ?? 0;
+  return schema.type === "null" ? null : "Stand-in AI draft.";
+};
+const model = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const [system, user] = JSON.parse(body).messages;
+  aiCalls.push(user.content);
+  let content: unknown;
+  if (system.content.startsWith("You answer members")) {
+    const { savedReplies } = JSON.parse(user.content);
+    content = {
+      answered: true,
+      sources: [savedReplies[0].id],
+      answer: savedReplies[0].body,
+    };
+  } else {
+    const shape = system.content.split("matching this schema:\n")[1];
+    content = fill(JSON.parse(shape));
+  }
+  res.end(
+    JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(content) } }],
+    }),
+  );
+});
+// Stands in for Resend's received-email lookup.
+let received = "";
+const resend = createServer((req, res) => {
+  if (req.url === "/raw") return void res.end(received);
+  res.end(
+    JSON.stringify({
+      raw: { download_url: "http://127.0.0.1:4183/raw" },
+    }),
+  );
+});
+before(async () => {
+  await new Promise<void>((done) => model.listen(4182, "127.0.0.1", done));
+  await new Promise<void>((done) => resend.listen(4183, "127.0.0.1", done));
+});
+after(() => {
+  model.close();
+  resend.close();
+});
 const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false },
 });
@@ -410,4 +471,90 @@ test("requests forged from another site are refused", async () => {
     },
   );
   assert.ok(response.status >= 400, `accepted with ${response.status}`);
+});
+
+const thread = async (who: Person, id: string) =>
+  JSON.stringify(
+    (await call(who, `widget/conversations/${id}`)).data,
+  ) as string;
+const ask = async (body: string) => {
+  const made = await call(a, "widget/conversations", {
+    inbox: "support",
+    type: "question",
+    body,
+  });
+  assert.ok(made.status < 300, JSON.stringify(made.data));
+  return (made.data.conversation?.id ?? made.data.id) as string;
+};
+const settle = () => new Promise((done) => setTimeout(done, 2000));
+
+test("AI: a member gets a marked saved reply, labelled as automated", async () => {
+  sql(
+    "delete from helpdesk.canned_reply; insert into helpdesk.canned_reply (title, body) values ('Auto: Finding the card', 'Open My pets and choose your pet.')",
+  );
+  const id = await ask("Where do I find my card?");
+  await settle();
+  const seen = await thread(a, id);
+  assert.ok(seen.includes("Open My pets and choose your pet."), seen);
+  assert.ok(seen.includes("This is an automated answer."), seen);
+  assert.ok(!aiCalls.at(-1)!.includes(a.email), "address sent to the model");
+});
+
+test("AI: money questions wait for a person, with a private note", async () => {
+  const before = aiCalls.length;
+  const id = await ask("I was charged twice and want a refund.");
+  await settle();
+  assert.ok(!(await thread(a, id)).includes("This is an automated answer."));
+  assert.equal(
+    aiCalls.slice(before).filter((c) => c.includes("savedReplies")).length,
+    0,
+  );
+  assert.equal(
+    sql(
+      `select count(*) from helpdesk.message where conversation_id = '${id}' and internal and body like 'Automated assistant did not answer%'`,
+    ).trim(),
+    "1",
+  );
+});
+
+test("email: a received-mail notice from Resend brings the message in once", async () => {
+  const subject = `Via Resend ${randomUUID().slice(0, 6)}`;
+  received = mail(
+    "resend.person@example.test",
+    "support@support.example.test",
+    subject,
+    "Hello from a stranger.",
+  );
+  const notify = (secret: string) => {
+    const body = JSON.stringify({
+      type: "email.received",
+      data: { email_id: "em_1", to: ["support@support.example.test"] },
+    });
+    const time = Math.floor(Date.now() / 1000);
+    const signature = createHmac(
+      "sha256",
+      Buffer.from(secret.replace("whsec_", ""), "base64"),
+    )
+      .update(`msg_1.${time}.${body}`)
+      .digest("base64");
+    return fetch(`${desk}/resend`, {
+      method: "POST",
+      headers: {
+        "svix-id": "msg_1",
+        "svix-timestamp": String(time),
+        "svix-signature": `v1,${signature}`,
+      },
+      body,
+    });
+  };
+  assert.equal((await notify("whsec_d3Jvbmc=")).status, 401);
+  const secret = process.env.SUPPORT_RESEND_WEBHOOK_SECRET!;
+  assert.equal((await notify(secret)).status, 200);
+  assert.equal((await notify(secret)).status, 200);
+  assert.equal(
+    sql(
+      `select count(*) from helpdesk.conversation where subject = '${subject}'`,
+    ).trim(),
+    "1",
+  );
 });

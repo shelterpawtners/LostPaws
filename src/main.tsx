@@ -165,6 +165,9 @@ const supportDesk =
   import.meta.env.VITE_SUPPORT_DESK === "true"
     ? {
         MemberHelp: lazy(() => import("./components/support-desk/MemberHelp")),
+        Conversations: lazy(
+          () => import("./components/support-desk/DeskConversations"),
+        ),
         AgentInbox: lazyPage(() =>
           import("./components/support-desk/AgentInbox").then((m) => m.default),
         ),
@@ -2412,7 +2415,16 @@ function SupportRoute() {
   const { session } = useAuth();
   return (
     <Page>
-      <SupportPage session={session} />
+      <SupportPage
+        session={session}
+        desk={
+          supportDesk && session ? (
+            <Suspense fallback={null}>
+              <supportDesk.Conversations />
+            </Suspense>
+          ) : undefined
+        }
+      />
     </Page>
   );
 }
@@ -3136,7 +3148,10 @@ function OfferDetailRoute() {
 }
 function App() {
   const { session, signingOut, signOut } = useAuth();
-  const onSupportDesk = useLocation().pathname.startsWith(supportDeskPath);
+  const { pathname: path } = useLocation();
+  // Both screens already hold the conversations, so the button would repeat them.
+  const onSupportDesk =
+    path.startsWith(supportDeskPath) || path.replace(/\/$/, "") === "/support";
   if (session && !signingOut && needsCode(session))
     return (
       <>

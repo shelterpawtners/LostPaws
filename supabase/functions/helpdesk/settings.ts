@@ -45,12 +45,26 @@ export function settings(env: Env) {
     };
   }
 
+  const webhookSecret = env("SUPPORT_RESEND_WEBHOOK_SECRET");
+  const replyDomain = env("SUPPORT_REPLY_DOMAIN") ?? "support.invalid";
+  const resend = webhookSecret
+    ? {
+        webhookSecret,
+        replyDomain,
+        apiKey: need("RESEND_API_KEY"),
+        apiBase:
+          (local && env("SUPPORT_TEST_RESEND_URL")) || "https://api.resend.com",
+      }
+    : undefined;
+
   const testKey = local ? env("SUPPORT_TEST_DKIM_PUBLIC") : undefined;
   return {
     send,
     ai,
     siteUrl: env("SITE_URL") ?? "https://www.shelterpawtners.com",
-    replyDomain: env("SUPPORT_REPLY_DOMAIN") ?? "support.invalid",
+    replyDomain,
+    resend,
+    autoAnswer: env("SUPPORT_AI_AUTO") === "true",
     inboundSecret: need("HELPDESK_INBOUND_SECRET"),
     jobsSecret: need("HELPDESK_JOBS_SECRET"),
     databaseUrl: need("HELPDESK_DATABASE_URL"),

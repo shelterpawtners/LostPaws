@@ -1,5 +1,5 @@
-// One switch for the AI provider. The package asks for structured output and
-// only ever drafts or suggests; it never answers a member on its own.
+// One switch for the AI provider. The package only drafts or suggests with it;
+// answering a member is our own code, in auto.ts, and is off by default.
 import { z } from "zod";
 
 export type AiSettings =
