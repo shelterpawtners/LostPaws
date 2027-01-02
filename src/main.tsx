@@ -1979,7 +1979,7 @@ const publicFoundations: Record<
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
       "Registration and publishing offers are free.",
-      "Register before March 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+      "Register by December 31, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
       "You write your own terms, eligibility, and timing, and can unpublish at any time.",
       "Pet businesses are not shown festival concepts unless they choose that audience.",
     ],
