@@ -447,3 +447,8 @@ enabled = true
 # declarative_schema_path = "./schemas"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# The support desk (#895). It checks the caller's session itself. Do not set its
+# secrets or deploy until the owner approves.
+[functions.helpdesk]
+verify_jwt = false

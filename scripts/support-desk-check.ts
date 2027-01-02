@@ -1,14 +1,50 @@
-// End-to-end checks of the running proof server against a local Supabase.
-// Needs the same variables as the server, plus SUPABASE_SERVICE_ROLE_KEY.
-import { test, before } from "node:test";
+// The support desk function, on a local Supabase only. Serve it with
+// SUPPORT_TEST_OUTBOX_URL=http://127.0.0.1:4181, SUPPORT_AI_PROVIDER=stand-in,
+// SUPPORT_REPLY_DOMAIN=support.example.test and SUPPORT_TEST_DKIM_PUBLIC, set
+// DESK_URL to it, then: node --test --test-concurrency=1 scripts/support-desk-check.ts
+// Needs SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+// HELPDESK_DATABASE_URL (the helpdesk_app login), HELPDESK_INBOUND_SECRET,
+// HELPDESK_JOBS_SECRET and a throwaway SUPPORT_TEST_DKIM_PRIVATE key.
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import pg from "pg";
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
 import { dkimSign } from "mailauth/lib/dkim/sign.js";
 
-const base = `http://127.0.0.1:${process.env.PORT ?? 4180}`;
 const url = process.env.SUPABASE_URL!;
+if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url))
+  throw new Error("local Supabase only");
+const desk = process.env.DESK_URL ?? `${url}/functions/v1/helpdesk`;
+const sql = (query: string) =>
+  execFileSync(
+    "psql",
+    [
+      process.env.HELPDESK_DATABASE_URL!,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-Atc",
+      query,
+    ],
+    { stdio: "pipe" },
+  ).toString();
+
+// Stands in for the mail service.
+const sentMail: any[] = [];
+const mailbox = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  sentMail.push(JSON.parse(body));
+  res.end();
+});
+before(
+  () =>
+    new Promise<void>((done) =>
+      mailbox.listen(4181, "127.0.0.1", () => done()),
+    ),
+);
+after(() => void mailbox.close());
 const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false },
 });
@@ -54,7 +90,7 @@ async function call(
   body?: unknown,
   method = body ? "POST" : "GET",
 ) {
-  const response = await fetch(`${base}/api/helpdesk/${path}`, {
+  const response = await fetch(`${desk}/${path}`, {
     method,
     headers: {
       ...(who ? { cookie: who.cookie } : {}),
@@ -70,14 +106,13 @@ async function call(
   return { status: response.status, data };
 }
 const jobs = () =>
-  fetch(`${base}/api/helpdesk/jobs`, {
+  fetch(`${desk}/jobs`, {
     method: "POST",
     headers: { authorization: `Bearer ${process.env.HELPDESK_JOBS_SECRET}` },
   });
-const outbox = async () =>
-  (await (await fetch(`${base}/__outbox`)).json()) as any[];
+const outbox = async () => sentMail;
 const inbound = (raw: string, secret = process.env.HELPDESK_INBOUND_SECRET) =>
-  fetch(`${base}/api/helpdesk/inbound/`, {
+  fetch(`${desk}/inbound/`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${secret}`,
@@ -98,7 +133,7 @@ async function signed(raw: string) {
       {
         signingDomain: "example.test",
         selector: "proof",
-        privateKey: process.env.HELPDESK_TEST_DKIM_PRIVATE!,
+        privateKey: process.env.SUPPORT_TEST_DKIM_PRIVATE!,
       },
     ],
   });
@@ -227,7 +262,7 @@ test("email: an agent reply is queued, sent by the job, and the answer threads b
   assert.ok(reply.status < 300, JSON.stringify(reply.data));
   assert.equal(
     (
-      await fetch(`${base}/api/helpdesk/jobs`, {
+      await fetch(`${desk}/jobs`, {
         method: "POST",
         headers: { authorization: "Bearer wrong" },
       })
@@ -242,14 +277,7 @@ test("email: an agent reply is queued, sent by the job, and the answer threads b
       (m) => m.to === a.email && m.text.includes("Here is a new code."),
     ),
   );
-  const db = new pg.Client({
-    connectionString: process.env.HELPDESK_DATABASE_URL,
-  });
-  await db.connect();
-  await db.query(
-    "update helpdesk.job set run_at = now() where kind = 'notify-customer'",
-  );
-  await db.end();
+  sql("update helpdesk.job set run_at = now() where kind = 'notify-customer'");
   assert.equal((await jobs()).status, 200);
   const sent = (await outbox()).find(
     (m) => m.to === a.email && m.text.includes("Here is a new code."),
@@ -325,34 +353,44 @@ test("AI: an agent can ask for a draft; a member cannot", async () => {
   );
 });
 
-test("database: the helpdesk login can reach its own schema and nothing of ours", async () => {
-  const db = new pg.Client({
-    connectionString: process.env.HELPDESK_DATABASE_URL,
-  });
-  await db.connect();
-  await db.query("select count(*) from helpdesk.conversation");
+test("database: the desk login cannot read our tables, and the data API cannot see the desk", async () => {
+  sql("select count(*) from helpdesk.conversation");
   for (const table of [
     "public.support_tickets",
     "public.pet_profiles",
     "auth.users",
   ]) {
-    await assert.rejects(
-      db.query(`select * from ${table} limit 1`),
+    assert.throws(
+      () => sql(`select * from ${table} limit 1`),
       /permission denied|does not exist/,
       table,
     );
   }
-  await db.end();
   const api = await fetch(`${url}/rest/v1/conversation`, {
     headers: {
       apikey: process.env.SUPABASE_ANON_KEY!,
       "accept-profile": "helpdesk",
     },
   });
-  assert.notEqual(
-    api.status,
-    200,
-    "helpdesk tables are reachable through the public data API",
+  assert.notEqual(api.status, 200);
+});
+
+test("privacy: codes in the page address are not stored with a request", async () => {
+  const made = await call(a, "widget/conversations", {
+    inbox: "support",
+    type: "question",
+    body: "A page did not load.",
+    context: {
+      url: "https://example.test/claim?code=SECRET123#token=SECRET456",
+      errors: ["SECRET789"],
+    },
+  });
+  assert.ok(made.status < 300, JSON.stringify(made.data));
+  assert.equal(
+    sql(
+      "select count(*) from helpdesk.conversation where context::text like '%SECRET%'",
+    ).trim(),
+    "0",
   );
 });
 
@@ -360,7 +398,7 @@ test("requests forged from another site are refused", async () => {
   // What a hostile page could send without a browser preflight: a plain-text
   // body. (The cookie is also SameSite=Strict, so a browser would not attach it.)
   const response = await fetch(
-    `${base}/api/helpdesk/agent/conversations/${conversationId}/messages`,
+    `${desk}/agent/conversations/${conversationId}/messages`,
     {
       method: "POST",
       headers: {

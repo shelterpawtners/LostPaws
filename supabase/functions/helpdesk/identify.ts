@@ -8,6 +8,7 @@ export type AuthUser = {
   email?: string;
   email_confirmed_at?: string | null;
   app_metadata?: Record<string, unknown>;
+  factors?: Array<{ status: string }> | null;
   user_metadata?: Record<string, unknown>;
 };
 
@@ -20,6 +21,18 @@ export function tokenFrom(request: Request): string | null {
   return null;
 }
 
+/** An account with two-step sign-in counts only once the second step is done. */
+export function secondStepDone(token: string, user: AuthUser): boolean {
+  if (!user.factors?.some((factor) => factor.status === "verified"))
+    return true;
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload)).aal === "aal2";
+  } catch {
+    return false;
+  }
+}
+
 export function makeIdentify(
   getUser: (token: string) => Promise<AuthUser | null>,
 ) {
@@ -27,7 +40,7 @@ export function makeIdentify(
     const token = tokenFrom(request);
     if (!token) return null;
     const user = await getUser(token);
-    if (!user?.email) return null;
+    if (!user?.email || !secondStepDone(token, user)) return null;
     return {
       user: {
         id: user.id,

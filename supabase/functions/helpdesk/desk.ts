@@ -9,12 +9,12 @@ export type DeskOptions = {
   pool: unknown;
   getUser: (token: string) => Promise<AuthUser | null>;
   send: Transport;
-  ai: AiSettings;
+  /** Left out, the desk has no AI features. */
+  ai?: AiSettings;
   siteUrl: string;
   inboundSecret: string;
   jobsSecret: string;
   replyDomain: string;
-  basePath?: string;
   /** Tests only: where DKIM keys are looked up. */
   dnsResolver?: unknown;
 };
@@ -25,8 +25,8 @@ export function buildDesk(o: DeskOptions) {
     referencePrefix: "SP",
     referenceFormat: "###X-###X", // not guessable from a neighbour's number
     teamName: { en: "ShelterPawtners support" },
-    basePath: o.basePath ?? "/api/helpdesk",
-    adminUrl: `${o.siteUrl}/desk.html`,
+    basePath: "/api/helpdesk",
+    adminUrl: `${o.siteUrl}/admin/support-desk`,
     inboxes: {
       support: {
         public: false, // signed-in members only; strangers write by email
@@ -40,7 +40,7 @@ export function buildDesk(o: DeskOptions) {
     inboundWebhookSecret: o.inboundSecret,
     dnsResolver: o.dnsResolver as never,
     jobsSecret: o.jobsSecret,
-    ai: aiAdapter(o.ai) as never,
+    ai: o.ai ? (aiAdapter(o.ai) as never) : undefined,
     features: { deals: false },
   });
 }
