@@ -1,0 +1,35 @@
+/* Keep the help button clear of the back-to-top button and the phone's bottom bar. */
+helpdesk-widget {
+  --helpdesk-offset-bottom: calc(var(--u1-dock-height, 0px) + 76px);
+}
+
+/*
+ * The site styles bare header, nav and svg elements, which also reaches into
+ * the support inbox. These undo that there. :where keeps them weaker than the
+ * inbox's own class rules.
+ */
+:where(.supportDesk) header {
+  height: auto;
+  position: static;
+  z-index: auto;
+  background: none;
+  border-bottom: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:where(.supportDesk) nav {
+  display: flex;
+  position: static;
+  inset: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 0;
+  font-weight: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+:where(.supportDesk) svg {
+  width: revert-layer;
+}

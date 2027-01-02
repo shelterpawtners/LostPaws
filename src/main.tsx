@@ -1,5 +1,7 @@
 import { isPhone, usePhone } from "./lib/use-phone";
 import {
+  Suspense,
+  lazy,
   Fragment,
   StrictMode,
   createContext,
@@ -156,6 +158,18 @@ import "./design/pilot.css";
 import { TermsPage } from "./components/TermsPage";
 import { ProviderAgreement } from "./components/ProviderAgreement";
 import { lazyPage } from "./lib/lazy-page";
+import { isSupportAgent, supportDeskPath } from "./lib/support-desk";
+// The support desk (issue 895): off unless the build asks for it, and then nothing
+// of it is shipped.
+const supportDesk =
+  import.meta.env.VITE_SUPPORT_DESK === "true"
+    ? {
+        MemberHelp: lazy(() => import("./components/support-desk/MemberHelp")),
+        AgentInbox: lazyPage(() =>
+          import("./components/support-desk/AgentInbox").then((m) => m.default),
+        ),
+      }
+    : null;
 const ShelterReportCardPage = lazyPage(() =>
   import("./components/future/ShelterReportCardPage").then(
     (m) => m.ShelterReportCardPage,
@@ -3122,6 +3136,7 @@ function OfferDetailRoute() {
 }
 function App() {
   const { session, signingOut, signOut } = useAuth();
+  const onSupportDesk = useLocation().pathname.startsWith(supportDeskPath);
   if (session && !signingOut && needsCode(session))
     return (
       <>
@@ -3136,7 +3151,22 @@ function App() {
       <DocumentTitle />
       <RouteFocus />
       <BackToTop />
+      {supportDesk && session && !signingOut && !onSupportDesk && (
+        <Suspense fallback={null}>
+          <supportDesk.MemberHelp />
+        </Suspense>
+      )}
       <Routes>
+        {supportDesk && isSupportAgent(session) && (
+          <Route
+            path={`${supportDeskPath}/*`}
+            element={
+              <Page>
+                <supportDesk.AgentInbox />
+              </Page>
+            }
+          />
+        )}
         <Route path="/" element={<HomeAfterSignIn />} />
         <Route
           path="/ecosystem"
