@@ -106,7 +106,11 @@ export function CheckEmail({
       <Button type="button" variant="ghost" block onClick={onChangeEmail}>
         Use a different email
       </Button>
-      <Link to="/login">Already confirmed? Sign in</Link>
+      <p>
+        Already have an account with this email? No new link will arrive.{" "}
+        <Link to="/login">Sign in</Link> or{" "}
+        <Link to="/forgot-password">reset your password</Link>.
+      </p>
     </section>
   );
 }

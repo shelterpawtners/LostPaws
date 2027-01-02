@@ -660,6 +660,11 @@ nav > a:not(.btn, .sp-btn):hover {
   font-size: var(--text-xs);
   font-weight: 700;
 }
+.checkEmail p a {
+  color: var(--color-link);
+  font-weight: 700;
+  text-decoration: underline;
+}
 .signup h2,
 .panel h2 {
   font-family: Outfit;

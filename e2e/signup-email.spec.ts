@@ -70,6 +70,10 @@ test.describe("After sign-up", () => {
       await expect(
         page.getByRole("button", { name: /^Send it again in \d+ seconds$/ }),
       ).toBeDisabled();
+      // Auth sends nothing to an address that already has an account.
+      await expect(
+        page.getByRole("link", { name: "reset your password" }),
+      ).toHaveAttribute("href", "/forgot-password");
       const { violations } = await new AxeBuilder({ page })
         .include(".checkEmail")
         .analyze();
