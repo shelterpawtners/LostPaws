@@ -49,8 +49,8 @@
   ],
   "rewrites": [
     {
-      "source": "/api/helpdesk/:path*",
-      "destination": "https://jukmlmryykcnjtpblbja.supabase.co/functions/v1/helpdesk/:path*"
+      "source": "/api/helpdesk/(.*)",
+      "destination": "https://jukmlmryykcnjtpblbja.supabase.co/functions/v1/helpdesk/$1"
     },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/privacy/", "destination": "/privacy.html" },

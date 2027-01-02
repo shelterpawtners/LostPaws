@@ -10,6 +10,11 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  // The address changes before the dashboard is drawn. Until the header marks
+  // it as the current page, a click can land on the outgoing sign-in page.
+  await expect(
+    page.getByRole("link", { name: "My dashboard" }),
+  ).toHaveAttribute("aria-current", "page");
 }
 
 test.describe("Phase 1 authenticated and protected routes", () => {

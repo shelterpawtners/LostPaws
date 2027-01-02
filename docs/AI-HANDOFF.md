@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark, new home page) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.24 (#903, b85d8ed) released 2027-01-02 by the owner's approval, with five migrations and two edge functions, required checks and Persona QA green. Pledges stay on for the owner's closed test. Signed-in production checks were not run. See docs/engineering/releases/R5.24.md.
-NEXT_CHECKPOINT: Owner switches on the sign-up check, adds an authenticator app and ends the pledge test. Pledges go off until the official launch.
+CURRENT_PHASE: R5.25 (support desk on for the owner's test, clearer sign-up page) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.25 (#909, 1b79b0c) released 2027-01-02 by the owner's approval, with one migration, one edge function and one setting, required checks and Persona QA green. Email and AI answers are off. Signed-in production checks were not run. See docs/engineering/releases/R5.25.md.
+NEXT_CHECKPOINT: Owner creates the support account, which is then set as the support agent, and tests the support desk. The owner still adds an authenticator app and ends the pledge test.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
