@@ -114,7 +114,7 @@ const signupLandings: PersonaLanding[] = [
     },
     label: "Pet Guardians",
     title: "Your ShelterCARD: card, pet profile and offers in one.",
-    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Adopted Shelter Pet Seal (CASPS). It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. A personalized discount booklet is coming soon. Already have a shelter pet? You can start today.",
+    lead: "Once your shelter or rescue confirms the adoption, your pet earns the Certified Adopted Shelter Pet Seal (CASPS). It unlocks ShelterCARD-exclusive offers from local business Pawtners on food, care and everyday services, for your pet’s whole life, on each offer’s terms. Already have a shelter pet? You can start today.",
     primary: {
       label: "Create my free Guardian account",
       to: accountRegistrationPath("guardian"),
@@ -139,7 +139,7 @@ const signupLandings: PersonaLanding[] = [
       {
         icon: "passport",
         title: "One pet profile for your pet",
-        body: "Keep your pet’s identity, care details and shelter adoption together in one record that’s private by default.",
+        body: "Keep your pet’s identity, care details and shelter adoption together in one record. Health records and contact details stay private.",
       },
       {
         icon: "bowl",
@@ -392,7 +392,7 @@ const signupLandings: PersonaLanding[] = [
     faq: [
       {
         q: "What does it cost?",
-        a: "Listing your business and publishing offers are free. Register before March 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+        a: "Listing your business and publishing offers are free. Register by December 31, 2027 and your founding account is intended to stay free of subscription fees. Founding businesses that register early are also intended to get one set of extras to use after launch: before March 1, 2027, two spotlights and one sponsor placement; before July 1, 2027, two spotlights; before October 1, 2027, one spotlight. Final terms are still being confirmed.",
       },
       {
         q: "Who pays for the discount?",
@@ -603,7 +603,7 @@ const resourceLandings: PersonaLanding[] = [
     steps: [
       {
         title: "Read about the ShelterCARD profile",
-        body: "See what Guardians can keep and what stays private by default.",
+        body: "See what Guardians can keep. Health records and contact details stay private.",
       },
       {
         title: "Tell us what would help",

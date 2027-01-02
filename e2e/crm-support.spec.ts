@@ -11,6 +11,7 @@ import {
   resetBlocked,
   userId,
 } from "./helpers/intercepted-harness";
+import { openFold } from "./helpers/phone-folds";
 
 const shots = process.env.CRM_SHOTS;
 const first = "70000000-0000-4000-8000-000000000001";
@@ -239,6 +240,7 @@ for (const width of [390, 768, 1280]) {
     await touchable(page);
     // A person with two roles is found under each.
     const persona = page.getByRole("combobox", { name: "Who they are" });
+    await openFold(page, "filters");
     await persona.selectOption("Shelter or rescue");
     await expect(table.getByRole("row")).toHaveCount(2);
     await persona.selectOption("Guardian");

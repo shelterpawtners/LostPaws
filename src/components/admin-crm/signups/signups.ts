@@ -37,6 +37,29 @@ export type SignupTotal = {
   total: number;
 };
 
+/** One row of platform_signup_report, newest week first. */
+export type SignupWeek = {
+  week_start: string;
+  signups: number;
+  confirmed: number;
+  unconfirmed: number;
+  suspicious: number;
+  refused: number;
+  usual: number;
+  jump: boolean;
+};
+
+/** The platform_unconfirmed_signups row. */
+export type Unconfirmed = { waiting: number; removable: number; kept: number };
+
+/** "Dec 28" for a plain date, whatever the browser's time zone. */
+export const weekLabel = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
 export const MEASURE_LABEL: Record<Measure, string> = {
   signups: "Sign-ups",
   email_confirmed: "Confirmed email",
@@ -51,6 +74,8 @@ export const REASON_LABEL: Record<string, string> = {
   email_unconfirmed: "Email not confirmed after a day",
   signup_burst: "Many sign-ups close together",
   no_activity: "No activity a week after joining",
+  random_name: "Name looks like random letters",
+  throwaway_email: "Temporary email service",
 };
 
 export const ARRIVED_LABEL: Record<string, string> = {

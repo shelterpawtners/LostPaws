@@ -12,6 +12,7 @@ import {
   resetBlocked,
   userId,
 } from "./helpers/intercepted-harness";
+import { openFold } from "./helpers/phone-folds";
 
 const orgId = "16000000-0000-4000-8000-000000000607";
 const shelterId = "16000000-0000-4000-8000-000000000608";
@@ -177,6 +178,19 @@ async function install(page: Page): Promise<Calls> {
     const args = route.request().postDataJSON() ?? {};
     calls.push({ name, args });
     switch (name) {
+      case "company_fee_report":
+        await json(route, [
+          {
+            organization_id: shelterId,
+            business_name: "Synthetic Diner",
+            charge_count: 40,
+            charged_minor: 4000,
+            credit_count: 2,
+            credited_minor: 200,
+            net_minor: 3800,
+          },
+        ]);
+        return true;
       case "adoption_paperwork":
         await json(route, [
           {
@@ -352,6 +366,7 @@ for (const width of [390, 768, 1280]) {
       page.getByRole("heading", { name: "Organizations and offers" }),
     ).toBeVisible();
     const menu = page.getByRole("navigation", { name: "Administration pages" });
+    await openFold(page, "menu");
     await menu.getByRole("button", { name: "Partners" }).click();
 
     const table = page.getByRole("table", { name: "Partners" });
@@ -365,6 +380,7 @@ for (const width of [390, 768, 1280]) {
 
     // Sorting: the heading on wide screens, a select on phones.
     if (width < 768) {
+      await openFold(page, "filters");
       await page.getByLabel("Sort by").selectOption("name:ascending");
     } else {
       const header = page.getByRole("columnheader", { name: "Name" });
@@ -502,7 +518,9 @@ for (const width of [390, 768, 1280]) {
 
     // Search does not carry to another page.
     await search.fill("rescue");
+    await openFold(page, "menu");
     await menu.getByRole("button", { name: "Work queues" }).click();
+    await openFold(page, "menu");
     await menu.getByRole("button", { name: "Partners" }).click();
     await expect(search).toHaveValue("");
   });
@@ -548,6 +566,7 @@ for (const width of [390, 768, 1280]) {
     await list.getByRole("button", { name: "Reverse redemption" }).click();
     await expect(list).toContainText("Reversed: Wrong customer");
 
+    await openFold(page, "menu");
     await page
       .getByRole("navigation", { name: "Administration pages" })
       .getByRole("button", { name: "Transactions" })
@@ -616,6 +635,7 @@ for (const width of [390, 768, 1280]) {
       ["Store", "Store requests"],
       ["Reports", "Monthly redemptions"],
     ]) {
+      await openFold(page, "menu");
       await menu.getByRole("button", { name: item, exact: true }).click();
       await expect(
         page.getByRole("heading", { level: 1, name: item }),
@@ -623,6 +643,10 @@ for (const width of [390, 768, 1280]) {
       await expect(
         page.getByRole("heading", { level: 2, name: heading }),
       ).toBeVisible();
+      if (item === "Reports")
+        await expect(
+          page.getByRole("region", { name: "Platform fees table" }),
+        ).toContainText("$38");
       await sound(page);
       await shot(page, `${item.toLowerCase()}-${width}`);
     }
@@ -638,6 +662,7 @@ for (const width of [390, 768, 1280]) {
       ).toBeVisible();
     }
     // The waiting counts open the page the work is on.
+    await openFold(page, "menu");
     await menu.getByRole("button", { name: "Work queues" }).click();
     await page
       .getByRole("navigation", { name: "Waiting on you" })

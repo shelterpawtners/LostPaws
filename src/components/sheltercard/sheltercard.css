@@ -80,6 +80,20 @@
   width: calc(var(--u) * 104);
 }
 
+/* Opposite the seal, pressed into the card in its own colour. */
+.scFront__founding {
+  position: absolute;
+  left: calc(var(--u) * 18);
+  bottom: calc(var(--u) * 12);
+  width: calc(var(--u) * 74);
+  fill: var(--color-card-raised);
+}
+.scFront__founding text {
+  fill: var(--color-card-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
 .scFront__top {
   display: flex;
   justify-content: space-between;

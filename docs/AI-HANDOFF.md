@@ -6,9 +6,9 @@
 > it is not the human live-status authority.
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.20 (shop addresses, standard prices, shelter pets, pledge rules and admin lists) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.20 released 2026-12-30 (#805, ba641d4) by the owner's chat approval, with eight migrations applied and required checks and Persona QA green. Signed-in production checks were not run. Pledges and adoption invitation email stay off. See docs/engineering/releases/R5.20.md.
-NEXT_CHECKPOINT: Owner runs the signed-in check, pastes the two R5.19 email templates if still open, and decides on PR #804; CRM packets continue on #607.
+CURRENT_PHASE: R5.23 (claims list, Royal Oak map, pledge screens and design fixes) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.23 (#892, 9a7c652) released 2026-12-31 by the owner's approval, with two migrations applied and required checks and Persona QA green. Pledges stay on for the owner's closed test, which passed. Signed-in production checks were not run. See docs/engineering/releases/R5.23.md.
+NEXT_CHECKPOINT: Owner checks the claims list on production, then ends the pledge test. Pledges go off until the official launch.
 OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf

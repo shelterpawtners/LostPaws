@@ -178,9 +178,11 @@ select is(pg_temp.mine('d1'), 'Bath', 'and the open ones are back');
 -- Report.
 insert into t(k, x) select 'ref', public.report_direct_offer(pg_temp.id('del-Dod1'), 'misleading', 'Not what it says');
 select is(public.report_direct_offer(pg_temp.id('del-Dod1'), 'other'), (select x from t where k = 'ref'), 'one case for each offer');
+reset role;
 select results_eq($$select category, status, related_organization_id = pg_temp.id('shop'), related_offer_id = pg_temp.id('bath'), related_pet_id = pg_temp.id('d1')
                     from public.support_tickets where reference_code = (select x from t where k = 'ref')$$,
   $$values ('marketplace_offer', 'new', true, true, true)$$, 'in the support queue');
+set local role authenticated;
 select throws_ok($$select public.report_direct_offer(pg_temp.id('del-Dod1'), 'spam')$$, '22023', null, 'with a reason from the list');
 
 -- A new home does not get the last home's offers; a new co-Guardian does.

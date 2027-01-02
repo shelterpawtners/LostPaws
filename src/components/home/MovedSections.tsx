@@ -272,7 +272,7 @@ export function WhoPaysWhat() {
           </tbody>
         </table>
         <p className="hsFootnote">
-          Businesses that register before March 1, 2027 are intended to stay
+          Businesses that register by December 31, 2027 are intended to stay
           free of subscription fees. Final terms are still being confirmed.
         </p>
       </div>
@@ -300,7 +300,7 @@ export function PawsPortPreview() {
             </li>
             <li>
               <Lock aria-hidden="true" />
-              Private by default. You decide who sees what.
+              Health records and contact details stay private.
             </li>
             <li>
               <Eye aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { isPhone } from "./lib/use-phone";
+import { isPhone, usePhone } from "./lib/use-phone";
 import {
   Fragment,
   StrictMode,
@@ -149,7 +149,8 @@ import {
   qaEnabled,
   QaBanner,
 } from "./components/AdminQaMode";
-import { BrandLockup, Button, Field } from "./design/ui";
+import { BrandLockup, Button, Field, Notice } from "./design/ui";
+import { needsCode, verifiedApps } from "./lib/two-step";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { TermsPage } from "./components/TermsPage";
@@ -166,6 +167,13 @@ const ShelterCardPage = lazyPage(() =>
 const PawsPortPage = lazyPage(() =>
   import("./components/pawsport/PawsPortPage").then((m) => m.PawsPortPage),
 );
+const MyCardRoute = lazyPage(() =>
+  import("./components/saver-home/MyCardRoute").then((m) => m.MyCardRoute),
+);
+function MyCard() {
+  const { session } = useAuth();
+  return <MyCardRoute session={session} />;
+}
 const PetShelterCardPage = lazyPage(() =>
   import("./components/sheltercard/ShelterCardPage").then(
     (m) => m.PetShelterCardPage,
@@ -386,6 +394,12 @@ const SevenStarSheltersPage = lazyPage(() =>
     (m) => m.SevenStarSheltersPage,
   ),
 );
+const TwoStepPage = lazyPage(() =>
+  import("./components/TwoStepSignIn").then((m) => m.TwoStepPage),
+);
+const TwoStepGate = lazyPage(() =>
+  import("./components/TwoStepSignIn").then((m) => m.TwoStepGate),
+);
 const ChangePasswordPage = lazyPage(() =>
   import("./components/ChangePasswordPage").then((m) => m.ChangePasswordPage),
 );
@@ -562,7 +576,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
   const roleUserId =
-    !state.loading && !state.recoverySession && !signingOut
+    !state.loading &&
+    !state.recoverySession &&
+    !signingOut &&
+    !needsCode(state.session)
       ? userId
       : undefined;
   return (
@@ -769,7 +786,11 @@ function Footer({ hasDock }: { hasDock: boolean }) {
 function Page({ children }: { children: React.ReactNode }) {
   const { activeRole } = useActiveRole();
   const { session, loading, signingOut } = useAuth();
-  const mobileRole = mobileNavigationRole(activeRole);
+  const { pathname } = useLocation();
+  // Administration has its own menu, so the Guardian dock stays out of it.
+  const mobileRole = pathname.startsWith("/administration")
+    ? null
+    : mobileNavigationRole(activeRole);
   // Visitors who are not signed in get the public dock (R5.16); it waits for
   // the session check so a signed-in visitor never sees it flash.
   const publicDock = !session && !loading && !signingOut;
@@ -822,6 +843,17 @@ function RaveMissionPage() {
     <Page>
       <RaveShelterMission session={session} authLoading={loading} />
     </Page>
+  );
+}
+/** On a phone the pitch folds away so the form is on the first screen. */
+function SignupPitch({ children }: { children: React.ReactNode }) {
+  return usePhone() ? (
+    <details className="signupPitch">
+      <summary>What you get</summary>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
   );
 }
 function Register() {
@@ -1002,38 +1034,40 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             : `Join as a ${partner ? `${partner.label} Pawtner` : c.title}`}
         </h1>
         <p>{c.copy}</p>
-        <SignupValue kind={c.kind} />
-        {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
-          <small>
-            <ShieldCheck /> Add your company name, then make your first offer.
-          </small>
-        )}
         {c.kind === "guardian" && (
           <small>
             <ShieldCheck /> Free for Guardians, with no payment card. Next, add
             your pet and ask your shelter to confirm the adoption.
           </small>
         )}
-        {c.kind === "shelter" && (
+        <SignupPitch>
+          <SignupValue kind={c.kind} />
+          {(c.kind === "petbiz" || c.kind === "rave_vendor") && (
+            <small>
+              <ShieldCheck /> Add your company name, then make your first offer.
+            </small>
+          )}
+          {c.kind === "shelter" && (
+            <small>
+              <ShieldCheck /> Already listed here? You can find your page and
+              claim it next.
+            </small>
+          )}
           <small>
-            <ShieldCheck /> Already listed here? You can find your page and
-            claim it next.
+            <ShieldCheck /> One login can support multiple roles.
           </small>
-        )}
-        <small>
-          <ShieldCheck /> One login can support multiple roles.
-        </small>
-        <small className="launchFocus">
-          <MapPin />
-          <span>
-            {c.kind === "guardian"
-              ? "Sign up from anywhere in the United States."
-              : c.kind === "shelter"
-                ? "Shelters and rescues nationwide can register."
-                : "Businesses nationwide can join."}{" "}
-            Michigan in 2027, expanding in 2028. Sign up now.
-          </span>
-        </small>
+          <small className="launchFocus">
+            <MapPin />
+            <span>
+              {c.kind === "guardian"
+                ? "Sign up from anywhere in the United States."
+                : c.kind === "shelter"
+                  ? "Shelters and rescues nationwide can register."
+                  : "Businesses nationwide can join."}{" "}
+              Michigan in 2027, expanding in 2028. Sign up now.
+            </span>
+          </small>
+        </SignupPitch>
       </aside>
       {sent && db ? (
         <CheckEmail
@@ -1929,7 +1963,7 @@ const publicFoundations: Record<
     title: "A private record that can grow with your pet.",
     copy: "Identity, guardianship, adoption history, and future care records stay connected without making private information public.",
     points: [
-      "Private by default. Following an organization never grants access to pet profile information.",
+      "Health records and contact details stay private. Following an organization never grants access to pet profile information.",
       "A shelter confirms the adoption; until it does, the pet is shown as self-reported rather than shelter-confirmed.",
       "Verified shelter adoption is what some participating offers use to decide eligibility.",
     ],
@@ -1945,7 +1979,7 @@ const publicFoundations: Record<
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
       "Registration and publishing offers are free.",
-      "Register before March 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+      "Register by December 31, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
       "You write your own terms, eligibility, and timing, and can unpublish at any time.",
       "Pet businesses are not shown festival concepts unless they choose that audience.",
     ],
@@ -2368,6 +2402,13 @@ function SupportRoute() {
     </Page>
   );
 }
+function TwoStepRoute() {
+  return (
+    <Page>
+      <TwoStepPage />
+    </Page>
+  );
+}
 function ChangePasswordRoute() {
   const { session } = useAuth();
   return <Page>{session && <ChangePasswordPage session={session} />}</Page>;
@@ -2433,6 +2474,10 @@ function GuardianAccountMenu({
           <Link to="/administration">Administration</Link>
         )}
         <Link to="/account/password">Change password</Link>
+        {/* Staff access follows the code; Guardian pages do not need one. */}
+        {roles.some((role) => role !== "guardian") && (
+          <Link to="/account/two-step">Two-step sign-in</Link>
+        )}
         <Link to="/support">Help &amp; support</Link>
         <button type="button" className="accountSignOut" onClick={onSignOut}>
           Sign out
@@ -2575,9 +2620,13 @@ function Dashboard() {
         />
       </Page>
     );
-  // On a phone with one role there is nothing to switch, so the tasks come
-  // first and the role picker follows them.
-  const pickerLast = phone && !!activeRole && roles.length === 1;
+  // On a phone the tasks come first and the role picker follows them: with one
+  // role there is nothing to switch, and a business is usually here to redeem
+  // a code or check an offer. Switching roles is still on the page, below.
+  const pickerLast =
+    phone &&
+    !!activeRole &&
+    (roles.length === 1 || mobileNavigationRole(activeRole) === "business");
   const roleIntro = (
     <p>
       Choose the role you are using today. Your login and private information
@@ -2907,6 +2956,12 @@ function AdministrationRoute() {
       >
         {session && (
           <AdminPetReviews key={session.user.id} userId={session.user.id}>
+            {platformAdmin && verifiedApps(session).length === 0 && (
+              <Notice tone="warning" role="note">
+                Protect this account:{" "}
+                <Link to="/account/two-step">set up two-step sign-in</Link>.
+              </Notice>
+            )}
             <AdminWaitingCounts />
             <AdoptionConfirmationsAdmin />
           </AdminPetReviews>
@@ -3066,6 +3121,16 @@ function OfferDetailRoute() {
   );
 }
 function App() {
+  const { session, signingOut, signOut } = useAuth();
+  if (session && !signingOut && needsCode(session))
+    return (
+      <>
+        <DocumentTitle />
+        <Page>
+          <TwoStepGate session={session} onSignOut={signOut} />
+        </Page>
+      </>
+    );
   return (
     <>
       <DocumentTitle />
@@ -3178,6 +3243,14 @@ function App() {
           }
         />
         <Route
+          path="/account/two-step"
+          element={
+            <Protected>
+              <TwoStepRoute />
+            </Protected>
+          }
+        />
+        <Route
           path="/admin-qa"
           element={
             <Protected>
@@ -3225,6 +3298,16 @@ function App() {
             <Page>
               <PublicShelterCardPage />
             </Page>
+          }
+        />
+        <Route
+          path="/my-card"
+          element={
+            <Protected>
+              <Page>
+                <MyCard />
+              </Page>
+            </Protected>
           }
         />
         <Route

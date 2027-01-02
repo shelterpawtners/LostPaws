@@ -15,6 +15,7 @@ import { GuardianLeads } from "./leads/GuardianLeads";
 import { OffersWorkspace } from "./OffersWorkspace";
 import { PartnersWorkspace } from "./PartnersWorkspace";
 import { PetsWorkspace } from "./pets/PetsWorkspace";
+import { RecipientsWorkspace } from "./recipients/RecipientsWorkspace";
 import { SaversWorkspace } from "./SaversWorkspace";
 import { SignupsWorkspace } from "./signups/SignupsWorkspace";
 import { SupportWorkspace } from "./support/SupportWorkspace";
@@ -31,6 +32,7 @@ const pages = [
   { id: "moves", label: "Returns and rehoming" },
   { id: "savers", label: "Shelter Savers" },
   { id: "signups", label: "Sign-ups" },
+  { id: "recipients", label: "Pledge recipients" },
   { id: "claims", label: "Claims" },
   { id: "access", label: "Access" },
   { id: "store", label: "Store" },
@@ -108,6 +110,8 @@ export function AdminWorkspace({
         <GuardianLeads />
       ) : page === "signups" ? (
         <SignupsWorkspace />
+      ) : page === "recipients" ? (
+        <RecipientsWorkspace />
       ) : tool ? (
         <div className="section adminTool">
           <h1 className="workspacePageTitle">{tool.title}</h1>

@@ -82,6 +82,16 @@ export type CardEdition = {
   shelterLogoSrc?: string;
 };
 
+/**
+ * Founding Guardians are accounts made before this moment: the end of 2027,
+ * US Eastern time. The closing date is not final, so it lives only here.
+ */
+export const FOUNDING_ACCOUNTS_END = "2028-01-01T00:00:00-05:00";
+
+export function isFoundingAccount(createdAt: string | undefined) {
+  return Date.parse(createdAt ?? "") < Date.parse(FOUNDING_ACCOUNTS_END);
+}
+
 export type ShelterCardModel = {
   status: CardStatus;
   petName: string;
@@ -96,6 +106,8 @@ export type ShelterCardModel = {
   shelterLogoSrc?: string;
   confirmed?: string;
   guardianName?: string;
+  /** The Guardian viewing their own card is a founding Guardian. */
+  founding?: boolean;
   /** The SC certificate code, printed on the back (D7). */
   code?: string;
   photoSrc?: string;
@@ -120,6 +132,7 @@ export function toShelterCard(
   record: PetRecord,
   extra: {
     guardianName?: string;
+    founding?: boolean;
     photoSrc?: string;
     shelterLogoSrc?: string;
   } = {},
@@ -143,6 +156,7 @@ export function toShelterCard(
     shelterInitials: shelterInitials(cert?.shelter),
     shelterLogoSrc: extra.shelterLogoSrc,
     confirmed: cert?.issued || undefined,
+    founding: extra.founding,
     guardianName: extra.guardianName?.trim() || undefined,
     code: cert?.code,
     photoSrc: extra.photoSrc,

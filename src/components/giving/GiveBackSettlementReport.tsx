@@ -4,10 +4,21 @@ import { supabase } from "../../lib/supabase";
 import { downloadCsv, toCsv } from "../../lib/csv";
 import { detroitMonth } from "../../lib/detroit-month";
 import { formatUsdMinor, givingCommitmentsEnabled } from "../../lib/giveback";
+import { ReasonedActions } from "../workspace";
+import { CompanyFeeReport } from "./CompanyFeeReport";
 import { MonthlyRedemptionReport } from "./MonthlyRedemptionReport";
+import { PaymentList } from "./PaymentList";
+import {
+  loadPayments,
+  nextSteps,
+  type PaymentStep,
+  type PledgePayment,
+} from "./pledge-payments";
 import "./Giving.css";
 
 export type SettlementRow = {
+  partner_organization_id: string;
+  donation_recipient_id: string;
   partner_name: string;
   recipient_name: string;
   recipient_designation: string | null;
@@ -119,32 +130,122 @@ export function SettlementTable({ rows }: { rows: SettlementRow[] }) {
   );
 }
 
+const stepActions: Partial<
+  Record<
+    PaymentStep,
+    { label: string; title: string; effect: string; done: string }
+  >
+> = {
+  granted: {
+    label: "Mark as sent on",
+    title: "Mark this payment as sent on to the charity",
+    effect: "Do this when Every.org shows that it paid the charity.",
+    done: "Marked as sent on.",
+  },
+  confirmed_by_recipient: {
+    label: "Mark as received",
+    title: "Mark this payment as received by the charity",
+    effect:
+      "Do this only after the charity confirms it got the money. It then counts as given and can’t be changed.",
+    done: "Marked as received.",
+  },
+  voided: {
+    label: "Remove",
+    title: "Remove this payment",
+    effect:
+      "Use this for a payment recorded by mistake. The amount is owed again, and the record is kept.",
+    done: "The payment is removed.",
+  },
+};
+
+/** Follows each recorded payment until the charity confirms it. */
+function SettlementPayments({
+  payments,
+  rows,
+  onDone,
+}: {
+  payments: PledgePayment[];
+  rows: SettlementRow[];
+  onDone: (message: string) => void;
+}) {
+  return (
+    <>
+      <h3>Payments businesses recorded</h3>
+      {payments.length === 0 && <p>None for this month.</p>}
+      <PaymentList
+        payments={payments}
+        nameOf={(payment) => {
+          const row = rows.find(
+            (r) =>
+              r.partner_organization_id === payment.partner_organization_id &&
+              r.donation_recipient_id === payment.donation_recipient_id,
+          );
+          return row ? `${row.partner_name}, for ${row.recipient_name}` : "";
+        }}
+        actions={(payment) => (
+          <ReasonedActions
+            key={payment.step}
+            subject={`${formatUsdMinor(payment.amount_minor)}, ${payment.evidence_reference}`}
+            reasonLabel="Proof or reason"
+            reasonHelp="Such as a receipt number or the date of the charity’s email. Kept in the record."
+            onDone={onDone}
+            choices={nextSteps(payment.step).map((step) => {
+              const action = stepActions[step]!;
+              return {
+                id: step,
+                ...action,
+                variant: step === "voided" ? "cancel" : "save",
+                run: (note: string) =>
+                  supabase!.rpc("advance_giveback_payment", {
+                    p_payment_id: payment.id,
+                    p_event: step,
+                    p_note: note,
+                    p_evidence_reference: note,
+                  }),
+              };
+            })}
+          />
+        )}
+      />
+    </>
+  );
+}
+
 /**
- * Admin, read-only (2A, 1A): who owes what to Every.org for a month. Pawtners
+ * Admin (2A, 1A): who owes what to Every.org for a month. Pawtners
  * pay Every.org themselves; there is no payment integration and ShelterPawtners
  * never holds money.
  */
 function SettlementReport() {
   const [month, setMonth] = useState(() => detroitMonth(1));
   const [rows, setRows] = useState<SettlementRow[]>();
+  const [payments, setPayments] = useState<PledgePayment[]>([]);
   const [problem, setProblem] = useState("");
+  const [message, setMessage] = useState("");
+  const [changes, setChanges] = useState(0);
 
   useEffect(() => {
     if (!supabase || !/^\d{4}-\d{2}$/.test(month)) return;
     let current = true;
-    setRows(undefined);
     setProblem("");
-    void supabase
-      .rpc("giveback_settlement_report", { p_month: `${month}-01` })
-      .then(({ data, error }) => {
+    void Promise.all([
+      supabase.rpc("giveback_settlement_report", { p_month: `${month}-01` }),
+      loadPayments(month),
+    ]).then(
+      ([{ data, error }, paid]) => {
         if (!current) return;
-        if (error) setProblem("The statement could not be loaded.");
-        else setRows((data as SettlementRow[]) ?? []);
-      });
+        if (error) return setProblem("The statement could not be loaded.");
+        setRows((data as SettlementRow[]) ?? []);
+        setPayments(paid);
+      },
+      () => {
+        if (current) setProblem("The statement could not be loaded.");
+      },
+    );
     return () => {
       current = false;
     };
-  }, [month]);
+  }, [month, changes]);
 
   return (
     <section
@@ -160,7 +261,11 @@ function SettlementReport() {
         <input
           type="month"
           value={month}
-          onChange={(event) => setMonth(event.target.value)}
+          onChange={(event) => {
+            setMonth(event.target.value);
+            setRows(undefined);
+            setMessage("");
+          }}
         />
       </Field>
       {problem && <p role="alert">{problem}</p>}
@@ -168,6 +273,15 @@ function SettlementReport() {
       {rows && (
         <>
           <SettlementTable rows={rows} />
+          <p role="status">{message}</p>
+          <SettlementPayments
+            payments={payments}
+            rows={rows}
+            onDone={(text) => {
+              setMessage(text);
+              setChanges((count) => count + 1);
+            }}
+          />
           {rows.length > 0 && (
             <Button
               type="button"
@@ -189,11 +303,13 @@ function SettlementReport() {
 }
 
 /** The administrator's month-end reports. Redemption counts work with the
- * give-back flag off; the settlement needs it on. */
+ * give-back flag off; the settlement needs it on. Platform fees do not depend
+ * on it either. */
 export function GiveBackSettlementReport() {
   return (
     <>
       <MonthlyRedemptionReport allShops />
+      <CompanyFeeReport />
       {givingCommitmentsEnabled && <SettlementReport />}
     </>
   );

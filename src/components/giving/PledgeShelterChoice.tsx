@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, Field, FormStatus } from "../../design/ui";
 import { supabase } from "../../lib/supabase";
-import { pledgeProblem } from "../../lib/giveback";
+import { pledgePayeeNote, pledgeProblem } from "../../lib/giveback";
 
 type Shelter = { id: string; public_name: string; designation: string | null };
 
@@ -44,7 +44,7 @@ export function PledgeShelterChoice({ onSaved }: { onSaved: () => void }) {
       <p>
         The business pledges a gift when you use this offer. Your pet’s card
         names no shelter, so you choose who it is recommended for. It costs you
-        nothing, and we remember your choice.
+        nothing, and we remember your choice. {pledgePayeeNote}
       </p>
       {shelters === undefined ? (
         <p role="status">Loading shelters and rescues…</p>

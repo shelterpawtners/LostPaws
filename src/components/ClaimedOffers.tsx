@@ -1,71 +1,229 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Database } from "../../supabase/types/database";
-import { Badge, Button, Card } from "../design/ui";
+import { Badge, Button, Field } from "../design/ui";
 import type { BadgeTone } from "../design/ui/Badge";
 import { loadCatalogOrganizations } from "../lib/business-catalog";
+import { benefitDescription } from "../lib/offer-benefits";
 import { supabase } from "../lib/supabase";
-import { FormStatus } from "./FormStatus";
+import { Facts } from "./workspace/Facts";
+import { RecordList } from "./workspace/RecordList";
+import type { Column, SavedView } from "./workspace/grid";
 import { counterRefusals } from "./redemption-refusals";
+import "./workspace/workspace.css";
 
 export type ClaimedOffer =
   Database["public"]["Functions"]["business_offer_claims"]["Returns"][number];
 
-const pageSize = 25;
+/** The server's largest page; search and filters need every row loaded. */
+const pageSize = 100;
+const rowLimit = 2000;
 const managerRoles = ["owner", "administrator", "publisher"];
 
 const states: Record<string, { label: string; tone: BadgeTone }> = {
-  claimed: { label: "Claimed", tone: "info" },
+  claimed: { label: "Open", tone: "info" },
   expired: { label: "Expired", tone: "neutral" },
   redeemed: { label: "Used", tone: "success" },
   reversed: { label: "Reversed", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "neutral" },
   disputed: { label: "Disputed", tone: "warning" },
 };
+const stateLabel = (claim: ClaimedOffer) =>
+  states[claim.display_state]?.label ?? claim.display_state;
 
-function day(value: string) {
-  return new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
-}
+/** A sortable local date for the grid; empty when there is none. */
+const isoDay = (value: string | null) =>
+  value ? new Date(value).toLocaleDateString("en-CA") : "";
+const day = (value: string | null) =>
+  value
+    ? new Date(value).toLocaleDateString("en-US", { dateStyle: "medium" })
+    : "";
 
-export function ClaimedOfferCard({
+const dateColumn = (
+  id: string,
+  label: string,
+  at: (claim: ClaimedOffer) => string | null,
+): Column<ClaimedOffer> => ({
+  id,
+  label,
+  value: (claim) => isoDay(at(claim)),
+  render: (claim) => day(at(claim)),
+});
+
+export const claimColumns: Column<ClaimedOffer>[] = [
+  { id: "customer", label: "Customer", value: (c) => c.guardian_name ?? "" },
+  { id: "pet", label: "Pet", value: (c) => c.pet_name ?? "" },
+  {
+    id: "petType",
+    label: "Pet type",
+    // Typed by people, so "dog" and "Dog" are one choice.
+    value: (c) => {
+      const type = (c.pet_species ?? "").trim().toLowerCase();
+      return type.charAt(0).toUpperCase() + type.slice(1);
+    },
+    filter: true,
+  },
+  {
+    id: "certified",
+    label: "Certified",
+    value: (c) => (c.certified ? "Yes" : "No"),
+    filter: true,
+  },
+  { id: "offer", label: "Offer", value: (c) => c.offer_title, filter: true },
+  {
+    id: "status",
+    label: "Status",
+    value: stateLabel,
+    render: (c) => (
+      <Badge tone={states[c.display_state]?.tone ?? "neutral"}>
+        {stateLabel(c)}
+      </Badge>
+    ),
+  },
+  dateColumn("claimed", "Claimed", (c) => c.claimed_at),
+  dateColumn("useBy", "Use by", (c) => c.expires_at),
+  dateColumn("usedOn", "Used on", (c) => c.redeemed_at),
+  // The server sends a code only after it was used.
+  { id: "code", label: "Code", value: (c) => c.redeem_code ?? "" },
+];
+
+export const claimViews: SavedView<ClaimedOffer>[] = [
+  { id: "open", label: "Open", match: (c) => c.display_state === "claimed" },
+  { id: "used", label: "Used", match: (c) => c.display_state === "redeemed" },
+  { id: "all", label: "All", match: () => true },
+];
+
+type Checked =
+  Database["public"]["Functions"]["validate_redemption_code"]["Returns"][number];
+
+/** The customer's code is what shows they are at the counter. */
+function RedeemClaim({
   claim,
-  busy,
-  onMark,
+  onDone,
 }: {
   claim: ClaimedOffer;
-  busy?: boolean;
-  onMark?: () => void;
+  onDone: (message: string) => Promise<void>;
 }) {
-  const state = states[claim.display_state] ?? {
-    label: claim.display_state,
-    tone: "neutral" as const,
-  };
+  const [code, setCode] = useState("");
+  const [match, setMatch] = useState<Checked>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const inFlight = useRef(false);
+  const who = claim.guardian_name;
+
+  async function run(work: () => Promise<void>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      await work();
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  const refusal = (error: { hint?: string; message: string }) =>
+    error.hint === "too_many_attempts" ||
+    counterRefusals.includes(error.hint ?? "")
+      ? error.message
+      : "We could not reach the server. Check your connection and try again.";
+
+  const check = () =>
+    run(async () => {
+      if (!supabase || !code.trim()) return;
+      const { data, error } = await supabase.rpc("validate_redemption_code", {
+        p_code: code.trim(),
+      });
+      if (error) return setMessage(refusal(error));
+      const found = data?.[0];
+      if (!found)
+        return setMessage(
+          "That code did not work. Ask the customer to open their code again.",
+        );
+      if (found.claim_id !== claim.claim_id)
+        return setMessage(
+          `That code is for a different claim: ${found.offer_title}. Pick that claim, or use the code box at the top of the page.`,
+        );
+      setMatch(found);
+    });
+
+  const mark = () =>
+    run(async () => {
+      if (
+        !supabase ||
+        !window.confirm(
+          `Mark ${claim.offer_title} for ${who} as used? The code can’t be used again.`,
+        )
+      )
+        return;
+      const { error } = await supabase.rpc("confirm_redemption", {
+        p_code: code.trim(),
+        p_location_id: null,
+        p_attribution: {},
+      });
+      if (error) {
+        setMatch(undefined);
+        return setMessage(
+          error.hint === "code_invalid"
+            ? "That code is no longer open. Check it again."
+            : refusal(error),
+        );
+      }
+      await onDone(`${claim.offer_title} for ${who} is marked as used.`);
+    });
+
   return (
-    <Card as="li">
-      <div className="redemptionRecentHead">
-        <strong>{claim.offer_title}</strong>
-        <Badge tone={state.tone}>{state.label}</Badge>
-      </div>
-      <p>
-        {[claim.guardian_name, claim.pet_name && `for ${claim.pet_name}`]
-          .filter(Boolean)
-          .join(" ")}
-      </p>
-      <p>
-        Claimed {day(claim.claimed_at)}. Use by {day(claim.expires_at)}.
-      </p>
-      {claim.redeem_code && <p>Code {claim.redeem_code}</p>}
-      {onMark && claim.display_state === "claimed" && (
-        <Button
-          type="button"
-          variant="secondary"
+    <form
+      className="redemptionPick"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void check();
+      }}
+    >
+      <Field label="Customer’s code" help="Ask the customer to show it.">
+        <input
+          value={code}
           disabled={busy}
-          aria-label={`Mark as used: ${claim.offer_title} for ${claim.guardian_name}`}
-          onClick={onMark}
-        >
-          Mark as used
+          onChange={(event) => {
+            setCode(event.target.value);
+            setMatch(undefined);
+            setMessage("");
+          }}
+          autoCapitalize="characters"
+          spellCheck={false}
+          autoComplete="off"
+          autoCorrect="off"
+          enterKeyHint="go"
+        />
+      </Field>
+      {!match && (
+        <Button type="submit" disabled={busy || !code.trim()}>
+          Check code
         </Button>
       )}
-    </Card>
+      <p role="status" aria-live="polite">
+        {match ? "Code matches. Give the offer, then mark it used." : message}
+      </p>
+      {match && (
+        <>
+          {benefitDescription(match.benefit) && (
+            <p className="redemptionBenefit">
+              <span>Give the customer</span>{" "}
+              <strong>{benefitDescription(match.benefit)}</strong>
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="publish"
+            disabled={busy}
+            onClick={() => void mark()}
+          >
+            Mark as used
+          </Button>
+        </>
+      )}
+    </form>
   );
 }
 
@@ -81,47 +239,37 @@ function ClaimedList({
   onMarked: () => void;
 }) {
   const [rows, setRows] = useState<ClaimedOffer[]>();
-  const [more, setMore] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [capped, setCapped] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [done, setDone] = useState("");
   const [denied, setDenied] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [message, setMessage] = useState("");
-  const [refused, setRefused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const linked = useRef(window.location.hash === "#claimed-offers");
 
-  const load = useCallback(
-    async (after?: ClaimedOffer) => {
-      if (!supabase) return;
-      setBusy(true);
-      setMessage("");
-      setRefused(false);
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    const all: ClaimedOffer[] = [];
+    let page: ClaimedOffer[] = [];
+    do {
+      const last = all.at(-1);
       const { data, error } = await supabase.rpc("business_offer_claims", {
         p_organization_id: organizationId,
         p_limit: pageSize,
-        ...(after && {
-          p_before: after.claimed_at,
-          p_before_claim_id: after.claim_id,
+        ...(last && {
+          p_before: last.claimed_at,
+          p_before_claim_id: last.claim_id,
         }),
       });
-      setBusy(false);
       setDenied(error?.code === "42501");
       setFailed(Boolean(error));
       if (error) return;
-      const page = data ?? [];
-      setRows((shown) => (after ? [...(shown ?? []), ...page] : page));
-      setMore(page.length === pageSize);
-      if (!after) return;
-      setMessage(
-        page.length
-          ? "Older claimed offers added."
-          : "No older claimed offers.",
-      );
-      // The button goes away on the last page; keep focus in the section.
-      if (page.length < pageSize) heading.current?.focus();
-    },
-    [organizationId],
-  );
+      page = data ?? [];
+      all.push(...page);
+    } while (page.length === pageSize && all.length < rowLimit);
+    setRows(all);
+    setCapped(page.length === pageSize);
+  }, [organizationId]);
   useEffect(() => void load(), [load, refreshKey]);
   useEffect(() => {
     if (!rows || !linked.current) return;
@@ -129,88 +277,72 @@ function ClaimedList({
     heading.current?.focus();
   }, [rows]);
 
-  async function mark(claim: ClaimedOffer) {
-    if (
-      !supabase ||
-      busy ||
-      !window.confirm(
-        `Mark ${claim.offer_title} for ${claim.guardian_name} as used? The code can’t be used again.`,
-      )
-    )
-      return;
-    setBusy(true);
-    setMessage("");
-    const { error } = await supabase.rpc("mark_claim_redeemed", {
-      p_claim_id: claim.claim_id,
-    });
-    setBusy(false);
-    if (error && error.hint !== "claim_closed") {
-      setRefused(true);
-      setMessage(
-        counterRefusals.includes(error.hint ?? "")
-          ? error.message
-          : "We could not confirm that the offer was marked used. Check your connection and try again.",
-      );
-      return;
-    }
-    await load();
-    if (!error) onMarked();
-    setMessage(
-      error
-        ? "That offer is no longer open. The list is up to date now."
-        : `${claim.offer_title} for ${claim.guardian_name} is marked as used.`,
-    );
-    // The button that was pressed is gone; keep focus in the section.
-    heading.current?.focus();
-  }
-
-  if (denied || (!rows && !failed)) return null;
+  if (denied) return null;
   return (
-    <section className="redemptionRecent" aria-label={title}>
+    <section className="redemptionRecent redemptionClaims" aria-label={title}>
       <h2 ref={heading} tabIndex={-1}>
         {title}
       </h2>
-      <p>
-        Mark an offer used once the customer gets it. You see the code after
-        that.
-      </p>
-      <FormStatus message={message} isError={refused} />
-      {rows?.length === 0 && <p>No one has claimed an offer yet.</p>}
-      {!!rows?.length && (
-        <ul>
-          {rows.map((claim) => (
-            <ClaimedOfferCard
-              key={claim.claim_id}
-              claim={claim}
-              busy={busy}
-              onMark={() => void mark(claim)}
-            />
-          ))}
-        </ul>
-      )}
-      {failed ? (
+      {failed && (
         <p role="status">
           Claimed offers could not load.{" "}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => void load(rows?.at(-1))}
-          >
+          <Button type="button" variant="ghost" size="sm" onClick={load}>
             Retry
           </Button>
         </p>
-      ) : (
-        more && (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void load(rows?.at(-1))}
-          >
-            Load older
-          </Button>
-        )
+      )}
+      {!rows && !failed && <p role="status">Loading claimed offers…</p>}
+      {rows && (
+        <>
+          <p>
+            Find the customer, open their row and check their code. Only claims
+            on this business’s offers are listed.
+          </p>
+          {capped && <p>Showing the newest {rows.length} claims.</p>}
+          <div className="workspace workspace--bare">
+            <RecordList
+              label={title}
+              rows={rows}
+              rowId={(claim) => claim.claim_id}
+              rowName={(claim) =>
+                `${claim.guardian_name}, ${claim.offer_title}`
+              }
+              columns={claimColumns}
+              views={claimViews}
+              selectedId={selected}
+              onSelect={(id) => {
+                setSelected(id);
+                setDone("");
+              }}
+              panelStatus={done}
+              csvName={`claims-${organizationId}`}
+              exportable={false}
+              emptyText="No one has claimed an offer yet."
+              panel={(claim) => (
+                <>
+                  <Facts
+                    items={claimColumns
+                      .slice(1)
+                      .map((c) => [
+                        c.label,
+                        c.render?.(claim) ?? c.value(claim),
+                      ])}
+                  />
+                  {claim.display_state === "claimed" && (
+                    <RedeemClaim
+                      claim={claim}
+                      onDone={async (message) => {
+                        await load();
+                        setDone(message);
+                        onMarked();
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            />
+          </div>
+        </>
       )}
     </section>
   );

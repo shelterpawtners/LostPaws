@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { passedTwoStep } from "../_shared/two-step.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +18,7 @@ Deno.serve(async (request) => {
   if (!actor) return json({ error: "Unauthorized" }, 401);
   const { data: admin } = await service.from("user_roles").select("user_id").eq("user_id", actor.id).eq("role_code", "platform_admin").is("revoked_at", null).maybeSingle();
   if (!admin) return json({ error: "Forbidden" }, 403);
+  if (!passedTwoStep(actor, authorization.slice(7))) return json({ error: "Enter your sign-in code first." }, 403);
   const { target_user_id, reason, action = "start" } = await request.json();
   if (action === "stop") {
     await service.schema("private").from("audit_events").insert({ actor_id: actor.id, action: "admin_qa_session", target_type: "auth_user", outcome: "stopped", context: { environment: "qa", reason: reason || null } });

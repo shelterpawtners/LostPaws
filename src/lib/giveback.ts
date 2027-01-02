@@ -18,6 +18,15 @@ export const givingCommitmentsEnabled =
 
 export const giveBackComingSoon = "Donations coming soon";
 
+/** The short public line: a pledge on every offer once pledges are on (D-062). */
+export const pledgeTagline = givingCommitmentsEnabled
+  ? "Every offer carries a shelter pledge"
+  : giveBackComingSoon;
+
+/** Owner, 2026-12-31: a pledge follows the shelter's donations to whoever accepts them. */
+export const pledgePayeeNote =
+  "If a shelter receives donations through another organization, such as a foundation, the pledge is paid to that organization for the shelter.";
+
 /** Matches the database limits in create_partner_giveback_commitment. */
 export const giveBackLimits = {
   minAmountMinor: 100,
@@ -104,6 +113,7 @@ export function giveBackDisclosure(facts: GiveBackFacts) {
   const lead = `${giveBackHeadline(facts)}, from ${giveBackDateRange(facts.startsOn, facts.endsOn)}.`;
   const body =
     `The gift is paid monthly to ${facts.givingPartnerName}, recommended for the shelter on the pet’s ShelterCARD, or ${fallback}. ` +
+    `${pledgePayeeNote} ` +
     "Your purchase and your discount are not donations. " +
     "ShelterPawtners does not handle or keep any of this money. " +
     `Status: Pledged · Paid to ${facts.givingPartnerName} · Granted · Confirmed by the recipient.`;

@@ -231,18 +231,6 @@
   border-color: var(--color-border-control);
 }
 
-.pawsPortBrand {
-  display: block;
-  width: min(11rem, 100%);
-  height: auto;
-  margin-bottom: 0.75rem;
-  filter: grayscale(1);
-}
-
-.pawsPortCover[data-certified="true"] .pawsPortBrand {
-  filter: none;
-}
-
 .pawsPortCover .sp-page-header {
   padding-block: 0 calc(2 * var(--spacing));
 }
@@ -261,6 +249,36 @@
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-lg);
+}
+
+.pawsPortNoPhoto {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  border: 1px dashed var(--color-border-control);
+  background: var(--color-surface);
+}
+
+.pawsPortNoPhoto > svg {
+  width: 3rem;
+  height: 3rem;
+  color: var(--color-ink-muted);
+}
+
+.pawsPortNoPhoto > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* The photo leads on a phone and sits beside the facts on wider screens. */
+@media (min-width: 640px) {
+  .pawsPortCover > .pawsPortPhoto {
+    order: 1;
+  }
 }
 
 .pawsPortNavigation,

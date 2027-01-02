@@ -4,7 +4,7 @@
 -- counter staff (member) 10..07, another business's owner 10..03.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(56);
 
 set local role postgres;
 insert into public.organizations(id, created_by, organization_type, organization_type_code, public_name, status, is_demo) values
@@ -183,31 +183,8 @@ select is(array[private.short_guardian_name('Rivera, Jamie', null, null), privat
 set local role authenticated;
 select pg_temp.act(6);
 
--- Marking a claim used from the list, without its code ---------------------------------------------
-select throws_ok($$select public.mark_claim_redeemed(pg_temp.id('b'))$$, '23514', 'This claim is no longer open', 'an expired claim cannot be marked used');
-select throws_ok($$select public.mark_claim_redeemed(gen_random_uuid())$$, '42501', 'Claim not found', 'nor an unknown one');
-set local role postgres;
-update public.offer_claims set expires_at = now() + interval '5 days' where id = pg_temp.id('b');
-update private.secure_tokens set expires_at = now() + interval '5 days' where target_id = pg_temp.id('b');
-set local role authenticated;
-select pg_temp.act(7);
-select throws_ok($$select public.mark_claim_redeemed(pg_temp.id('b'))$$, '42501', 'Claim not found', 'counter staff still need the code');
-select pg_temp.act(3);
-select throws_ok($$select public.mark_claim_redeemed(pg_temp.id('b'))$$, '42501', 'Claim not found', 'another business cannot mark it');
-set local role postgres;
-update public.organizations set status = 'suspended' where id = '2d0b0000-0000-4000-8000-000000000001';
-set local role authenticated;
-select pg_temp.act(6);
-select throws_like($$select public.mark_claim_redeemed(pg_temp.id('b'))$$, 'This business is paused%', 'a paused business cannot mark it');
-set local role postgres;
-update public.organizations set status = 'active' where id = '2d0b0000-0000-4000-8000-000000000001';
-set local role authenticated;
-select pg_temp.act(6);
-select lives_ok($$select public.mark_claim_redeemed(pg_temp.id('b'))$$, 'the owner marks it used without the code');
-select throws_ok($$select public.mark_claim_redeemed(pg_temp.id('b'))$$, '23514', 'This claim is no longer open', 'only once');
-set local role postgres;
-select is((select verification_method from public.redemptions where claim_id = pg_temp.id('b') and status = 'confirmed'), 'claimed_list', 'the record says how');
-select ok((select used_at is not null from private.secure_tokens where target_id = pg_temp.id('b') and revoked_at is null), 'and its code is used');
+-- A claim is marked used only with its code -------------------------------------------------------
+select hasnt_function('public', 'mark_claim_redeemed', 'the list cannot mark a claim used without the code');
 
 select * from finish();
 rollback;

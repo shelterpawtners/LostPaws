@@ -22,6 +22,9 @@ export const passwordRule =
 export function signupProblem(error: AuthProblem) {
   const refused = botCheckMessage(error);
   if (refused) return refused;
+  // Our own sign-up check explains itself (private.check_new_signup).
+  if (error.status === 422 && error.code === "unknown" && error.message)
+    return error.message;
   if (error.code === "weak_password") {
     // Supabase also refuses passwords found in known leaks.
     return /character/i.test(error.message ?? "")

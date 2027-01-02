@@ -159,7 +159,11 @@ export function SupportPage({ session }: { session: Session | null }) {
       .single();
     setSubmitting(false);
     if (error || !data) {
-      setStatus("We could not submit that request. Please try again.");
+      setStatus(
+        error?.hint === "support_limit"
+          ? error.message
+          : "We could not submit that request. Please try again.",
+      );
       return;
     }
     setStatus(

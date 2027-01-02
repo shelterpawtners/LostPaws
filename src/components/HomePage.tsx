@@ -10,6 +10,7 @@ import {
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../design/ui";
+import { givingCommitmentsEnabled } from "../lib/giveback";
 import "./home-value.css";
 import "./home-story.css";
 
@@ -60,15 +61,6 @@ export function HomePage({ petPath }: { petPath: string }) {
               shelter pet experts, here to help you save.
             </p>
           </div>
-          {/* Card slot: the demo card today. Ruby's Royal Oak ShelterCARD
-              takes this place once its component lands. */}
-          <div className="hhHeroBook" data-card-slot="hero">
-            <Suspense
-              fallback={<div className="hhBookHold" aria-hidden="true" />}
-            >
-              <HomeHeroCard />
-            </Suspense>
-          </div>
           <div className="spHeroCopy hhHeroRest">
             <div className="spHeroActions">
               {signedInGuardian ? (
@@ -90,6 +82,15 @@ export function HomePage({ petPath }: { petPath: string }) {
               2028. Sign up now. Offers come from participating businesses,
               subject to availability and each offer’s terms.
             </p>
+          </div>
+          {/* Card slot: the demo card today. Ruby's Royal Oak ShelterCARD
+              takes this place once its component lands. */}
+          <div className="hhHeroBook" data-card-slot="hero">
+            <Suspense
+              fallback={<div className="hhBookHold" aria-hidden="true" />}
+            >
+              <HomeHeroCard />
+            </Suspense>
           </div>
         </div>
       </section>
@@ -192,7 +193,7 @@ const roles: {
     tone: "offers",
     icon: HandHeart,
     title: "Your community",
-    body: "Offers for people, like clothing and dining, from businesses that back your shelter. Shelter donations are coming soon.",
+    body: `Offers for people, like clothing and dining, from businesses that back your shelter. ${givingCommitmentsEnabled ? "Every offer carries a shelter pledge." : "Shelter donations are coming soon."}`,
     to: "/rave",
   },
 ];

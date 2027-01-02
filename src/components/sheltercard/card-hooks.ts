@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { loadCardShelterPage } from "../../lib/card-shelter-page";
+import { isFoundingAccount } from "../../lib/sheltercard-card";
 import { supabase } from "../../lib/supabase";
 import { directoryListingPath } from "../DirectoryListingDetail";
 
@@ -33,6 +34,23 @@ export function useGuardianName() {
     };
   }, []);
   return name;
+}
+
+/** Whether the signed-in Guardian's account makes them a founding Guardian. */
+export function useFoundingGuardian() {
+  const [founding, setFounding] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    let current = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (current)
+        setFounding(isFoundingAccount(data.session?.user.created_at));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return founding;
 }
 
 /** The address of the shelter's published page, when it has one. */

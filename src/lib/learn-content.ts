@@ -33,7 +33,7 @@ export const learnArticles: LearnArticle[] = [
     steps: [
       {
         heading: "Create your pet's record",
-        body: "Add your pet with the details you have. Identity, care history, and your adoption story live in one place that stays private by default.",
+        body: "Add your pet with the details you have. Identity, care history, and your adoption story live in one place. Health records and contact details stay private.",
       },
       {
         heading: "Ask your shelter to confirm the adoption",
@@ -321,13 +321,13 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Is my pet profile information public?",
     answer:
-      "No. Pet profile data is private by default. Following an organization or connecting with someone never grants them access to private pet profile information.",
+      "Health records and contact details stay private. The pet directory shows only a first name, main photo, type and city, and you can switch that off for each pet. Following an organization or connecting with someone never grants them access to private pet profile information.",
     audience: "Guardians",
   },
   {
     question: "What does it cost a business to join?",
     answer:
-      "Registration and publishing offers are free. Businesses registering before March 1, 2027 are intended to keep a free founding account with no future subscription fee for that account. Advanced insights and email messages to customers who opt in are planned and not available yet; the founding account is intended to include them, within fair-use limits, when they launch. Text messaging is not included, and optional extras may have their own fees, shown before you turn them on. Final terms are still being confirmed before launch.",
+      "Registration and publishing offers are free. Businesses that register by December 31, 2027 are intended to keep a free founding account with no future subscription fee for that account. Advanced insights and email messages to customers who opt in are planned and not available yet; the founding account is intended to include them, within fair-use limits, when they launch. Text messaging is not included, and optional extras may have their own fees, shown before you turn them on. Founding businesses that register early are also intended to get one set of extras to use after launch: before March 1, 2027, two spotlights and one sponsor placement; before July 1, 2027, two spotlights; before October 1, 2027, one spotlight. Final terms are still being confirmed before launch.",
     audience: "Vendors and businesses",
   },
   {
@@ -339,7 +339,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "Am I required to donate to participate as a business?",
     answer:
-      "Signing up is free, and making offers is free. Each offer has a donation pledge built into the transaction. Before you publish, the offer breakdown shows the price, the discount, the pledge, our $1 fee, what you keep, who receives each amount and where tax is collected or paid. We plan to use a third-party provider to handle the money.",
+      "Signing up is free, and making offers is free. Each offer has a donation pledge built into the transaction. Before you publish, the offer breakdown shows the price, the discount, the pledge, our $1 fee, what you keep, who receives each amount and where tax is collected or paid. If a shelter receives donations through another organization, such as a foundation, the pledge is paid to that organization for the shelter. We plan to use a third-party provider to handle the money.",
     audience: "Vendors and businesses",
   },
   {

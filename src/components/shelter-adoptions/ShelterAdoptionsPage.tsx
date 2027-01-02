@@ -22,6 +22,7 @@ import { formatSignupCode, reportCardRows } from "../../lib/adopted-out";
 import {
   inviteStatus,
   nextStepLabel,
+  isCertified,
   petStatus,
   type PetStatus,
   petStays,
@@ -45,11 +46,15 @@ import "./shelter-adoptions.css";
 
 const basics = (row: ShelterPet) =>
   [row.species, row.breed, row.sex].filter(Boolean).join(" · ");
-const badge = (row: ShelterPet) => (
-  <Badge tone={petStatus[row.pet_status][1]}>
-    {petStatus[row.pet_status][0]}
-  </Badge>
-);
+/** A certified pet that is not advertised yet is not a draft to its shelter. */
+const badge = (row: ShelterPet) =>
+  row.pet_status === "draft" && isCertified(row) ? (
+    <Badge tone="success">Certified</Badge>
+  ) : (
+    <Badge tone={petStatus[row.pet_status][1]}>
+      {petStatus[row.pet_status][0]}
+    </Badge>
+  );
 const invite = (row: ShelterPet) =>
   row.invite_status ? inviteStatus[row.invite_status][0] : "";
 
