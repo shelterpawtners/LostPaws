@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 
 const ENTRY_GZIP_BUDGET_KB = 190; // 178.8 KB at integration fa9b37d
 const CHUNK_GZIP_BUDGET_KB = 40; // largest route chunk was 11.5 KB
+// The help desk inbox is a package screen (77.6 KB) that only support agents
+// load, and only in builds with VITE_SUPPORT_DESK=true.
+const OWN_BUDGETS_KB = { AgentInbox: 85 };
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const html = readFileSync(join(dist, "index.html"), "utf8");
@@ -33,10 +36,12 @@ if (entryKb > ENTRY_GZIP_BUDGET_KB) {
 for (const file of readdirSync(join(dist, "assets"))) {
   if (!file.endsWith(".js") || `assets/${file}` === entry) continue;
   const size = kb(`assets/${file}`);
-  if (size > CHUNK_GZIP_BUDGET_KB) {
+  const budget =
+    OWN_BUDGETS_KB[file.replace(/-[\w-]{8}\.js$/, "")] ?? CHUNK_GZIP_BUDGET_KB;
+  if (size > budget) {
     failed = true;
     console.error(
-      `Bundle: chunk ${file} is ${size.toFixed(1)} KB gzip (budget ${CHUNK_GZIP_BUDGET_KB} KB).`,
+      `Bundle: chunk ${file} is ${size.toFixed(1)} KB gzip (budget ${budget} KB).`,
     );
   }
 }
