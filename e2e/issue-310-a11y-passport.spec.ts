@@ -204,8 +204,8 @@ test.describe("PR #310 accessibility and Passport follow-ups", () => {
   }
 
   for (const [status, label] of [
-    ["submitted", "Submitted"],
-    ["draft", "Draft"],
+    ["submitted", "Sending to your shelter"],
+    ["draft", "Not sent yet"],
     ["declined", "Unable to verify"],
     ["confirmed", "Shelter replied, we're checking it"],
     [null, "Not started"],

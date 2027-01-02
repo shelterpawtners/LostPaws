@@ -54,7 +54,7 @@ const emptyForm: PassportForm = {
 
 // Reuse the shelter request summary already reported by the verification form.
 const pendingConfirmationSummaries = new Set([
-  "Submitted",
+  "Sending to your shelter",
   "Sent to shelter",
   "Viewed by shelter",
   "More information requested",
