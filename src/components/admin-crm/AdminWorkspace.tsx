@@ -4,6 +4,8 @@ import { GiveBackSettlementReport } from "../giving/GiveBackSettlementReport";
 import { ClaimReviewAdmin } from "../requests/ClaimReviewAdmin";
 import { OrganizationAccessRequests } from "../requests/OrganizationAccessRequests";
 import { StoreRequestsAdmin } from "../requests/StoreRequestsAdmin";
+import { StoreOrdersAdmin } from "../store/StoreOrdersAdmin";
+import { storeCheckoutEnabled } from "../../lib/store-cart";
 import { WorkspaceShell } from "../workspace";
 import { AdminReportQueue } from "../business-reports/AdminReportQueue";
 import { createBusinessReportsApi } from "../business-reports/api";
@@ -58,7 +60,15 @@ const tools: Record<string, { title: string; body: ReactNode }> = {
     title: "Access",
     body: <OrganizationAccessRequests scope="admin" />,
   },
-  store: { title: "Store", body: <StoreRequestsAdmin /> },
+  store: {
+    title: "Store",
+    body: (
+      <>
+        {storeCheckoutEnabled && <StoreOrdersAdmin />}
+        <StoreRequestsAdmin />
+      </>
+    ),
+  },
   reports: { title: "Reports", body: <GiveBackSettlementReport /> },
   moves: { title: "Returns and rehoming", body: <PetMoves /> },
   disputes: {

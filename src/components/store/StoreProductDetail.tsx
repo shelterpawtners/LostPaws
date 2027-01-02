@@ -13,6 +13,12 @@ import {
 } from "../../store/catalog";
 import { supabase as db } from "../../lib/supabase";
 import { StoreRequesterHistory } from "./StoreRequesterHistory";
+import {
+  addToCart,
+  cartCount,
+  storeCheckoutEnabled,
+  useCart,
+} from "../../lib/store-cart";
 import "./Store.css";
 
 function productInitials(name: string) {
@@ -38,6 +44,8 @@ export function StoreProductDetail() {
   const [requestStatus, setRequestStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submission = useRef<"untouched" | "sending" | "settled">("untouched");
+  const cart = useCart();
+  const [added, setAdded] = useState("");
 
   useEffect(() => {
     const fallback = findStoreProduct(slug) ?? null;
@@ -206,23 +214,78 @@ export function StoreProductDetail() {
               <p className="stPrice">{formatStorePrice(product)}</p>
               <span className="stAvailability">
                 <Clock aria-hidden="true" />{" "}
-                {storeAvailabilityLabels[product.availability]}
+                {storeCheckoutEnabled && isRequestable(product)
+                  ? "In stock"
+                  : storeAvailabilityLabels[product.availability]}
               </span>
 
               <p className="stDetailDescription">
                 {product.description ?? product.shortDescription}
               </p>
 
-              <p className="stComingSoonNote">
-                <ShieldCheck aria-hidden="true" />
-                <span>
-                  Checkout is not available yet. This price is shown for
-                  reference only and cannot be purchased on this storefront
-                  until payment processing launches.
-                </span>
-              </p>
+              {!storeCheckoutEnabled && (
+                <p className="stComingSoonNote">
+                  <ShieldCheck aria-hidden="true" />
+                  <span>
+                    Checkout is not available yet. This price is shown for
+                    reference only and cannot be purchased on this storefront
+                    until payment processing launches.
+                  </span>
+                </p>
+              )}
 
-              {isRequestable(product) && (
+              {storeCheckoutEnabled && isRequestable(product) && (
+                <form
+                  className="stAddForm"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const fields = new FormData(event.currentTarget);
+                    addToCart({
+                      productId: product.id,
+                      slug: product.slug,
+                      name: product.name,
+                      priceMinor: product.priceMinor,
+                      quantity: Number(fields.get("quantity") || 1),
+                      size: String(fields.get("size") ?? "").trim(),
+                    });
+                    setAdded(`${product.name} is in your cart.`);
+                  }}
+                >
+                  {product.category === "apparel" && (
+                    <label>
+                      Size
+                      <select name="size" required defaultValue="">
+                        <option value="" disabled>
+                          Choose a size
+                        </option>
+                        {["S", "M", "L", "XL", "2XL"].map((size) => (
+                          <option key={size}>{size}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Quantity
+                    <input
+                      name="quantity"
+                      type="number"
+                      min="1"
+                      max="20"
+                      defaultValue="1"
+                      required
+                    />
+                  </label>
+                  <Button type="submit">Add to cart</Button>
+                  <p role="status">{added}</p>
+                  {cart.length > 0 && (
+                    <Link className="stCartLink" to="/store/cart">
+                      View cart ({cartCount(cart)})
+                    </Link>
+                  )}
+                </form>
+              )}
+
+              {!storeCheckoutEnabled && isRequestable(product) && (
                 <form className="stRequestForm" onSubmit={submitRequest}>
                   <h2>Request this item</h2>
                   <p>

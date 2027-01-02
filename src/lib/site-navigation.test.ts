@@ -39,6 +39,8 @@ const notOnSiteMap: Record<string, string> = {
   "/hero-vendors": "redirect to /hero-vendor",
   "/partner/offers/structured": "redirect to the offer builder",
   "/pets/new": "redirect to onboarding",
+  "/store/cart": "reached from the Store, hidden until checkout is on",
+  "/store/order-received": "where the payment page returns to",
   "/forgot-password": "reached from the sign-in form",
   "/reset-password": "reached from a reset email",
   "/account/password": "signed-in page, reached from the account menu",

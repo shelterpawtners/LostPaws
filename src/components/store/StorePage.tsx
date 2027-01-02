@@ -19,6 +19,7 @@ import {
   type StoreCategory,
 } from "../../store/catalog";
 import { supabase as db } from "../../lib/supabase";
+import { cartCount, storeCheckoutEnabled, useCart } from "../../lib/store-cart";
 import "./Store.css";
 
 type CategoryFilter = StoreCategory | "all";
@@ -35,6 +36,7 @@ function productInitials(name: string) {
 export function StorePage() {
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [catalog, setCatalog] = useState(storeProducts);
+  const cart = useCart();
 
   useEffect(() => {
     if (!db) return;
@@ -80,10 +82,16 @@ export function StorePage() {
           <p className="stLead">
             Stickers, apparel, and merch designed by Shelter Pawtners and the
             LostPaws and RAVE Shelter initiatives. This is a first-party
-            storefront, not a third-party Marketplace listing — checkout is not
-            live yet, but items marked "Available to request" below can be
-            requested directly right now.
+            storefront, not a third-party Marketplace listing
+            {storeCheckoutEnabled
+              ? "."
+              : ' — checkout is not live yet, but items marked "Available to request" below can be requested directly right now.'}
           </p>
+          {storeCheckoutEnabled && (
+            <Link className="stCartLink" to="/store/cart">
+              <ShoppingBag aria-hidden="true" /> Cart ({cartCount(cart)})
+            </Link>
+          )}
         </div>
       </section>
 
@@ -120,7 +128,8 @@ export function StorePage() {
           ) : (
             <ul className="stGrid">
               {products.map((product) => {
-                const requestable = isRequestable(product);
+                const requestable =
+                  !storeCheckoutEnabled && isRequestable(product);
                 return (
                   <li className="stCard" key={product.slug}>
                     <Link className="stCardLink" to={`/store/${product.slug}`}>
@@ -171,7 +180,9 @@ export function StorePage() {
                             )}{" "}
                             {requestable
                               ? "Available to request"
-                              : storeAvailabilityLabels[product.availability]}
+                              : storeCheckoutEnabled && isRequestable(product)
+                                ? "In stock"
+                                : storeAvailabilityLabels[product.availability]}
                           </span>
                         </div>
                       </div>
@@ -187,16 +198,18 @@ export function StorePage() {
             <p>{storeMissionStatement}</p>
           </section>
 
-          <p className="stComingSoonNote">
-            <ShieldCheck aria-hidden="true" />
-            <span>
-              Checkout is not available yet. Every product above shows a price
-              for reference, but purchases cannot be completed on this
-              storefront until payment processing launches. Items marked
-              "Available to request" can still be requested directly today —
-              open the product to fill out a short form.
-            </span>
-          </p>
+          {!storeCheckoutEnabled && (
+            <p className="stComingSoonNote">
+              <ShieldCheck aria-hidden="true" />
+              <span>
+                Checkout is not available yet. Every product above shows a price
+                for reference, but purchases cannot be completed on this
+                storefront until payment processing launches. Items marked
+                "Available to request" can still be requested directly today —
+                open the product to fill out a short form.
+              </span>
+            </p>
+          )}
         </div>
       </section>
     </div>
