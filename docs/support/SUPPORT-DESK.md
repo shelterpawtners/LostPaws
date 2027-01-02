@@ -30,10 +30,8 @@ It is **off**. The screens ship only when the site is built with
    `SUPPORT_AI_KEY`, `SUPPORT_AI_MODEL` (and `SUPPORT_AI_BASE_URL` for the
    second), with a spending cap at the provider. This alone gives the team
    drafts. `SUPPORT_AI_AUTO=true` also answers members, as below.
-10. In `vercel.json`, add the two changes under "Site settings" below.
-    Build the site with `VITE_SUPPORT_DESK=true`, and raise the route chunk
-    budget in `scripts/check-bundle-size.mjs`: the inbox is about 80 KB
-    compressed.
+10. Build the site with `VITE_SUPPORT_DESK=true` (a Vercel production
+    variable). Removing it and redeploying turns the screens off again.
 11. Update the privacy notice before AI reads member messages.
 
 Email and AI stay off unless their settings are present.
@@ -56,16 +54,9 @@ the member's name or address. A member can type such details into a message.
 
 ## Site settings
 
-Not in `vercel.json` yet, so the live site is unchanged while the desk is off.
-
-- A rewrite, above `/privacy`: source `/api/helpdesk/:path*`, destination
-  `https://<project ref>.supabase.co/functions/v1/helpdesk/:path*`.
-- In the content security policy, after `style-src 'self'`:
-  `'sha256-fq4UnIQ+iAJ7h82jxvpatR8gxDDEHLZJZN8dC6Xm9VA=' 'sha256-xBKaBIWE17kkaYE8nZ5h3Y5/WY7CmI5UCfOswbSjPGk=' 'sha256-nai3n3v9IutBh5Zgrlm9dJkVBXjVDTqxcZ+3w5MTDhM='`
-
-In the same change, `e2e/helpers/site-content-policy.ts` must drop those hashes
-before it adds `'unsafe-inline'` for the dev server. A browser ignores
-`'unsafe-inline'` when a hash is listed, so the dev server's styles are blocked.
+`vercel.json` forwards `/api/helpdesk/*` to the function and allows the
+package's three stylesheets by hash. `SITE_URL` must be the address members use
+(`https://shelterpawtners.com`, no `www`), or their requests are refused.
 
 ## Upgrading the package
 
