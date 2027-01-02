@@ -7,7 +7,7 @@ const accepted: Reply = {
   body: {
     id: "90000000-0000-4000-8000-000000000830",
     email: "new@example.invalid",
-    identities: [],
+    identities: [{ id: "email" }],
   },
 };
 const wait = (seconds: number): Reply => ({
@@ -44,6 +44,7 @@ async function signUp(page: Page) {
   await page.getByLabel("Full name").fill("Test Person");
   await page.getByLabel("Email address").fill("new@example.invalid");
   await page.getByLabel("Password", { exact: true }).fill("Not-a-passw0rd");
+  await page.getByLabel("Confirm password").fill("Not-a-passw0rd");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account" }).click();
 }
@@ -70,10 +71,10 @@ test.describe("After sign-up", () => {
       await expect(
         page.getByRole("button", { name: /^Send it again in \d+ seconds$/ }),
       ).toBeDisabled();
-      // Auth sends nothing to an address that already has an account.
+      // Someone who already used the link can get on from here.
       await expect(
-        page.getByRole("link", { name: "reset your password" }),
-      ).toHaveAttribute("href", "/forgot-password");
+        page.locator(".checkEmail").getByRole("link", { name: "Sign in" }),
+      ).toHaveAttribute("href", "/login");
       const { violations } = await new AxeBuilder({ page })
         .include(".checkEmail")
         .analyze();
@@ -110,6 +111,82 @@ test.describe("After sign-up", () => {
 
     await page.getByRole("button", { name: "Use a different email" }).click();
     await expect(page.getByLabel("Email address")).toBeVisible();
+  });
+
+  test("an email with an account is told to sign in", async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await auth(page, [
+      { status: 200, body: { ...accepted.body, identities: [] } },
+    ]);
+    await page.goto("/register?type=petbiz");
+    await signUp(page);
+    const notice = page.getByRole("alert");
+    await expect(notice).toContainText("You already have an account");
+    await expect(notice.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?next=%2Fonboarding%2Fpetbiz",
+    );
+    await expect(
+      notice.getByRole("link", { name: "reset your password" }),
+    ).toHaveAttribute("href", "/forgot-password");
+    await expect(heading(page)).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("account-exists.png") });
+  });
+
+  test("two different passwords stop the sign-up", async ({ page }) => {
+    const calls = await auth(page, []);
+    await page.goto("/register?type=petbiz");
+    await page.getByLabel("Full name").fill("Test Person");
+    await page.getByLabel("Email address").fill("new@example.invalid");
+    await page.getByLabel("Password", { exact: true }).fill("Not-a-passw0rd");
+    await page.getByLabel("Confirm password").fill("Not-a-passw0rf");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "The two passwords don't match.",
+    );
+    expect(calls).toEqual([]);
+  });
+
+  for (const width of [390, 1280])
+    test(`a used email link is explained and sign-in continues at ${width}px`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({ width, height: 900 });
+      await auth(page, []);
+      await page.goto(
+        "/onboarding/guardian#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+      );
+      await expect(page).toHaveURL(/\/login\?next=%2Fonboarding%2Fguardian/);
+      await expect(
+        page.getByText("already been used or has expired"),
+      ).toBeVisible();
+      await page.screenshot({
+        path: info.outputPath(`used-link-${width}.png`),
+      });
+    });
+
+  test("a fresh confirmation link signs in and opens the next step", async ({
+    page,
+  }) => {
+    const user = {
+      ...accepted.body,
+      user_metadata: { full_name: "Test Person" },
+      app_metadata: {},
+    };
+    const calls = await auth(page, [{ status: 200, body: user }]);
+    const part = (value: object) =>
+      Buffer.from(JSON.stringify(value)).toString("base64url");
+    const token = `${part({ alg: "HS256" })}.${part({ sub: "90000000-0000-4000-8000-000000000830", exp: 4102444800 })}.x`;
+    await page.goto(
+      `/onboarding/guardian#access_token=${token}&refresh_token=r&expires_in=3600&token_type=bearer&type=signup`,
+    );
+    await expect.poll(() => calls).toContain("/user");
+    await expect(page.getByText("Loading your account")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/onboarding\/guardian/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
   test("a weak password gets the rule in plain words", async ({ page }) => {

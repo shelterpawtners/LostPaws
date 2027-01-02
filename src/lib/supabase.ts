@@ -3,6 +3,8 @@ import {
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+// Must run before the client below reads the address bar.
+import "./email-link";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;

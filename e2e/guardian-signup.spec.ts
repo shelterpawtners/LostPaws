@@ -285,7 +285,7 @@ test.describe("Guardian sign-up (issue 598)", () => {
         await json(route, {
           id: "90000000-0000-4000-8000-000000000607",
           email: "new@example.invalid",
-          identities: [],
+          identities: [{ id: "email" }],
         });
         return true;
       },
@@ -299,6 +299,7 @@ test.describe("Guardian sign-up (issue 598)", () => {
     await page.getByLabel("Last name").fill("Guardian");
     await page.getByLabel("Email address").fill("new@example.invalid");
     await page.getByLabel("Password", { exact: true }).fill("long-enough-1");
+    await page.getByLabel("Confirm password").fill("long-enough-1");
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(

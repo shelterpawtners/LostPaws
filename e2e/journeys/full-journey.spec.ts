@@ -170,6 +170,9 @@ async function createGuardian(page: Page, email: string) {
   await page
     .getByLabel("Password", { exact: true })
     .fill(`LocalGuardian${randomUUID()}!`);
+  await page
+    .getByLabel("Confirm password")
+    .fill(`LocalGuardian${randomUUID()}!`);
   await page.getByRole("checkbox", { name: /I agree to the Terms/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 }
@@ -310,6 +313,9 @@ test("Full journey: shelter, adopter, Guardian, business and administrator", asy
     await business.getByLabel("Email address").fill(email("partner"));
     await business
       .getByLabel("Password", { exact: true })
+      .fill(`LocalPartner${randomUUID()}!`);
+    await business
+      .getByLabel("Confirm password")
       .fill(`LocalPartner${randomUUID()}!`);
     await business
       .getByRole("checkbox", { name: /I agree to the Terms/ })

@@ -977,6 +977,11 @@ select:focus {
   color: var(--error);
   font-weight: 700;
 }
+.formStatus a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .formStatusError:focus {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

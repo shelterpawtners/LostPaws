@@ -86,6 +86,7 @@ test.describe("Bot check", () => {
     await page.getByLabel("Last name").fill("Person");
     await page.getByLabel("Email address").fill("person@example.invalid");
     await page.getByLabel("Password", { exact: true }).fill("not-a-password");
+    await page.getByLabel("Confirm password").fill("not-a-password");
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect

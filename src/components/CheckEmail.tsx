@@ -107,9 +107,8 @@ export function CheckEmail({
         Use a different email
       </Button>
       <p>
-        Already have an account with this email? No new link will arrive.{" "}
-        <Link to="/login">Sign in</Link> or{" "}
-        <Link to="/forgot-password">reset your password</Link>.
+        Already opened the link, maybe on another device?{" "}
+        <Link to="/login">Sign in</Link> to continue.
       </p>
     </section>
   );
