@@ -9,10 +9,10 @@ actions belong in [`../AI-CONTROLLER.md`](../AI-CONTROLLER.md).
      `node scripts/release-state.mjs generate`. -->
 
 STATUS: READY_FOR_ACCEPTANCE
-CURRENT_PHASE: R5.23 (claims list, Royal Oak map, pledge screens and design fixes) is on main. R5.7 remains the last accepted production release.
-CURRENT_CHECKPOINT: R5.23 (#892, 9a7c652) released 2026-12-31. R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark, new home page) is prepared with five migrations and waits for the owner's approval. See docs/engineering/releases/R5.24.md.
-NEXT_CHECKPOINT: Owner approves R5.24. The five migrations and two edge functions go to production first, then the release PR merges into main.
-OWNER_DECISION_REQUIRED: YES
+CURRENT_PHASE: R5.24 (two-step sign-in, sign-up check, platform fee record, founding Guardian mark, new home page) is on main. R5.7 remains the last accepted production release.
+CURRENT_CHECKPOINT: R5.24 (#903, b85d8ed) released 2027-01-02 by the owner's approval, with five migrations and two edge functions, required checks and Persona QA green. Pledges stay on for the owner's closed test. Signed-in production checks were not run. See docs/engineering/releases/R5.24.md.
+NEXT_CHECKPOINT: Owner switches on the sign-up check, adds an authenticator app and ends the pledge test. Pledges go off until the official launch.
+OWNER_DECISION_REQUIRED: NO
 SAFE_TO_CONTINUE: YES
 ACCEPTED_CODE_SHA: 2ca5a43cfd674271c1efc741eb9b4773787de5bf
 ACCEPTANCE_RUNTIME: LOCAL_HEAD
