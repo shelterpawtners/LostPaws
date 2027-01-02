@@ -712,11 +712,20 @@ Full signatures are in migrations `20270102100000` to `20270102600000`, `2027010
 
 - **Guardian leads** (administrators): `platform_guardian_leads`, `platform_set_guardian_lead`, notes and settings. One lead per activation. Name and email stay on the activation and leave with its 90-day removal. Reminder settings are off and nothing sends.
 - **Sign-ups** (administrators): `platform_signup_totals`, `platform_signups`. `record_offer_open(p_offer_id)` keeps member, offer and times only.
+- **Sign-up report** (administrators, migration `20270104200000`): `platform_signup_report(p_weeks?)` returns Detroit weeks, newest first, with `signups`, `confirmed`, `unconfirmed`, `suspicious`, `refused`, `usual` and `jump`. `platform_unconfirmed_signups()` returns `(waiting, removable, kept)`. `platform_remove_unconfirmed_signups(p_expected)` removes the removable ones for good; `p_expected` must equal `removable`, otherwise `40001`. Nothing is removed automatically.
 - **Shelter dashboard** (that shelter's staff, administrators): `shelter_dashboard_counts`, `_items`, `_report`, `_report_rows`. No adopter details. A pet that came back counts as in care, and its completed adoption stays in reports.
 - **Returns and rehoming:** `start_pet_move` (primary Guardian), `confirm_pet_move` (the original shelter), `close_pet_move`, `list_pet_moves`, `pet_custody_history`, fosters (`start_pet_foster`, `end_pet_foster`, and `shelter_pet_fosters(p_shelter_pet_id)` returning `(foster_id, foster_name, starts_on, ends_on, ended_on)`, newest first, to that shelter's active staff only; migration `20270103780000`). A return the shelter starts (`shelter_start_pet_return`) needs `agree_pet_return` by the primary Guardian, or `platform_decide_pet_return` by an administrator with a note after seven days; until then `confirm_pet_move` answers `23514`, hint `consent_needed`. Confirming ends every Guardian's access and open codes. A new Guardian still needs paperwork, invitation and acceptance.
 - **Month reports:** `business_month_reports`, `answer_business_report_line`, `submit_business_month_report`; administrators use `platform_business_report_queue`. Reminders, warnings and the day 37 and day 46 notices are recorded only. A late report never suspends a business, and no fee exists (D-060).
 
 Pages: `/shelter/dashboard`, `/shelter/returns`, `/business/reports`, and `/administration?page=` `leads`, `signups`, `moves`, `disputes`.
+
+## Sign-in, sign-up and support requests (#607)
+
+- **Two-step sign-in** (migration `20270104000000`): staff access (`private.is_platform_admin`, `can_manage_org`, `is_org_member`) needs an `aal2` session once the person has a verified authenticator app. Without an app nothing changes. New staff operations must use these helpers, or `private.session_strong_enough()` beside their own membership check. Edge functions that act for staff call `passedTwoStep` in `_shared/two-step.ts`. Page: `/account/two-step`.
+- **Roles on confirmation** (migration `20270104200000`): a new account has a profile at once and its role when its email or phone is confirmed. `platform_members` lists confirmed members; a search or an id also finds an unconfirmed account.
+- **Sign-up check:** `private.check_new_signup(event)` is for the Auth "before user created" hook and does nothing until that hook is switched on. A refusal is `422` with a message to show as is.
+- **Support requests** (migration `20270104100000`): a member inserts `reporter_id`, `category`, `subject`, `description`, `persona_code`, `app_route`, `app_release`, `device_class` and `browser_family`, and reads `id`, `reference_code`, `reporter_id`, `category`, `status`, `subject`, `description` and the dates. Messages: insert `ticket_id`, `author_id`, `author_kind`, `visibility`, `body`; read all but `author_id`. Name the columns; `select *` is refused. Everything else goes through `platform_support_*`. Too many in a short time raises `23514`, hint `support_limit`; show the message.
+- **Grants:** `anon` holds no write privilege on a public table, and new tables start that way.
 
 ## Not built yet (do not depend on)
 
@@ -770,3 +779,12 @@ Off until the owner approves a release. The first opening is a reviewed SQL inse
 **Who gets one.** Pets with a Guardian, hidden from the directory or not, and adopted pets whose adopter has no account yet: the offer waits until the Guardian joins. Not adoptable pets, pets in an open return or rehoming, or pets that cannot use the offer. A new home does not see offers sent to the last one.
 
 **Administrators.** `platform_set_direct_offers_open(p_open, p_reason)`, `platform_set_direct_offer_business(p_organization_id, p_stopped, p_reason)` and `platform_direct_offer_businesses()`.
+
+## Issue 607: records for yearly giving statements
+
+Owner direction recorded on #607: the data model is part of the MVP, the reports follow. Migration `20270104400000_607_giving_statement_records`; production only with founder approval. No screen or command issues a statement yet.
+
+- **Statement details.** `set_business_statement_details(p_organization_id, p_details)` saves `legal_name, address_line1, address_line2?, city, region, postal_code`, for an owner, administrator or platform administrator (`42501` otherwise). The same people read `business_statement_details`.
+- **Recorded with each payment**, by a trigger: `partner_giveback_payment_parties` (business and recipient names and recipient EIN as they stood) and `partner_giveback_payment_allocations` (the pledges it covered, oldest first, as in the D-056 paid check). `from_credit` marks a pledge covered by earlier unused money. Ignore rows of a voided payment.
+- **For the reports.** Tax-year totals come from payments by `paid_on`, never from allocations. The payment's provider (Every.org) is the legal donee on the current route, not the shelter. Shelter per pledge: `donation_intents.designated_recipient_organization_id`.
+- **`partner_giving_statements`** and its events hold an issued statement as it was, for either giving model (`donor` is `business` or `company`). Append-only; only the service role can insert.

@@ -17,6 +17,7 @@ import {
   type ShelterCardModel,
 } from "../../lib/sheltercard-card";
 import { CertifiedSeal } from "./CertifiedSeal";
+import { FoundingPunch } from "./FoundingPunch";
 import "./sheltercard.css";
 import "./shelter-strip.css";
 
@@ -190,6 +191,8 @@ export function ShelterCardFront({
       {model.status === "certified" && model.adopted !== false && (
         <CertifiedSeal compact className="scFront__seal" />
       )}
+      {/* Says when the Guardian joined, nothing about the adoption. */}
+      {model.founding && <FoundingPunch />}
     </div>
   );
 }
@@ -202,10 +205,13 @@ const STRIP_LINE = "Adopt, volunteer or donate directly to the shelter.";
 export function ShelterCardBack({
   model,
   qrValue,
+  qrText,
   shelterPage,
 }: {
   model: ShelterCardModel;
   qrValue?: string;
+  /** For example cards, whose QR opens a page other than an adoption check. */
+  qrText?: string;
   /** Left out on example cards, which have no shelter page to look up. */
   shelterPage?: ShelterPageLink;
 }) {
@@ -270,10 +276,16 @@ export function ShelterCardBack({
           {qrValue && (
             <QrSvg
               value={qrValue}
-              label={`QR code to check ${model.petName}’s adoption`}
+              label={
+                qrText
+                  ? `QR code: ${qrText}`
+                  : `QR code to check ${model.petName}’s adoption`
+              }
             />
           )}
-          <span className="scBack__qrLabel">Scan to check the adoption</span>
+          <span className="scBack__qrLabel">
+            {qrText ?? "Scan to check the adoption"}
+          </span>
           <span className="scBack__count">{punchSummary(model)}</span>
         </div>
       </div>

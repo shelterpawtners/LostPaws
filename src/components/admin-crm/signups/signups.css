@@ -30,3 +30,21 @@
   outline: 2px solid currentcolor;
   border-radius: var(--radius-md);
 }
+/* Week-by-week report. The table scrolls inside its own box on a phone. */
+.signupWeeks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.signupWeeksScroll {
+  overflow-x: auto;
+}
+.signupWeeks .signupTotals {
+  max-width: 56rem;
+  min-width: 36rem;
+  font-variant-numeric: tabular-nums;
+}
+.signupCleanup p {
+  margin-block: 0 8px;
+}

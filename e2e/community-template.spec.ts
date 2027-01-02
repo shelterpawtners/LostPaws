@@ -236,13 +236,11 @@ for (const width of [390, 1440]) {
     await expect(folio.getByText("Adopted from")).toHaveCount(0);
     await expect(folio.getByText("Certified Shelter Pet")).toHaveCount(0);
     await expect(
-      demo.getByText("Example ShelterCARD. The offers shown are samples."),
+      demo.getByText("Offers on this page are samples for demo purposes."),
     ).toBeVisible();
     await expect(folio.getByText(/demo/i)).toHaveCount(0);
     await expect(folio.getByText("Rescued in Detroit")).toHaveCount(1);
-    await expect(
-      demo.getByText(/Sample give-back to Royal Oak Animal Shelter/),
-    ).toBeVisible();
+    await expect(demo.getByText(/Sample give-back/)).toHaveCount(0);
     // Ruby's real photo sits on the back of the card and loads.
     const photo = folio.locator('img[alt="Photo of Ruby"]');
     await expect(photo).toHaveCount(1);

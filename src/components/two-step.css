@@ -1,0 +1,56 @@
+/* Two-step sign-in: the settings page and the code step (issue 607). */
+.twoStep {
+  display: grid;
+  gap: 16px;
+}
+.twoStep > p,
+.twoStep h1 {
+  margin: 0;
+}
+input.twoStepCode {
+  max-width: 12rem;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+.twoStepApps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.twoStepApps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.twoStepApps li + li {
+  border-top: 0;
+}
+.twoStepChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.twoStepSteps {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.twoStepQr {
+  display: block;
+  margin-block: 12px;
+  background: var(--color-surface);
+}
+.twoStepKey {
+  display: block;
+}
+.twoStepKey code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}

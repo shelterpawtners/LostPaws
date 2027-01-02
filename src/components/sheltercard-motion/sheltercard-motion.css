@@ -937,6 +937,10 @@
   background: var(--color-surface-inverse);
   aspect-ratio: 1;
 }
+/* The booklet loop is rendered on the brand violet; match it while loading. */
+.scmLoop__frame:has([poster*="booklet"], img[src*="booklet"]) {
+  background: var(--color-action-pressed);
+}
 .scmLoop__media {
   display: block;
   width: 100%;
@@ -994,4 +998,10 @@
   .scmLoopGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* The example note reads as small print. */
+.scmRuby__caption {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
 }

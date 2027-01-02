@@ -149,7 +149,8 @@ import {
   qaEnabled,
   QaBanner,
 } from "./components/AdminQaMode";
-import { BrandLockup, Button, Field } from "./design/ui";
+import { BrandLockup, Button, Field, Notice } from "./design/ui";
+import { needsCode, verifiedApps } from "./lib/two-step";
 // Pilot page styles load after every other stylesheet so tokens win.
 import "./design/pilot.css";
 import { TermsPage } from "./components/TermsPage";
@@ -393,6 +394,12 @@ const SevenStarSheltersPage = lazyPage(() =>
     (m) => m.SevenStarSheltersPage,
   ),
 );
+const TwoStepPage = lazyPage(() =>
+  import("./components/TwoStepSignIn").then((m) => m.TwoStepPage),
+);
+const TwoStepGate = lazyPage(() =>
+  import("./components/TwoStepSignIn").then((m) => m.TwoStepGate),
+);
 const ChangePasswordPage = lazyPage(() =>
   import("./components/ChangePasswordPage").then((m) => m.ChangePasswordPage),
 );
@@ -569,7 +576,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
   const roleUserId =
-    !state.loading && !state.recoverySession && !signingOut
+    !state.loading &&
+    !state.recoverySession &&
+    !signingOut &&
+    !needsCode(state.session)
       ? userId
       : undefined;
   return (
@@ -1969,7 +1979,7 @@ const publicFoundations: Record<
     copy: "Create an organization profile, locations, and offers using one account that can support multiple team members.",
     points: [
       "Registration and publishing offers are free.",
-      "Register before March 1, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+      "Register by December 31, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
       "You write your own terms, eligibility, and timing, and can unpublish at any time.",
       "Pet businesses are not shown festival concepts unless they choose that audience.",
     ],
@@ -2392,6 +2402,13 @@ function SupportRoute() {
     </Page>
   );
 }
+function TwoStepRoute() {
+  return (
+    <Page>
+      <TwoStepPage />
+    </Page>
+  );
+}
 function ChangePasswordRoute() {
   const { session } = useAuth();
   return <Page>{session && <ChangePasswordPage session={session} />}</Page>;
@@ -2457,6 +2474,10 @@ function GuardianAccountMenu({
           <Link to="/administration">Administration</Link>
         )}
         <Link to="/account/password">Change password</Link>
+        {/* Staff access follows the code; Guardian pages do not need one. */}
+        {roles.some((role) => role !== "guardian") && (
+          <Link to="/account/two-step">Two-step sign-in</Link>
+        )}
         <Link to="/support">Help &amp; support</Link>
         <button type="button" className="accountSignOut" onClick={onSignOut}>
           Sign out
@@ -2935,6 +2956,12 @@ function AdministrationRoute() {
       >
         {session && (
           <AdminPetReviews key={session.user.id} userId={session.user.id}>
+            {platformAdmin && verifiedApps(session).length === 0 && (
+              <Notice tone="warning" role="note">
+                Protect this account:{" "}
+                <Link to="/account/two-step">set up two-step sign-in</Link>.
+              </Notice>
+            )}
             <AdminWaitingCounts />
             <AdoptionConfirmationsAdmin />
           </AdminPetReviews>
@@ -3094,6 +3121,16 @@ function OfferDetailRoute() {
   );
 }
 function App() {
+  const { session, signingOut, signOut } = useAuth();
+  if (session && !signingOut && needsCode(session))
+    return (
+      <>
+        <DocumentTitle />
+        <Page>
+          <TwoStepGate session={session} onSignOut={signOut} />
+        </Page>
+      </>
+    );
   return (
     <>
       <DocumentTitle />
@@ -3202,6 +3239,14 @@ function App() {
           element={
             <Protected>
               <ChangePasswordRoute />
+            </Protected>
+          }
+        />
+        <Route
+          path="/account/two-step"
+          element={
+            <Protected>
+              <TwoStepRoute />
             </Protected>
           }
         />

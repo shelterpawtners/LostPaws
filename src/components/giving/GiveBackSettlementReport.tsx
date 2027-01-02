@@ -5,6 +5,7 @@ import { downloadCsv, toCsv } from "../../lib/csv";
 import { detroitMonth } from "../../lib/detroit-month";
 import { formatUsdMinor, givingCommitmentsEnabled } from "../../lib/giveback";
 import { ReasonedActions } from "../workspace";
+import { CompanyFeeReport } from "./CompanyFeeReport";
 import { MonthlyRedemptionReport } from "./MonthlyRedemptionReport";
 import { PaymentList } from "./PaymentList";
 import {
@@ -302,11 +303,13 @@ function SettlementReport() {
 }
 
 /** The administrator's month-end reports. Redemption counts work with the
- * give-back flag off; the settlement needs it on. */
+ * give-back flag off; the settlement needs it on. Platform fees do not depend
+ * on it either. */
 export function GiveBackSettlementReport() {
   return (
     <>
       <MonthlyRedemptionReport allShops />
+      <CompanyFeeReport />
       {givingCommitmentsEnabled && <SettlementReport />}
     </>
   );

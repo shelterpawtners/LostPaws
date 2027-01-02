@@ -558,8 +558,9 @@ This is the canonical review list for implementation choices and explicit user-a
 
 ### D-040 — What the founding business account includes
 
-- **Status:** Owner-directed 2026-12-03; site wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342)); firm terms pending legal review. Amended 2026-12-15: founding period now runs until March 1, 2027 (was January 1, 2027), per the owner's decision on [#581 comment](https://github.com/shelterpawtners/LostPaws/issues/581#issuecomment-7725099069)
-- **Decision:** For founding business accounts (businesses registering before March 1, 2027), advanced insights and email messages to customers are not paid extras. Text messaging is not part of the free founding promise.
+- **Status:** Owner-directed 2026-12-03; site wording approved by the owner 2026-12-03 ([#342](https://github.com/shelterpawtners/LostPaws/issues/342)); firm terms pending legal review. Amended 2026-12-15: founding period now runs until March 1, 2027 (was January 1, 2027), per the owner's decision on [#581 comment](https://github.com/shelterpawtners/LostPaws/issues/581#issuecomment-7725099069). Amended 2027-01-01: founding registration runs through December 31, 2027, per the owner's approval recorded on [#607](https://github.com/shelterpawtners/LostPaws/issues/607)
+- **Decision:** For founding business accounts (businesses registering by December 31, 2027), advanced insights and email messages to customers are not paid extras. Text messaging is not part of the free founding promise.
+- **Early-registration perks (owner-approved 2027-01-01, [#607](https://github.com/shelterpawtners/LostPaws/issues/607)):** one tier per founding business, used after launch. Registered before March 1, 2027: two spotlights and one sponsor placement. Before July 1, 2027: two spotlights. Before October 1, 2027: one spotlight. How spotlights and placements are delivered is not built or defined yet.
 - **Reason:** The owner chose to offer insights and email as partner value. Text messaging adds per-message costs that grow with use, plus carrier registration fees.
 - **Consequence:** Neither advanced insights nor customer email messaging exists yet, so public copy must describe them as planned. Still open: fair-use limits; founding conditions (eligibility, one account per business, transferability, abuse controls); how opt-in works (per business, proposed; the approved site wording already says customers opt in); whether and how texting is priced; and whether businesses registering from 2027 get insights and email free. Public wording stays "intended" until the terms are approved.
 
@@ -763,7 +764,7 @@ This is the canonical review list for implementation choices and explicit user-a
 
 **Offers and business approval**
 
-- Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Collecting fees: _Decided, not built._
+- Joining and posting are free. The fee and pledge are per redemption, from the first one. (Rows 12 and 26.) Free joining and posting: _Built._ Recording the fee owed per redemption, with a credit on reversal and an administrator monthly report (`private.company_fee_entries`, `company_fee_report`): _Built on `integration`, not released._ Invoicing and collecting fees: _Decided, not built._
 - A business goes live by accepting published terms, with no founder step, and the founder has a list of new partners and offers. (Row 13.) _Built._
 - Offers the automatic check flags wait for the founder, including rewards over 75% off or over $500; other offers go live at once. A flagged offer can still be saved. (Rows 14 and 15.) _Built._ Warn the business while it types. _Built on `integration`._
 - A suspended business's claimed codes stop working until it is reinstated. _Built._ Message each affected Guardian in the app with the reason, also for budget pauses: _Built on `integration`._ It says that the business is paused, not the administrator's written reason. Email: _Decided, not built._ (Row 16.)

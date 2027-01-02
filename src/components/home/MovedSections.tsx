@@ -272,7 +272,7 @@ export function WhoPaysWhat() {
           </tbody>
         </table>
         <p className="hsFootnote">
-          Businesses that register before March 1, 2027 are intended to stay
+          Businesses that register by December 31, 2027 are intended to stay
           free of subscription fees. Final terms are still being confirmed.
         </p>
       </div>
@@ -326,26 +326,23 @@ export function PawsPortPreview() {
               <PawPrint />
             </span>
             <div>
-              <p className="hsPassportName">Biscuit</p>
-              <p className="hsPassportSub">Adopted dog, 2 years old</p>
+              <p className="hsPassportName">Ruby</p>
+              <p className="hsPassportSub">Dog, 11 years old</p>
             </div>
           </div>
           <dl className="hsPassportFields">
             <div>
-              <dt>Adopted from</dt>
-              <dd>Your shelter or rescue</dd>
+              <dt>Came from</dt>
+              <dd>Rescued in Detroit</dd>
             </div>
             <div>
               <dt>Adoption</dt>
               <dd>
                 <span className="hsStatus">
-                  <ShieldCheck aria-hidden="true" /> Confirmed by the shelter
+                  <ShieldCheck aria-hidden="true" /> Shelter confirmation shows
+                  here
                 </span>
               </dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>Certified Shelter Pet</dd>
             </div>
             <div>
               <dt>Sharing</dt>
