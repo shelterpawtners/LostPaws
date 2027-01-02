@@ -1,7 +1,7 @@
 /**
  * Ruby's example ShelterCARD, ready to drop into any page (owner asks
  * 2026-12-17): her edition card as the cover of her Book of offers, with her
- * photo, one personalized offer, a sample give-back counter and, beside the
+ * photo, one personalized offer and, beside the
  * card, one small "Example ShelterCARD" caption. The card itself carries no
  * demo wording.
  *
@@ -9,16 +9,19 @@
  * shelter agrees to a partnership and the offers are real.
  */
 import { ShelterCardFolio } from "./ShelterCardFolio";
-import {
-  RUBY_NAME,
-  RUBY_OFFERS,
-  RUBY_PHOTO,
-  rubyCard,
-  rubyGiveBack,
-} from "./ruby";
+import { RUBY_NAME, RUBY_OFFERS, RUBY_PHOTO, rubyCard } from "./ruby";
 
 export const EXAMPLE_CAPTION: string | null =
-  "Example ShelterCARD. The offers shown are samples.";
+  "Offers on this page are samples for demo purposes.";
+
+/** Ruby isn't a verified adoption, so her QR explains the card instead. */
+function rubyQrUrl() {
+  const origin =
+    typeof window === "undefined"
+      ? "https://shelterpawtners.com"
+      : window.location.origin;
+  return `${origin}${import.meta.env.BASE_URL}sheltercard`;
+}
 
 export function RubyExampleCard({
   community = "Royal Oak",
@@ -49,7 +52,7 @@ export function RubyExampleCard({
         offers={RUBY_OFFERS}
         note="Sample offers. Terms vary by business."
         tilt
-        giveBack={rubyGiveBack(shelter, card.redeemed)}
+        qr={{ value: rubyQrUrl(), text: "Scan to see how it works" }}
         label={`${RUBY_NAME}’s ${community} edition ShelterCARD and Book of offers`}
       />
       {caption && EXAMPLE_CAPTION && (

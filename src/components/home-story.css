@@ -710,16 +710,75 @@
 .hhHero .brandTagline span {
   color: var(--color-ink-muted);
 }
-.hhHook {
-  max-width: 32ch;
+.hhTrio {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 44ch;
   margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink);
+}
+.hhTrio b {
+  font-family: var(--font-display);
+}
+.hhTrioTitle span {
+  display: inline-block;
+}
+/* "Save" is the hook: it keeps its violet when the turn has passed. */
+.hhTrioTitle span:nth-child(2),
+.hhTrio li:nth-child(2) b {
+  color: var(--color-side-pets);
+}
+/* The brand and its promise, over the card. */
+.hhBrand {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 0 0 1.25rem;
   color: var(--color-ink);
   font-family: var(--font-display);
+  text-align: center;
+}
+.hhBrand__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: var(--text-xl);
-  line-height: var(--text-xl--line-height);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
+  font-weight: 700;
+}
+.hhBrand__hq {
+  font-size: clamp(1.875rem, 1.2rem + 2.4vw, 2.875rem);
+  font-weight: 800;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.hhBrand__hq span {
+  color: var(--color-side-pets);
+}
+.hhBrand__hq b {
+  color: var(--color-side-people);
+}
+/* One pass, under five seconds, colour only: nothing moves or hides. */
+@media (prefers-reduced-motion: no-preference) {
+  .hhTrioTitle span,
+  .hhTrio b {
+    animation: hhTurn 1.4s ease-in-out 0.4s 1;
+  }
+  .hhTrioTitle span:nth-child(2),
+  .hhTrio li:nth-child(2) b {
+    animation-delay: 1.8s;
+  }
+  .hhTrioTitle span:nth-child(3),
+  .hhTrio li:nth-child(3) b {
+    animation-delay: 3.2s;
+  }
+}
+@keyframes hhTurn {
+  30%,
+  70% {
+    color: var(--color-side-pets);
+  }
 }
 .hhHero .spHeroActions {
   margin-top: 0;
@@ -762,12 +821,6 @@
 .hhBookHold {
   min-height: 15rem;
 }
-@media (min-width: 640px) {
-  .hhHook {
-    font-size: var(--text-2xl);
-    line-height: var(--text-2xl--line-height);
-  }
-}
 @media (min-width: 1024px) {
   .hhHero .spHeroLayout {
     padding-block: 4rem 4.5rem;
@@ -779,8 +832,18 @@
   .hhHeroLayout {
     grid-template-areas: "top book" "rest book";
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    /* Headline and buttons read as one block, centred on the card. */
+    grid-template-rows: 1fr 1fr;
     gap: 1.75rem 3rem;
+  }
+  .hhHeroTop {
+    align-self: end;
+  }
+  .hhHeroRest {
+    align-self: start;
+  }
+  .hhTrio {
+    font-size: var(--text-lg);
   }
   .hhHeroBook {
     align-self: center;
@@ -823,8 +886,8 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--radius-pill);
-  background: var(--color-brand-fill);
-  color: var(--color-pill-text);
+  background: var(--color-action);
+  color: var(--color-on-action);
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 700;
@@ -976,7 +1039,7 @@
 /* ---------- Mission ---------- */
 .hhMission {
   padding-block: clamp(3rem, 7vw, 5rem);
-  background: var(--color-surface-inverse);
+  background: var(--color-side-people);
   color: var(--color-ink-inverse);
 }
 .hhMissionLayout {
@@ -998,7 +1061,7 @@
 .hhMission p {
   max-width: 52ch;
   margin: 0.75rem 0 0;
-  color: var(--color-ink-inverse-muted);
+  color: var(--color-ink-inverse);
   font-size: var(--text-lg);
   line-height: var(--text-lg--line-height);
 }
@@ -1022,8 +1085,9 @@
   width: 1.1em;
   height: 1.1em;
 }
+/* Aqua is too close to the teal ground: the ring is white here. */
 .spHome .hhMission a:focus-visible {
-  outline-color: var(--color-focus-inverse);
+  outline-color: var(--color-surface);
 }
 @media (min-width: 960px) {
   .hhMissionLayout {
@@ -1035,5 +1099,40 @@
 @media (min-width: 1024px) {
   .hhHero .scmFolio {
     --w: min(34rem, 42vw);
+  }
+}
+
+/* ---------- Brand peaks: violet card panel, teal mission ---------- */
+.hhLoop .scmLoop__frame {
+  box-shadow: var(--shadow-lg);
+}
+.hhMissionTitle {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.hhMission .hsCloseActions [data-side="pets"] {
+  background: var(--color-surface);
+  color: var(--color-action-strong);
+}
+.hhMission .hsCloseActions .hhWhyLink {
+  color: var(--color-ink-inverse);
+}
+.hhRoleList li[data-tone="pets"] .hhRole {
+  background: var(--color-action-bg);
+}
+.hhRoleList li[data-tone="shelter"] .hhRole {
+  background: var(--color-success-bg);
+}
+.hhRoleList li[data-tone="business"] .hhRole {
+  background: var(--color-info-bg);
+}
+.hhRoleList li[data-tone="offers"] .hhRole {
+  background: var(--color-warning-bg);
+}
+/* Each bullet stays on one line on the narrowest phones. */
+@media (max-width: 380px) {
+  .hhTrio {
+    font-size: var(--text-sm);
   }
 }

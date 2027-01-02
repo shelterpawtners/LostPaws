@@ -114,12 +114,3 @@ export const RUBY_OFFERS: FolioOffer[] = [
   },
   ...COMMUNITY_SAMPLE_OFFERS.filter((o) => o.id !== "bakery"),
 ];
-
-/** Sample give-back shown beside Ruby's card: $1 for each redemption. */
-export function rubyGiveBack(shelter: string, redeemed = 3) {
-  return {
-    label: `Sample give-back to ${shelter}`,
-    startCents: redeemed * 100,
-    perRedeemCents: 100,
-  };
-}
