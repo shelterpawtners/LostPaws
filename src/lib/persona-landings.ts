@@ -392,7 +392,7 @@ const signupLandings: PersonaLanding[] = [
     faq: [
       {
         q: "What does it cost?",
-        a: "Listing your business and publishing offers are free. Register by December 31, 2027 and your founding account is intended to stay free of subscription fees. Final terms are still being confirmed.",
+        a: "Listing your business and publishing offers are free. Register by December 31, 2027 and your founding account is intended to stay free of subscription fees. Founding businesses that register early are also intended to get one set of extras to use after launch: before March 1, 2027, two spotlights and one sponsor placement; before July 1, 2027, two spotlights; before October 1, 2027, one spotlight. Final terms are still being confirmed.",
       },
       {
         q: "Who pays for the discount?",

@@ -327,7 +327,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "What does it cost a business to join?",
     answer:
-      "Registration and publishing offers are free. Businesses that register by December 31, 2027 are intended to keep a free founding account with no future subscription fee for that account. Advanced insights and email messages to customers who opt in are planned and not available yet; the founding account is intended to include them, within fair-use limits, when they launch. Text messaging is not included, and optional extras may have their own fees, shown before you turn them on. Final terms are still being confirmed before launch.",
+      "Registration and publishing offers are free. Businesses that register by December 31, 2027 are intended to keep a free founding account with no future subscription fee for that account. Advanced insights and email messages to customers who opt in are planned and not available yet; the founding account is intended to include them, within fair-use limits, when they launch. Text messaging is not included, and optional extras may have their own fees, shown before you turn them on. Founding businesses that register early are also intended to get one set of extras to use after launch: before March 1, 2027, two spotlights and one sponsor placement; before July 1, 2027, two spotlights; before October 1, 2027, one spotlight. Final terms are still being confirmed before launch.",
     audience: "Vendors and businesses",
   },
   {
