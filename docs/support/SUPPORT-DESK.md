@@ -30,6 +30,10 @@ The screens ship only when the site is built with `VITE_SUPPORT_DESK=true`.
    `SUPPORT_AI_KEY`, `SUPPORT_AI_MODEL` (and `SUPPORT_AI_BASE_URL` for the
    second), with a spending cap at the provider. This alone gives the team
    drafts. `SUPPORT_AI_AUTO=true` also answers members, as below.
+   `SUPPORT_AI_ONLY_FOR` is required: sign-in emails separated by commas, or
+   `*` for everyone. With a list, only those members get automatic answers and
+   team drafts and triage are off. Use a list with any provider that may train
+   on what it reads, such as Google's free tier.
 10. Build the site with `VITE_SUPPORT_DESK=true` (a Vercel production
     variable). Removing it and redeploying turns the screens off again.
 11. Update the privacy notice before AI reads member messages.
