@@ -325,7 +325,11 @@ export function CardBooklet({ frame, markHref }: SceneProps) {
       viewBox={`0 0 ${SIZE} ${SIZE}`}
     >
       <ShadowDefs />
-      <Backdrop size={SIZE} drift={frame / CARD_BOOKLET_FRAMES} />
+      <Backdrop
+        size={SIZE}
+        drift={frame / CARD_BOOKLET_FRAMES}
+        tone="violet"
+      />
       <Caption text="Your ShelterCARD is the cover" t={c1} y={140} />
       <Caption text="Lift it for this edition's offers" t={c2} y={104} />
       <Caption text="Redeem one, get a punch" t={c3} y={140} />

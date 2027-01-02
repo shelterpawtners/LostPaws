@@ -22,7 +22,7 @@ async function openHome(page: Page) {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "ShelterCARD is the best value in pet care.",
+      name: "Adopt. Save. Give back.",
     }),
   ).toBeVisible();
 }
@@ -47,9 +47,9 @@ for (const size of sizes) {
 
     // Four hooks, in order, then the RAVE Shelter pointer.
     await expect(page.locator("main h2")).toHaveText([
-      "Everyone wins.",
-      "Your card opens a book of offers.",
-      "More adoptions that last. Fewer avoidable deaths in shelters.",
+      "Three steps to your rewards.",
+      "Pets, people and shelters all win.",
+      "Every adoption opens a kennel for the next pet.",
       "Our community initiative for shelter support, everywhere.",
     ]);
 
@@ -78,12 +78,12 @@ for (const size of sizes) {
     ).toBeVisible();
     await expect(
       heroSection.getByText(
-        "Example ShelterCARD. The offers shown are samples.",
+        "Offers on this page are samples for demo purposes.",
       ),
     ).toBeVisible();
     await expect(
-      heroSection.getByRole("link", { name: "See what you get" }),
-    ).toHaveAttribute("href", "/participate/guardians");
+      heroSection.getByRole("link", { name: "See how much you can save" }),
+    ).toHaveAttribute("href", "/learn/savings-explorer");
     await expect(
       heroSection.getByRole("link", { name: "Browse offers" }),
     ).toHaveAttribute("href", "/marketplace");

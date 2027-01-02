@@ -125,24 +125,21 @@ describe("Ruby's community edition card", () => {
     expect(html.toLowerCase()).not.toContain("demo");
   });
 
-  it("shows Ruby's personalized offer, give-back and example caption", () => {
+  it("shows Ruby's personalized offer and example caption", () => {
     const html = renderToStaticMarkup(<RubyExampleCard />);
     expect(RUBY_OFFERS[0].fit).toBe("Fits Ruby’s diet");
     expect(html).toContain("Fits Ruby’s diet");
     expect(html).toContain("3% crude fat or less");
+    expect(html).not.toContain("Sample give-back");
     expect(html).toContain(
-      "Sample give-back to Royal Oak Animal Shelter: <strong",
-    );
-    expect(html).toContain("$3.00");
-    expect(html).toContain(
-      "Example ShelterCARD. The offers shown are samples.",
+      "Offers on this page are samples for demo purposes.",
     );
     expect(html).toContain("scmRuby--light");
     expect(html.match(/scmOffer__fit/g)).toHaveLength(1);
     const bare = renderToStaticMarkup(
       <RubyExampleCard tone="dark" caption={false} />,
     );
-    expect(bare).not.toContain("Example ShelterCARD.");
+    expect(bare).not.toContain("samples for demo purposes");
     expect(bare).toContain("scmRuby--dark");
   });
 

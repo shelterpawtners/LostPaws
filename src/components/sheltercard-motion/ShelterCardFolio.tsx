@@ -112,6 +112,7 @@ export function ShelterCardFolio({
   tilt = false,
   label,
   giveBack,
+  qr,
 }: {
   petName?: string;
   redeemed?: number;
@@ -133,6 +134,8 @@ export function ShelterCardFolio({
   label?: string;
   /** Show a give-back to the shelter that grows with each redemption. */
   giveBack?: FolioGiveBack;
+  /** A QR for the back of an example card, and what scanning it does. */
+  qr?: { value: string; text: string };
 }) {
   const reduced = useReducedMotion();
   const id = useId();
@@ -265,12 +268,12 @@ export function ShelterCardFolio({
                     aria-hidden={i !== page}
                   >
                     <div className="scmBooklet__side">
-                      <header className="scmBooklet__head">
+                      <div className="scmBooklet__head">
                         <span className="scmBooklet__name">
                           Shelter<span>CARD</span> offers
                         </span>
                         <span className="scmBooklet__edition">{edition}</span>
-                      </header>
+                      </div>
                       <ul className="scmOffers">
                         {list.map((o) => {
                           const done = used.includes(o.id);
@@ -372,7 +375,11 @@ export function ShelterCardFolio({
                 inert={!open}
               >
                 <div className="scFace">
-                  <ShelterCardBack model={model} />
+                  <ShelterCardBack
+                    model={model}
+                    qrValue={qr?.value}
+                    qrText={qr?.text}
+                  />
                 </div>
                 <span className="scmFolio__gloss" aria-hidden="true" />
               </div>
