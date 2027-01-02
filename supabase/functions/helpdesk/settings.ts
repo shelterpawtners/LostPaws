@@ -61,7 +61,7 @@ export function settings(env: Env) {
   return {
     send,
     ai,
-    siteUrl: env("SITE_URL") ?? "https://www.shelterpawtners.com",
+    siteUrl: env("SITE_URL") ?? "https://shelterpawtners.com",
     replyDomain,
     resend,
     autoAnswer: env("SUPPORT_AI_AUTO") === "true",

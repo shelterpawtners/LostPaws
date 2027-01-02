@@ -83,7 +83,7 @@ export function aiAdapter(settings: AiSettings, send = fetch) {
         throw new Error(`AI request failed: ${response.status}`);
       const data: any = await response.json();
       const text: string = anthropic
-        ? data.content[0].text
+        ? data.content.find((part: any) => part.type === "text").text
         : data.choices[0].message.content;
       return schema.parse(
         JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)),
