@@ -5,8 +5,8 @@ their requests on `/support` in place of the old form, an inbox at
 `/admin/support-desk`, and a server in `supabase/functions/helpdesk`
 that the site reaches at `/api/helpdesk`. Its data is in the `helpdesk` schema.
 
-It is **off**. The screens ship only when the site is built with
-`VITE_SUPPORT_DESK=true`, and the function is not deployed.
+It is on in production for the owner's test since R5.25, with email and AI off.
+The screens ship only when the site is built with `VITE_SUPPORT_DESK=true`.
 
 ## Turning it on (each step is a production change the owner approves)
 
