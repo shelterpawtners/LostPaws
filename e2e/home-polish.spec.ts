@@ -78,7 +78,7 @@ for (const size of sizes) {
     ).toBeVisible();
     await expect(
       heroSection.getByText(
-        "Example ShelterCARD. The offers shown are samples.",
+        "Offers on this page are samples for demo purposes.",
       ),
     ).toBeVisible();
     await expect(

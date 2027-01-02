@@ -1000,13 +1000,8 @@
   }
 }
 
-/* Example notes read as a footnote, keyed by an asterisk. */
-.scmRuby .scmFolio__give,
+/* The example note reads as small print. */
 .scmRuby__caption {
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
-}
-.scmRuby:has(.scmRuby__caption) .scmFolio__give::after,
-.scmRuby__caption::before {
-  content: "*";
 }
