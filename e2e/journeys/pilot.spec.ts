@@ -103,6 +103,7 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
     await business
       .getByLabel("Password", { exact: true })
       .fill(partner.password);
+    await business.getByLabel("Confirm password").fill(partner.password);
     await business
       .getByRole("checkbox", { name: /I agree to the Terms/ })
       .check();
@@ -245,6 +246,9 @@ test("In-store pilot: join, review, adopt, claim, redeem, reverse, suspend", asy
       await guardian.getByLabel("Email address").fill(guardianAccount.email);
       await guardian
         .getByLabel("Password", { exact: true })
+        .fill(guardianAccount.password);
+      await guardian
+        .getByLabel("Confirm password")
         .fill(guardianAccount.password);
       await guardian
         .getByRole("checkbox", { name: /I agree to the Terms/ })

@@ -14,11 +14,14 @@ const pendingReturnKey = "sp-pending-offer-sign-in";
 const offerPath = /^\/offers\/(?:structured\/)?[A-Za-z0-9_-]+\/?$/;
 const petCardPath =
   /^\/pets\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/card$/i;
+const onboardingPath =
+  /^\/onboarding\/(?:guardian|shelter|petbiz|rave_vendor)(?:\?partner=[a-z0-9_-]+)?$/i;
 const listingId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function signInReturnPath(next: string | null, hash = ""): string {
   if (next && offerPath.exec(next)?.[0] === next) return next;
   if (next && petCardPath.exec(next)?.[0] === next) return next;
+  if (next && onboardingPath.exec(next)?.[0] === next) return next;
   if (next?.startsWith("/directory?")) {
     const query = new URLSearchParams(next.slice("/directory?".length));
     const claim = query.get("claim") ?? "";
@@ -60,7 +63,12 @@ export function guardianSignupReturn(
 ): string | null {
   if (!next) return null;
   const path = signInReturnPath(next, hash);
-  if (path === "/dashboard" || path.startsWith("/directory?")) return null;
+  if (
+    path === "/dashboard" ||
+    path.startsWith("/directory?") ||
+    path.startsWith("/onboarding/")
+  )
+    return null;
   return path.startsWith(invitationPath) ? null : path;
 }
 

@@ -57,6 +57,7 @@ import {
   guardianJoinPath,
   takeOAuthReturn,
 } from "./lib/sign-in-return";
+import { clearEmailLinkFailed, emailLinkFailed } from "./lib/email-link";
 import {
   adminSupabase,
   facebookAuthEnabled,
@@ -100,7 +101,9 @@ import { FormStatus } from "./components/FormStatus";
 import { CheckEmail } from "./components/CheckEmail";
 import { botCheckMessage, useBotCheck } from "./lib/bot-check";
 import {
+  accountAlreadyExists,
   emailWaitSeconds,
+  passwordMismatch,
   passwordRule,
   secondsUntilNextEmail,
   signupProblem,
@@ -944,6 +947,11 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
   const [statusIsError, setStatusIsError] = useState(false);
   const navigate = useNavigate();
   const [sent, setSent] = useState<{ email: string; wait: number }>();
+  const [taken, setTaken] = useState(false);
+  const takenNotice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (taken) takenNotice.current?.focus();
+  }, [taken]);
   // The fragment is lost on the way back, so a code waits in the browser.
   const emailRedirectTo = `${location.origin}${afterSignup.split("#")[0]}`;
   const { botCheckRef, getBotToken, checking } = useBotCheck("signup");
@@ -973,7 +981,10 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
     if (names && !(names.first_name && names.last_name))
       return fail("Enter your first and last name.");
     const email = String(fd.get("email")).trim();
+    if (fd.get("password") !== fd.get("confirm_password"))
+      return fail(passwordMismatch);
     setStatus("");
+    setTaken(false);
     const captchaToken = await getBotToken();
     const { data, error } = await db.auth.signUp({
       email,
@@ -990,6 +1001,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
         },
       },
     });
+    if (accountAlreadyExists(data, error)) return setTaken(true);
     // A refusal that names a wait means this address was emailed moments ago.
     const wait = secondsUntilNextEmail(error);
     if (error && wait === undefined) return fail(signupProblem(error));
@@ -1110,7 +1122,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
           <p className="signupRole">
             You&apos;re signing up as{" "}
             {partner ? `a ${partner.label} Pawtner` : signupRoleLabel[c.kind]}.
-            Use the eye button to check your password before you continue.
+            Type your password twice so a typo can&apos;t lock you out.
           </p>
           {claimReturn && (
             <p>
@@ -1157,6 +1169,7 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
               autoComplete="email"
               inputMode="email"
               enterKeyHint="next"
+              onChange={() => setTaken(false)}
             />
           </Field>
           <PasswordField
@@ -1165,9 +1178,18 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             required
             minLength={8}
             autoComplete="new-password"
-            enterKeyHint="go"
+            enterKeyHint="next"
           />
           <p className="signupRole">{passwordRule}</p>
+          <PasswordField
+            label="Confirm password"
+            name="confirm_password"
+            toggleName="confirmation"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            enterKeyHint="go"
+          />
           <label className="check">
             <input required type="checkbox" />
             <span>
@@ -1187,6 +1209,22 @@ function Signup({ c }: { c: (typeof choices)[number] }) {
             Create account
           </Button>
           <FormStatus message={status} isError={statusIsError} />
+          {taken && (
+            <div
+              ref={takenNotice}
+              className="formStatus formStatusError"
+              role="alert"
+              tabIndex={-1}
+            >
+              <p>
+                You already have an account with this email.{" "}
+                <Link to={`/login?next=${encodeURIComponent(afterSignup)}`}>
+                  Sign in
+                </Link>{" "}
+                or <Link to="/forgot-password">reset your password</Link>.
+              </p>
+            </div>
+          )}
           <hr />
           {(googleAuthEnabled || facebookAuthEnabled) && <ProviderAgreement />}
           <Button
@@ -2136,6 +2174,7 @@ function Login() {
       options: { captchaToken },
     });
     if (error) return fail(botCheckMessage(error) ?? error.message);
+    clearEmailLinkFailed();
     // The dashboard sends platform administrators on to Administration (W-056).
     navigate(next, { replace: true, state: signInNavigationState(next) });
   }
@@ -2179,6 +2218,13 @@ function Login() {
             <p>One login for Guardians, shelters and rescues, and Pawtners.</p>
           </aside>
           <form onSubmit={login}>
+            {emailLinkFailed() && (
+              <p className="formStatus" role="status">
+                That email link has already been used or has expired. If you
+                have confirmed your email, sign in to continue. If not, sign up
+                again to get a new link.
+              </p>
+            )}
             <Field label="Email address">
               <input
                 name="email"
@@ -2313,7 +2359,13 @@ function ResetPassword() {
       setStatusIsError(true);
       return;
     }
-    const password = String(new FormData(e.currentTarget).get("password"));
+    const fd = new FormData(e.currentTarget);
+    const password = String(fd.get("password"));
+    if (password !== fd.get("confirm_password")) {
+      setStatus(passwordMismatch);
+      setStatusIsError(true);
+      return;
+    }
     const { error } = await db.auth.updateUser({ password });
     if (error) {
       setStatus(passwordUpdateStatus(true));
@@ -2364,6 +2416,15 @@ function ResetPassword() {
             required
             minLength={8}
             autoComplete="new-password"
+            enterKeyHint="next"
+          />
+          <PasswordField
+            label="Confirm new password"
+            name="confirm_password"
+            toggleName="confirmation"
+            required
+            minLength={8}
+            autoComplete="new-password"
             enterKeyHint="go"
           />
           <Button type="submit" block>
@@ -2377,6 +2438,7 @@ function ResetPassword() {
 }
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading, signingOut } = useAuth();
+  const { pathname, search } = useLocation();
   if (loading || signingOut)
     return (
       <Page>
@@ -2385,7 +2447,12 @@ function Protected({ children }: { children: React.ReactNode }) {
         </section>
       </Page>
     );
-  return session ? children : <Navigate to="/login" replace />;
+  if (session) return children;
+  // Setup pages are where email links land, so sign-in comes back to them.
+  const back = pathname.startsWith("/onboarding/")
+    ? `?next=${encodeURIComponent(pathname + search)}`
+    : "";
+  return <Navigate to={`/login${back}`} replace />;
 }
 const onboardingRole: Record<Kind, UserRole> = {
   guardian: "guardian",

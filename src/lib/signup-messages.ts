@@ -16,6 +16,23 @@ export function secondsUntilNextEmail(error: AuthProblem | null) {
   return seconds === undefined ? undefined : Number(seconds);
 }
 
+/**
+ * Auth answers a sign-up for an address that already has an account with a
+ * stand-in user that has no sign-in method, and sends no email.
+ */
+export function accountAlreadyExists(
+  data: {
+    user: { identities?: unknown[] } | null;
+    session: unknown;
+  },
+  error: AuthProblem | null,
+) {
+  if (error) return error.code === "user_already_exists";
+  return !data.session && data.user?.identities?.length === 0;
+}
+
+export const passwordMismatch = "The two passwords don't match.";
+
 export const passwordRule =
   "Use at least 8 characters, with a capital letter, a lowercase letter and a number.";
 

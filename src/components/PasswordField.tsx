@@ -9,6 +9,7 @@ export function PasswordField({
   minLength,
   autoComplete,
   enterKeyHint,
+  toggleName = "password",
 }: {
   label: string;
   name: string;
@@ -16,6 +17,8 @@ export function PasswordField({
   minLength?: number;
   autoComplete?: string;
   enterKeyHint?: InputHTMLAttributes<HTMLInputElement>["enterKeyHint"];
+  /** Tells the show buttons apart when a form has two password fields. */
+  toggleName?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -26,7 +29,7 @@ export function PasswordField({
           type="button"
           className="sp-field__trailing"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={`${visible ? "Hide" : "Show"} ${toggleName}`}
         >
           {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </button>

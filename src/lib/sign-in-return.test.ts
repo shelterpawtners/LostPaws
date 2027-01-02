@@ -112,3 +112,12 @@ describe("adopter sign-up return", () => {
     expect(guardianSignupReturn("/adopted/invite/../admin")).toBeNull();
   });
 });
+
+it("returns to setup after sign-in, without treating it as a sign-up return", () => {
+  expect(signInReturnPath("/onboarding/guardian")).toBe("/onboarding/guardian");
+  expect(signInReturnPath("/onboarding/petbiz?partner=groomer")).toBe(
+    "/onboarding/petbiz?partner=groomer",
+  );
+  expect(signInReturnPath("/onboarding/admin")).toBe("/dashboard");
+  expect(guardianSignupReturn("/onboarding/shelter")).toBeNull();
+});
