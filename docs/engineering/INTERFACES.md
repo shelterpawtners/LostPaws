@@ -779,3 +779,12 @@ Off until the owner approves a release. The first opening is a reviewed SQL inse
 **Who gets one.** Pets with a Guardian, hidden from the directory or not, and adopted pets whose adopter has no account yet: the offer waits until the Guardian joins. Not adoptable pets, pets in an open return or rehoming, or pets that cannot use the offer. A new home does not see offers sent to the last one.
 
 **Administrators.** `platform_set_direct_offers_open(p_open, p_reason)`, `platform_set_direct_offer_business(p_organization_id, p_stopped, p_reason)` and `platform_direct_offer_businesses()`.
+
+## Issue 607: records for yearly giving statements
+
+Owner direction recorded on #607: the data model is part of the MVP, the reports follow. Migration `20270104400000_607_giving_statement_records`; production only with founder approval. No screen or command issues a statement yet.
+
+- **Statement details.** `set_business_statement_details(p_organization_id, p_details)` saves `legal_name, address_line1, address_line2?, city, region, postal_code`, for an owner, administrator or platform administrator (`42501` otherwise). The same people read `business_statement_details`.
+- **Recorded with each payment**, by a trigger: `partner_giveback_payment_parties` (business and recipient names and recipient EIN as they stood) and `partner_giveback_payment_allocations` (the pledges it covered, oldest first, as in the D-056 paid check). `from_credit` marks a pledge covered by earlier unused money. Ignore rows of a voided payment.
+- **For the reports.** Tax-year totals come from payments by `paid_on`, never from allocations. The payment's provider (Every.org) is the legal donee on the current route, not the shelter. Shelter per pledge: `donation_intents.designated_recipient_organization_id`.
+- **`partner_giving_statements`** and its events hold an issued statement as it was, for either giving model (`donor` is `business` or `company`). Append-only; only the service role can insert.

@@ -457,6 +457,57 @@ export type Database = {
           },
         ];
       };
+      business_statement_details: {
+        Row: {
+          address_line1: string;
+          address_line2: string | null;
+          city: string;
+          legal_name: string;
+          organization_id: string;
+          postal_code: string;
+          region: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address_line1: string;
+          address_line2?: string | null;
+          city: string;
+          legal_name: string;
+          organization_id: string;
+          postal_code: string;
+          region: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          address_line1?: string;
+          address_line2?: string | null;
+          city?: string;
+          legal_name?: string;
+          organization_id?: string;
+          postal_code?: string;
+          region?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_statement_details_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_statement_details_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       catalog_item_group_revisions: {
         Row: {
           changed_by: string;
@@ -4775,6 +4826,55 @@ export type Database = {
           },
         ];
       };
+      partner_giveback_payment_allocations: {
+        Row: {
+          amount_minor: number;
+          created_at: string;
+          donation_intent_id: string;
+          from_credit: boolean;
+          partner_organization_id: string;
+          payment_id: string;
+        };
+        Insert: {
+          amount_minor: number;
+          created_at?: string;
+          donation_intent_id: string;
+          from_credit?: boolean;
+          partner_organization_id: string;
+          payment_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          created_at?: string;
+          donation_intent_id?: string;
+          from_credit?: boolean;
+          partner_organization_id?: string;
+          payment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giveback_payment_allocatio_partner_organization_id_fkey";
+            columns: ["partner_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payment_allocations_donation_intent_id_fkey";
+            columns: ["donation_intent_id"];
+            isOneToOne: false;
+            referencedRelation: "donation_intents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payment_allocations_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "partner_giveback_payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       partner_giveback_payment_events: {
         Row: {
           created_at: string;
@@ -4816,6 +4916,57 @@ export type Database = {
             columns: ["recorded_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partner_giveback_payment_parties: {
+        Row: {
+          captured_at: string;
+          giving_provider_name: string | null;
+          partner_organization_id: string;
+          payer_legal_name: string | null;
+          payer_name: string;
+          payment_id: string;
+          recipient_designation: string | null;
+          recipient_ein: string | null;
+          recipient_name: string | null;
+        };
+        Insert: {
+          captured_at?: string;
+          giving_provider_name?: string | null;
+          partner_organization_id: string;
+          payer_legal_name?: string | null;
+          payer_name: string;
+          payment_id: string;
+          recipient_designation?: string | null;
+          recipient_ein?: string | null;
+          recipient_name?: string | null;
+        };
+        Update: {
+          captured_at?: string;
+          giving_provider_name?: string | null;
+          partner_organization_id?: string;
+          payer_legal_name?: string | null;
+          payer_name?: string;
+          payment_id?: string;
+          recipient_designation?: string | null;
+          recipient_ein?: string | null;
+          recipient_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giveback_payment_parties_partner_organization_id_fkey";
+            columns: ["partner_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giveback_payment_parties_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: true;
+            referencedRelation: "partner_giveback_payments";
             referencedColumns: ["id"];
           },
         ];
@@ -4936,6 +5087,121 @@ export type Database = {
             columns: ["updated_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partner_giving_statement_events: {
+        Row: {
+          created_at: string;
+          event_type: string;
+          evidence_reference: string;
+          id: number;
+          recorded_by: string | null;
+          statement_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          event_type: string;
+          evidence_reference: string;
+          id?: never;
+          recorded_by?: string | null;
+          statement_id: string;
+        };
+        Update: {
+          created_at?: string;
+          event_type?: string;
+          evidence_reference?: string;
+          id?: never;
+          recorded_by?: string | null;
+          statement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giving_statement_events_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giving_statement_events_statement_id_fkey";
+            columns: ["statement_id"];
+            isOneToOne: false;
+            referencedRelation: "partner_giving_statements";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partner_giving_statements: {
+        Row: {
+          content: Json;
+          currency_code: string;
+          donation_recipient_id: string;
+          donee_ein: string | null;
+          donee_legal_name: string;
+          donor: string;
+          id: string;
+          is_demo: boolean;
+          issued_at: string;
+          issued_by: string | null;
+          partner_organization_id: string;
+          tax_year: number;
+          total_minor: number;
+          version: number;
+        };
+        Insert: {
+          content: Json;
+          currency_code?: string;
+          donation_recipient_id: string;
+          donee_ein?: string | null;
+          donee_legal_name: string;
+          donor: string;
+          id?: string;
+          is_demo?: boolean;
+          issued_at?: string;
+          issued_by?: string | null;
+          partner_organization_id: string;
+          tax_year: number;
+          total_minor: number;
+          version?: number;
+        };
+        Update: {
+          content?: Json;
+          currency_code?: string;
+          donation_recipient_id?: string;
+          donee_ein?: string | null;
+          donee_legal_name?: string;
+          donor?: string;
+          id?: string;
+          is_demo?: boolean;
+          issued_at?: string;
+          issued_by?: string | null;
+          partner_organization_id?: string;
+          tax_year?: number;
+          total_minor?: number;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partner_giving_statements_donation_recipient_id_fkey";
+            columns: ["donation_recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "donation_recipients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giving_statements_issued_by_fkey";
+            columns: ["issued_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "partner_giving_statements_partner_organization_id_fkey";
+            columns: ["partner_organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
             referencedColumns: ["id"];
           },
         ];
@@ -10589,6 +10855,10 @@ export type Database = {
           changed: boolean;
           report_card: Json;
         }[];
+      };
+      set_business_statement_details: {
+        Args: { p_details: Json; p_organization_id: string };
+        Returns: undefined;
       };
       set_catalog_item_group_status: {
         Args: {
