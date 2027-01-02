@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "../design/ui";
+import { BrandMark, Button } from "../design/ui";
 import { givingCommitmentsEnabled } from "../lib/giveback";
 import "./home-value.css";
 import "./home-story.css";
@@ -59,7 +59,7 @@ export function HomePage({ petPath }: { petPath: string }) {
                 <b>Adopt:</b> give a shelter pet a home.
               </li>
               <li>
-                <b>Save:</b> unlock ShelterCARD rewards.
+                <b>Save:</b> unlock exclusive ShelterCARD rewards.
               </li>
               <li>
                 <b>Give back:</b> a donation with every offer.
@@ -89,9 +89,12 @@ export function HomePage({ petPath }: { petPath: string }) {
               takes this place once its component lands. */}
           <div className="hhHeroBook" data-card-slot="hero">
             <p className="hhBrand">
-              <strong>ShelterPawtners</strong>
-              <span>Your Post-Adoption HQ</span>
-              <small>Rewards with community impact</small>
+              <span className="hhBrand__name">
+                <BrandMark size={40} /> ShelterPawtners
+              </span>
+              <span className="hhBrand__hq">
+                Your <span>Post-Adoption</span> <b>HQ</b>
+              </span>
             </p>
             <Suspense
               fallback={<div className="hhBookHold" aria-hidden="true" />}
@@ -214,8 +217,9 @@ function EveryoneWins() {
           Pets, people and shelters all win.
         </h2>
         <p className="hhFitLead">
-          Guardians, shelters and local businesses work together in one app.
-          Every role is free to join.
+          <strong>Rewards with community impact.</strong> Guardians, shelters
+          and local businesses work together in one app. Every role is free to
+          join.
         </p>
         <ul className="hhRoleList">
           {roles.map((role) => {

@@ -5,6 +5,7 @@
  * Node frame renderer.
  */
 import qrcode from "qrcode-generator";
+import { RUBY_PHOTO_HREF } from "./ruby-photo";
 import { createContext, useContext, type ReactNode } from "react";
 import { BODY, DISPLAY, T } from "./tokens";
 
@@ -79,20 +80,25 @@ export type CardData = {
   offers: [string, string, string][];
 };
 
+/**
+ * Ruby, the ShelterPawtners family dog, as on the site (sheltercard-motion/
+ * ruby.ts): no verified adoption, so no "Certified" badge or "Adopted from".
+ */
 export const SAMPLE_CARD_DATA: CardData = {
-  petName: "Biscuit",
-  shelter: "Hometown Animal Shelter",
-  initials: "HA",
-  shelterLabel: "Adopted from",
-  certified: true,
+  petName: "Ruby",
+  shelter: "Royal Oak Animal Shelter",
+  initials: "RO",
+  shelterLabel: "Local shelter",
+  edition: "Royal Oak edition",
+  certified: false,
   details: [
-    ["Guardian", "Sam"],
-    ["Adopted", "Sample date"],
-    ["Card", "SC-SAMPLE-01"],
+    ["Came from", "Rescued in Detroit"],
+    ["Card", "SC-RUBY-0001"],
   ],
-  code: "SC-SAMPLE-01",
-  backShelter: "Hometown Animal Shelter",
-  backNote: "Sample card. Offers and terms vary by business.",
+  code: "SC-RUBY-0001",
+  backShelter: "Royal Oak Animal Shelter",
+  backNote: "Example card. Offers and terms vary by business.",
+  photoHref: RUBY_PHOTO_HREF,
   offers: [
     ["Sample Groomer", "15% off a first full groom", "One per pet"],
     ["Sample Pet Supply", "$5 off a $25 purchase", "Up to 2 per Guardian"],
@@ -446,7 +452,7 @@ export function ShadowDefs() {
 export function CardBack({ petName: name }: { petName?: string }) {
   const d = useCardData();
   const petName = name ?? d.petName;
-  const qr = d.code === SAMPLE_QR_CODE ? SAMPLE_QR : qrFor(d.code);
+  const qr = d.code === SAMPLE_CARD_DATA.code ? EXAMPLE_QR : qrFor(d.code);
   const q = 100 / qr.size;
   return (
     <g>
@@ -633,5 +639,5 @@ function qrFor(value: string) {
       if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
   return { path: d, size: count + 4 };
 }
-const SAMPLE_QR_CODE = "SC-SAMPLE-01";
-const SAMPLE_QR = qrFor(SAMPLE_QR_CODE);
+/** The example card has no adoption to check, so its QR explains the card. */
+const EXAMPLE_QR = qrFor("https://shelterpawtners.com/sheltercard");

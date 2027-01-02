@@ -20,6 +20,15 @@ import {
 export const EXAMPLE_CAPTION: string | null =
   "Example ShelterCARD. The offers shown are samples.";
 
+/** Ruby isn't a verified adoption, so her QR explains the card instead. */
+function rubyQrUrl() {
+  const origin =
+    typeof window === "undefined"
+      ? "https://shelterpawtners.com"
+      : window.location.origin;
+  return `${origin}${import.meta.env.BASE_URL}sheltercard`;
+}
+
 export function RubyExampleCard({
   community = "Royal Oak",
   shelter = "Royal Oak Animal Shelter",
@@ -49,6 +58,7 @@ export function RubyExampleCard({
         offers={RUBY_OFFERS}
         note="Sample offers. Terms vary by business."
         tilt
+        qr={{ value: rubyQrUrl(), text: "Scan to see how it works" }}
         giveBack={rubyGiveBack(shelter, card.redeemed)}
         label={`${RUBY_NAME}’s ${community} edition ShelterCARD and Book of offers`}
       />

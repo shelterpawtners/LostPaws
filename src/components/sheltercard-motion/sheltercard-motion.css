@@ -999,3 +999,14 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Example notes read as a footnote, keyed by an asterisk. */
+.scmRuby .scmFolio__give,
+.scmRuby__caption {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}
+.scmRuby:has(.scmRuby__caption) .scmFolio__give::after,
+.scmRuby__caption::before {
+  content: "*";
+}
