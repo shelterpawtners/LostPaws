@@ -41,7 +41,12 @@ type Event = {
   message?: { authorType: string; internal: boolean; body: string };
 };
 
-export function autoAnswer(desk: () => any, model: Model) {
+export function autoAnswer(
+  desk: () => any,
+  model: Model,
+  /** When given, only these members' messages may reach the provider. */
+  onlyFor?: string[],
+) {
   async function handle({ kind, conversation, message }: Event) {
     if (kind !== "conversation.created" && kind !== "message.created") return;
     // Site messages from a signed-in member only: answering email could send
@@ -49,6 +54,10 @@ export function autoAnswer(desk: () => any, model: Model) {
     if (message?.authorType !== "contact" || message.internal) return;
     if (conversation.channel !== "widget") return;
     const { store } = desk();
+    if (onlyFor) {
+      const email = (await store.getContact(conversation.contactId))?.email;
+      if (!email || !onlyFor.includes(email.toLowerCase())) return;
+    }
     const assistant = await store.touchAgent({
       externalUserId: ASSISTANT,
       name: "Automated assistant",
@@ -64,6 +73,15 @@ export function autoAnswer(desk: () => any, model: Model) {
       );
     const thread = await read();
     if (person(thread)) return;
+    // Someone else added to the request is not on the list.
+    if (
+      onlyFor &&
+      thread.some(
+        (m) =>
+          m.authorType === "contact" && m.contactId !== conversation.contactId,
+      )
+    )
+      return;
 
     const handOff = async (reason: string) => {
       if (thread.some((m) => m.internal && m.body.startsWith(HANDOFF))) return;

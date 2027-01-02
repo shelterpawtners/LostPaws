@@ -26,6 +26,7 @@ function setup(
 ) {
   const desk = {
     store: {
+      getContact: vi.fn(async () => ({ email: "" })),
       touchAgent: vi.fn(async () => ({ id: "bot" })),
       listMessages: vi.fn(async () => thread.map((message) => ({ message }))),
       listCannedReplies: vi.fn(async () => replies),
@@ -90,6 +91,23 @@ describe("automated support answers", () => {
     expect(send).not.toHaveBeenCalled();
     expect(desk.addAgentMessage).not.toHaveBeenCalled();
     expect(desk.addNote).not.toHaveBeenCalled();
+  });
+
+  it("reads only the listed members' messages when limited", async () => {
+    model(good);
+    const { desk } = setup();
+    const answer = autoAnswer(() => desk, { generate: send }, [
+      "tester@example.test",
+    ]);
+    const from = (email: string) => {
+      desk.store.getContact.mockResolvedValue({ email });
+      return answer(asks("Where is my card?"));
+    };
+    await from("member@example.test");
+    expect(send).not.toHaveBeenCalled();
+    expect(desk.addNote).not.toHaveBeenCalled();
+    await from("Tester@Example.Test");
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("stops after three automated answers", async () => {

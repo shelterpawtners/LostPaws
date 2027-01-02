@@ -14,6 +14,8 @@ export type DeskOptions = {
   ai?: AiSettings;
   /** Answers members from the saved replies marked for it. Needs `ai`. */
   autoAnswer?: boolean;
+  /** AI is limited to these members, and the team's AI tools are off. */
+  aiOnlyFor?: string[];
   /** Keeps work running after the response, where the host can. */
   background?: (work: Promise<unknown>) => void;
   siteUrl: string;
@@ -26,7 +28,9 @@ export type DeskOptions = {
 
 export function buildDesk(o: DeskOptions) {
   const answer =
-    o.ai && o.autoAnswer ? autoAnswer(() => desk, aiAdapter(o.ai)) : undefined;
+    o.ai && o.autoAnswer
+      ? autoAnswer(() => desk, aiAdapter(o.ai), o.aiOnlyFor)
+      : undefined;
   const desk: ReturnType<typeof buildHelpdesk> = buildHelpdesk({
     onEvent:
       answer &&
@@ -54,7 +58,8 @@ export function buildDesk(o: DeskOptions) {
     inboundWebhookSecret: o.inboundSecret,
     dnsResolver: o.dnsResolver as never,
     jobsSecret: o.jobsSecret,
-    ai: o.ai ? (aiAdapter(o.ai) as never) : undefined,
+    // Drafts and triage send any member's message, so a limit turns them off.
+    ai: o.ai && !o.aiOnlyFor ? (aiAdapter(o.ai) as never) : undefined,
     features: { deals: false },
   });
   return desk;

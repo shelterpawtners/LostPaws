@@ -45,6 +45,14 @@ export function settings(env: Env) {
     };
   }
 
+  // Who the provider may read: sign-in emails separated by commas, or "*" for
+  // everyone. Unset means no AI at all, so it is never on by accident.
+  const onlyFor = (env("SUPPORT_AI_ONLY_FOR") ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  if (!onlyFor.length) ai = undefined;
+
   const webhookSecret = env("SUPPORT_RESEND_WEBHOOK_SECRET");
   const replyDomain = env("SUPPORT_REPLY_DOMAIN") ?? "support.invalid";
   const resend = webhookSecret
@@ -61,6 +69,7 @@ export function settings(env: Env) {
   return {
     send,
     ai,
+    aiOnlyFor: onlyFor.includes("*") ? undefined : onlyFor,
     siteUrl: env("SITE_URL") ?? "https://shelterpawtners.com",
     replyDomain,
     resend,

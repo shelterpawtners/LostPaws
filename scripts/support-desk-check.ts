@@ -1,7 +1,7 @@
 // The support desk function, on a local Supabase only. Serve it with
 // SUPPORT_TEST_OUTBOX_URL=http://127.0.0.1:4181, SUPPORT_AI_AUTO=true,
 // SUPPORT_AI_PROVIDER=openai-compatible, SUPPORT_AI_KEY=test,
-// SUPPORT_AI_MODEL=test, SUPPORT_AI_BASE_URL=http://127.0.0.1:4182,
+// SUPPORT_AI_MODEL=test, SUPPORT_AI_ONLY_FOR=*, SUPPORT_AI_BASE_URL=http://127.0.0.1:4182,
 // SUPPORT_RESEND_WEBHOOK_SECRET (the same value for this script),
 // RESEND_API_KEY=test, SUPPORT_TEST_RESEND_URL=http://127.0.0.1:4183,
 // SUPPORT_REPLY_DOMAIN=support.example.test and SUPPORT_TEST_DKIM_PUBLIC, set
